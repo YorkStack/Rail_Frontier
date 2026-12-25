@@ -1,0 +1,72 @@
+# Balance results: fares, opening demand and overdraft
+
+Measured with the real construction, train, demand and accounting code on Norway V3. Amounts are whole NOK. One economic day is 60 s at 1x, and a game year is 360 days. Stations are rural halts at the town centres, trains are steam locomotives, and time runs without a pause after the service starts.
+
+"Before" uses the original fares and no opening demand. "After" is the current code.
+
+## Rules
+
+| Cargo | Before (per unit) | After (per unit) |
+|---|---|---|
+| Passenger | max(15, 0.35/km) | 20 + 8/km |
+| Mail | max(8, 0.18/km) | 10 + 4/km |
+| Freight | 0.25/km | 30 + 4/km |
+
+These fares are lower than the ones proposed in `GAME_DESIGN_REVIEW.md`. That proposal would have repaid the first railway in about 75 days, and the target set afterwards was roughly 2 to 4 game years. The goals of 10,000 (Norway), 15,000 (Rhine) and 20,000 (Tyne) operating profit are unchanged. In Norway the goal now takes 12 minutes at 1x.
+
+## Before and after
+
+| Setup | Capital | Before | After, 30 days |
+|---|---|---|---|
+| Sundvik to Granli, 1 train with 2 coaches | 754,331 | +2,930 in 30 days, payback about 21 years | +33,074, payback about 1.8 years |
+| Same line, one mixed train (2 coaches, 2 freight wagons) | 802,331 | -2,456 in 20 days | +38,485 |
+| Same line, second passenger train added | 934,331 | -5,593 in 20 days | +19,741 |
+| Granli to Fjellhavn, 1 train with 2 coaches | 3,784,274 | -5,407 in 20 days | +27,467, payback about 11.5 years |
+| First fare after the train starts, 1x | | 346 s | 175 s |
+
+The payback of the first railway uses a separate 60-day run: 70,672 profit, or 1,178 per day, gives 640 days.
+
+Two further runs had the new fares but not yet the opening demand. Sundvik to Fjellhavn made +13,357 in 30 days, and a separate timber train on the Sundvik line left a combined +3,582.
+
+## Is there a sensible second step?
+
+- Mail is profitable from the start. Every passenger coach carries it, and it adds no running cost.
+- Freight wagons in the same train add about 180 per day for 48,000, which repays them in about 270 days. The purchase command accepts mixed trains, but the office cannot offer them yet, and an existing train cannot be changed.
+- A second train on a new line covers its running costs. Granli to Fjellhavn repays its construction slowly because of its structures.
+- A second train on the same single line still lowers the total profit. A train reserves the whole path to the next station, so two trains share the capacity of one. The fares do not change this. The UI should warn before the purchase.
+
+## Overdraft
+
+Operating costs may take cash down to -25,000. Costs beyond that are waived. Purchases need sufficient cash. Tests cover a save stranded at zero cash that recovers, the limit, a reload during recovery and a rejected purchase.
+
+## Starter aid
+
+A company without an earning train can claim aid once. With two connected towns, the aid raises cash to 150,000 in Norway, the price of a locomotive and one coach. Without a connected pair, it raises cash to 800,000 in Norway and 3,700,000 on the Rhine and Tyne.
+
+The Norwegian target covers two halts, the measured Sundvik to Granli line and a small train. The Tyne target covers the cheapest line I found between town centres (Newcastle to North Shields, 3.23 million) with two halts and a small train. It does not cover a Rhine line: the cheapest one the planner returned there, Boppard to St. Goar, costs 23.9 million, more than the 10 million starting cash. I tried four platform directions at the town centres and no drawn detours, so a cheaper Rhine route may exist. This needs a balance check before players start there.
+
+A company that spends the aid without building an earning line can still get stuck. The limit of one claim is deliberate.
+
+## Long sessions
+
+Before, each moving train posted a ledger entry on nearly every tick, and every tick copied the whole ledger. Now each train has one running-cost entry per day, older months are merged, and snapshots share unchanged data. Measured in Node with the full game loop, three trains and three connected towns, on a machine that was also running other jobs:
+
+| Day | Before: ms per tick | Before: ledger entries | After: ms per tick | After: ledger entries | After: save size |
+|---|---|---|---|---|---|
+| 5 | 19.5 | 11,864 | 0.30 | 194 | 0.39 MB |
+| 10 | 55.1 | 23,645 | not recorded | not recorded | not recorded |
+| 30 | not run | about 71,000 (projected) | 0.38 | 1,124 | 0.52 MB |
+| 360 | not run | over the save limit | 0.52 | 1,193 | 0.54 MB |
+| 720 | not run | over the save limit | 0.61 | 1,219 | 0.54 MB |
+
+Times are averages since the previous measuring point. A tick may take 6 ms at 8x. Cash on day 5 is identical before and after. The longest single tick after the change was 287 ms. I did not investigate the cause.
+
+The old rate of about 2,370 entries per day would have passed the 100,000-entry save limit after about 42 days with three trains. The game could still write such a save but not read it back.
+
+`tests/ledger-growth.test.ts` repeats the 720 days on every `npm test` run, in about 18 to 60 seconds, and fails above 2 ms per tick or 1,500 ledger entries.
+
+## Not covered
+
+Rhine and Tyne use the same fare table and opening demand, but I did not simulate their lines. No human has playtested the new balance.
+
+The runs used `artifacts/studio/sim/balance.ts`, which is ignored by Git.

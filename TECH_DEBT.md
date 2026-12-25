@@ -16,3 +16,4 @@
 | TD12 | Resolved: named/manual/autosave slots, resume, rename, delete, portable import/export, storage estimates and actionable quota/private-mode errors are exposed | Save lifecycle passes browser tests; failed writes do not poison the queue | Preserve atomic writes and failure-isolation tests | Closed |
 | TD13 | Day/month/year time is compressed 60 s/30 d/360 d | Intentionally simplified calendar | Label consistently in actual HUD | Low |
 | TD14 | Terrain mesh is one chunk and forest two instanced batches | Coarse culling; tested fine for study | Terrain/vegetation chunks for the 16 km map | Medium |
+| TD15 | Compacted months keep totals per category, not per train or station; construction and vehicle receipts are never merged | Per-asset history older than two months is unavailable; a very large network still posts one upkeep entry per edge and day | Aggregate daily track upkeep if a network approaches the 160,000-entry limit within a month | Low |

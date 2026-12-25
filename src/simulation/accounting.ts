@@ -46,6 +46,7 @@ const checkedAdd=(left:number,right:number,label:string):number=>{
 function accountReport(transactions:readonly Transaction[]):AccountReport {
   let revenue=0,operatingCost=0,capitalCost=0;
   for(const transaction of transactions) {
+    if(transaction.category==='grant')continue;
     const amount=Math.abs(transaction.amount);
     if(transaction.category==='passenger'||transaction.category==='mail'||transaction.category==='freight')revenue=checkedAdd(revenue,transaction.amount,'Revenue');
     else if(transaction.category==='maintenance')operatingCost=checkedAdd(operatingCost,amount,'Operating cost');
@@ -86,6 +87,7 @@ export function companyReport(state:Readonly<GameState>):CompanyReport {
 export function rebuildMonthlyAccounts(state:GameState):void {
   const accounts=new Map<number,{month:number;revenue:Money;operatingCost:Money;capitalCost:Money}>();
   for(const transaction of state.company.ledger) {
+    if(transaction.category==='grant')continue;
     const month=accountingMonth(transaction.tick),entry=accounts.get(month)??{month,revenue:0,operatingCost:0,capitalCost:0},amount=Math.abs(transaction.amount);
     if(transaction.category==='passenger'||transaction.category==='mail'||transaction.category==='freight')entry.revenue+=transaction.amount;
     else if(transaction.category==='maintenance')entry.operatingCost+=amount;

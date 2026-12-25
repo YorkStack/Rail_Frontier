@@ -1,6 +1,7 @@
 import { allocateId, type CampaignDefinition,type CargoKind, type GameState, type Industry } from '../domain/model.js';
 import type { IndustryRecipe } from '../domain/operations.js';
 import { createInitialState, norway } from './norway.js';
+import { generateDailyDemand } from '../simulation/demand.js';
 import {norwayWorldGeneratorFor} from '../world/norway-generators.js';
 
 export const industryDefinitions=Object.freeze({
@@ -35,7 +36,13 @@ export function addNorwayIndustries(state:GameState):GameState {
   return state;
 }
 
-export const createNorwayGameState=(campaign:CampaignDefinition=norway):GameState=>addNorwayIndustries(createInitialState(campaign));
+/** One ordinary daily batch, dated tick 0, so the first departure can carry passengers. */
+function seedOpeningDemand(state:GameState):GameState {
+  if(state.tick===0&&state.operations.demand.length===0)generateDailyDemand(state);
+  return state;
+}
+
+export const createNorwayGameState=(campaign:CampaignDefinition=norway):GameState=>seedOpeningDemand(addNorwayIndustries(createInitialState(campaign)));
 
 /** Regional industrial sites are gameplay compositions, not a cadastral reconstruction of 1900. */
 export function addRegionalIndustries(state:GameState,terrain:import('../world/terrain.js').GridTerrain):GameState {
@@ -47,5 +54,5 @@ export function addRegionalIndustries(state:GameState,terrain:import('../world/t
   for(let a=0;a<720;a++){const angle=(a*.618+i)*Math.PI*2,r=350+Math.floor(a/24)*75,x=town.position.x+Math.cos(angle)*r,z=town.position.z+Math.sin(angle)*r;if(x<50||z<50||x>terrain.widthM-50||z>terrain.depthM-50)continue;const s=terrain.sample(x,z),p=terrain.planeAt(x,z);const shore=!needsWater||Array.from({length:16},(_,n)=>{const a=n*Math.PI/8,wx=x+Math.cos(a)*200,wz=z+Math.sin(a)*200;if(wx<0||wz<0||wx>terrain.widthM||wz>terrain.depthM)return false;const w=terrain.sample(wx,wz);return w.elevationM<(w.waterLevelM??-999)-.5;}).some(Boolean);if(shore&&s.elevationM>(s.waterLevelM??-999)+2&&Math.hypot(p.dx,p.dz)<.16&&!state.industries.some(n=>Math.hypot(x-n.position.x,z-n.position.z)<150)){point={x,y:s.elevationM,z};break;}}
   if(!point)throw new Error('Regional industry needs a buildable site');const id=allocateId(state,'industry');state.industries.push({id,definitionId,position:point,inventory:{}});state.operations.industryCycleTicks[id]=0;
  }
- return state;
+ return seedOpeningDemand(state);
 }

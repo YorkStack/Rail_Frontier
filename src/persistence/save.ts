@@ -12,7 +12,7 @@ import {compileCurve} from '../rail/geometry.js';
 import {RAIL_TO_FORMATION_M,STATION_MAX_RELIEF_M} from '../rail/station-layout.js';
 
 export const SAVE_LIMITS=Object.freeze({
-  bytes:20_000_000,nodes:25_000,edges:25_000,stations:5_000,trains:2_000,routes:5_000,towns:5_000,industries:5_000,ledger:100_000,
+  bytes:20_000_000,nodes:25_000,edges:25_000,stations:5_000,trains:2_000,routes:5_000,towns:5_000,industries:5_000,ledger:160_000,
   demand:50_000,reservations:25_000,monthlyAccounts:10_000,objectives:1_000,vehicleIdsPerTrain:128,pathEdgesPerTrain:25_000,cargoLotsPerEntity:2_048,stopsPerRoute:512,spansPerEdge:2_048,terrainOperations:50_000,earthworkSections:2_048
 });
 const record=(value:unknown):Record<string,unknown>|null=>typeof value==='object'&&value!==null&&!Array.isArray(value)?value as Record<string,unknown>:null;
@@ -98,7 +98,9 @@ const stateV8Schema=stateV7Schema.extend({operations:operationsSchema});
 const stateV11Schema=stateV8Schema.extend({learning:learningSchema});
 const cargoKinds=z.enum(['passengers','mail','timber','lumber','coal','ore','steel','oil']);
 const regionalCargo=cargo.extend({kind:cargoKinds});
+const companySchema=stateV6Schema.shape.company;
 const stateSchema=stateV11Schema.extend({
+ company:companySchema.extend({ledger:z.array(companySchema.shape.ledger.element.extend({category:z.enum([...companySchema.shape.ledger.element.shape.category.options,'grant'])}))}),
  stations:z.array(stationSchema.extend({storage:z.array(regionalCargo)})),
  trains:z.array(stateV6Schema.shape.trains.element.extend({cargo:z.array(regionalCargo)})),
  industries:z.array(stateV6Schema.shape.industries.element.extend({inventory:z.partialRecord(cargoKinds,nonnegative)})),

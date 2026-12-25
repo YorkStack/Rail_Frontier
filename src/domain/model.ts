@@ -32,7 +32,7 @@ export interface Station { id: Id<'station'>; nodeId: Id<'node'>; townId: Id<'to
 export interface Route { id: Id<'route'>; stops: Id<'station'>[]; mode: 'shuttle' | 'loop' }
 export interface Town { id: Id<'town'>; name: string; position: Vec3; population: number }
 export interface Industry { id: Id<'industry'>; definitionId: string; position: Vec3; inventory: Partial<Record<CargoKind, number>> }
-export interface Transaction { id: Id<'transaction'>; tick: number; category: 'construction' | 'vehicle' | 'passenger' | 'mail' | 'freight' | 'maintenance'; amount: Money; entityId: string; description: string }
+export interface Transaction { id: Id<'transaction'>; tick: number; category: 'construction' | 'vehicle' | 'passenger' | 'mail' | 'freight' | 'maintenance' | 'grant'; amount: Money; entityId: string; description: string }
 export interface WorldDefinition { seed: number; widthM: number; depthM: number; cellM: number; generatorVersion: number; biomeId: string }
 export interface CampaignDefinition {
   id: string; version: number; title: string; startingYear: number; startingCash: Money;

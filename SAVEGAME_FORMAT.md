@@ -36,3 +36,9 @@ History and selected geometry are retained across tools and saves. Restore runs 
 The former station-pad target equalled the railhead, burying ballast and sleepers in terrain. Migration 10→11 lowers each explicit station-pad `targetElevationM` by 0.55 m after checking its old height contract. Rail nodes, curves, station orientation/length, trains, routes, cash, historical construction costs and retained planning drafts stay unchanged. The explicit target is persisted, so reload does not apply the offset again. Older formats continue through the same sequential chain; stations without pad operations are unchanged. Patch generator version 1 still evaluates explicit targets with the same algorithm.
 
 New station pads use the corrected target. The standard bed preparation is included in the station purchase price; the existing balanced site-grading quote remains unchanged. Runtime platforms derive their length from the saved footprint, not a subsequent class upgrade, and clear the rolling-stock envelope.
+
+### Schema 12: daily running costs, compaction and starter aid
+
+These changes need no migration. Schema 12 also accepts the ledger category `grant`; older schemas still reject it. Builds made before this change cannot read a save that contains a grant.
+
+Saves with one running-cost entry per tick load unchanged. The next day boundary merges those entries, as described in `ECONOMIC_CONTRACT.md`. The ledger limit is 160,000 entries (previously 100,000), because an earlier build could write a longer ledger than it could read back. The 20 MB limit still applies.
