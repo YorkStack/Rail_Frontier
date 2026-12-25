@@ -11,60 +11,6 @@
   },
   "textures": [
     {
-      "id": "painted-wood-base",
-      "path": "/textures/arizona/painted-wood-base.png",
-      "role": "baseColor",
-      "colorSpace": "srgb"
-    },
-    {
-      "id": "painted-wood-normal",
-      "path": "/textures/arizona/painted-wood-normal.png",
-      "role": "normal",
-      "colorSpace": "linear"
-    },
-    {
-      "id": "painted-wood-roughness",
-      "path": "/textures/arizona/painted-wood-roughness.png",
-      "role": "roughness",
-      "colorSpace": "linear"
-    },
-    {
-      "id": "masonry-base",
-      "path": "/textures/arizona/masonry-base.png",
-      "role": "baseColor",
-      "colorSpace": "srgb"
-    },
-    {
-      "id": "masonry-normal",
-      "path": "/textures/arizona/masonry-normal.png",
-      "role": "normal",
-      "colorSpace": "linear"
-    },
-    {
-      "id": "masonry-roughness",
-      "path": "/textures/arizona/masonry-roughness.png",
-      "role": "roughness",
-      "colorSpace": "linear"
-    },
-    {
-      "id": "weathered-roof-base",
-      "path": "/textures/arizona/weathered-roof-base.png",
-      "role": "baseColor",
-      "colorSpace": "srgb"
-    },
-    {
-      "id": "weathered-roof-normal",
-      "path": "/textures/arizona/weathered-roof-normal.png",
-      "role": "normal",
-      "colorSpace": "linear"
-    },
-    {
-      "id": "weathered-roof-roughness",
-      "path": "/textures/arizona/weathered-roof-roughness.png",
-      "role": "roughness",
-      "colorSpace": "linear"
-    },
-    {
       "id": "regional-wood-base",
       "path": "/textures/arizona/wood-base.png",
       "role": "baseColor",
@@ -81,156 +27,14 @@
       "path": "/textures/arizona/wood-roughness.png",
       "role": "roughness",
       "colorSpace": "linear"
-    },
-    {
-      "id": "regional-brick-base",
-      "path": "/textures/arizona/brick-base.png",
-      "role": "baseColor",
-      "colorSpace": "srgb"
-    },
-    {
-      "id": "regional-brick-normal",
-      "path": "/textures/arizona/brick-normal.png",
-      "role": "normal",
-      "colorSpace": "linear"
-    },
-    {
-      "id": "regional-brick-roughness",
-      "path": "/textures/arizona/brick-roughness.png",
-      "role": "roughness",
-      "colorSpace": "linear"
-    },
-    {
-      "id": "regional-stone-base",
-      "path": "/textures/arizona/stone-base.png",
-      "role": "baseColor",
-      "colorSpace": "srgb"
-    },
-    {
-      "id": "regional-stone-normal",
-      "path": "/textures/arizona/stone-normal.png",
-      "role": "normal",
-      "colorSpace": "linear"
-    },
-    {
-      "id": "regional-stone-roughness",
-      "path": "/textures/arizona/stone-roughness.png",
-      "role": "roughness",
-      "colorSpace": "linear"
-    },
-    {
-      "id": "regional-roof-base",
-      "path": "/textures/arizona/roof-base.png",
-      "role": "baseColor",
-      "colorSpace": "srgb"
-    },
-    {
-      "id": "regional-roof-normal",
-      "path": "/textures/arizona/roof-normal.png",
-      "role": "normal",
-      "colorSpace": "linear"
-    },
-    {
-      "id": "regional-roof-roughness",
-      "path": "/textures/arizona/roof-roughness.png",
-      "role": "roughness",
-      "colorSpace": "linear"
-    },
-    {
-      "id": "regional-plaster-base",
-      "path": "/textures/arizona/plaster-base.png",
-      "role": "baseColor",
-      "colorSpace": "srgb"
-    },
-    {
-      "id": "regional-plaster-normal",
-      "path": "/textures/arizona/plaster-normal.png",
-      "role": "normal",
-      "colorSpace": "linear"
-    },
-    {
-      "id": "regional-plaster-roughness",
-      "path": "/textures/arizona/plaster-roughness.png",
-      "role": "roughness",
-      "colorSpace": "linear"
     }
   ],
   "materialBindings": [
-    {
-      "materialPrefix": "RF_AZ_Wood_",
-      "map": "painted-wood-base",
-      "normalMap": "painted-wood-normal",
-      "roughnessMap": "painted-wood-roughness",
-      "repeat": [
-        2,
-        3
-      ]
-    },
-    {
-      "materialPrefix": "RF_AZ_Masonry_",
-      "map": "masonry-base",
-      "normalMap": "masonry-normal",
-      "roughnessMap": "masonry-roughness",
-      "repeat": [
-        3,
-        3
-      ]
-    },
-    {
-      "materialPrefix": "RF_AZ_Roof_",
-      "map": "weathered-roof-base",
-      "normalMap": "weathered-roof-normal",
-      "roughnessMap": "weathered-roof-roughness",
-      "repeat": [
-        3,
-        4
-      ]
-    },
     {
       "materialPrefix": "RF_REG_arizona_wood",
       "map": "regional-wood-base",
       "normalMap": "regional-wood-normal",
       "roughnessMap": "regional-wood-roughness",
-      "repeat": [
-        1,
-        1
-      ]
-    },
-    {
-      "materialPrefix": "RF_REG_arizona_brick",
-      "map": "regional-brick-base",
-      "normalMap": "regional-brick-normal",
-      "roughnessMap": "regional-brick-roughness",
-      "repeat": [
-        1,
-        1
-      ]
-    },
-    {
-      "materialPrefix": "RF_REG_arizona_stone",
-      "map": "regional-stone-base",
-      "normalMap": "regional-stone-normal",
-      "roughnessMap": "regional-stone-roughness",
-      "repeat": [
-        1,
-        1
-      ]
-    },
-    {
-      "materialPrefix": "RF_REG_arizona_roof",
-      "map": "regional-roof-base",
-      "normalMap": "regional-roof-normal",
-      "roughnessMap": "regional-roof-roughness",
-      "repeat": [
-        1,
-        1
-      ]
-    },
-    {
-      "materialPrefix": "RF_REG_arizona_plaster",
-      "map": "regional-plaster-base",
-      "normalMap": "regional-plaster-normal",
-      "roughnessMap": "regional-plaster-roughness",
       "repeat": [
         1,
         1
@@ -477,13 +281,13 @@
       "lods": [
         {
           "path": "/models/arizona/arizona-freight-shed_lod0.glb",
-          "maxTriangles": 6500,
-          "maxBytes": 420000
+          "maxTriangles": 3800,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/arizona/arizona-freight-shed_lod1.glb",
-          "maxTriangles": 1800,
-          "maxBytes": 170000
+          "maxTriangles": 1150,
+          "maxBytes": 220000
         }
       ]
     },
@@ -503,13 +307,13 @@
       "lods": [
         {
           "path": "/models/arizona/arizona-mine-headframe_lod0.glb",
-          "maxTriangles": 6500,
-          "maxBytes": 420000
+          "maxTriangles": 4800,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/arizona/arizona-mine-headframe_lod1.glb",
-          "maxTriangles": 1800,
-          "maxBytes": 170000
+          "maxTriangles": 1200,
+          "maxBytes": 220000
         }
       ]
     },
@@ -639,13 +443,13 @@
       "lods": [
         {
           "path": "/models/arizona/arizona-creosote_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 1450,
+          "maxBytes": 160000
         },
         {
           "path": "/models/arizona/arizona-creosote_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 75,
+          "maxBytes": 60000
         }
       ]
     },
@@ -663,13 +467,13 @@
       "lods": [
         {
           "path": "/models/arizona/arizona-sage_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 1450,
+          "maxBytes": 160000
         },
         {
           "path": "/models/arizona/arizona-sage_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 75,
+          "maxBytes": 60000
         }
       ]
     },
@@ -711,13 +515,13 @@
       "lods": [
         {
           "path": "/models/arizona/arizona-saguaro_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 1400,
+          "maxBytes": 160000
         },
         {
           "path": "/models/arizona/arizona-saguaro_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 120,
+          "maxBytes": 30000
         }
       ]
     },
@@ -735,13 +539,13 @@
       "lods": [
         {
           "path": "/models/arizona/arizona-prickly-pear_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 1000,
+          "maxBytes": 130000
         },
         {
           "path": "/models/arizona/arizona-prickly-pear_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 100,
+          "maxBytes": 30000
         }
       ]
     },
@@ -783,13 +587,13 @@
       "lods": [
         {
           "path": "/models/arizona/arizona-juniper_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 2200,
+          "maxBytes": 260000
         },
         {
           "path": "/models/arizona/arizona-juniper_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 96,
+          "maxBytes": 60000
         }
       ]
     },
@@ -807,13 +611,13 @@
       "lods": [
         {
           "path": "/models/arizona/arizona-mesquite_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 2200,
+          "maxBytes": 200000
         },
         {
           "path": "/models/arizona/arizona-mesquite_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 96,
+          "maxBytes": 60000
         }
       ]
     },
@@ -838,6 +642,131 @@
           "path": "/models/arizona/arizona-ranch-fence_lod1.glb",
           "maxTriangles": 8500,
           "maxBytes": 1500000
+        }
+      ]
+    },
+    {
+      "id": "staffage-rancher",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1.3,
+        2,
+        1.3
+      ],
+      "lods": [
+        {
+          "path": "/models/arizona/staffage-rancher_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/arizona/staffage-rancher_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "staffage-longhorn",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1.9,
+        1.9,
+        2.8
+      ],
+      "lods": [
+        {
+          "path": "/models/arizona/staffage-longhorn_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/arizona/staffage-longhorn_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "staffage-traveller",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1.2,
+        1.9,
+        1.2
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-traveller_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-traveller_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "staffage-railway-worker",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1.4,
+        1.9,
+        1.4
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-railway-worker_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-railway-worker_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "staffage-horse",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1,
+        2.2,
+        2.5
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-horse_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-horse_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 45000
         }
       ]
     }

@@ -401,13 +401,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-oak_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 2200,
+          "maxBytes": 260000
         },
         {
           "path": "/models/tyne/tyne-oak_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 96,
+          "maxBytes": 60000
         }
       ]
     },
@@ -424,14 +424,14 @@
       ],
       "lods": [
         {
-          "path": "/models/tyne/tyne-beech_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "path": "/models/rhine/rhine-beech_lod0.glb",
+          "maxTriangles": 2200,
+          "maxBytes": 260000
         },
         {
-          "path": "/models/tyne/tyne-beech_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "path": "/models/rhine/rhine-beech_lod1.glb",
+          "maxTriangles": 96,
+          "maxBytes": 60000
         }
       ]
     },
@@ -442,20 +442,20 @@
         "ground_origin"
       ],
       "maxDimensionsM": [
-        40,
-        45,
-        45
+        12,
+        22,
+        12
       ],
       "lods": [
         {
-          "path": "/models/tyne/tyne-birch_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "path": "/models/norway/norway-birch_lod0.glb",
+          "maxTriangles": 2200,
+          "maxBytes": 420000
         },
         {
-          "path": "/models/tyne/tyne-birch_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "path": "/models/norway/norway-birch_lod1.glb",
+          "maxTriangles": 96,
+          "maxBytes": 60000
         }
       ]
     },
@@ -466,20 +466,20 @@
         "ground_origin"
       ],
       "maxDimensionsM": [
-        40,
-        45,
-        45
+        12,
+        22,
+        12
       ],
       "lods": [
         {
-          "path": "/models/tyne/tyne-willow_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "path": "/models/norway/norway-alder_lod0.glb",
+          "maxTriangles": 2200,
+          "maxBytes": 420000
         },
         {
-          "path": "/models/tyne/tyne-willow_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "path": "/models/norway/norway-alder_lod1.glb",
+          "maxTriangles": 96,
+          "maxBytes": 60000
         }
       ]
     },
@@ -490,20 +490,20 @@
         "ground_origin"
       ],
       "maxDimensionsM": [
-        40,
-        45,
-        45
+        12,
+        22,
+        12
       ],
       "lods": [
         {
-          "path": "/models/tyne/tyne-pine_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "path": "/models/norway/norway-pine_lod0.glb",
+          "maxTriangles": 2200,
+          "maxBytes": 420000
         },
         {
-          "path": "/models/tyne/tyne-pine_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "path": "/models/norway/norway-pine_lod1.glb",
+          "maxTriangles": 96,
+          "maxBytes": 60000
         }
       ]
     },
@@ -520,14 +520,14 @@
       ],
       "lods": [
         {
-          "path": "/models/tyne/tyne-hedge_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "path": "/models/rhine/rhine-hedge_lod0.glb",
+          "maxTriangles": 1450,
+          "maxBytes": 160000
         },
         {
-          "path": "/models/tyne/tyne-hedge_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "path": "/models/rhine/rhine-hedge_lod1.glb",
+          "maxTriangles": 75,
+          "maxBytes": 60000
         }
       ]
     },
@@ -569,13 +569,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-gorse_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 1450,
+          "maxBytes": 160000
         },
         {
           "path": "/models/tyne/tyne-gorse_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 75,
+          "maxBytes": 60000
         }
       ]
     },
@@ -810,13 +810,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-lighthouse_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 3400,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/tyne/tyne-lighthouse_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 600,
+          "maxBytes": 220000
         }
       ]
     },
@@ -851,20 +851,20 @@
         "ground_origin"
       ],
       "maxDimensionsM": [
-        40,
-        45,
-        45
+        24,
+        12,
+        24
       ],
       "lods": [
         {
-          "path": "/models/tyne/tyne-rock_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "path": "/models/norway/norway-boulder-b_lod0.glb",
+          "maxTriangles": 1300,
+          "maxBytes": 420000
         },
         {
-          "path": "/models/tyne/tyne-rock_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "path": "/models/norway/norway-boulder-b_lod1.glb",
+          "maxTriangles": 200,
+          "maxBytes": 110000
         }
       ]
     },
@@ -1189,6 +1189,308 @@
           "path": "/models/tyne/tyne-tank_lod1.glb",
           "maxTriangles": 1500,
           "maxBytes": 330000
+        }
+      ]
+    },
+    {
+      "id": "tyne-steam-tug",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe",
+        "waterline",
+        "funnel_top"
+      ],
+      "maxDimensionsM": [
+        7.2,
+        11,
+        21
+      ],
+      "lods": [
+        {
+          "path": "/models/tyne/tyne-steam-tug_lod0.glb",
+          "maxTriangles": 3800,
+          "maxBytes": 420000
+        },
+        {
+          "path": "/models/tyne/tyne-steam-tug_lod1.glb",
+          "maxTriangles": 600,
+          "maxBytes": 90000
+        }
+      ]
+    },
+    {
+      "id": "staffage-traveller",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1.2,
+        1.9,
+        1.2
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-traveller_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-traveller_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "staffage-railway-worker",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1.4,
+        1.9,
+        1.4
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-railway-worker_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-railway-worker_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "staffage-woman-basket",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1.2,
+        1.9,
+        1.2
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-woman-basket_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-woman-basket_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 60000
+        }
+      ]
+    },
+    {
+      "id": "staffage-conductor",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1.3,
+        2,
+        1.3
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-conductor_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-conductor_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "staffage-school-child",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        0.9,
+        1.4,
+        0.9
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-school-child_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-school-child_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "staffage-cow",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1.2,
+        1.8,
+        2.6
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-cow_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-cow_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "staffage-sheep",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        0.8,
+        1.1,
+        1.4
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-sheep_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-sheep_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "staffage-horse",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1,
+        2.2,
+        2.5
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-horse_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-horse_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "staffage-dog",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        0.5,
+        0.8,
+        1.2
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-dog_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-dog_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "staffage-hay-cart",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        2.4,
+        2.8,
+        4.4
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-hay-cart_lod0.glb",
+          "maxTriangles": 1600,
+          "maxBytes": 330000
+        },
+        {
+          "path": "/models/norway/staffage-hay-cart_lod1.glb",
+          "maxTriangles": 260,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "norway-rowing-boat",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "waterline"
+      ],
+      "maxDimensionsM": [
+        2.2,
+        1.5,
+        5.8
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/norway-rowing-boat_lod0.glb",
+          "maxTriangles": 2200,
+          "maxBytes": 420000
+        },
+        {
+          "path": "/models/norway/norway-rowing-boat_lod1.glb",
+          "maxTriangles": 360,
+          "maxBytes": 60000
         }
       ]
     }

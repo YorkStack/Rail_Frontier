@@ -110,13 +110,13 @@
       "lods": [
         {
           "path": "/models/rhine/rhine-terrace_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 4800,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/rhine/rhine-terrace_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 1000,
+          "maxBytes": 220000
         }
       ]
     },
@@ -401,13 +401,13 @@
       "lods": [
         {
           "path": "/models/rhine/rhine-oak_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 2200,
+          "maxBytes": 260000
         },
         {
           "path": "/models/rhine/rhine-oak_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 96,
+          "maxBytes": 60000
         }
       ]
     },
@@ -425,13 +425,13 @@
       "lods": [
         {
           "path": "/models/rhine/rhine-beech_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 2200,
+          "maxBytes": 260000
         },
         {
           "path": "/models/rhine/rhine-beech_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 96,
+          "maxBytes": 60000
         }
       ]
     },
@@ -442,20 +442,20 @@
         "ground_origin"
       ],
       "maxDimensionsM": [
-        40,
-        45,
-        45
+        12,
+        22,
+        12
       ],
       "lods": [
         {
-          "path": "/models/rhine/rhine-birch_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "path": "/models/norway/norway-birch_lod0.glb",
+          "maxTriangles": 2200,
+          "maxBytes": 420000
         },
         {
-          "path": "/models/rhine/rhine-birch_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "path": "/models/norway/norway-birch_lod1.glb",
+          "maxTriangles": 96,
+          "maxBytes": 60000
         }
       ]
     },
@@ -466,20 +466,20 @@
         "ground_origin"
       ],
       "maxDimensionsM": [
-        40,
-        45,
-        45
+        12,
+        22,
+        12
       ],
       "lods": [
         {
-          "path": "/models/rhine/rhine-willow_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "path": "/models/norway/norway-alder_lod0.glb",
+          "maxTriangles": 2200,
+          "maxBytes": 420000
         },
         {
-          "path": "/models/rhine/rhine-willow_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "path": "/models/norway/norway-alder_lod1.glb",
+          "maxTriangles": 96,
+          "maxBytes": 60000
         }
       ]
     },
@@ -490,20 +490,20 @@
         "ground_origin"
       ],
       "maxDimensionsM": [
-        40,
-        45,
-        45
+        12,
+        22,
+        12
       ],
       "lods": [
         {
-          "path": "/models/rhine/rhine-pine_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "path": "/models/norway/norway-pine_lod0.glb",
+          "maxTriangles": 2200,
+          "maxBytes": 420000
         },
         {
-          "path": "/models/rhine/rhine-pine_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "path": "/models/norway/norway-pine_lod1.glb",
+          "maxTriangles": 96,
+          "maxBytes": 60000
         }
       ]
     },
@@ -521,13 +521,13 @@
       "lods": [
         {
           "path": "/models/rhine/rhine-hedge_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 1450,
+          "maxBytes": 160000
         },
         {
           "path": "/models/rhine/rhine-hedge_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 75,
+          "maxBytes": 60000
         }
       ]
     },
@@ -569,13 +569,13 @@
       "lods": [
         {
           "path": "/models/rhine/rhine-vine_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 1700,
+          "maxBytes": 190000
         },
         {
           "path": "/models/rhine/rhine-vine_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 10,
+          "maxBytes": 30000
         }
       ]
     },
@@ -851,20 +851,20 @@
         "ground_origin"
       ],
       "maxDimensionsM": [
-        40,
-        45,
-        45
+        24,
+        12,
+        24
       ],
       "lods": [
         {
-          "path": "/models/rhine/rhine-rock_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "path": "/models/norway/norway-boulder-a_lod0.glb",
+          "maxTriangles": 1300,
+          "maxBytes": 420000
         },
         {
-          "path": "/models/rhine/rhine-rock_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "path": "/models/norway/norway-boulder-a_lod1.glb",
+          "maxTriangles": 200,
+          "maxBytes": 110000
         }
       ]
     },
@@ -1189,6 +1189,308 @@
           "path": "/models/rhine/rhine-tank_lod1.glb",
           "maxTriangles": 1500,
           "maxBytes": 330000
+        }
+      ]
+    },
+    {
+      "id": "rhine-passenger-steamer",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe",
+        "waterline",
+        "funnel_top"
+      ],
+      "maxDimensionsM": [
+        7.4,
+        12,
+        37
+      ],
+      "lods": [
+        {
+          "path": "/models/rhine/rhine-passenger-steamer_lod0.glb",
+          "maxTriangles": 4800,
+          "maxBytes": 520000
+        },
+        {
+          "path": "/models/rhine/rhine-passenger-steamer_lod1.glb",
+          "maxTriangles": 700,
+          "maxBytes": 90000
+        }
+      ]
+    },
+    {
+      "id": "staffage-traveller",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1.2,
+        1.9,
+        1.2
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-traveller_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-traveller_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "staffage-railway-worker",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1.4,
+        1.9,
+        1.4
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-railway-worker_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-railway-worker_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "staffage-woman-basket",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1.2,
+        1.9,
+        1.2
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-woman-basket_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-woman-basket_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 60000
+        }
+      ]
+    },
+    {
+      "id": "staffage-conductor",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1.3,
+        2,
+        1.3
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-conductor_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-conductor_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "staffage-school-child",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        0.9,
+        1.4,
+        0.9
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-school-child_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-school-child_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "staffage-cow",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1.2,
+        1.8,
+        2.6
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-cow_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-cow_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "staffage-sheep",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        0.8,
+        1.1,
+        1.4
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-sheep_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-sheep_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "staffage-horse",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1,
+        2.2,
+        2.5
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-horse_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-horse_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "staffage-dog",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        0.5,
+        0.8,
+        1.2
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-dog_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-dog_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "staffage-hay-cart",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        2.4,
+        2.8,
+        4.4
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-hay-cart_lod0.glb",
+          "maxTriangles": 1600,
+          "maxBytes": 330000
+        },
+        {
+          "path": "/models/norway/staffage-hay-cart_lod1.glb",
+          "maxTriangles": 260,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "norway-rowing-boat",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "waterline"
+      ],
+      "maxDimensionsM": [
+        2.2,
+        1.5,
+        5.8
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/norway-rowing-boat_lod0.glb",
+          "maxTriangles": 2200,
+          "maxBytes": 420000
+        },
+        {
+          "path": "/models/norway/norway-rowing-boat_lod1.glb",
+          "maxTriangles": 360,
+          "maxBytes": 60000
         }
       ]
     }

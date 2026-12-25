@@ -10,7 +10,7 @@
    "lod0": 3600,
    "lod1": 760,
    "texture": [
-    1024,
+    768,
     256
    ],
    "maxTriangles": [

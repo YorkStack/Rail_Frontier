@@ -1,10 +1,10 @@
 # Higgsfield-generated assets
 
-The meshes and base textures listed here were generated on 2026-12-25 with the project owner's own paid Higgsfield account (3D text-to-model tools), at the owner's request, for use in Rail Frontier. The generation service returned the model names below. No third-party model, photograph or texture was used as an input; every generation started from the text prompt shown.
+The meshes and base textures listed here were generated on 2026-12-25 and 2026-12-26 with the project owner's own paid Higgsfield account (3D text-to-model tools), at the owner's request, for use in Rail Frontier. The generation service returned the model names below. No third-party model, photograph or texture was used as an input; every generation started from the text prompt shown.
 
 Use of the outputs is governed by the Higgsfield terms that apply to the owner's plan. Those terms were not reviewed as part of this work, so confirm them before a commercial release. These files are therefore listed separately and are not claimed to be hand-authored original work under the project's MIT licence.
 
-Every file was post-processed in Blender 4.0.2 by `tools/blender/import_generated_asset.py` (scale, axes, pivot, decimation, LOD1, colour grading, palette PNG, window panes, attachment nodes). The Norway stations also keep the platform canopy, posts, benches, platform doors and one chimney of the earlier project-authored models; the Rhine and Tyne stations keep their platform canopies; the El 18 keeps its authored pantographs, insulators and roof equipment. Several files share one generation with different colour grading, as the repeated job ids show.
+Every file was post-processed in Blender 4.0.2 by `tools/blender/import_generated_asset.py` (scale, axes, pivot, decimation, LOD1, colour grading, palette PNG or WebP, window panes, attachment nodes). The Norway stations also keep the platform canopy, posts, benches, platform doors and one chimney of the earlier project-authored models; the Rhine and Tyne stations keep their platform canopies; the El 18 keeps its authored pantographs, insulators and roof equipment. Several files share one generation with different colour grading, as the repeated job ids show.
 
 ## arizona-adobe-house
 
@@ -23,6 +23,18 @@ Every file was post-processed in Blender 4.0.2 by `tools/blender/import_generate
 - Files: `assets/runtime/models/arizona/arizona-depot_lod0.glb`, `_lod1.glb`
 - Model: `tripo_3d`, job `2050d716-f5e8-4dc4-8a61-96030822ebd7`
 - Prompt: An American desert railroad depot from 1900, long single storey wooden building with mustard yellow board and batten walls and brown trim, wide overhanging shingle gable roof with brackets, bay window, freight door, low wooden platform deck around it, realistic, no signs, clean game asset, isolated building
+
+## arizona-freight-shed
+
+- Files: `assets/runtime/models/arizona/arizona-freight-shed_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `376c5198-e4d5-4bf2-b04c-474340a8394f`
+- Prompt: An old American railroad freight house, long weathered brown wooden warehouse with sliding doors, raised wooden loading platform, shingle gable roof with deep eaves, realistic, clean game asset, isolated building
+
+## arizona-mine-headframe
+
+- Files: `assets/runtime/models/arizona/arizona-mine-headframe_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `44593ec8-d38d-4a05-acbd-18718408aa5f`
+- Prompt: An old desert mine headframe, tall weathered timber A-frame tower with one large winding wheel on top and a small rusty corrugated iron shed beside it, realistic, clean game asset, isolated building
 
 ## arizona-shop-awning
 
@@ -86,6 +98,18 @@ Every file was post-processed in Blender 4.0.2 by `tools/blender/import_generate
 - Model: `tripo_h3_5_text_to_3d`, job `452a35ac-0db6-441b-944d-7de88c5a756a`
 - Prompt: A very long railway passenger coach from around 1900, original generic design, long straight wooden body about six times longer than it is tall, dark red varnished vertical planks below and cream window band above, one long row of twelve identical rectangular windows with dark glass along the side, a door at each end, curved light grey roof with small ventilators, two four-wheel bogies near the ends, buffers, black underframe with truss rods, realistic, neutral even lighting, clean game asset, isolated vehicle
 - Negative prompt: text, numbers, logo, rails, track, ground, base, people
+
+## hawthorn
+
+- Files: `assets/runtime/models/tyne/tyne-oak_lod0.glb`, `_lod1.glb`; `assets/runtime/models/arizona/arizona-mesquite_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `7265949d-5a0f-4ce9-a050-cade089f7f56`
+- Prompt: A single windswept hawthorn tree, short twisted dark trunk leaning to one side, crown of small dense dark green leaves blown to one side by the wind, realistic natural colours, neutral even lighting, clean game asset, isolated object
+
+## juniper
+
+- Files: `assets/runtime/models/arizona/arizona-juniper_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `7b453ad1-0c14-4976-b617-0b06a7291963`
+- Prompt: A desert juniper tree, short thick twisted grey trunk splitting near the ground, broad low irregular crown of dense dusty olive green foliage clumps, realistic natural colours, clean game asset, isolated object without ground
 
 ## nord-2-6-0
 
@@ -185,11 +209,23 @@ Every file was post-processed in Blender 4.0.2 by `tools/blender/import_generate
 - Model: `tripo_3d`, job `85d01200-5388-4c89-8a30-b676d4bf1d48`
 - Prompt: A timber yard storage scene as one object, wide low wooden deck with several neat stacks of long logs and piles of sawn planks, realistic, clean game asset, isolated
 
+## oak
+
+- Files: `assets/runtime/models/rhine/rhine-oak_lod0.glb`, `_lod1.glb`; `assets/runtime/models/rhine/rhine-beech_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `8b3abbd1-ef7d-42be-b69b-1c5c306e7fab`
+- Prompt: A single mature broadleaf oak tree, short thick brown trunk, wide rounded dense crown of medium green leaves in irregular overlapping clumps, realistic natural colours, neutral even lighting, clean game asset, isolated object
+
 ## pine
 
 - Files: `assets/runtime/models/norway/norway-pine_lod0.glb`, `_lod1.glb`
 - Model: `tripo_3d`, job `b5f024c0-e97c-43f9-8741-e81a8c8b583f`
 - Prompt: A single mature Scots pine tree, tall brown trunk with bare lower half, dense rounded irregular crown of dark green needle foliage in several thick overlapping clumps covering the upper half, realistic natural forest tree, dark green foliage, neutral even lighting, clean game asset, isolated object
+
+## prickly-pear
+
+- Files: `assets/runtime/models/arizona/arizona-prickly-pear_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `871e6344-768d-42cd-a3de-6236c7ca8a00`
+- Prompt: A prickly pear cactus, clump of flat oval green pads growing on top of each other with a few small red fruits, natural desert plant, realistic, clean game asset, isolated object without ground
 
 ## rhine-barn
 
@@ -300,6 +336,13 @@ Every file was post-processed in Blender 4.0.2 by `tools/blender/import_generate
 - Model: `tripo_h3_5_text_to_3d`, job `4365381e-b1b5-4967-930b-0b1049aa082e`
 - Prompt: A German style passenger steam locomotive with tender from 1910, original generic design, 4-6-0 wheel arrangement, black boiler, red wheels and red underframe, three pairs of large driving wheels with rods, small leading bogie, tall chimney, two domes, closed cab with side windows, black box tender on bogies, buffers, realistic, clean game asset, isolated vehicle
 
+## rhine-passenger-steamer
+
+- Files: `assets/runtime/models/rhine/rhine-passenger-steamer_lod0.glb`, `_lod1.glb`
+- Model: `tripo_h3_5_text_to_3d`, job `6cc67e9e-305e-4b2a-85f5-237a6be7cc38`
+- Prompt: A small river paddle steamer excursion boat from 1900, long low white hull, one passenger deck saloon with a row of large windows and an open upper sun deck with railings, exactly one round paddle wheel housing amidships on each side, one tall black funnel in the middle, small wheelhouse at the front, realistic, clean game asset, isolated vehicle
+- Negative prompt: text, ocean liner, water, ground, people
+
 ## rhine-shop
 
 - Files: `assets/runtime/models/rhine/rhine-shop_lod0.glb`, `_lod1.glb`
@@ -324,11 +367,29 @@ Every file was post-processed in Blender 4.0.2 by `tools/blender/import_generate
 - Model: `tripo_3d`, job `f091010d-2285-40c5-b357-87646bd0d07e`
 - Prompt: A four-wheel railway tank wagon from the 1920s, one horizontal riveted grey steel cylinder tank with a small filling dome on top, iron straps, black iron underframe, spoked wheels, round buffers at both ends, realistic, clean game asset, isolated vehicle
 
+## rhine-terrace
+
+- Files: `assets/runtime/models/rhine/rhine-terrace_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `6b8ecd87-beb8-4768-ae8c-f5a7aed9f0f0`
+- Prompt: A row of three attached narrow old German town houses, three storeys, steep slate gables, plaster fronts in cream, ochre and soft red, white framed windows, three wooden front doors, realistic, clean game asset, isolated building
+
 ## rhine-villa
 
 - Files: `assets/runtime/models/rhine/rhine-villa_lod0.glb`, `_lod1.glb`
 - Model: `tripo_3d`, job `8622f840-0df4-4d7b-8b0b-4c8bd3fab84c`
 - Prompt: An elegant European villa from 1900, two storeys, pale yellow plaster walls with light stone corner blocks, tall white framed windows with grey shutters on all four sides, dark slate mansard roof with small dormers, two chimneys, stone steps to a wooden front door in the middle of the front, realistic, clean game asset, isolated building
+
+## saguaro
+
+- Files: `assets/runtime/models/arizona/arizona-saguaro_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `d6de2bb7-45af-4b4e-9cfe-cfc844b19f08`
+- Prompt: A tall saguaro cactus with a ribbed green main column and three upward curving arms, natural desert plant, realistic, clean game asset, isolated object without ground
+
+## shrubs
+
+- Files: `assets/runtime/models/rhine/rhine-hedge_lod0.glb`, `_lod1.glb`; `assets/runtime/models/tyne/tyne-gorse_lod0.glb`, `_lod1.glb`; `assets/runtime/models/arizona/arizona-sage_lod0.glb`, `_lod1.glb`; `assets/runtime/models/arizona/arizona-creosote_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `567aa841-647c-46aa-afd9-32994787c79a`
+- Prompt: A single silver birch tree, slender white bark trunk with dark markings, airy oval crown of small light green leaves in irregular clusters, realistic natural colours, neutral even lighting, clean game asset, isolated object
 
 ## spruce
 
@@ -373,11 +434,23 @@ Every file was post-processed in Blender 4.0.2 by `tools/blender/import_generate
 - Model: `tripo_3d`, job `dc7424d3-e049-4b53-9910-02f65077bd4d`
 - Prompt: A sturdy brown fjord work horse with a light mane standing on four legs, realistic proportions, clean low poly game asset, isolated animal
 
+## staffage-longhorn
+
+- Files: `assets/runtime/models/arizona/staffage-longhorn_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `9a6a8794-ec65-4e3d-af42-83ce89306b44`
+- Prompt: A longhorn cow with very long wide horns, speckled brown and white coat, standing still on four legs, natural anatomy, realistic game asset, isolated animal
+
 ## staffage-railway-worker
 
 - Files: `assets/runtime/models/norway/staffage-railway-worker_lod0.glb`, `_lod1.glb`
 - Model: `tripo_3d`, job `82cd25f4-4700-423e-aa87-22da67527721`
 - Prompt: A standing railway worker in 1900 clothing, dark navy work jacket and trousers, flat peaked cap, heavy boots, holding a small lantern, upright pose, realistic proportions, clean low poly game character, isolated
+
+## staffage-rancher
+
+- Files: `assets/runtime/models/arizona/staffage-rancher_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `5ba7889a-c110-4b2c-ad66-8ac7c445d824`
+- Prompt: A standing American rancher from 1900, wide brimmed felt hat, tan work shirt, brown leather vest, blue denim trousers, leather boots, holding a coiled rope, empty belt, upright pose, realistic proportions, clean low poly game character, isolated
 
 ## staffage-reindeer
 
@@ -488,6 +561,12 @@ Every file was post-processed in Blender 4.0.2 by `tools/blender/import_generate
 - Prompt: A steam locomotive with coupled tender from 1890s northern England, original generic design, 0-6-0 wheel arrangement with three pairs of large driving wheels and splashers, apple green boiler with black and white lining bands, black smokebox and flared chimney at the front, brass steam dome, rounded cab, separate green six-wheel coal tender behind, buffers, realistic, neutral even lighting, clean game asset, isolated vehicle
 - Negative prompt: text, numbers, logo, rails, track, ground, base, people, smoke
 
+## tyne-lighthouse
+
+- Files: `assets/runtime/models/tyne/tyne-lighthouse_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `6eeed737-5aa0-48c2-a477-59902dfb6d9f`
+- Prompt: A white round stone lighthouse from 1900 with one broad red band, black iron gallery railing and glass lantern room with a domed cap at the top, small door at the base, realistic, no text, clean game asset, isolated building
+
 ## tyne-mail
 
 - Files: `assets/runtime/models/tyne/tyne-mail_lod0.glb`, `_lod1.glb`
@@ -518,6 +597,12 @@ Every file was post-processed in Blender 4.0.2 by `tools/blender/import_generate
 - Model: `tripo_3d`, job `759d599c-eb82-428f-af1b-90ead542db1b`
 - Prompt: A 1930s Norwegian railway station building, long two-storey red brick building, white framed windows on all four sides, plain hipped-free gable roof with grey slate, one brick chimney, stone base, a door with small canopy in the middle of one long side, realistic, no signs, clean game asset, isolated building
 
+## tyne-steam-tug
+
+- Files: `assets/runtime/models/tyne/tyne-steam-tug_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `4a2fa990-3166-4fce-93dd-68e544bc0951`
+- Prompt: A sturdy harbour steam tugboat from 1900, black hull with red waterline, dark brown wooden wheelhouse, one tall black funnel with a red band, rope fenders around the bow, low aft deck with towing hook, realistic, no text, clean game asset, isolated
+
 ## tyne-stone-house
 
 - Files: `assets/runtime/models/tyne/tyne-stone-house_lod0.glb`, `_lod1.glb`
@@ -541,3 +626,9 @@ Every file was post-processed in Blender 4.0.2 by `tools/blender/import_generate
 - Files: `assets/runtime/models/tyne/tyne-villa_lod0.glb`, `_lod1.glb`
 - Model: `tripo_3d`, job `8622f840-0df4-4d7b-8b0b-4c8bd3fab84c`
 - Prompt: An elegant European villa from 1900, two storeys, pale yellow plaster walls with light stone corner blocks, tall white framed windows with grey shutters on all four sides, dark slate mansard roof with small dormers, two chimneys, stone steps to a wooden front door in the middle of the front, realistic, clean game asset, isolated building
+
+## vine
+
+- Files: `assets/runtime/models/rhine/rhine-vine_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `7f21295e-0869-40dc-bce7-8a4fe62c606e`
+- Prompt: One straight row of grape vines in a vineyard, evenly spaced thin wooden stakes with gnarled brown vine stems and bright green vine leaves forming a narrow leafy hedge, realistic natural colours, clean game asset, isolated object without ground
