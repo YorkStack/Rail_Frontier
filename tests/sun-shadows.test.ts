@@ -50,3 +50,11 @@ test('lit shaders receive the terrain shadow exactly once',()=>{
   assert.equal(receiveTerrainShadow(once),once);
   assert.equal(receiveTerrainShadow(THREE.ShaderLib.basic.fragmentShader),THREE.ShaderLib.basic.fragmentShader);
 });
+
+test('translucent materials add one transmission term to the sun and keep the shadow',()=>{
+  for(const kind of ['crown','blade'] as const){
+    const shader=receiveTerrainShadow(THREE.ShaderLib.standard.fragmentShader,kind);
+    assert.equal(shader.split('reflectedLight.directDiffuse+=rfTransmission(').length-1,1);assert.ok(shader.indexOf('rfOpenSun=')<shader.indexOf('rfShadowFade(vDirectionalShadowCoord'));
+    assert.ok(shader.indexOf('reflectedLight.directDiffuse+=')>shader.indexOf('rfShadowFade(vDirectionalShadowCoord'));
+  }
+});

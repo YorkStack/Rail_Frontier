@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import {tierLevel} from '../graphics-quality.js';
 import {collectBlockedGround,type BlockedGround,type GroundPlot} from './blocked-ground.js';
 import {GROUND_COVER_CELL_M as CELL_M,GROUND_COVER_STRIDE as STRIDE,fillGroundCover,groundCoverCandidates,groundCoverKinds,type GroundCoverKind,type GroundCoverRegion,type GroundCoverSite} from './ground-cover-placement.js';
+import {markTranslucent} from './sun-receiver.js';
 import type {RealismContext,RealismShared,RealismTechnique,RealismUniforms} from './shared.js';
 
 interface KindBudget {instances:number;rangeM:number}
@@ -77,13 +78,13 @@ vec3 transformed=position;
 }
 `;
 function coverMaterial(uniforms:RealismUniforms,fade:{value:THREE.Vector3},kind:GroundCoverKind):THREE.MeshStandardMaterial {
-  const material=new THREE.MeshStandardMaterial({roughness:1,metalness:0,side:THREE.DoubleSide});material.name=`ground-cover-${kind}`;
+  const material=new THREE.MeshStandardMaterial({roughness:1,metalness:0,side:THREE.DoubleSide});material.name=`ground-cover-${kind}`;if(kind==='grass')markTranslucent(material,'blade');
   material.customProgramCacheKey=()=>'rail-frontier-ground-cover-v1';
   material.onBeforeCompile=shader=>{
     shader.uniforms.rfTime=uniforms.rfTime;shader.uniforms.rfCoverFade=fade;
     shader.vertexShader=shader.vertexShader.replace('void main() {',`${VERTEX_PARS}\nvoid main() {`)
       .replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(rfTurn(normal.xz),normal.y).xzy;objectNormal=normalize(objectNormal+vec3(rfForm.z,0.0,rfForm.w));')
-      .replace('#include <begin_vertex>',`${VERTEX_PLACE}\nvec3 rfStem=mix(vec3(.62),vec3(1.22,1.24,1.1),rfPart.x);vRfCover=rfCoverFade.z>.5?rfTint.rgb*mix(rfStem,vec3(1.0),rfPart.y):rfTint.rgb;if(rfCoverFade.z>1.5&&rfPart.y<.5)vRfCover=vec3(.06,.1,.03);`);
+      .replace('#include <begin_vertex>',`${VERTEX_PLACE}\nvec3 rfStem=mix(vec3(.74),vec3(1.32,1.34,1.15),rfPart.x);vRfCover=rfCoverFade.z>.5?rfTint.rgb*mix(rfStem,vec3(1.0),rfPart.y):rfTint.rgb;if(rfCoverFade.z>1.5&&rfPart.y<.5)vRfCover=vec3(.06,.1,.03);`);
     shader.fragmentShader=shader.fragmentShader.replace('void main() {','varying vec3 vRfCover;\nvoid main() {')
       .replace('#include <color_fragment>','diffuseColor.rgb*=vRfCover;')
       // Both sides of a blade are lit like the ground below it, so no flip for back faces.
