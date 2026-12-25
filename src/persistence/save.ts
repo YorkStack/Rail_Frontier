@@ -98,7 +98,9 @@ const stateV8Schema=stateV7Schema.extend({operations:operationsSchema});
 const stateV11Schema=stateV8Schema.extend({learning:learningSchema});
 const cargoKinds=z.enum(['passengers','mail','timber','lumber','coal','ore','steel','oil']);
 const regionalCargo=cargo.extend({kind:cargoKinds});
+const companySchema=stateV6Schema.shape.company;
 const stateSchema=stateV11Schema.extend({
+ company:companySchema.extend({ledger:z.array(companySchema.shape.ledger.element.extend({category:z.enum([...companySchema.shape.ledger.element.shape.category.options,'grant'])}))}),
  stations:z.array(stationSchema.extend({storage:z.array(regionalCargo)})),
  trains:z.array(stateV6Schema.shape.trains.element.extend({cargo:z.array(regionalCargo)})),
  industries:z.array(stateV6Schema.shape.industries.element.extend({inventory:z.partialRecord(cargoKinds,nonnegative)})),

@@ -28,7 +28,9 @@ Operating costs can take cash below zero, down to an overdraft of 2,500,000 mino
 
  MonthlyAccounts aggregates ledger categories, keyed by game month. Transaction timestamp is completed simulation tick; entityId can retain a demolished entity's historical ID.
 
-At each day boundary, `compactLedger()` merges operating entries older than the previous month into one entry per month and category. Above 20,000 entries only the current month keeps its detail. Totals per month and category do not change. Construction and vehicle receipts are never merged, because station architecture reads the original construction receipt.
+At each day boundary, `compactLedger()` merges operating entries older than the previous month into one entry per month and category. Above 20,000 entries only the current month keeps its detail. Totals per month and category do not change. Construction, vehicle and grant receipts are never merged, because station architecture reads the original construction receipt.
+
+`claimStarterAid` pays a one-time grant, posted in the ledger category `grant`. It is available only while the company has no train that can earn and too little cash to continue. If two towns are already connected, it raises cash to the price of the cheapest passenger train. Otherwise it raises cash to a regional target: 800,000 whole units in Norway, 3,700,000 on the Rhine and Tyne. A grant counts as neither revenue nor capital expenditure. The ledger entry itself records that the aid was used.
 
 ## Atomic commands
 
