@@ -67,6 +67,15 @@ export function markUiLayer<T extends THREE.Object3D>(object:T):T {object.traver
 
 const TIME_ELAPSED_EXT=0x88BF,GPU_DISJOINT_EXT=0x8FBB;
 
+/** `wall`: water, clouds and other visual animation run on wall-clock time, also while the
+ * simulation is paused (the whole guided building phase). `simulation`: visual time equals
+ * simulation time, which makes paused frames reproducible for tests (`?visual-clock=sim`). */
+export type VisualClockMode='wall'|'simulation';
+let visualClockMode:VisualClockMode='wall';
+export function setVisualClockMode(mode:VisualClockMode):void {visualClockMode=mode;}
+export function getVisualClockMode():VisualClockMode {return visualClockMode;}
+const reducedMotion=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null;
+
 export class RealismPipeline {
   readonly shared:RealismShared;
   private readonly listeners=new Set<(quality:GraphicsQuality)=>void>();
@@ -75,6 +84,8 @@ export class RealismPipeline {
   private readonly reflection:PlanarReflection;
   private readonly counts={shadowAndMain:0,reflection:0,post:0,ui:0,total:0,mainTriangles:0,reflectionTriangles:0,triangles:0};
   private lastWallMs=0;
+  private visualTimeS=0;
+  private deltaS=0;
   private ready=false;
   private disposed=false;
   private gpuMs:number|null=null;
@@ -132,12 +143,22 @@ export class RealismPipeline {
   /** H8 */
   resize(width:number,height:number,pixelRatio:number):void {if(this.disposed)return;for(const [,technique] of this.techniques)technique.resize?.(width,height,pixelRatio);}
 
+  /** Call once per frame before `render()`. Returns the visual animation time in seconds,
+   * which FjordRenderer also writes into the water and waterfall `time` uniforms.
+   * Wall-clock by default so that water keeps moving while the simulation is paused; it
+   * stands still for players who ask for reduced motion. A hidden tab produces no frames,
+   * and the step is clamped to 0.25 s, so time does not jump after a pause. */
+  advanceClock(simulationTimeS:number):number {
+    const now=performance.now();this.deltaS=this.lastWallMs===0?0:Math.min(.25,Math.max(0,(now-this.lastWallMs)/1000));this.lastWallMs=now;
+    if(visualClockMode==='simulation')this.visualTimeS=simulationTimeS;else if(!reducedMotion?.matches)this.visualTimeS+=this.deltaS;
+    this.shared.uniforms.rfTime.value=this.visualTimeS;return this.visualTimeS;
+  }
+
   /** H7: replaces the single `renderer.render(scene,camera)` call. */
-  render(timeS:number):void {
+  render():void {
     if(this.disposed)return;
-    const {renderer,scene,camera}=this.context,info=renderer.info,now=performance.now(),deltaS=this.lastWallMs===0?0:Math.min(.25,Math.max(0,(now-this.lastWallMs)/1000));this.lastWallMs=now;
-    const frame:RealismFrame={timeS,deltaS,target:this.context.controlsTarget()};
-    this.shared.uniforms.rfTime.value=timeS;
+    const {renderer,scene,camera}=this.context,info=renderer.info;
+    const frame:RealismFrame={timeS:this.visualTimeS,deltaS:this.deltaS,target:this.context.controlsTarget()};
     for(const [,technique] of this.techniques)technique.update?.(frame);
     this.syncSun();
     // WebGLRenderer resets its counters on every render() call. With several passes per
