@@ -22,7 +22,11 @@ Money is a safe integer in minor units. cash = openingCash + sum(ledger.amount) 
 
 Live company reports derive from authoritative state rather than adding saved summary fields. Monthly and all-time operating profit equal passenger, mail and freight revenue minus maintenance/running costs; capital expenditure remains separate. Infrastructure value is the immutable historical track and electrification construction cost stored on owned edges. Station and vehicle values use the current content purchase values until depreciation, sales and asset-specific historical values are introduced. Company value is cash plus owned infrastructure, station and vehicle value. Train services own lifetime revenue, operating cost and distance; route reports aggregate only trains currently assigned to that route.
 
-For distance-based running costs, accumulate per-train fractional minor units in costRemainder; post floor(total) and carry the remainder. Daily maintenance posts once at the fixed day boundary. MonthlyAccounts aggregates ledger categories, keyed by game month. Transaction timestamp is completed simulation tick; entityId can retain a demolished entity's historical ID.
+For distance-based running costs, accumulate per-train fractional minor units in costRemainder; post floor(total) and carry the remainder. Daily maintenance posts once at the fixed day boundary.
+
+Operating costs can take cash below zero, down to an overdraft of 2,500,000 minor units (25,000 whole units; `OVERDRAFT_LIMIT` in `src/simulation/finance.ts`). Costs beyond the limit are waived and never posted, so trains keep running and later fares repay the overdraft. The overdraft carries no interest. Construction, vehicles and upgrades always require sufficient cash. Negative cash is the only stored value; `financeStatus()` derives the display flags, and cash = openingCash + sum(ledger.amount) still holds.
+
+ MonthlyAccounts aggregates ledger categories, keyed by game month. Transaction timestamp is completed simulation tick; entityId can retain a demolished entity's historical ID.
 
 ## Atomic commands
 

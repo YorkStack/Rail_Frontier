@@ -2,6 +2,16 @@ import { allocateId, type GameState, type Id, type Money, type Transaction } fro
 
 export type TransactionCategory=Transaction['category'];
 
+/** Upkeep and running costs may take cash this far below zero; purchases never may. */
+export const OVERDRAFT_LIMIT:Money=2_500_000;
+
+export interface FinanceStatus {overdrawn:boolean;overdraft:Money;overdraftLimit:Money;limitReached:boolean}
+/** Derived from cash, so it needs no saved field. */
+export function financeStatus(state:Pick<GameState,'company'>):FinanceStatus {
+  const overdraft=Math.max(0,-state.company.cash);
+  return {overdrawn:overdraft>0,overdraft,overdraftLimit:OVERDRAFT_LIMIT,limitReached:overdraft>=OVERDRAFT_LIMIT};
+}
+
 export interface TransactionPost {
   category:TransactionCategory;
   amount:Money;
@@ -26,7 +36,7 @@ export function postTransaction(state:GameState,post:TransactionPost):Id<'transa
   if(reconcileCash(state)!==state.company.cash)throw new Error('Ledger does not reconcile');
   const cash=state.company.cash+post.amount;
   if(!Number.isSafeInteger(cash))throw new Error('Transaction exceeds finance range');
-  if(cash<0)throw new Error('Insufficient funds');
+  if(post.amount<0&&cash<(post.category==='maintenance'?-OVERDRAFT_LIMIT:0))throw new Error('Insufficient funds');
   const id=allocateId(state,'transaction');
   state.company.ledger.push({id,tick:state.tick,...post});
   state.company.cash=cash;
@@ -36,6 +46,14 @@ export function postTransaction(state:GameState,post:TransactionPost):Id<'transa
 export function postExpense(state:GameState,category:'construction'|'vehicle'|'maintenance',amount:Money,entityId:string,description:string):Id<'transaction'> {
   requirePositiveMoney(amount,'Expense');
   return postTransaction(state,{category,amount:-amount,entityId,description});
+}
+
+/** Post as much of an operating cost as the overdraft allows. The rest is waived, so trains can keep earning. */
+export function postOperatingCost(state:GameState,amount:Money,entityId:string,description:string):Money {
+  requirePositiveMoney(amount,'Expense');
+  const payable=Math.min(amount,Math.max(0,state.company.cash+OVERDRAFT_LIMIT));
+  if(payable>0)postExpense(state,'maintenance',payable,entityId,description);
+  return payable;
 }
 
 export function postIncome(state:GameState,category:'passenger'|'mail'|'freight',amount:Money,entityId:string,description:string):Id<'transaction'> {
@@ -64,9 +82,9 @@ export function accrueRunningCost(state:GameState,trainId:Id<'train'>,distanceM:
   const whole=Math.floor(total),remainder=total-whole;
   const nextDistance=service.distanceM+distanceM,nextOperating=service.operatingCosts+whole;
   if(!Number.isFinite(nextDistance)||!Number.isSafeInteger(nextOperating)||remainder<0||remainder>=1)throw new Error('Invalid running cost accumulation');
-  if(whole>0)postExpense(state,'maintenance',whole,trainId,'Train running cost');
+  const paid=whole>0?postOperatingCost(state,whole,trainId,'Train running cost'):0;
   service.distanceM=nextDistance;
-  service.operatingCosts=nextOperating;
+  service.operatingCosts+=paid;
   service.costRemainder=remainder;
-  return whole;
+  return paid;
 }
