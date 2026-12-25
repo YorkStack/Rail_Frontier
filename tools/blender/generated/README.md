@@ -12,7 +12,8 @@ One JSON file per raw generation. Run one with:
 |---|---|
 | `rotate`, `size`, `offset`, `pivot`, `sink` | Degrees, final metres (source axes, +Z up, +Y forward; `null` keeps proportion), shift, stem pivot, slice at ground |
 | `parts`, `mirror`, `tile`, `clamp`, `thin` | Several placed copies, reflect the good half, repeat a bay, flatten protrusions, thin a dense region |
-| `lod0`, `lod1`, `shell` | Triangle targets; `shell` builds a tree LOD1 by ray-sampling LOD0 |
+| `lod0`, `lod1`, `cards`, `rebake` | Triangle targets; `cards` builds a tree LOD1 from cutout cards and an opaque crown; `rebake` (`voxel`, `reach` in metres) skins, decimates and re-bakes LOD1 |
+| `lamps` | Glowing `RF_Lamp_Head` discs `[x, y, z, radius]` |
 | `texture`, `normal`, `colours` | Texture edge per LOD, normal-map edge, palette size |
 | `gamma`, `saturation`, `tint`, `neutral`, `recolor`, `retrim` | Colour grading; `recolor` repaints red cladding, `retrim` pale trim, so one mesh yields several finishes |
 | `glass`, `panes` | Detect window frames and lay `RF_Glass*` / `RF_Station_Glass` panes, or place panes explicitly |

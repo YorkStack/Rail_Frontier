@@ -25,12 +25,12 @@
       "lods": [
         {
           "path": "/models/norway/norway-spruce-narrow_lod0.glb",
-          "maxTriangles": 3500,
+          "maxTriangles": 2200,
           "maxBytes": 420000
         },
         {
           "path": "/models/norway/norway-spruce-narrow_lod1.glb",
-          "maxTriangles": 260,
+          "maxTriangles": 90,
           "maxBytes": 60000
         }
       ]
@@ -49,12 +49,12 @@
       "lods": [
         {
           "path": "/models/norway/norway-pine_lod0.glb",
-          "maxTriangles": 3500,
+          "maxTriangles": 2200,
           "maxBytes": 420000
         },
         {
           "path": "/models/norway/norway-pine_lod1.glb",
-          "maxTriangles": 260,
+          "maxTriangles": 90,
           "maxBytes": 60000
         }
       ]
@@ -73,12 +73,12 @@
       "lods": [
         {
           "path": "/models/norway/norway-birch_lod0.glb",
-          "maxTriangles": 3500,
+          "maxTriangles": 2200,
           "maxBytes": 420000
         },
         {
           "path": "/models/norway/norway-birch_lod1.glb",
-          "maxTriangles": 260,
+          "maxTriangles": 90,
           "maxBytes": 60000
         }
       ]
@@ -97,12 +97,12 @@
       "lods": [
         {
           "path": "/models/norway/norway-alder_lod0.glb",
-          "maxTriangles": 3500,
+          "maxTriangles": 2200,
           "maxBytes": 420000
         },
         {
           "path": "/models/norway/norway-alder_lod1.glb",
-          "maxTriangles": 260,
+          "maxTriangles": 90,
           "maxBytes": 60000
         }
       ]
@@ -126,8 +126,8 @@
         },
         {
           "path": "/models/norway/norway-shrub_lod1.glb",
-          "maxTriangles": 70,
-          "maxBytes": 30000
+          "maxTriangles": 45,
+          "maxBytes": 60000
         }
       ]
     },
@@ -502,12 +502,12 @@
       "lods": [
         {
           "path": "/models/norway/norway-spruce_lod0.glb",
-          "maxTriangles": 3500,
+          "maxTriangles": 2200,
           "maxBytes": 420000
         },
         {
           "path": "/models/norway/norway-spruce_lod1.glb",
-          "maxTriangles": 260,
+          "maxTriangles": 90,
           "maxBytes": 60000
         }
       ]
@@ -585,7 +585,7 @@
         },
         {
           "path": "/models/norway/norway-house-red-white_lod1.glb",
-          "maxTriangles": 1600,
+          "maxTriangles": 600,
           "maxBytes": 220000
         }
       ]
@@ -614,7 +614,7 @@
         },
         {
           "path": "/models/norway/norway-house-red-dark_lod1.glb",
-          "maxTriangles": 2200,
+          "maxTriangles": 600,
           "maxBytes": 220000
         }
       ]
@@ -643,7 +643,7 @@
         },
         {
           "path": "/models/norway/norway-house-ochre-white_lod1.glb",
-          "maxTriangles": 1600,
+          "maxTriangles": 600,
           "maxBytes": 220000
         }
       ]
@@ -672,7 +672,7 @@
         },
         {
           "path": "/models/norway/norway-house-ochre-cream_lod1.glb",
-          "maxTriangles": 1600,
+          "maxTriangles": 600,
           "maxBytes": 220000
         }
       ]
@@ -701,7 +701,7 @@
         },
         {
           "path": "/models/norway/norway-house-charcoal-white_lod1.glb",
-          "maxTriangles": 2200,
+          "maxTriangles": 600,
           "maxBytes": 220000
         }
       ]
@@ -730,7 +730,7 @@
         },
         {
           "path": "/models/norway/norway-house-charcoal-dark_lod1.glb",
-          "maxTriangles": 1600,
+          "maxTriangles": 600,
           "maxBytes": 220000
         }
       ]
@@ -759,7 +759,7 @@
         },
         {
           "path": "/models/norway/norway-house-white-red_lod1.glb",
-          "maxTriangles": 1600,
+          "maxTriangles": 600,
           "maxBytes": 220000
         }
       ]
@@ -788,7 +788,7 @@
         },
         {
           "path": "/models/norway/norway-house-white-dark_lod1.glb",
-          "maxTriangles": 2200,
+          "maxTriangles": 600,
           "maxBytes": 220000
         }
       ]
@@ -1067,7 +1067,7 @@
         },
         {
           "path": "/models/norway/staffage-traveller_lod1.glb",
-          "maxTriangles": 320,
+          "maxTriangles": 240,
           "maxBytes": 45000
         }
       ]
@@ -1092,7 +1092,7 @@
         },
         {
           "path": "/models/norway/staffage-railway-worker_lod1.glb",
-          "maxTriangles": 500,
+          "maxTriangles": 240,
           "maxBytes": 45000
         }
       ]
@@ -1117,7 +1117,7 @@
         },
         {
           "path": "/models/norway/staffage-woman-basket_lod1.glb",
-          "maxTriangles": 360,
+          "maxTriangles": 240,
           "maxBytes": 60000
         }
       ]

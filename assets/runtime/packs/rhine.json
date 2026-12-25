@@ -31,7 +31,7 @@
         },
         {
           "path": "/models/rhine/rhine-half-timber_lod1.glb",
-          "maxTriangles": 1600,
+          "maxTriangles": 600,
           "maxBytes": 220000
         }
       ]
@@ -59,7 +59,7 @@
         },
         {
           "path": "/models/rhine/rhine-stone-house_lod1.glb",
-          "maxTriangles": 1600,
+          "maxTriangles": 600,
           "maxBytes": 220000
         }
       ]

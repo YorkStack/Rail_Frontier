@@ -9,7 +9,7 @@
    "kind": "vegetation",
    "pivot": "trunk",
    "smooth": 180,
-   "lod0": 3300,
+   "lod0": 2100,
    "lod1": 480,
    "texture": [
     512,
@@ -23,18 +23,14 @@
     ]
    },
    "maxTriangles": [
-    3500,
-    260
+    2200,
+    90
    ],
    "maxBytes": [
     420000,
     60000
    ],
    "roughness": 0.95,
-   "shell": {
-    "sides": 8,
-    "rings": 13
-   },
    "id": "norway-pine",
    "size": [
     8.2,
@@ -48,7 +44,13 @@
     1.02,
     0.95
    ],
-   "colours": 48
+   "colours": 48,
+   "cards": {
+    "cards": 3,
+    "sides": 6,
+    "rings": 6,
+    "shade": 1.15
+   }
   }
  ]
 }

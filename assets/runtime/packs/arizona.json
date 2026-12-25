@@ -372,7 +372,7 @@
         },
         {
           "path": "/models/arizona/arizona-shop-false-front_lod1.glb",
-          "maxTriangles": 1600,
+          "maxTriangles": 600,
           "maxBytes": 220000
         }
       ]
@@ -398,7 +398,7 @@
         },
         {
           "path": "/models/arizona/arizona-shop-awning_lod1.glb",
-          "maxTriangles": 1600,
+          "maxTriangles": 600,
           "maxBytes": 220000
         }
       ]

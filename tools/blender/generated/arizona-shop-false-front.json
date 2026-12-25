@@ -9,14 +9,14 @@
    "kind": "building",
    "smooth": 30,
    "lod0": 2800,
-   "lod1": 1300,
+   "lod1": 580,
    "texture": [
     1024,
     256
    ],
    "maxTriangles": [
     3400,
-    1600
+    600
    ],
    "maxBytes": [
     1000000,
@@ -70,7 +70,11 @@
     ]
    },
    "colours": 64,
-   "gamma": 0.82
+   "gamma": 0.82,
+   "rebake": {
+    "voxel": 0.13,
+    "reach": 0.35
+   }
   }
  ]
 }

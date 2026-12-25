@@ -7,7 +7,7 @@
   {
    "region": "norway",
    "kind": "infrastructure",
-   "smooth": 50,
+   "smooth": 60,
    "lod0": 780,
    "lod1": 190,
    "texture": [
@@ -56,7 +56,11 @@
     2.6
    ],
    "material": "RF_Generated_Cow",
-   "saturation": 0.85
+   "saturation": 0.85,
+   "rebake": {
+    "voxel": 0.03,
+    "reach": 0.08
+   }
   }
  ]
 }

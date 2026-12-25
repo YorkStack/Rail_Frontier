@@ -87,7 +87,7 @@
         },
         {
           "path": "/models/tyne/tyne-brick-house_lod1.glb",
-          "maxTriangles": 1600,
+          "maxTriangles": 600,
           "maxBytes": 220000
         }
       ]
@@ -115,7 +115,7 @@
         },
         {
           "path": "/models/tyne/tyne-terrace_lod1.glb",
-          "maxTriangles": 3000,
+          "maxTriangles": 1200,
           "maxBytes": 220000
         }
       ]

@@ -8,14 +8,14 @@
    "kind": "building",
    "smooth": 30,
    "lod0": 3750,
-   "lod1": 1950,
+   "lod1": 580,
    "texture": [
     1024,
     256
    ],
    "maxTriangles": [
     3900,
-    2200
+    600
    ],
    "maxBytes": [
     1000000,
@@ -68,20 +68,24 @@
     0.285
    ],
    "gamma": 0.82,
-   "colours": 64
+   "colours": 64,
+   "rebake": {
+    "voxel": 0.14,
+    "reach": 0.35
+   }
   },
   {
    "kind": "building",
    "smooth": 30,
    "lod0": 3750,
-   "lod1": 1950,
+   "lod1": 580,
    "texture": [
     1024,
     256
    ],
    "maxTriangles": [
     3900,
-    2200
+    600
    ],
    "maxBytes": [
     1000000,
@@ -129,20 +133,24 @@
     0.185
    ],
    "gamma": 0.82,
-   "colours": 64
+   "colours": 64,
+   "rebake": {
+    "voxel": 0.14,
+    "reach": 0.35
+   }
   },
   {
    "kind": "building",
    "smooth": 30,
    "lod0": 3750,
-   "lod1": 1950,
+   "lod1": 580,
    "texture": [
     1024,
     256
    ],
    "maxTriangles": [
     3900,
-    2200
+    600
    ],
    "maxBytes": [
     1000000,
@@ -190,7 +198,11 @@
     0.81
    ],
    "gamma": 0.82,
-   "colours": 64
+   "colours": 64,
+   "rebake": {
+    "voxel": 0.14,
+    "reach": 0.35
+   }
   }
  ]
 }

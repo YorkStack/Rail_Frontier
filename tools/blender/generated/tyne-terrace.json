@@ -8,14 +8,14 @@
    "kind": "building",
    "smooth": 30,
    "lod0": 5200,
-   "lod1": 2400,
+   "lod1": 1150,
    "texture": [
     1024,
-    256
+    512
    ],
    "maxTriangles": [
     6200,
-    3000
+    1200
    ],
    "maxBytes": [
     1000000,
@@ -80,7 +80,11 @@
    "glassMaterial": "RF_Glass_tyne",
    "material": "RF_House_TyneTerrace",
    "colours": 64,
-   "gamma": 0.82
+   "gamma": 0.82,
+   "rebake": {
+    "voxel": 0.13,
+    "reach": 0.35
+   }
   }
  ]
 }
