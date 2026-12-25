@@ -7,9 +7,9 @@
   {
    "region": "norway",
    "kind": "infrastructure",
-   "smooth": 50,
+   "smooth": 60,
    "lod0": 780,
-   "lod1": 330,
+   "lod1": 230,
    "texture": [
     256,
     128
@@ -32,7 +32,7 @@
    ],
    "maxTriangles": [
     800,
-    360
+    240
    ],
    "maxBytes": [
     130000,
@@ -69,8 +69,11 @@
       1.16
      ]
     ],
-    "ratio": 0.58,
-    "dropInLod1": true
+    "ratio": 0.58
+   },
+   "rebake": {
+    "voxel": 0.022,
+    "reach": 0.06
    }
   }
  ]

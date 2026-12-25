@@ -10,7 +10,7 @@
    "kind": "vegetation",
    "pivot": "trunk",
    "smooth": 180,
-   "lod0": 3300,
+   "lod0": 2100,
    "lod1": 480,
    "texture": [
     512,
@@ -24,8 +24,8 @@
     ]
    },
    "maxTriangles": [
-    3500,
-    260
+    2200,
+    90
    ],
    "maxBytes": [
     420000,
@@ -39,24 +39,26 @@
     14.9
    ],
    "material": "RF_Generated_Spruce",
-   "shell": {
-    "sides": 8,
-    "rings": 13
-   },
    "gamma": 0.78,
    "tint": [
     0.98,
     1.04,
     0.92
    ],
-   "colours": 48
+   "colours": 48,
+   "cards": {
+    "cards": 3,
+    "sides": 6,
+    "rings": 6,
+    "shade": 1.0
+   }
   },
   {
    "region": "norway",
    "kind": "vegetation",
    "pivot": "trunk",
    "smooth": 180,
-   "lod0": 3300,
+   "lod0": 2100,
    "lod1": 480,
    "texture": [
     512,
@@ -70,8 +72,8 @@
     ]
    },
    "maxTriangles": [
-    3500,
-    260
+    2200,
+    90
    ],
    "maxBytes": [
     420000,
@@ -95,12 +97,14 @@
     1.0,
     0.95
    ],
-   "shell": {
-    "sides": 8,
-    "rings": 13
-   },
    "gamma": 0.78,
-   "colours": 48
+   "colours": 48,
+   "cards": {
+    "cards": 3,
+    "sides": 6,
+    "rings": 6,
+    "shade": 1.0
+   }
   }
  ]
 }

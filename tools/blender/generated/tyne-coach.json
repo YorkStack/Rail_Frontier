@@ -1,0 +1,79 @@
+{
+ "source": "coach",
+ "job": "0181c1b9-588a-412f-9750-8973d48219bf",
+ "model": "tripo_h3_5_text_to_3d",
+ "prompt": "A short vintage four-wheel railway passenger coach from 1900, original generic design, varnished dark red wooden panelled body with cream upper panels, a row of rectangular side windows, side doors with brass handles, curved light grey roof with small ventilators, black iron underframe with two axles and four spoked wheels, buffers at both ends, realistic, neutral even lighting, clean game asset, isolated vehicle",
+ "outputs": [
+  {
+   "kind": "vehicle",
+   "smooth": 35,
+   "texture": [
+    1024,
+    256
+   ],
+   "colours": 208,
+   "lod0": 5500,
+   "lod1": 1450,
+   "rebake": {
+    "voxel": 0.06,
+    "reach": 0.14
+   },
+   "maxTriangles": [
+    5700,
+    1500
+   ],
+   "maxBytes": [
+    1050000,
+    330000
+   ],
+   "glassMaterial": "RF_Glass_Vehicle",
+   "roughness": 0.6,
+   "sheetYaw": 55,
+   "id": "tyne-coach",
+   "region": "tyne",
+   "material": "RF_HF_tyne_coach",
+   "mesh": "RF_Vehicle_Body",
+   "glassMesh": "RF_Vehicle_Window",
+   "rotate": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    3.0,
+    12.35,
+    3.9
+   ],
+   "tile": [
+    0,
+    -0.165,
+    0.112,
+    3
+   ],
+   "panes": [
+    [
+     0,
+     -1,
+     -5.3,
+     5.3,
+     2.2,
+     3.05,
+     -1.26
+    ],
+    [
+     0,
+     1,
+     -5.3,
+     5.3,
+     2.2,
+     3.05,
+     1.26
+    ]
+   ],
+   "rebakeNear": {
+    "voxel": 0.035,
+    "reach": 0.08
+   }
+  }
+ ]
+}

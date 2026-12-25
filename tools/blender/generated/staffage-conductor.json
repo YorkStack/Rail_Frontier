@@ -1,0 +1,65 @@
+{
+ "source": "conductor",
+ "job": "9f396ae6-08ab-4c45-b729-d9b75acdb01f",
+ "model": "tripo_3d",
+ "prompt": "A standing railway conductor in 1900 uniform, long dark blue double-breasted coat with brass buttons, peaked cap, holding a small red flag, upright pose, realistic proportions, clean low poly game character, isolated",
+ "outputs": [
+  {
+   "region": "norway",
+   "kind": "infrastructure",
+   "smooth": 60,
+   "lod0": 780,
+   "lod1": 230,
+   "texture": [
+    256,
+    128
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "forward_probe": [
+     0,
+     1,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "forward_probe"
+   ],
+   "maxTriangles": [
+    800,
+    240
+   ],
+   "maxBytes": [
+    130000,
+    45000
+   ],
+   "roughness": 0.9,
+   "id": "staffage-conductor",
+   "rotate": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    null,
+    null,
+    1.82
+   ],
+   "maxDimensionsM": [
+    1.3,
+    2.0,
+    1.3
+   ],
+   "material": "RF_Generated_Conductor",
+   "rebake": {
+    "voxel": 0.022,
+    "reach": 0.06
+   }
+  }
+ ]
+}

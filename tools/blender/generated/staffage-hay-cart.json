@@ -1,0 +1,71 @@
+{
+ "source": "haycart",
+ "job": "aa1630a6-e39c-47be-98ed-ac87b1b010df",
+ "model": "tripo_3d",
+ "prompt": "A wooden four-wheeled farm hay wagon from 1900 with ladder sides, piled high with golden hay, two shafts at the front, no horse, realistic, clean low poly game asset, isolated",
+ "outputs": [
+  {
+   "region": "norway",
+   "kind": "infrastructure",
+   "smooth": 60,
+   "lod0": 1500,
+   "lod1": 240,
+   "texture": [
+    512,
+    128
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "forward_probe": [
+     0,
+     1,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "forward_probe"
+   ],
+   "maxTriangles": [
+    1600,
+    260
+   ],
+   "maxBytes": [
+    330000,
+    45000
+   ],
+   "roughness": 0.9,
+   "id": "staffage-hay-cart",
+   "rotate": [
+    0,
+    0,
+    180
+   ],
+   "size": [
+    null,
+    null,
+    2.6
+   ],
+   "maxDimensionsM": [
+    2.4,
+    2.8,
+    4.4
+   ],
+   "material": "RF_Generated_HayCart",
+   "rebake": {
+    "voxel": 0.05,
+    "reach": 0.12
+   },
+   "saturation": 0.7,
+   "tint": [
+    0.92,
+    0.88,
+    0.8
+   ]
+  }
+ ]
+}

@@ -42,6 +42,17 @@ def srgb_png(path, rgb, limit=256):
     path.write_bytes(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 3, 0, 0, 0)) + chunk(b'PLTE', palette.tobytes()) + chunk(b'IDAT', zlib.compress(raw, 9)) + chunk(b'IEND', b''))
 
 
+def cutout_png(path, rgb, alpha, limit=48):
+    """Palette PNG with a tRNS chunk: opaque texels use the first palette block, transparent ones a dilated copy of it."""
+    h, w, _ = rgb.shape; flat = np.clip(rgb.reshape(-1, 3) * 255 + .5, 0, 255).astype(np.uint8); mask = alpha.reshape(-1) > .5
+    side = max(1, math.ceil(math.sqrt(mask.sum()))); pad = np.resize(flat[mask], (side * side, 3)).reshape(side, side, 3); probe = path.with_suffix('.tmp.png'); srgb_png(probe, pad / 255., limit)
+    data = probe.read_bytes(); at = data.index(b'PLTE'); size = struct.unpack('>I', data[at - 4:at])[0]; palette = np.frombuffer(data[at + 4:at + 4 + size], np.uint8).reshape(-1, 3); probe.unlink()
+    index = np.empty(len(flat), np.uint8)
+    for start in range(0, len(flat), 4096): index[start:start + 4096] = np.argmin(((flat[start:start + 4096, None].astype(np.int32) - palette[None].astype(np.int32)) ** 2).sum(axis=2), axis=1)
+    index = np.where(mask, index, index + len(palette)).reshape(h, w).astype(np.uint8); raw = b''.join(b'\0' + index[y].tobytes() for y in range(h)); chunk = lambda k, d: struct.pack('>I', len(d)) + k + d + struct.pack('>I', zlib.crc32(k + d) & 0xffffffff)
+    path.write_bytes(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 3, 0, 0, 0)) + chunk(b'PLTE', palette.tobytes() * 2) + chunk(b'tRNS', b'\xff' * len(palette) + b'\0' * len(palette)) + chunk(b'IDAT', zlib.compress(raw, 9)) + chunk(b'IEND', b''))
+
+
 def pixels(image):
     """Image as top-down sRGB float RGB."""
     w, h = image.size; data = np.empty(w * h * 4, np.float32); image.pixels.foreach_get(data)
@@ -54,6 +65,9 @@ def shrink(rgb, size):
 
 
 def grade(rgb, out):
+    for low, high, factor in out.get('dull', []):                     # neutralise a wrong hue range, e.g. purple running gear
+        top, bottom = rgb.max(axis=2), rgb.min(axis=2); span = np.maximum(top - bottom, 1e-4); r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+        hue = np.where(top == r, (g - b) / span % 6, np.where(top == g, (b - r) / span + 2, (r - g) / span + 4)) / 6; hit = (hue >= low) & (hue <= high) & (top - bottom > .06); rgb = np.where(hit[..., None], rgb.mean(axis=2)[..., None] * np.array(factor), rgb)
     if 'recolor' in out:   # repaint the generated red cladding only; trim, roof and stone keep their texels
         target = np.array(out['recolor']); r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
         red = np.clip(((r - np.maximum(g, b)) / np.maximum(r, .02) - .28) / .17, 0, 1) * np.clip((.22 - np.abs(g - b)) / .1, 0, 1)
@@ -68,7 +82,7 @@ def grade(rgb, out):
     return np.clip(rgb * (1 - (1 - np.array(out.get('neutral', [1, 1, 1]))) * (1 - colour)), 0, 1)
 
 
-def material(name, path=None, colour=(1, 1, 1), roughness=.9, normal=None):
+def material(name, path=None, colour=(1, 1, 1), roughness=.9, normal=None, cutout=False):
     value = bpy.data.materials.new(name); value.name = name; value.use_nodes = True; shader = value.node_tree.nodes['Principled BSDF']
     shader.inputs['Roughness'].default_value = roughness; shader.inputs['Metallic'].default_value = 0
     if path:
@@ -78,6 +92,7 @@ def material(name, path=None, colour=(1, 1, 1), roughness=.9, normal=None):
     if normal:
         image = bpy.data.images.load(str(normal)); image.colorspace_settings.name = 'Non-Color'; image.pack(); node = value.node_tree.nodes.new('ShaderNodeTexImage'); node.image = image; bump = value.node_tree.nodes.new('ShaderNodeNormalMap'); bump.inputs['Strength'].default_value = .6
         value.node_tree.links.new(node.outputs['Color'], bump.inputs['Color']); value.node_tree.links.new(bump.outputs['Normal'], shader.inputs['Normal'])
+    if cutout: value.node_tree.links.new(node.outputs['Alpha'], shader.inputs['Alpha']); value.blend_method = 'CLIP'; value.alpha_threshold = .4   # glTF alphaMode MASK
     value.use_backface_culling = True
     return value
 
@@ -114,19 +129,38 @@ def load(source):
     obj.data.materials.clear(); return obj, rgb, relief
 
 
+def cap(mesh):
+    """Close cut faces: the voxel skin of the far LOD needs closed volumes."""
+    edges = [e for e in mesh.edges if e.is_boundary]
+    if edges: bmesh.ops.holes_fill(mesh, edges=edges, sides=0)
+
+
 def fit(obj, out):
     for axis, low, high in out.get('clamp', []):                    # flatten stray protrusions, raw units before rotation
         for vertex in obj.data.vertices: vertex.co[axis] = min(high, max(low, vertex.co[axis]))
+    for axis, low, high in out.get('trim', []):                      # cut stray rails or props, as fractions of the raw bounds
+        lo, hi = bounds(obj); mesh = bmesh.new(); mesh.from_mesh(obj.data); normal = [0, 0, 0]; normal[axis] = 1
+        for limit, inner in ((low, True), (high, False)):
+            if limit is None: continue
+            plane = [0, 0, 0]; plane[axis] = lo[axis] + (hi[axis] - lo[axis]) * limit; bmesh.ops.bisect_plane(mesh, geom=mesh.verts[:] + mesh.edges[:] + mesh.faces[:], plane_co=plane, plane_no=normal, clear_inner=inner, clear_outer=not inner)
+        cap(mesh); mesh.to_mesh(obj.data); mesh.free()
     if 'tile' in out:                                               # lengthen a vehicle by repeating one bay instead of stretching it
         axis, a, b, count = out['tile']; base = obj.data.copy(); mesh = bmesh.new(); normal = [0, 0, 0]; normal[axis] = 1; step = b - a
-        def slab(low, high, shift):
+        def slab(low, high, shift, reflect=False):
             piece = bmesh.new(); piece.from_mesh(base)
             for at, inner in ((low, True), (high, False)):
                 if at is not None: plane = [0, 0, 0]; plane[axis] = at; bmesh.ops.bisect_plane(piece, geom=piece.verts[:] + piece.edges[:] + piece.faces[:], plane_co=plane, plane_no=normal, clear_inner=inner, clear_outer=not inner)
+            cap(piece)
+            if reflect:                                             # odd bays run backwards, so planks and logs meet at every joint
+                for vertex in piece.verts: vertex.co[axis] = low + high - vertex.co[axis]
+                bmesh.ops.reverse_faces(piece, faces=piece.faces)
             move = [0, 0, 0]; move[axis] = shift; bmesh.ops.translate(piece, verts=piece.verts, vec=move); data = bpy.data.meshes.new('slab'); piece.to_mesh(data); piece.free(); mesh.from_mesh(data)
         slab(None, a, 0); slab(b, None, step * (count - 1))
-        for index in range(count): slab(a, b, step * index)
-        bmesh.ops.remove_doubles(mesh, verts=mesh.verts, dist=1e-4); mesh.to_mesh(obj.data); mesh.free()
+        for index in range(count): slab(a, b, step * index, count % 2 == 1 and index % 2 == 1)
+        mesh.to_mesh(obj.data); mesh.free()
+    if out.get('align'):                                             # generated at a slant: square the walls to the axes (area-weighted wall normals, modulo 90 degrees)
+        walls = [(math.atan2(f.normal.y, f.normal.x) * 4, f.area) for f in obj.data.polygons if abs(f.normal.z) < .25]; turn = -math.atan2(sum(math.sin(a) * w for a, w in walls), sum(math.cos(a) * w for a, w in walls)) / 4
+        obj.data.transform(Matrix.Rotation(turn, 4, 'Z')); print('RF_ALIGN', round(math.degrees(turn), 1))
     if 'mirror' in out:                                             # replace a flawed half by the reflection of the good one
         axis, keep = out['mirror']; normal = [0, 0, 0]; normal[axis] = keep; mesh = bmesh.new(); mesh.from_mesh(obj.data); bmesh.ops.bisect_plane(mesh, geom=mesh.verts[:] + mesh.edges[:] + mesh.faces[:], plane_co=(0, 0, 0), plane_no=normal, clear_inner=True); mesh.to_mesh(obj.data); mesh.free()
         flip = [1, 1, 1, 1]; flip[axis] = -1; twin = obj.data.copy(); twin.transform(Matrix.Diagonal(flip)); twin.flip_normals(); mesh = bmesh.new(); mesh.from_mesh(obj.data); mesh.from_mesh(twin); bmesh.ops.remove_doubles(mesh, verts=mesh.verts, dist=1e-4); mesh.to_mesh(obj.data); mesh.free()
@@ -184,34 +218,83 @@ def sampler(obj, rgb):
     return ray
 
 
-def tree_shell(obj, rgb, rule):
-    """Strategic tree: a jagged closed shell whose silhouette and texture are ray-sampled from the full tree."""
-    ray = sampler(obj, rgb); lo, hi = bounds(obj); height = hi[2]; reach = max(abs(lo[0]), hi[0], abs(lo[1]), hi[1]) * 1.5; size = 128
-    radius = np.zeros((size, size)); colour = np.zeros((size, size, 3)); valid = np.zeros((size, size), bool)
-    for i in range(size):
-        z = (i + .5) / size * height
-        for j in range(size):
-            angle = (j + .5) / size * math.tau; out = Vector((math.cos(angle), math.sin(angle), 0)); hit = ray(out * reach + Vector((0, 0, z)), -out)
-            if hit: radius[i, j] = max(0, hit[0].x * out.x + hit[0].y * out.y); colour[i, j] = hit[2]; valid[i, j] = True
-    for i in range(size):
-        if valid[i].any(): colour[i][~valid[i]] = colour[i][valid[i]].mean(axis=0)
-        elif i: colour[i] = colour[i - 1]
-        outer = np.percentile(radius[i], 90) or 1; near = radius[i] > .55 * outer
-        if outer > reach * rule.get('crown', .16) and near.any(): colour[i][~near] = colour[i][near][np.arange((~near).sum()) % near.sum()] * .76   # gaps in the crown read as shaded foliage, not as stem
-    sides, rings = rule.get('sides', 11), rule.get('rings', 20); verts, uv, faces = [], [], []
+def tree_cards(obj, rgb, rule):
+    """Strategic tree: crossed cutout cards around a small opaque crown, ray-baked from the near mesh into a 2x2 alpha atlas."""
+    ray = sampler(obj, rgb); lo, hi = bounds(obj); height = hi[2]; half = max(-lo[0], hi[0], -lo[1], hi[1]) * 1.02; cell = rule.get('cell', 128); fine = cell * 2; count = rule.get('cards', 3)
+    colour = np.zeros((fine * 2, fine * 2, 3)); cover = np.zeros((fine * 2, fine * 2)); verts, faces, uv, normals = [], [], [], []
+    def bake(slot, origin, right, up, direction):
+        row, column = divmod(slot, 2)
+        for i in range(fine):
+            for j in range(fine):
+                hit = ray(origin + right * ((j + .5) / fine) + up * (1 - (i + .5) / fine), direction)
+                if hit is None: continue
+                shade = .70 + .30 * max(0, hit[1].z if hit[1].dot(direction) < 0 else -hit[1].z); y, x = row * fine + i, column * fine + j; colour[y, x] = hit[2] * shade; cover[y, x] = 1
+    def quad(slot, corners, normal):
+        row, column = divmod(slot, 2); base = len(verts); verts.extend(corners); faces.append((base, base + 1, base + 2, base + 3)); u0, v0 = column / 2, 1 - (row + 1) / 2; e = .5 / cell / 2
+        uv.extend([(u0 + e, v0 + e), (u0 + .5 - e, v0 + e), (u0 + .5 - e, v0 + .5 - e), (u0 + e, v0 + .5 - e)]); normals.extend([normal] * 4)
+    for k in range(count):
+        angle = math.pi * k / count; right = Vector((math.cos(angle), math.sin(angle), 0)); out = Vector((right.y, -right.x, 0)); slot = k
+        bake(slot, -right * half + out * half * 1.6, right * half * 2, Vector((0, 0, height)), -out); a, b = -right * half, right * half; top = Vector((0, 0, height)); lit = (out * .7 + Vector((0, 0, .7))).normalized(); back = (-out * .7 + Vector((0, 0, .7))).normalized()
+        quad(slot, [a, b, b + top, a + top], lit); quad(slot, [a, b, b + top, a + top], back); faces[-1] = tuple(reversed(faces[-1]))
+    # Opaque inner crown in the fourth atlas cell: cards alone turn see-through from the game's steep camera.
+    sides, rings = rule.get('sides', 6), rule.get('rings', 5); radius = np.zeros((fine, fine)); reach = half * 2
+    for i in range(fine):
+        z = (1 - (i + .5) / fine) * height
+        for j in range(fine):
+            angle = (j + .5) / fine * math.tau; out = Vector((math.cos(angle), math.sin(angle), 0)); hit = ray(out * reach + Vector((0, 0, z)), -out); y, x = fine + i, fine + j; cover[y, x] = 1
+            if hit: radius[i, j] = max(0, hit[0].x * out.x + hit[0].y * out.y); colour[y, x] = hit[2] * (.70 + .30 * max(0, hit[1].z))
+        outer = np.percentile(radius[i], 90); near = radius[i] > .5 * outer; row = colour[fine + i, fine:]
+        if outer > half * .22 and near.any(): row[~near] = row[near][np.arange((~near).sum()) % near.sum()] * .8
+        elif near.any(): row[~near] = row[near].mean(axis=0)
+    low = next((i for i in range(fine - 1, -1, -1) if np.percentile(radius[i], 90) > half * .3), fine - 1); start = 1 - (low + 1) / fine
     for r in range(rings + 1):
-        t = r / rings
-        for s in range(sides + 1):
-            k = s % sides; i0, i1 = max(0, int((t - .6 / rings) * size)), min(size, int((t + .6 / rings) * size) + 1); centre = int(k / sides * size); span = max(1, size // (2 * sides)); window = radius[i0:i1][:, [(centre + d) % size for d in range(-span, span + 1)]]
-            r_m = float(np.percentile(window, 88 if (r + k) % 2 else 58)); r_m = 0 if r == rings else max(r_m, .08); a = k / sides * math.tau
-            verts.append((math.cos(a) * r_m, math.sin(a) * r_m, t * height)); uv.append((s / sides, t))
+        t = start + (.985 - start) * r / rings; band = radius[max(0, int((1 - t - .05) * fine)):int((1 - t + .05) * fine) + 1]
+        for k in range(sides + 1):
+            angle = (k % sides) / sides * math.tau; middle = int((k % sides) / sides * fine); span = fine // (2 * sides); window = band[:, [(middle + d) % fine for d in range(-span, span + 1, 4)]]; m = 0 if r == rings else float(np.percentile(window, 80 if (k + r) % 2 else 55)) * rule.get('core', .86)
+            if r == 0: m *= .8
+            verts.append(Vector((math.cos(angle) * m, math.sin(angle) * m, t * height))); uv.append((.5 + .5 * min(max(k / sides, .004), .996), min(max(t, .004), .996) / 2)); normals.append((Vector((math.cos(angle), math.sin(angle), 0)) * .75 + Vector((0, 0, .66))).normalized())
+    first = len(verts) - (rings + 1) * (sides + 1)
     for r in range(rings):
-        for s in range(sides):
-            a, b = r * (sides + 1) + s, r * (sides + 1) + s + 1; c, d = b + sides + 1, a + sides + 1; faces += [(a, b, c)] + ([(a, c, d)] if r < rings - 1 else [])
-    mesh = bpy.data.meshes.new('shell'); mesh.from_pydata(verts, [], faces); layer = mesh.uv_layers.new()
+        for k in range(sides):
+            a = first + r * (sides + 1) + k; b = a + 1; c, d = b + sides + 1, a + sides + 1; faces += [(a, b, c)] + ([(a, c, d)] if r < rings - 1 else [])
+    solid = cover > 0; mean = colour[solid].mean(axis=0) if solid.any() else np.ones(3) * .3; filled = np.where(solid[..., None], colour, mean)
+    small = filled.reshape(cell * 2, 2, cell * 2, 2, 3); weight = cover.reshape(cell * 2, 2, cell * 2, 2); total = weight.sum(axis=(1, 3)); rgb_small = np.where(total[..., None] > 0, (small * weight[..., None]).sum(axis=(1, 3)) / np.maximum(total, 1)[..., None], mean) * rule.get('shade', .9)
+    alpha = (total >= rule.get('coverage', 1)).astype(float)       # generous: mipmaps thin cutouts at distance
+    known = alpha > 0
+    for _ in range(6):                                                # bleed foliage colour under transparent texels
+        grown = np.zeros_like(rgb_small); n = np.zeros(known.shape)
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)): shifted = np.roll(known, (dy, dx), (0, 1)); grown += np.roll(rgb_small, (dy, dx), (0, 1)) * shifted[..., None]; n += shifted
+        fresh = ~known & (n > 0); rgb_small[fresh] = grown[fresh] / n[fresh][:, None]; known |= fresh
+    mesh = bpy.data.meshes.new('cards'); mesh.from_pydata(verts, [], faces); layer = mesh.uv_layers.new()
     for loop in mesh.loops: layer.data[loop.index].uv = uv[loop.vertex_index]
-    mesh.update(); shell = bpy.data.objects.new('shell', mesh); bpy.context.collection.objects.link(shell); bpy.data.objects.remove(obj)
-    return shell, np.clip(colour[::-1], 0, 1)
+    mesh.update(); mesh.use_auto_smooth = True
+    for polygon in mesh.polygons: polygon.use_smooth = True
+    mesh.normals_split_custom_set([normals[loop.vertex_index] for loop in mesh.loops]); cards = bpy.data.objects.new('cards', mesh); bpy.context.collection.objects.link(cards); bpy.data.objects.remove(obj)
+    return cards, rgb_small, alpha
+
+
+def rebake(obj, rgb, target, size, angle, rule):
+    """Light LOD without torn UVs: voxel skin, decimate, unwrap again and bake the near model's colours onto it (Cycles, one sample)."""
+    near = obj; far = obj.copy(); far.data = obj.data.copy(); bpy.context.collection.objects.link(far)
+    while far.data.uv_layers: far.data.uv_layers.remove(far.data.uv_layers[0])
+    reach = rule['reach']; activate(far); solid = far.modifiers.new('solid', 'REMESH'); solid.mode = 'VOXEL'; solid.voxel_size = rule['voxel']; solid.adaptivity = 0; bpy.ops.object.modifier_apply(modifier=solid.name)   # one closed skin decimates freely
+    decimate(far, target); shade(far, angle); far.data.validate()
+    activate(far); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=.006); bpy.ops.object.mode_set(mode='OBJECT')
+    h, w, _ = rgb.shape; source = bpy.data.images.new('near', w, h); source.pixels.foreach_set(np.concatenate([rgb, np.ones((h, w, 1))], axis=2)[::-1].astype(np.float32).ravel()); source.update(); flat = bpy.data.materials.new('near'); flat.use_nodes = True; tex = flat.node_tree.nodes.new('ShaderNodeTexImage'); tex.image = source; flat.node_tree.links.new(tex.outputs['Color'], flat.node_tree.nodes['Principled BSDF'].inputs['Base Color']); near.data.materials.clear(); near.data.materials.append(flat)
+    result = bpy.data.images.new('far', size * 2, size * 2); out = bpy.data.materials.new('far'); out.use_nodes = True; node = out.node_tree.nodes.new('ShaderNodeTexImage'); node.image = result; out.node_tree.nodes.active = node; far.data.materials.clear(); far.data.materials.append(out)
+    scene = bpy.context.scene; scene.render.engine = 'CYCLES'; scene.cycles.samples = 1; scene.cycles.device = 'CPU'; bpy.ops.object.select_all(action='DESELECT'); near.select_set(True); far.select_set(True); bpy.context.view_layer.objects.active = far
+    bpy.ops.object.bake(type='DIFFUSE', pass_filter={'COLOR'}, use_selected_to_active=True, cage_extrusion=reach, max_ray_distance=reach * 2.5, margin=8); baked = pixels(result); far.data.materials.clear(); bpy.data.objects.remove(near)
+    return far, baked
+
+
+def snap_lamps(obj, rgb, lamps):
+    """[x, z, radius, end] -> disc centres on the outermost surface of the front (+1) or rear (-1) face."""
+    if not lamps: return []
+    ray = sampler(obj, rgb); lo, hi = bounds(obj); result = []
+    for x, z, radius, end in lamps:
+        hits = [ray(Vector((x + dx * radius, (hi[1] if end > 0 else lo[1]) + end, z + dz * radius)), Vector((0, -end, 0))) for dx in (-.6, 0, .6) for dz in (-.6, 0, .6)]; depth = [h[0].y for h in hits if h]
+        if depth: result.append((x, z, radius, (max(depth) if end > 0 else min(depth)) + end * .02))
+    return result
 
 
 def glass_panes(obj, rgb, rule):
@@ -292,17 +375,25 @@ def build(out, lod):
     for obj in parts: obj.select_set(True)
     if len(parts) > 1: bpy.ops.object.join()
     obj = bpy.context.object
-    panes = glass_panes(obj, rgb, {**out['glass'], **(out.get('glassLod1', {}) if lod else {})}) if 'glass' in out else [tuple(pane) for pane in out.get('panes', [])]; rgb = grade(rgb, out)
+    panes = glass_panes(obj, rgb, {**out['glass'], **(out.get('glassLod1', {}) if lod else {})}) if 'glass' in out else [tuple(pane) for pane in out.get('panes', [])]; lamps_at = snap_lamps(obj, rgb, out.get('lamps', [])); rgb = grade(rgb, out)
     if 'thin' in out: thin(obj, out['thin'], lod)
-    if lod and 'shell' in out: obj, rgb = tree_shell(obj, rgb, out['shell'])
+    alpha = None
+    if lod and 'cards' in out: obj, rgb, alpha = tree_cards(obj, rgb, out['cards'])
+    elif not lod and 'rebakeNear' in out: obj, rgb = rebake(obj, rgb, out['lod0'] - len(panes) * 2, out['texture'][0], out.get('smooth', 60), out['rebakeNear'])
+    elif lod and 'rebake' in out: obj, rgb = rebake(obj, rgb, out['lod1'] - len(panes) * 2, out['texture'][1], out.get('smooth', 60), out['rebake'])
     else: decimate(obj, out['lod%d' % lod] - len(panes) * 2)
-    shade(obj, out.get('smooth', 60)); obj.data.validate()
+    if alpha is None: shade(obj, out.get('smooth', 60)); obj.data.validate()
+    if out['kind'] == 'vehicle':                                    # reduction shaves extremities; restore the exact contract length
+        low, high = bounds(obj); fix = out['size'][1] / (high[1] - low[1]); obj.data.transform(Matrix.Diagonal((1, fix, 1, 1)) @ Matrix.Translation((0, -(low[1] + high[1]) / 2, 0)))
     lo, _hi = bounds(obj); obj.data.transform(Matrix.Translation((0, 0, -lo[2])))
-    texture = WORK / f"{out['id']}_lod{lod}.png"; srgb_png(texture, shrink(rgb, out['texture'][lod]), out.get('colours', 256))
+    texture = WORK / f"{out['id']}_lod{lod}.png"; cutout_png(texture, rgb, alpha) if alpha is not None else srgb_png(texture, shrink(rgb, out['texture'][lod]), out.get('colours', 256))
     bump = None
-    if relief is not None and out.get('normal'): bump = WORK / f"{out['id']}_lod{lod}_normal.png"; srgb_png(bump, shrink(relief, out['normal']), out.get('colours', 256))
-    obj.name = out.get('mesh', 'RF_Generated_Body'); obj.data.name = obj.name; obj.data.materials.append(material(out.get('material', 'RF_Generated_' + out['id']), texture, roughness=out.get('roughness', .9), normal=bump))
+    if relief is not None and out.get('normal') and not (lod and 'rebake' in out): bump = WORK / f"{out['id']}_lod{lod}_normal.png"; srgb_png(bump, shrink(relief, out['normal']), out.get('colours', 256))
+    obj.name = out.get('mesh', 'RF_Generated_Body'); obj.data.name = obj.name; obj.data.materials.append(material(out.get('material', 'RF_Generated_' + out['id']), texture, roughness=out.get('roughness', .9), normal=bump, cutout=alpha is not None))
     if panes: glass = pane_object(panes, out.get('glassMesh', 'RF_Generated_Window')); glass.data.materials.append(material(out.get('glassMaterial', 'RF_Glass'), colour=(.045, .095, .105), roughness=.25))
+    for x, z, radius, end in lamps_at:                               # separate glowing discs snapped to the vehicle face
+        bpy.ops.mesh.primitive_cylinder_add(vertices=10 if lod == 0 else 6, radius=radius, depth=.06, location=(x, end, z), rotation=(math.pi / 2, 0, 0)); lamp = bpy.context.object; lamp.name = out.get('lampMesh', 'RF_Vehicle_Lamp'); bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+        lamp.data.materials.append(bpy.data.materials.get('RF_Lamp_Head') or material('RF_Lamp_Head', colour=(.95, .86, .62), roughness=.3))
     if 'keep' in out: keep_parts(out, lod)
     for name, position in {**old_nodes(out.get('compare', out['id'])), **out.get('nodes', {})}.items(): empty(name, position)
     path = ROOT / out.get('directory', f"assets/runtime/models/{out['region']}") / f"{out['id']}_lod{lod}.glb"

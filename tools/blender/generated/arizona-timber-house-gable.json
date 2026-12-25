@@ -1,0 +1,102 @@
+{
+ "source": "aztimber",
+ "job": "e1325271-bd48-4e75-8331-9af20fe3cccd",
+ "model": "tripo_3d",
+ "prompt": "An American frontier wooden farmhouse from 1900, two storeys, pale weathered sage green board walls, covered wooden porch with posts across the front gable end, white framed windows on all four sides, brown shingle gable roof, one stone chimney, realistic, clean game asset, isolated building",
+ "outputs": [
+  {
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 3200,
+   "lod1": 560,
+   "texture": [
+    1024,
+    256
+   ],
+   "maxTriangles": [
+    3400,
+    600
+   ],
+   "maxBytes": [
+    1000000,
+    220000
+   ],
+   "glassMesh": "RF_AZ_Gable_Window",
+   "mesh": "RF_AZ_Gable_Body",
+   "region": "arizona",
+   "id": "arizona-timber-house-gable",
+   "glassMaterial": "RF_Glass_AZ",
+   "material": "RF_HF_arizona_timber_house_gable",
+   "colours": 64,
+   "gamma": 0.85,
+   "rebake": {
+    "voxel": 0.13,
+    "reach": 0.35
+   },
+   "rotate": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    9.8,
+    10.8,
+    9.0
+   ],
+   "offset": [
+    0,
+    -1.0,
+    0
+   ],
+   "glass": {
+    "mode": "dark",
+    "maxValue": 0.52,
+    "blueRatio": 0.86,
+    "grid": [
+     2,
+     3
+    ],
+    "bar": 0.03,
+    "minW": 0.4,
+    "maxW": 1.6,
+    "minH": 0.6,
+    "maxH": 2,
+    "inset": 0.03,
+    "fill": 0.35,
+    "diagonal": true,
+    "minZ": 0.9,
+    "maxZ": 7,
+    "step": 0.05
+   },
+   "glassLod1": {
+    "grid": [
+     1,
+     1
+    ],
+    "bar": 0
+   },
+   "nodes": {
+    "RF_AZ_Gable_Door": [
+     0,
+     -5.4,
+     0
+    ],
+    "roof_ridge": [
+     0,
+     0.4,
+     8.2
+    ],
+    "roof_eave_left": [
+     -4.8,
+     -3,
+     4.6
+    ],
+    "roof_eave_right": [
+     4.8,
+     4.2,
+     4.6
+    ]
+   }
+  }
+ ]
+}

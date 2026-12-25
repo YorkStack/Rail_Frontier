@@ -1,0 +1,77 @@
+{
+ "source": "a3",
+ "job": "d0a9bd9b-280a-429e-8cb6-27bab0d28971",
+ "model": "tripo_h3_5_text_to_3d",
+ "prompt": "A large express passenger steam locomotive with tender from the 1920s, original generic design, 4-6-2 wheel arrangement, long apple green tapered boiler with black and white bands, short chimney, low dome, three pairs of very large driving wheels with rods, small leading bogie wheels, side window cab, long green eight-wheel tender behind, buffers, realistic, clean game asset, isolated vehicle",
+ "outputs": [
+  {
+   "kind": "vehicle",
+   "smooth": 35,
+   "texture": [
+    1024,
+    256
+   ],
+   "colours": 208,
+   "lod0": 6800,
+   "lod1": 1450,
+   "rebake": {
+    "voxel": 0.1,
+    "reach": 0.2
+   },
+   "maxTriangles": [
+    7000,
+    1500
+   ],
+   "maxBytes": [
+    1050000,
+    330000
+   ],
+   "glassMaterial": "RF_Glass_Vehicle",
+   "roughness": 0.6,
+   "sheetYaw": 55,
+   "id": "tyne-a3",
+   "region": "tyne",
+   "material": "RF_HF_tyne_a3",
+   "mesh": "RF_Vehicle_Body",
+   "glassMesh": "RF_Vehicle_Window",
+   "rotate": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    3.1,
+    19.0,
+    4.9
+   ],
+   "trim": [
+    [
+     2,
+     0.1,
+     null
+    ],
+    [
+     0,
+     null,
+     0.925
+    ]
+   ],
+   "tile": [
+    0,
+    -0.29,
+    -0.16,
+    0
+   ],
+   "saturation": 0.72,
+   "tint": [
+    0.85,
+    0.88,
+    0.8
+   ],
+   "rebakeNear": {
+    "voxel": 0.03,
+    "reach": 0.08
+   }
+  }
+ ]
+}

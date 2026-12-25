@@ -1,0 +1,64 @@
+{
+ "source": "tank",
+ "job": "f091010d-2285-40c5-b357-87646bd0d07e",
+ "model": "tripo_3d",
+ "prompt": "A four-wheel railway tank wagon from the 1920s, one horizontal riveted grey steel cylinder tank with a small filling dome on top, iron straps, black iron underframe, spoked wheels, round buffers at both ends, realistic, clean game asset, isolated vehicle",
+ "outputs": [
+  {
+   "kind": "vehicle",
+   "smooth": 35,
+   "texture": [
+    1024,
+    256
+   ],
+   "colours": 208,
+   "lod0": 4800,
+   "lod1": 1450,
+   "rebake": {
+    "voxel": 0.07,
+    "reach": 0.16
+   },
+   "maxTriangles": [
+    5000,
+    1500
+   ],
+   "maxBytes": [
+    1050000,
+    330000
+   ],
+   "glassMaterial": "RF_Glass_Vehicle",
+   "roughness": 0.6,
+   "sheetYaw": 55,
+   "id": "rhine-tank",
+   "region": "rhine",
+   "material": "RF_HF_rhine_tank",
+   "mesh": "RF_Vehicle_Body",
+   "glassMesh": "RF_Vehicle_Window",
+   "rotate": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    2.8,
+    11.0,
+    3.7
+   ],
+   "tile": [
+    1,
+    0.07,
+    0.19,
+    5
+   ],
+   "tint": [
+    0.75,
+    0.77,
+    0.78
+   ],
+   "rebakeNear": {
+    "voxel": 0.03,
+    "reach": 0.08
+   }
+  }
+ ]
+}

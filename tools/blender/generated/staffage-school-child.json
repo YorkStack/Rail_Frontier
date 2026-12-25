@@ -1,0 +1,65 @@
+{
+ "source": "child",
+ "job": "88424b44-1f9a-4e9f-82be-5d05b4eee103",
+ "model": "tripo_3d",
+ "prompt": "A standing school child in 1900 clothing, brown wool jacket, knee-length trousers, long socks, flat cap, small satchel, upright pose, realistic proportions, clean low poly game character, isolated",
+ "outputs": [
+  {
+   "region": "norway",
+   "kind": "infrastructure",
+   "smooth": 60,
+   "lod0": 780,
+   "lod1": 220,
+   "texture": [
+    256,
+    128
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "forward_probe": [
+     0,
+     1,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "forward_probe"
+   ],
+   "maxTriangles": [
+    800,
+    240
+   ],
+   "maxBytes": [
+    130000,
+    45000
+   ],
+   "roughness": 0.9,
+   "id": "staffage-school-child",
+   "rotate": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    null,
+    null,
+    1.28
+   ],
+   "maxDimensionsM": [
+    0.9,
+    1.4,
+    0.9
+   ],
+   "material": "RF_Generated_SchoolChild",
+   "rebake": {
+    "voxel": 0.016,
+    "reach": 0.045
+   }
+  }
+ ]
+}

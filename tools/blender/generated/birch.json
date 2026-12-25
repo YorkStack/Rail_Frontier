@@ -9,7 +9,7 @@
    "kind": "vegetation",
    "pivot": "trunk",
    "smooth": 180,
-   "lod0": 3300,
+   "lod0": 2100,
    "lod1": 480,
    "texture": [
     512,
@@ -23,18 +23,14 @@
     ]
    },
    "maxTriangles": [
-    3500,
-    260
+    2200,
+    90
    ],
    "maxBytes": [
     420000,
     60000
    ],
    "roughness": 0.95,
-   "shell": {
-    "sides": 8,
-    "rings": 13
-   },
    "id": "norway-birch",
    "size": [
     8.6,
@@ -54,14 +50,20 @@
     1,
     1
    ],
-   "colours": 48
+   "colours": 48,
+   "cards": {
+    "cards": 3,
+    "sides": 6,
+    "rings": 6,
+    "shade": 1.0
+   }
   },
   {
    "region": "norway",
    "kind": "vegetation",
    "pivot": "trunk",
    "smooth": 180,
-   "lod0": 3300,
+   "lod0": 2100,
    "lod1": 480,
    "texture": [
     512,
@@ -75,18 +77,14 @@
     ]
    },
    "maxTriangles": [
-    3500,
-    260
+    2200,
+    90
    ],
    "maxBytes": [
     420000,
     60000
    ],
    "roughness": 0.95,
-   "shell": {
-    "sides": 8,
-    "rings": 13
-   },
    "id": "norway-alder",
    "size": [
     9.0,
@@ -111,7 +109,13 @@
     0.36,
     0.3
    ],
-   "colours": 48
+   "colours": 48,
+   "cards": {
+    "cards": 3,
+    "sides": 6,
+    "rings": 6,
+    "shade": 1.0
+   }
   },
   {
    "region": "norway",
@@ -133,18 +137,13 @@
    },
    "maxTriangles": [
     1450,
-    70
+    45
    ],
    "maxBytes": [
     160000,
-    30000
+    60000
    ],
    "roughness": 0.95,
-   "shell": {
-    "sides": 7,
-    "rings": 4,
-    "crown": 0
-   },
    "id": "norway-shrub",
    "size": [
     4.6,
@@ -170,7 +169,15 @@
     0.36,
     0.3
    ],
-   "colours": 48
+   "colours": 48,
+   "cards": {
+    "cards": 2,
+    "cell": 64,
+    "sides": 6,
+    "rings": 3,
+    "core": 0.9,
+    "shade": 1.0
+   }
   }
  ]
 }

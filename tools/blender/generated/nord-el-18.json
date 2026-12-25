@@ -1,0 +1,113 @@
+{
+ "source": "el18",
+ "job": "72071c49-b925-480c-a0a1-f24ca3146859",
+ "model": "tripo_h3_5_text_to_3d",
+ "prompt": "A 1990s electric locomotive, original generic design, smooth streamlined red body with rounded cab at both ends, large dark windscreens, dark grey skirt and roof, two pantographs on the roof, two four-wheel bogies, realistic, clean game asset, isolated vehicle",
+ "outputs": [
+  {
+   "kind": "vehicle",
+   "smooth": 35,
+   "texture": [
+    1024,
+    256
+   ],
+   "colours": 208,
+   "lod0": 6150,
+   "lod1": 770,
+   "rebake": {
+    "voxel": 0.055,
+    "reach": 0.14
+   },
+   "maxTriangles": [
+    7000,
+    1500
+   ],
+   "maxBytes": [
+    1050000,
+    330000
+   ],
+   "glassMaterial": "RF_Glass_Vehicle",
+   "roughness": 0.6,
+   "sheetYaw": 55,
+   "id": "nord-el-18",
+   "region": "norway",
+   "material": "RF_HF_el_18",
+   "mesh": "RF_Vehicle_Body",
+   "glassMesh": "RF_Vehicle_Window",
+   "mirror": [
+    1,
+    -1
+   ],
+   "rotate": [
+    0,
+    0,
+    180
+   ],
+   "size": [
+    3.05,
+    18.5,
+    4.7
+   ],
+   "keep": [
+    {
+     "name": "RF_El18_PantographArm"
+    },
+    {
+     "name": "RF_El18_PantographUpper"
+    },
+    {
+     "name": "RF_El18_ContactBar"
+    },
+    {
+     "name": "RF_El18_Insulator"
+    },
+    {
+     "name": "RF_El18_RoofEquipment"
+    }
+   ],
+   "rebakeNear": {
+    "voxel": 0.035,
+    "reach": 0.08
+   },
+   "lamps": [
+    [
+     0,
+     4.14,
+     0.22,
+     1
+    ],
+    [
+     0,
+     4.14,
+     0.22,
+     -1
+    ],
+    [
+     -0.93,
+     2.1,
+     0.13,
+     1
+    ],
+    [
+     -0.93,
+     2.1,
+     0.13,
+     -1
+    ],
+    [
+     0.93,
+     2.1,
+     0.13,
+     1
+    ],
+    [
+     0.93,
+     2.1,
+     0.13,
+     -1
+    ]
+   ],
+   "lampMesh": "RF_El18_Headlamp"
+  }
+ ]
+}

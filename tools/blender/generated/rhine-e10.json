@@ -1,0 +1,56 @@
+{
+ "source": "e10",
+ "job": "78af91d9-57f6-4656-b991-dbc6564a42b2",
+ "model": "tripo_h3_5_text_to_3d",
+ "prompt": "A 1950s German style express electric locomotive, original generic design, smooth box body with rounded cab at both ends, cobalt blue paint with black underframe and silver roof, row of ventilation grilles and small round-cornered windows along the side, two four-wheel bogies, buffers, two folded pantographs, realistic, clean game asset, isolated vehicle",
+ "outputs": [
+  {
+   "kind": "vehicle",
+   "smooth": 35,
+   "texture": [
+    1024,
+    256
+   ],
+   "colours": 208,
+   "lod0": 6800,
+   "lod1": 1450,
+   "rebake": {
+    "voxel": 0.06,
+    "reach": 0.14
+   },
+   "maxTriangles": [
+    7000,
+    1500
+   ],
+   "maxBytes": [
+    1050000,
+    330000
+   ],
+   "glassMaterial": "RF_Glass_Vehicle",
+   "roughness": 0.6,
+   "sheetYaw": 55,
+   "id": "rhine-e10",
+   "region": "rhine",
+   "material": "RF_HF_rhine_e10",
+   "mesh": "RF_Vehicle_Body",
+   "glassMesh": "RF_Vehicle_Window",
+   "rotate": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    3.1,
+    16.4,
+    5.6
+   ],
+   "dull": [
+    [
+     0.655,
+     0.85,
+     0.55
+    ]
+   ]
+  }
+ ]
+}

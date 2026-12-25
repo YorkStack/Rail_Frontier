@@ -7,9 +7,9 @@
   {
    "region": "norway",
    "kind": "infrastructure",
-   "smooth": 50,
+   "smooth": 60,
    "lod0": 780,
-   "lod1": 480,
+   "lod1": 230,
    "texture": [
     256,
     128
@@ -32,7 +32,7 @@
    ],
    "maxTriangles": [
     800,
-    500
+    240
    ],
    "maxBytes": [
     130000,
@@ -55,7 +55,11 @@
     1.9,
     1.4
    ],
-   "material": "RF_Generated_RailwayWorker"
+   "material": "RF_Generated_RailwayWorker",
+   "rebake": {
+    "voxel": 0.022,
+    "reach": 0.06
+   }
   }
  ]
 }

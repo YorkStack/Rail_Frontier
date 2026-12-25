@@ -8,14 +8,14 @@
   {
    "kind": "station",
    "smooth": 30,
-   "lod0": 3000,
+   "lod0": 4500,
    "lod1": 1300,
    "texture": [
     1024,
     1024
    ],
    "maxTriangles": [
-    3800,
+    5000,
     1900
    ],
    "maxBytes": [

@@ -11,8 +11,12 @@ One JSON file per raw generation. Run one with:
 | Field | Meaning |
 |---|---|
 | `rotate`, `size`, `offset`, `pivot`, `sink` | Degrees, final metres (source axes, +Z up, +Y forward; `null` keeps proportion), shift, stem pivot, slice at ground |
-| `parts`, `mirror`, `tile`, `clamp`, `thin` | Several placed copies, reflect the good half, repeat a bay, flatten protrusions, thin a dense region |
-| `lod0`, `lod1`, `shell` | Triangle targets; `shell` builds a tree LOD1 by ray-sampling LOD0 |
+| `trim`, `align` | Cut stray rails or duplicates (fractions of the raw bounds); square a slanted generation to the axes |
+| `parts`, `mirror`, `tile`, `clamp`, `thin` | Several placed copies, reflect the good half, repeat (`n`) or remove (`0`) a bay, flatten protrusions, thin a dense region |
+| `lod0`, `lod1`, `cards`, `rebake` | Triangle targets; `cards` builds a tree LOD1 from cutout cards and an opaque crown; `rebake` (`voxel`, `reach` in metres) skins, decimates and re-bakes LOD1 |
+| `rebakeNear` | The same skin-and-bake for LOD0; keeps vehicle stripes straight |
+| `lamps` | Glowing `RF_Lamp_Head` discs `[x, z, radius, end]`, snapped to the front (+1) or rear (-1) face |
+| `dull` | Replace a hue range `[low, high, factor]`, for example purple running gear |
 | `texture`, `normal`, `colours` | Texture edge per LOD, normal-map edge, palette size |
 | `gamma`, `saturation`, `tint`, `neutral`, `recolor`, `retrim` | Colour grading; `recolor` repaints red cladding, `retrim` pale trim, so one mesh yields several finishes |
 | `glass`, `panes` | Detect window frames and lay `RF_Glass*` / `RF_Station_Glass` panes, or place panes explicitly |

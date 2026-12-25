@@ -1,0 +1,60 @@
+{
+ "source": "adobe",
+ "job": "af8e0b15-3bbb-4066-9e40-154cd7af78b5",
+ "model": "tripo_3d",
+ "prompt": "A traditional southwestern adobe house from 1900, thick rounded sun-dried mud brick walls in warm tan, flat roof with low parapet and protruding wooden roof beams, small deep windows with turquoise wooden shutters on all sides, wooden plank door in the middle of the front, realistic, clean game asset, isolated building",
+ "outputs": [
+  {
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 3200,
+   "lod1": 560,
+   "texture": [
+    512,
+    128
+   ],
+   "maxTriangles": [
+    3400,
+    600
+   ],
+   "maxBytes": [
+    1000000,
+    220000
+   ],
+   "glassMesh": "RF_Window",
+   "mesh": "RF_AZ_Adobe_Body",
+   "region": "arizona",
+   "id": "arizona-adobe-house",
+   "glassMaterial": "RF_Glass_AZ",
+   "material": "RF_HF_arizona_adobe_house",
+   "colours": 64,
+   "gamma": 0.85,
+   "rebake": {
+    "voxel": 0.13,
+    "reach": 0.35
+   },
+   "rotate": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    11.5,
+    9.8,
+    7.8
+   ],
+   "nodes": {
+    "RF_AZ_Adobe_Door": [
+     2.4,
+     -4.5,
+     0
+    ]
+   },
+   "tint": [
+    0.95,
+    0.88,
+    0.8
+   ]
+  }
+ ]
+}

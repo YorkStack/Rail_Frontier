@@ -1,0 +1,58 @@
+{
+ "source": "crane",
+ "job": "38d1f21b-a628-4b9b-892f-1fb71fe7559f",
+ "model": "tripo_3d",
+ "prompt": "An old harbour crane from 1900, dark steel, square cabin with pitched roof on a four-legged base, one long slanted lattice boom with a hanging hook, realistic, clean game asset",
+ "outputs": [
+  {
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 3600,
+   "lod1": 760,
+   "texture": [
+    1024,
+    256
+   ],
+   "maxTriangles": [
+    3800,
+    800
+   ],
+   "maxBytes": [
+    1000000,
+    220000
+   ],
+   "glassMesh": "RF_Window",
+   "mesh": "RF_Body",
+   "region": "tyne",
+   "id": "tyne-crane",
+   "glassMaterial": "RF_Glass_rhine",
+   "material": "RF_HF_tyne_crane",
+   "colours": 64,
+   "gamma": 0.6,
+   "rebake": {
+    "voxel": 0.12,
+    "reach": 0.3
+   },
+   "rotate": [
+    0,
+    0,
+    180
+   ],
+   "size": [
+    6.2,
+    14.0,
+    16.2
+   ],
+   "offset": [
+    0,
+    2.8,
+    0
+   ],
+   "tint": [
+    1.05,
+    0.98,
+    0.9
+   ]
+  }
+ ]
+}

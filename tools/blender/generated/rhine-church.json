@@ -1,0 +1,53 @@
+{
+ "source": "church",
+ "job": "f8bfae11-b262-42c8-a66b-66416a749941",
+ "model": "tripo_3d",
+ "prompt": "A Middle Rhine village church, tall square stone bell tower with a steep pointed dark slate spire at one end, attached long nave with steep slate gable roof, pale plaster walls with red sandstone corner stones, tall narrow arched windows, arched wooden door, realistic, clean game asset, isolated building",
+ "outputs": [
+  {
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 3200,
+   "lod1": 560,
+   "texture": [
+    1024,
+    256
+   ],
+   "maxTriangles": [
+    3400,
+    600
+   ],
+   "maxBytes": [
+    1000000,
+    220000
+   ],
+   "glassMesh": "RF_Window",
+   "mesh": "RF_Body",
+   "region": "rhine",
+   "id": "rhine-church",
+   "glassMaterial": "RF_Glass_rhine",
+   "material": "RF_HF_rhine_church",
+   "colours": 64,
+   "gamma": 0.85,
+   "rebake": {
+    "voxel": 0.13,
+    "reach": 0.35
+   },
+   "rotate": [
+    0,
+    0,
+    180
+   ],
+   "size": [
+    9.8,
+    17.3,
+    23.5
+   ],
+   "offset": [
+    0,
+    2.25,
+    0
+   ]
+  }
+ ]
+}

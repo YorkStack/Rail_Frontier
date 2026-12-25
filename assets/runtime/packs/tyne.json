@@ -54,13 +54,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-stone-house_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 3400,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/tyne/tyne-stone-house_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 600,
+          "maxBytes": 220000
         }
       ]
     },
@@ -87,7 +87,7 @@
         },
         {
           "path": "/models/tyne/tyne-brick-house_lod1.glb",
-          "maxTriangles": 1600,
+          "maxTriangles": 600,
           "maxBytes": 220000
         }
       ]
@@ -115,7 +115,7 @@
         },
         {
           "path": "/models/tyne/tyne-terrace_lod1.glb",
-          "maxTriangles": 3000,
+          "maxTriangles": 1200,
           "maxBytes": 220000
         }
       ]
@@ -138,13 +138,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-villa_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 3400,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/tyne/tyne-villa_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 600,
+          "maxBytes": 220000
         }
       ]
     },
@@ -166,13 +166,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-barn_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 3400,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/tyne/tyne-barn_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 600,
+          "maxBytes": 220000
         }
       ]
     },
@@ -194,13 +194,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-shop_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 3400,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/tyne/tyne-shop_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 600,
+          "maxBytes": 220000
         }
       ]
     },
@@ -223,13 +223,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-station_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 3900,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/tyne/tyne-station_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 1100,
+          "maxBytes": 220000
         }
       ]
     },
@@ -305,13 +305,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-mine_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 5000,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/tyne/tyne-mine_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 1600,
+          "maxBytes": 220000
         }
       ]
     },
@@ -329,13 +329,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-factory_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 5200,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/tyne/tyne-factory_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 800,
+          "maxBytes": 220000
         }
       ]
     },
@@ -377,13 +377,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-crane_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 3800,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/tyne/tyne-crane_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 800,
+          "maxBytes": 220000
         }
       ]
     },
@@ -786,13 +786,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-church_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 3400,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/tyne/tyne-church_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 600,
+          "maxBytes": 220000
         }
       ]
     },
@@ -885,13 +885,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-j21_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 7000,
+          "maxBytes": 1050000
         },
         {
           "path": "/models/tyne/tyne-j21_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 1500,
+          "maxBytes": 330000
         }
       ]
     },
@@ -912,13 +912,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-a3_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 7000,
+          "maxBytes": 1050000
         },
         {
           "path": "/models/tyne/tyne-a3_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 1500,
+          "maxBytes": 330000
         }
       ]
     },
@@ -939,13 +939,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-class37_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 7000,
+          "maxBytes": 1050000
         },
         {
           "path": "/models/tyne/tyne-class37_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 1500,
+          "maxBytes": 330000
         }
       ]
     },
@@ -993,13 +993,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-coach_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 5700,
+          "maxBytes": 1050000
         },
         {
           "path": "/models/tyne/tyne-coach_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 1500,
+          "maxBytes": 330000
         }
       ]
     },
@@ -1020,13 +1020,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-modern-coach_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 6500,
+          "maxBytes": 1050000
         },
         {
           "path": "/models/tyne/tyne-modern-coach_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 1500,
+          "maxBytes": 330000
         }
       ]
     },
@@ -1047,13 +1047,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-mail_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 5700,
+          "maxBytes": 1050000
         },
         {
           "path": "/models/tyne/tyne-mail_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 1500,
+          "maxBytes": 330000
         }
       ]
     },
@@ -1074,13 +1074,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-coal_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 5200,
+          "maxBytes": 1050000
         },
         {
           "path": "/models/tyne/tyne-coal_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 1500,
+          "maxBytes": 330000
         }
       ]
     },
@@ -1101,13 +1101,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-hopper_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 5200,
+          "maxBytes": 1050000
         },
         {
           "path": "/models/tyne/tyne-hopper_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 1500,
+          "maxBytes": 330000
         }
       ]
     },
@@ -1128,13 +1128,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-goods_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 4400,
+          "maxBytes": 1050000
         },
         {
           "path": "/models/tyne/tyne-goods_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 1500,
+          "maxBytes": 330000
         }
       ]
     },
@@ -1155,13 +1155,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-flat_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 5200,
+          "maxBytes": 1050000
         },
         {
           "path": "/models/tyne/tyne-flat_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 1500,
+          "maxBytes": 330000
         }
       ]
     },
@@ -1182,13 +1182,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-tank_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 5000,
+          "maxBytes": 1050000
         },
         {
           "path": "/models/tyne/tyne-tank_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 1500,
+          "maxBytes": 330000
         }
       ]
     }

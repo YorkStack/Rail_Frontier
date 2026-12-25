@@ -1,0 +1,83 @@
+{
+ "source": "rhinestation",
+ "job": "cd52671e-b2a7-4d20-ad84-126da3f34e3b",
+ "model": "tripo_3d",
+ "prompt": "A small town railway station building in Germany from 1900, long two-storey building of yellow brick with red stone corners, arched windows, steep dark slate gable roof, two chimneys, door with small canopy in the middle of one long side, realistic, clean game asset, isolated building",
+ "outputs": [
+  {
+   "kind": "station",
+   "smooth": 30,
+   "lod0": 3300,
+   "lod1": 560,
+   "texture": [
+    1024,
+    256
+   ],
+   "maxTriangles": [
+    3900,
+    1100
+   ],
+   "maxBytes": [
+    1000000,
+    220000
+   ],
+   "glassMesh": "RF_Window",
+   "mesh": "RF_Body",
+   "region": "rhine",
+   "id": "rhine-station",
+   "glassMaterial": "RF_Glass_rhine",
+   "material": "RF_HF_rhine_station",
+   "colours": 64,
+   "gamma": 0.85,
+   "rebake": {
+    "voxel": 0.13,
+    "reach": 0.35
+   },
+   "rotate": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    9.7,
+    16.6,
+    9.0
+   ],
+   "offset": [
+    4.95,
+    1.5,
+    0
+   ],
+   "keep": [
+    {
+     "name": "RF_PlatformCanopy"
+    },
+    {
+     "name": "RF_CanopyColumn"
+    }
+   ],
+   "glass": {
+    "mode": "dark",
+    "maxValue": 0.55,
+    "blueRatio": 0.85,
+    "grid": [
+     2,
+     2
+    ],
+    "minW": 0.4,
+    "maxW": 1.6,
+    "minH": 0.6,
+    "maxH": 2.0,
+    "inset": 0.05,
+    "fill": 0.45,
+    "maxZ": 4.6
+   },
+   "glassLod1": {
+    "grid": [
+     1,
+     1
+    ]
+   }
+  }
+ ]
+}

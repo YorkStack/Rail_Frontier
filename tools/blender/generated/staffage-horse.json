@@ -7,7 +7,7 @@
   {
    "region": "norway",
    "kind": "infrastructure",
-   "smooth": 50,
+   "smooth": 60,
    "lod0": 780,
    "lod1": 190,
    "texture": [
@@ -61,7 +61,11 @@
     0.8,
     0.74,
     0.66
-   ]
+   ],
+   "rebake": {
+    "voxel": 0.03,
+    "reach": 0.08
+   }
   }
  ]
 }

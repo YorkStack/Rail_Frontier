@@ -1,0 +1,77 @@
+{
+ "source": "shop",
+ "job": "0efeda31-f90d-4dbe-97b8-02dc6abc2ac1",
+ "model": "tripo_3d",
+ "prompt": "A European small town corner shop from 1900, two storeys, pale cream plaster walls, ground floor with large wooden framed shop windows and a green striped fabric awning across the front gable end, wooden door in the middle, white framed windows above and on the sides, dark slate gable roof, brick chimney, realistic, clean game asset, isolated building",
+ "outputs": [
+  {
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 2800,
+   "lod1": 580,
+   "texture": [
+    1024,
+    256
+   ],
+   "maxTriangles": [
+    3400,
+    600
+   ],
+   "maxBytes": [
+    1000000,
+    220000
+   ],
+   "glassMesh": "RF_Window",
+   "mesh": "RF_Body",
+   "region": "rhine",
+   "id": "rhine-shop",
+   "glassMaterial": "RF_Glass_rhine",
+   "material": "RF_HF_rhine_shop",
+   "colours": 64,
+   "gamma": 0.82,
+   "rebake": {
+    "voxel": 0.13,
+    "reach": 0.35
+   },
+   "rotate": [
+    0,
+    0,
+    -90
+   ],
+   "size": [
+    9.9,
+    10.6,
+    9.6
+   ],
+   "offset": [
+    0,
+    -0.9,
+    0
+   ],
+   "glass": {
+    "grid": [
+     2,
+     2
+    ],
+    "minW": 0.6,
+    "maxW": 1.6,
+    "minH": 0.7,
+    "maxH": 1.7,
+    "inset": 0.16,
+    "minValue": 0.4,
+    "maxChroma": 0.12,
+    "cool": 0.93,
+    "fill": 0.3,
+    "diagonal": true,
+    "minZ": 1.5,
+    "maxZ": 6.5
+   },
+   "glassLod1": {
+    "grid": [
+     1,
+     1
+    ]
+   }
+  }
+ ]
+}

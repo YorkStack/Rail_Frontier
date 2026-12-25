@@ -1,0 +1,61 @@
+{
+ "source": "sawmill",
+ "job": "d96119e4-37c8-4aef-910a-1495cf962dfe",
+ "model": "tripo_3d",
+ "prompt": "A Norwegian water-powered sawmill from 1900, large long timber hall with ochre yellow board walls and grey slate gable roof, open sided wooden lean-to shed along one long side with stacked planks, big doors in the gable end, tall brick chimney, stone foundation, realistic, clean game asset, isolated building",
+ "outputs": [
+  {
+   "region": "norway",
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 3600,
+   "lod1": 560,
+   "texture": [
+    512,
+    128
+   ],
+   "maxTriangles": [
+    4000,
+    600
+   ],
+   "maxBytes": [
+    1000000,
+    220000
+   ],
+   "glassLod1": {
+    "grid": [
+     1,
+     1
+    ],
+    "bar": 0
+   },
+   "glassMaterial": "RF_Glass",
+   "glassMesh": "RF_House_Window",
+   "mesh": "RF_Sawmill_Body",
+   "rotate": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    18.0,
+    21.5,
+    15.0
+   ],
+   "id": "norway-sawmill",
+   "material": "RF_HF_norway_sawmill",
+   "gamma": 0.85,
+   "colours": 64,
+   "rebake": {
+    "voxel": 0.14,
+    "reach": 0.35
+   },
+   "align": true,
+   "offset": [
+    2.2,
+    0,
+    0
+   ]
+  }
+ ]
+}
