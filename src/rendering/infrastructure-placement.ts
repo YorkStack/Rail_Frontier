@@ -16,6 +16,8 @@ export interface BridgeModulePlacement extends OrientedPlacement {
   kind:'bridge-module';
   edgeId:Id<'edge'>;
   lengthM:number;
+  /** Track gradient over the module as an angle; positive climbs in the track direction. */
+  pitchRad:number;
 }
 
 export interface TransitionPlacement extends OrientedPlacement {
@@ -62,7 +64,8 @@ export function deriveInfrastructurePlacements(
       if(span.kind==='bridge') {
         for(let moduleStart=startM;moduleStart<endM-1e-6;moduleStart+=BRIDGE_MODULE_LENGTH_M) {
           const moduleEnd=Math.min(endM,moduleStart+BRIDGE_MODULE_LENGTH_M),lengthM=moduleEnd-moduleStart,distanceM=(moduleStart+moduleEnd)/2;
-          bridgeModules.push({kind:'bridge-module',edgeId,lengthM,...orientedAt(track,distanceM)});
+          const from=sampleDistance(track,moduleStart),to=sampleDistance(track,moduleEnd),pitchRad=Math.atan2(to.y-from.y,Math.max(1e-6,Math.hypot(to.x-from.x,to.z-from.z)));
+          bridgeModules.push({kind:'bridge-module',edgeId,lengthM,pitchRad,...orientedAt(track,distanceM)});
         }
         transitionCandidates.push({kind:'bridge-abutment',edgeId,boundary:'start',...orientedAt(track,startM)});
         transitionCandidates.push({kind:'bridge-abutment',edgeId,boundary:'end',...orientedAt(track,endM)});

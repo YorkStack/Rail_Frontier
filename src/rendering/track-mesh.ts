@@ -119,7 +119,8 @@ function addPiers(group:THREE.Group,geometry:TrackGeometry,terrain:Terrain,mater
 }
 
 /** Lightweight derived catenary for authoritative electrified edges. */
-export function createElectrification(geometry:TrackGeometry):THREE.Group {
+/** `_realism` is passed by the renderer so mast and wire materials can be shared per scene. */
+export function createElectrification(geometry:TrackGeometry,_realism?:RealismShared):THREE.Group {
   const group=new THREE.Group();group.name='derived-route-electrification';
   const contactHeight=6.94,messengerHeight=7.27;
   const steel=new THREE.MeshStandardMaterial({color:'#57645f',roughness:.72,metalness:.45}),wireMaterial=new THREE.LineBasicMaterial({color:'#343d3a'}),mastGeometry=new THREE.BoxGeometry(1,1,1),beamGeometry=new THREE.BoxGeometry(1,1,1),supportDistances:number[]=[];

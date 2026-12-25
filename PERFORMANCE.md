@@ -40,6 +40,28 @@ Bloom is a compact chain of six fullscreen draws (bright pass at a quarter of th
 | arizona-regional | 115 + 2 | 0.83 M | 16.8 | 115 + 8 | 0.83 M | 33.3 |
 | arizona-train | 105 + 2 | 0.84 M | 33.4 | 105 + 8 | 0.84 M | 16.7 |
 
+### Integrated state: atmosphere, bloom, water, reflection, terrain and track
+
+Preset high after merging `studio/gfxb` and `studio/gfxc`, same method and same busy machine. Budgets: 300 scene, 60 reflection, 20 post. Images: `docs/art/realism/<world>-<view>-combined.jpg`.
+
+| View | scene calls | reflection calls | post calls | triangles (all passes) | frame p95 ms |
+|---|---|---|---|---|---|
+| norway-entry | 211 | 56 | 8 | 1.78 M | 16.8 |
+| norway-settlement | 244 | 56 | 8 | 2.66 M | 16.7 |
+| norway-landmark | 158 | 0 | 8 | 0.98 M | 16.7 |
+| norway-regional | 242 | 0 | 8 | 1.03 M | 16.8 |
+| norway-train | 232 | 56 | 8 | 1.78 M | 16.7 |
+| norway-shore | 294 | 56 | 8 | 2.89 M | 16.7 |
+| arizona-entry | 124 | 0 | 8 | 0.87 M | 16.7 |
+| arizona-settlement | 133 | 0 | 8 | 0.91 M | 16.8 |
+| arizona-landmark | 108 | 0 | 8 | 0.83 M | 16.7 |
+| arizona-regional | 115 | 0 | 8 | 0.83 M | 16.7 |
+| arizona-train | 105 | 0 | 8 | 0.84 M | 16.7 |
+
+`graphics-composition.spec.ts` at preset high on this busy machine: the 60 s camera sweep (1× and 8×) and the four fixed views pass, with 0 frames over 20 ms in a replica of the sweep at high, medium and low. The stress fixture at the end (20,000 trees, 2,000 buildings, 100 train proxies at 8×) fails its frame p95 limit by a hair, 33.4 ms against 33.3 ms, in four of four runs at high. The same spec passes at `?gfx=low`, where the fixture's tick p95 alone is already 17.6 ms, more than one 60 Hz frame. The fixture is bound by simulation time and the post chain and reflection tip it over the 5 % mark. This is an open item: it needs a run on a quiet machine before anyone changes either the limit or the tiers.
+
+Separately, in ad hoc runs of more than about 40 s of continuous camera sweep at 8×, the page slowed down at every tier including low (1,196, 815, then 90 frames in three consecutive 20 s windows at low, render submission 2 to 6 ms throughout). That is simulation-side and predates this work.
+
 ## GFX-007 Norway production scene
 
 Measured 2026-09-20 on the same Apple M2 Pro with installed headless Chrome 153 at 1440×900, DPR 1. A continuous 60-second regional-to-train camera path produced 16.8 ms frame p95 at both 1× and 8×. CPU render submission p95 was 5.4/4.4 ms; fixed-tick batch p95 was 0.7/9.1 ms. Camera-distance submission preserves all 28,000 deterministic tree placements while the four fixed normal views measure 199–245 calls and 1.05–1.95 million visible triangles. The 20k-tree/2k-building/100-proxy scale fixture measured 81 calls, 2.29 million triangles and 16.8 ms frame p95. Full evidence and limitations: [GFX007_COMPOSITION_PERFORMANCE.md](docs/art/GFX007_COMPOSITION_PERFORMANCE.md).
