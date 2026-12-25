@@ -37,8 +37,12 @@ import type {CampaignContent} from '../content/registry.js';
 import type {StationSite} from '../rail/station-layout.js';
 import {BRIDGE_MODULE_LENGTH_M,deriveInfrastructurePlacements} from './infrastructure-placement.js';
 import {waterSurfacePositions} from './water-surface.js';
+import {graphicsPresets,defaultGraphicsPreset,type GraphicsQuality} from './graphics-quality.js';
+import {RealismPipeline,markUiLayer,type RealismDiagnostics} from './realism/realism-pipeline.js';
+import {sunOffsetFor} from './realism/atmosphere.js';
+import {createWaterMaterial} from './realism/water-material.js';
 
-export interface RenderStats { calls:number;triangles:number;terrainTriangles:number;terrainPatchTriangles:number;geometries:number;textures:number;trees:number;detailedTrees:number;simplifiedTrees:number;buildings:number;trains:number;lod:number;terrainErrorM:number;terrainPatchCells:number;bridgeModules:number;bridgeAbutments:number;tunnelPortals:number;retainingWalls:number;contextLost:boolean }
+export interface RenderStats { calls:number;triangles:number;terrainTriangles:number;terrainPatchTriangles:number;geometries:number;textures:number;trees:number;detailedTrees:number;simplifiedTrees:number;buildings:number;trains:number;lod:number;terrainErrorM:number;terrainPatchCells:number;bridgeModules:number;bridgeAbutments:number;tunnelPortals:number;retainingWalls:number;contextLost:boolean;realism:RealismDiagnostics }
 export interface AssetReport { name:string;lod:number;sizeM:number[];normalsFinite:boolean;materials:number;triangles:number }
 interface PackAsset {id:string;kind:'vehicle'|'station'|'building'|'vegetation'|'rock'|'infrastructure';lods:{path:string}[]}
 interface PackTexture {id:string;path:string;role:'baseColor'|'normal'|'roughness';colorSpace:'srgb'|'linear'}
@@ -113,14 +117,17 @@ export class FjordRenderer implements WorldRenderer {
   private readonly ownsRenderer:boolean;
   private terrainSurfaceMaterial:THREE.Material;
   private terrainBlockoutMaterial:THREE.MeshStandardMaterial|null=null;
-  constructor(private readonly canvas:HTMLCanvasElement,terrain:GridTerrain,state:GameState,private readonly content:CampaignContent,sharedRenderer?:THREE.WebGLRenderer) {
+  /** Every realism technique is reached through this facade; see realism/realism-pipeline.ts. */
+  private readonly realism:RealismPipeline;
+  constructor(private readonly canvas:HTMLCanvasElement,terrain:GridTerrain,state:GameState,private readonly content:CampaignContent,sharedRenderer?:THREE.WebGLRenderer,quality:GraphicsQuality=graphicsPresets[defaultGraphicsPreset]) {
     this.terrain=terrain;this.profile=content.presentation.biome;this.modelState=state;this.geometry=compileGraph(state.railway);this.railwayRevision=state.railway.revision;this.terrainRevision=state.operations.terrain.revision;this.railwaySignature=railwayKey(state);this.electrificationSignature=this.electrificationKey(state);
     this.ownsRenderer=sharedRenderer===undefined;this.renderer=sharedRenderer??createWebGLRenderer(canvas);configureWebGLRenderer(this.renderer);
     const scale=terrainSize(terrain)/4000;this.scene.background=new THREE.Color(this.profile.palette.haze);this.scene.fog=new THREE.FogExp2(this.profile.palette.haze,.00018/scale);
-    this.sunOffset=new THREE.Vector3(-1200,2600,1400).multiplyScalar(scale);this.sun=new THREE.DirectionalLight(this.profile.lighting.sunColor,this.profile.lighting.sunIntensity);this.sun.position.copy(this.sunOffset);this.sun.target.position.set(terrain.widthM*.45,0,terrain.depthM*.45);this.sun.castShadow=true;
+    this.sunOffset=sunOffsetFor(content.presentation,this.profile,scale);this.sun=new THREE.DirectionalLight(this.profile.lighting.sunColor,this.profile.lighting.sunIntensity);this.sun.position.copy(this.sunOffset);this.sun.target.position.set(terrain.widthM*.45,0,terrain.depthM*.45);this.sun.castShadow=true;
     const shadowRadius=terrain.widthM>4000?700:360;this.sun.shadow.mapSize.set(2048,2048);this.sun.shadow.camera.left=-shadowRadius;this.sun.shadow.camera.right=shadowRadius;this.sun.shadow.camera.top=shadowRadius;this.sun.shadow.camera.bottom=-shadowRadius;this.sun.shadow.camera.near=100;this.sun.shadow.camera.far=this.sunOffset.length()+shadowRadius*2;this.sun.shadow.normalBias=1.2;
     this.scene.add(this.sun,this.sun.target,new THREE.HemisphereLight(this.profile.lighting.skyColor,this.profile.lighting.groundColor,2.1));
-    this.landscape=terrainMesh(terrain,this.profile);this.terrainSurfaceMaterial=this.landscape.material as THREE.Material;this.scene.add(this.landscape);
+    this.realism=new RealismPipeline({renderer:this.renderer,scene:this.scene,camera:this.camera,sun:this.sun,terrain,profile:this.profile,content,landscape:()=>this.landscape,water:()=>this.water,controlsTarget:()=>this.controls.target},quality);
+    this.landscape=terrainMesh(terrain,this.profile,this.realism.shared);this.terrainSurfaceMaterial=this.landscape.material as THREE.Material;this.scene.add(this.landscape);
     this.water=this.createWater();this.water.visible=terrain.waterLevelM!==null;this.scene.add(this.water);
     this.shoreContact=this.createShoreContact();this.scene.add(this.shoreContact);
     this.waterfall=this.createWaterfall();this.waterfall.visible=content.worldGenerator.landforms.waterfall!==null;this.scene.add(this.waterfall);
@@ -132,13 +139,14 @@ export class FjordRenderer implements WorldRenderer {
       ...state.towns.map(town=>({name:town.name,position:town.position,selection:{kind:'town' as const,id:town.id}})),
       ...state.industries.map(industry=>({name:industryName(industry.definitionId),position:industry.position,selection:{kind:'industry' as const,id:industry.id}}))
     ];
-    this.scene.add(this.overlay);
+    this.scene.add(markUiLayer(this.overlay));
     this.controls=new OrbitControls(this.camera,canvas);this.controls.enableDamping=true;this.controls.dampingFactor=.075;
     this.controls.minDistance=18;this.controls.maxDistance=terrainSize(terrain)*1.45;this.controls.maxPolarAngle=Math.PI*.475;this.controls.minPolarAngle=.15;this.controls.screenSpacePanning=false;
     this.controls.addEventListener('start',this.controlStart);
     this.entry();this.resize();window.addEventListener('resize',this.onResize);
     window.addEventListener('keydown',this.keyDown);window.addEventListener('keyup',this.keyUp);window.addEventListener('blur',this.clearKeys);
     this.verifyTerrain();
+    this.realism.sceneReady();this.realism.worldChanged(state,this.settlementPaths);
   }
   async loadAssets():Promise<void> {
     const assetManifestUrl=this.content.presentation.assetManifestUrl;if(assetManifestUrl===null)return;
@@ -153,7 +161,7 @@ export class FjordRenderer implements WorldRenderer {
       for(let lod=0;lod<loaded.length;lod++) {
         const group=loaded[lod]!.scene;group.updateMatrixWorld(true);if(lod===0){const access=readBuildingAccess(group);if(access)this.buildingAccess.set(asset.id,access);}const dimensions=new THREE.Box3().setFromObject(group).getSize(new THREE.Vector3());let normalsFinite=true,triangles=0;const materials=new Set<THREE.Material>();
         group.traverse(object=>{if(object instanceof THREE.Mesh){object.castShadow=true;object.receiveShadow=true;const normal=object.geometry.getAttribute('normal');if(!normal)normalsFinite=false;else for(let index=0;index<normal.count;index++)if(!Number.isFinite(normal.getX(index)+normal.getY(index)+normal.getZ(index)))normalsFinite=false;triangles+=(object.geometry.index?.count??object.geometry.getAttribute('position').count)/3;for(const material of Array.isArray(object.material)?object.material:[object.material]){const binding=(manifest.materialBindings??[]).find(item=>material.name.startsWith(item.materialPrefix));if(binding&&material instanceof THREE.MeshStandardMaterial){material.map=textures.get(binding.map)??null;material.normalMap=textures.get(binding.normalMap)??null;material.roughnessMap=textures.get(binding.roughnessMap)??null;material.normalScale.set(.22,.22);for(const texture of [material.map,material.normalMap,material.roughnessMap])texture?.repeat.set(...binding.repeat);material.needsUpdate=true;}if(asset.kind==='station'&&material instanceof THREE.MeshStandardMaterial)for(const slot of ['map','normalMap','roughnessMap'] as const){const texture=material[slot];if(!texture)continue;const key=asset.id+':'+material.name+':'+slot,cached=stationTextures.get(key);if(cached){material[slot]=cached;if(cached!==texture)texture.dispose();}else stationTextures.set(key,texture);}for(const value of Object.values(material))if(value instanceof THREE.Texture){value.userData.assetLibrary=true;value.anisotropy=Math.min(4,this.renderer.capabilities.getMaxAnisotropy());}materials.add(material);}}});
-        if(!normalsFinite)throw new Error(`Asset ${asset.id} has invalid normals`);this.assets.push({name:asset.id,lod,sizeM:dimensions.toArray(),normalsFinite,materials:materials.size,triangles});const optimized=this.optimizedAssetLevel(group,asset.id);levels.push(optimized);this.assetLibrary.add(optimized);disposeObject(group);
+        if(!normalsFinite)throw new Error(`Asset ${asset.id} has invalid normals`);this.assets.push({name:asset.id,lod,sizeM:dimensions.toArray(),normalsFinite,materials:materials.size,triangles});this.realism.prepareAsset(group,asset.id,asset.kind,lod);const optimized=this.optimizedAssetLevel(group,asset.id);levels.push(optimized);this.assetLibrary.add(optimized);disposeObject(group);
       }
       if(asset.kind==='vehicle') {const front=levels[0]!.getObjectByName('forward_probe')?.getWorldPosition(new THREE.Vector3()),up=levels[0]!.getObjectByName('up_probe')?.getWorldPosition(new THREE.Vector3());if(!front||!up||front.z>=0||Math.abs(up.y-2)>.001)throw new Error(`Asset ${asset.id} has invalid runtime axes`);}
       this.assetLevels.set(asset.id,levels);
@@ -214,6 +222,7 @@ export class FjordRenderer implements WorldRenderer {
     group.add(createVillageRoads(this.terrain,this.settlementPaths.paths.map(path=>({points:path.points,width:path.width,surface:streetSurface(year,southwest,!southwest&&path.townId===state.towns[1]?.id,path.kind==='street')})),southwest));
     const oldCourts=group.getObjectByName('station-forecourts');if(oldCourts){group.remove(oldCourts);disposeObject(oldCourts);}const courts=new THREE.Group();courts.name='station-forecourts';for(const court of this.settlementPaths.forecourts)courts.add(createStationForecourt(court,this.terrain));group.add(courts);
     group.userData.roadEra=streetEra(currentYear(state));group.userData.roadTerrainRevision=state.operations.terrain.revision;
+    this.realism.worldChanged(state,this.settlementPaths);
   }
   private authoredArizonaSettlements(state:Readonly<GameState>):THREE.Group {
     const records=[...generateArizonaSettlements(this.terrain,state),...generateRegionalPlots(this.terrain,state)],batches=new Map<string,THREE.Matrix4[]>(),dummy=new THREE.Object3D(),group=new THREE.Group();
@@ -262,18 +271,7 @@ export class FjordRenderer implements WorldRenderer {
     this.scene.add(this.infrastructureModels);
   }
   private createWater():THREE.Mesh<THREE.BufferGeometry,THREE.ShaderMaterial> {
-    const material=new THREE.ShaderMaterial({
-      uniforms:{time:{value:0},deep:{value:new THREE.Color('#173f4a')},light:{value:new THREE.Color('#73999b')},sky:{value:new THREE.Color('#b7c9c7')}},
-      vertexShader:'varying vec3 world; void main(){ vec4 p=modelMatrix*vec4(position,1.0); world=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
-      fragmentShader:`uniform float time; uniform vec3 deep; uniform vec3 light; uniform vec3 sky; varying vec3 world;
-        void main(){ float a=world.x*.024+world.z*.039+time*.42,b=world.x*.011-world.z*.027-time*.31;
-        vec3 normal=normalize(vec3(cos(a)*.075+cos(b)*.045,1.0,sin(a)*.12-sin(b)*.05));vec3 viewDir=normalize(cameraPosition-world);
-        float fresnel=pow(1.0-max(0.0,dot(normal,viewDir)),3.2),spark=pow(max(0.0,dot(normal,normalize(vec3(-.35,.8,.48)))),72.0);
-        float variation=.5+.5*sin(world.x*.0047+world.z*.0061+sin(world.z*.0013));vec3 color=mix(deep,light,.11+variation*.08);color=mix(color,sky,fresnel*.42);color+=spark*.18;gl_FragColor=vec4(color,1.0);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-        }`
-    });
+    const material=createWaterMaterial(this.realism.shared,this.profile,this.terrain);
     if(this.content.presentation.proceduralScenery==='rhine'||this.content.presentation.proceduralScenery==='tyne'){
       const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(waterSurfacePositions(this.terrain),3));geometry.computeVertexNormals();return new THREE.Mesh(geometry,material);
     }
@@ -392,7 +390,7 @@ export class FjordRenderer implements WorldRenderer {
         if(span.kind==='bridge'&&span.endM-span.startM>20){for(let i=1;i<points.length;i+=4){const p=points[i]!,ground=this.terrain.sample(p.x,p.z).elevationM,h=Math.max(0,p.y-ground);if(h>1){const support=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.6,h,5),new THREE.MeshBasicMaterial({color:'#b1e6e0',transparent:true,opacity:.6}));support.position.set(p.x,p.y-h/2,p.z);group.add(support);}}}
       }
     });
-    group.renderOrder=10;this.preview=group;this.scene.add(group);
+    group.renderOrder=10;this.preview=group;this.scene.add(markUiLayer(group));
   }
   setStationPreview(site:StationSite|null,valid=true,access?:StationAccessPreview):void {
     if(this.preview){this.scene.remove(this.preview);disposeObject(this.preview);this.preview=null;}
@@ -409,25 +407,25 @@ export class FjordRenderer implements WorldRenderer {
     const stationAsset=this.content.presentation.assetRoles.station;if(stationAsset&&this.assetLevels.has(stationAsset)){const building=this.cloneLod(stationAssetFor(stationAsset,currentYear(this.modelState)));building.position.x=STATION_MODEL_OFFSET_M;building.traverse(o=>{if(o instanceof THREE.Mesh)for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m instanceof THREE.MeshStandardMaterial){m.color.lerp(new THREE.Color(color),.45);m.transparent=true;m.opacity=.7;m.depthTest=false;m.depthWrite=false;}}});local.add(building);}else box(10.4,2.7,-1.5,8.5,5.4,15,ghost);
     if(access){group.add(createStationForecourt(access.court,this.terrain,true));for(const path of access.paths){const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(path.map(p=>new THREE.Vector3(p.x,p.y+.2,p.z))),new THREE.LineDashedMaterial({color:'#c5e9dd',dashSize:2,gapSize:1,depthTest:false}));line.computeLineDistances();group.add(line);}}
     for(const point of [site.portA,site.portB]){const ring=new THREE.Mesh(new THREE.TorusGeometry(5,.8,8,32),new THREE.MeshBasicMaterial({color,depthTest:false}));ring.rotation.x=Math.PI/2;ring.position.set(point.x,point.y+1.2,point.z);group.add(ring);}
-    group.renderOrder=10;this.preview=group;this.scene.add(group);
+    group.renderOrder=10;this.preview=group;this.scene.add(markUiLayer(group));
   }
   setMarker(position:Vec3|null,color='#edc879'):void {
     if(this.marker){this.scene.remove(this.marker);disposeObject(this.marker);this.marker=null;}
     if(!position)return;
-    const group=new THREE.Group(),ring=new THREE.Mesh(new THREE.TorusGeometry(9,.7,8,36),new THREE.MeshBasicMaterial({color,depthTest:false})),pin=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,16,8),new THREE.MeshBasicMaterial({color,depthTest:false}));ring.rotation.x=Math.PI/2;pin.position.y=8;group.add(ring,pin);group.position.set(position.x,position.y+1.2,position.z);group.renderOrder=11;this.marker=group;this.scene.add(group);
+    const group=new THREE.Group(),ring=new THREE.Mesh(new THREE.TorusGeometry(9,.7,8,36),new THREE.MeshBasicMaterial({color,depthTest:false})),pin=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,16,8),new THREE.MeshBasicMaterial({color,depthTest:false}));ring.rotation.x=Math.PI/2;pin.position.y=8;group.add(ring,pin);group.position.set(position.x,position.y+1.2,position.z);group.renderOrder=11;this.marker=group;this.scene.add(markUiLayer(group));
   }
   setRailPortHandles(points:readonly Vec3[]):void {
     if(this.portHandles){this.scene.remove(this.portHandles);disposeObject(this.portHandles);this.portHandles=null;}
     if(points.length===0)return;
     const group=new THREE.Group(),material=new THREE.MeshBasicMaterial({color:'#edc879',depthTest:false});
     for(const point of points){const ring=new THREE.Mesh(new THREE.TorusGeometry(6,.8,8,32),material);ring.rotation.x=Math.PI/2;ring.position.set(point.x,point.y+1.2,point.z);group.add(ring);}
-    group.renderOrder=12;this.portHandles=group;this.scene.add(group);
+    group.renderOrder=12;this.portHandles=group;this.scene.add(markUiLayer(group));
   }
   setSelection(selection:WorldSelection|null,state:Readonly<GameState>):void {
     this.selection=selection;
     if(this.selectionMarker){this.scene.remove(this.selectionMarker);disposeObject(this.selectionMarker);this.selectionMarker=null;}
     if(!selection)return;
-    const group=new THREE.Group(),ring=new THREE.Mesh(new THREE.TorusGeometry(13,.7,8,48),new THREE.MeshBasicMaterial({color:'#f1d78d',depthTest:false})),pin=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,22,8),new THREE.MeshBasicMaterial({color:'#f1d78d',transparent:true,opacity:.8,depthTest:false}));ring.rotation.x=Math.PI/2;pin.position.y=11;group.add(ring,pin);group.renderOrder=12;this.selectionMarker=group;this.scene.add(group);this.syncSelectionMarker(state);
+    const group=new THREE.Group(),ring=new THREE.Mesh(new THREE.TorusGeometry(13,.7,8,48),new THREE.MeshBasicMaterial({color:'#f1d78d',depthTest:false})),pin=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,22,8),new THREE.MeshBasicMaterial({color:'#f1d78d',transparent:true,opacity:.8,depthTest:false}));ring.rotation.x=Math.PI/2;pin.position.y=11;group.add(ring,pin);group.renderOrder=12;this.selectionMarker=group;this.scene.add(markUiLayer(group));this.syncSelectionMarker(state);
   }
   private selectionPosition(state:Readonly<GameState>):Vec3|null {
     if(!this.selection)return null;
@@ -448,7 +446,7 @@ export class FjordRenderer implements WorldRenderer {
     if(this.overlayKind==='catchment')for(const station of state.stations){const node=state.railway.nodes.find(item=>item.id===station.nodeId),radius=stationDefinition(station.classId)?.coverageRadiusM;if(node&&radius)circle(node.position,radius,'#e7cf87');}
     if(this.overlayKind==='industry')for(const industry of state.industries){const color=industry.definitionId==='forest'?'#91bd79':'#d79b68';circle(industry.position,150,color);line([new THREE.Vector3(industry.position.x,industry.position.y+2,industry.position.z),new THREE.Vector3(industry.position.x,industry.position.y+95,industry.position.z)],color);}
     if(this.overlayKind==='traffic'){const reserved=new Set(state.operations.reservations.map(item=>item.edgeId));for(const [edgeId,track] of this.geometry){const points=track.samples.map(sample=>new THREE.Vector3(sample.position.x,sample.position.y+1.8,sample.position.z));line(points,reserved.has(edgeId)?'#ed8b68':'#93a99a',reserved.has(edgeId)?1:.42);}}
-    this.scene.add(this.overlay);
+    this.scene.add(markUiLayer(this.overlay));
   }
   setStress(state:GameState,enabled:boolean):void {
     this.scene.remove(this.trees);disposeObject(this.trees);this.trees=enabled?(this.assetLevels.has('norway-spruce')?this.authoredForest(20000):this.createForest(20000)):(this.assetLevels.has('norway-pine')?this.authoredScenery(state):this.assetLevels.has('norway-spruce')?this.authoredForest(this.profile.vegetation.density):this.createForest(this.profile.vegetation.density));this.scene.add(this.trees);
@@ -470,7 +468,7 @@ export class FjordRenderer implements WorldRenderer {
   private rebuildTracks(state:Readonly<GameState>):void {
     this.scene.remove(this.trackGroup);disposeObject(this.trackGroup);this.trackGroup=new THREE.Group();
     this.platformEra=settlementEra(currentYear(state));this.geometry=compileGraph(structuredClone(state.railway));this.railwayRevision=state.railway.revision;this.railwaySignature=railwayKey(state);this.electrificationSignature=this.electrificationKey(state);
-    for(const [edgeId,track] of this.geometry){this.trackGroup.add(createTrack(track,this.terrain));if(state.operations.infrastructure[edgeId]?.electrified)this.trackGroup.add(createElectrification(track));}
+    for(const [edgeId,track] of this.geometry){this.trackGroup.add(createTrack(track,this.terrain,this.realism.shared));if(state.operations.infrastructure[edgeId]?.electrified)this.trackGroup.add(createElectrification(track));}
     for(const station of state.stations){
       const node=state.railway.nodes.find(item=>item.id===station.nodeId);if(!node)continue;
       const edge=state.railway.edges.find(item=>item.from===node.id||item.to===node.id),other=edge?state.railway.nodes.find(item=>item.id===(edge.from===node.id?edge.to:edge.from)):undefined;
@@ -478,8 +476,9 @@ export class FjordRenderer implements WorldRenderer {
       const platform=createStationPlatform(station.layout.kind==='single-platform'?station.layout.pad.lengthM:28,currentYear(state),this.content.presentation.proceduralScenery==='southwest-study');platform.position.set(node.position.x,node.position.y,node.position.z);platform.rotation.y=yaw;platform.userData.selection={kind:'station',id:station.id} satisfies WorldSelection;this.trackGroup.add(platform);
     }
     this.scene.add(this.trackGroup);if(this.assetLevels.size>0){this.rebuildAuthoredInfrastructure(state);this.replaceAuthoredScenery(state);}
+    this.realism.worldChanged(state,this.settlementPaths);
   }
-  private rebuildTerrain(state:Readonly<GameState>):void {const previous=this.landscape,next=terrainMesh(this.terrain,this.profile);next.visible=previous.visible;this.scene.remove(previous);previous.geometry.dispose();this.terrainSurfaceMaterial.dispose();this.landscape=next;this.terrainSurfaceMaterial=next.material;this.terrainRevision=state.operations.terrain.revision;if(this.terrainBlockoutMaterial)this.landscape.material=this.terrainBlockoutMaterial;this.scene.add(this.landscape);this.terrainErrorM=0;this.verifyTerrain();}
+  private rebuildTerrain(state:Readonly<GameState>):void {const previous=this.landscape,next=terrainMesh(this.terrain,this.profile,this.realism.shared);next.visible=previous.visible;this.scene.remove(previous);previous.geometry.dispose();this.terrainSurfaceMaterial.dispose();this.landscape=next;this.terrainSurfaceMaterial=next.material;this.terrainRevision=state.operations.terrain.revision;if(this.terrainBlockoutMaterial)this.landscape.material=this.terrainBlockoutMaterial;this.scene.add(this.landscape);this.terrainErrorM=0;this.verifyTerrain();this.realism.worldChanged(state,this.settlementPaths);}
   focus(position:Vec3):void {this.follow=false;this.controls.target.set(position.x,position.y,position.z);this.camera.position.set(position.x+160,position.y+110,position.z+190);this.controls.update();}
   canFollowTrain():boolean {return followTarget(this.modelState)!==undefined;}
   followTrain(id?:string):boolean {
@@ -495,7 +494,7 @@ export class FjordRenderer implements WorldRenderer {
   private showWorld():void {if(this.inspectionModel){this.scene.remove(this.inspectionModel);disposeObject(this.inspectionModel);this.inspectionModel=null;this.inspectionAssetId='';}this.landscape.visible=true;this.water.visible=this.terrain.waterLevelM!==null;this.shoreContact.visible=this.terrain.waterLevelM!==null;this.waterfall.visible=this.content.worldGenerator.landforms.waterfall!==null;this.trackGroup.visible=true;this.infrastructureModels.visible=true;this.buildings.visible=true;this.trees.visible=true;for(const model of this.trainModels.values())model.group.visible=true;for(const station of this.stationModels.values())station.visible=true;}
   entry():void {this.showWorld();if(this.terrain.widthM>4000){this.setCameraPreset(this.content.presentation.entryCameraId);return;}this.follow=false;this.controls.target.set(1850,80,1970);this.camera.position.set(2010,190,2160);this.controls.update();}
   regional():void {this.showWorld();if(this.terrain.widthM>4000){this.setCameraPreset('regional');return;}this.follow=false;this.controls.target.set(1850,80,1970);this.camera.position.set(3500,1750,3900);this.controls.update();}
-  resize():void {const {width,height}=this.canvas.getBoundingClientRect();this.renderer.setSize(width,height,false);this.camera.aspect=width/height;this.camera.updateProjectionMatrix();}
+  resize():void {const {width,height}=this.canvas.getBoundingClientRect();this.renderer.setSize(width,height,false);this.camera.aspect=width/height;this.camera.updateProjectionMatrix();this.realism.resize(width,height,this.renderer.getPixelRatio());}
   update(previous:Readonly<GameState>,current:Readonly<GameState>,alpha:number):void {
     this.modelState=current;this.syncLabels(current);if(current.operations.terrain.revision!==this.terrainRevision)this.rebuildTerrain(current);if(this.platformEra!==settlementEra(currentYear(current))||current.railway.revision!==this.railwayRevision||railwayKey(current)!==this.railwaySignature||this.electrificationKey(current)!==this.electrificationSignature)this.rebuildTracks(current);else if(this.buildings.userData.roadEra!==streetEra(currentYear(current))||this.buildings.userData.roadTerrainRevision!==current.operations.terrain.revision)this.addVillageRoads(this.buildings,current);this.updateTrainModels(current);this.syncStationModels(current);
     this.syncOverlay(current);this.syncSelectionMarker(current);
@@ -508,20 +507,26 @@ export class FjordRenderer implements WorldRenderer {
     this.water.material.uniforms.time!.value=current.tick*.05;
     this.waterfall.material.uniforms.time!.value=current.tick*.05;
     if(this.stressTrains){const dummy=new THREE.Object3D(),track=[...this.geometry.values()][1]!;for(let i=0;i<99;i++){const s=(i*11+current.tick*.9)%track.lengthM,p=sampleDistance(track,s),q=sampleDistance(track,Math.min(track.lengthM,s+1));dummy.position.set(p.x,p.y+1.6,p.z);dummy.rotation.y=Math.atan2(q.x-p.x,q.z-p.z);dummy.updateMatrix();this.stressTrains.setMatrixAt(i,dummy.matrix);}this.stressTrains.instanceMatrix.needsUpdate=true;}
-    this.renderer.render(this.scene,this.camera);
+    this.realism.render(current.tick*.05);
   }
   project(position:Vec3,elevationOffset=25):{x:number;y:number;visible:boolean} {const vector=new THREE.Vector3(position.x,position.y+elevationOffset,position.z).project(this.camera),rect=this.canvas.getBoundingClientRect();return {x:(vector.x+1)*rect.width/2,y:(1-vector.y)*rect.height/2,visible:vector.z>-1&&vector.z<1&&Math.abs(vector.x)<1&&Math.abs(vector.y)<1};}
   pick(screenX:number,screenY:number):Vec3|null {const rect=this.canvas.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((screenX-rect.left)/rect.width*2-1,-(screenY-rect.top)/rect.height*2+1),this.camera);const point=ray.intersectObject(this.landscape)[0]?.point;return point?{x:point.x,y:point.y,z:point.z}:null;}
   pickEntity(screenX:number,screenY:number):WorldSelection|null {const rect=this.canvas.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((screenX-rect.left)/rect.width*2-1,-(screenY-rect.top)/rect.height*2+1),this.camera);const roots=[...this.trainModels.values()].map(item=>item.group as THREE.Object3D).concat([...this.stationModels.values()]);for(const hit of ray.intersectObjects(roots,true)){let object:THREE.Object3D|null=hit.object;while(object){if(object.userData.selection)return object.userData.selection as WorldSelection;object=object.parent;}}return null;}
   private verifyTerrain():void {this.landscape.updateMatrixWorld(true);const scale=this.terrain.widthM/4000;for(const [x,z] of [[2173,1857],[2411,932],[1601,2047],[2809,2991]]){const sx=x!*scale,sz=z!*scale,ray=new THREE.Raycaster(new THREE.Vector3(sx,3000,sz),new THREE.Vector3(0,-1,0)),hit=ray.intersectObject(this.landscape)[0];if(!hit)throw new Error('Terrain raycast missed');this.terrainErrorM=Math.max(this.terrainErrorM,Math.abs(hit.point.y-this.terrain.sample(sx,sz).elevationM));}if(this.terrainErrorM>.001)throw new Error('Rendered terrain differs from simulation');}
-  stats():RenderStats {const info=this.renderer.info,first=[...this.trainModels.values()][0]?.cars[0],terrainPatchCells=this.terrain instanceof EngineeredTerrain?this.terrain.affectedCellKeys().size:0,patchDivisions=Math.max(1,Math.ceil(this.terrain.cellM/ENGINEERED_PATCH_CELL_M));return {calls:info.render.calls,triangles:info.render.triangles,terrainTriangles:(this.landscape.geometry.getIndex()?.count??this.landscape.geometry.getAttribute('position').count)/3,terrainPatchTriangles:terrainPatchCells*patchDivisions*patchDivisions*2,geometries:info.memory.geometries,textures:info.memory.textures,trees:this.treeCount,detailedTrees:this.detailedTreeCount,simplifiedTrees:this.simplifiedTreeCount,buildings:this.buildingCount,trains:this.stressTrains?this.stressCount:this.trainModels.size,lod:first?.getCurrentLevel()??0,terrainErrorM:this.terrainErrorM,terrainPatchCells,...this.structureCounts,contextLost:this.renderer.getContext().isContextLost()};}
-  dispose():void {window.removeEventListener('resize',this.onResize);window.removeEventListener('keydown',this.keyDown);window.removeEventListener('keyup',this.keyUp);window.removeEventListener('blur',this.clearKeys);this.controls.removeEventListener('start',this.controlStart);this.controls.dispose();if(this.terrainBlockoutMaterial){this.landscape.material=this.terrainSurfaceMaterial;this.terrainBlockoutMaterial.dispose();this.terrainBlockoutMaterial=null;}disposeObject(this.scene);if(this.ownsRenderer){this.renderer.dispose();this.renderer.forceContextLoss();}}
+  stats():RenderStats {const info=this.renderer.info,first=[...this.trainModels.values()][0]?.cars[0],terrainPatchCells=this.terrain instanceof EngineeredTerrain?this.terrain.affectedCellKeys().size:0,patchDivisions=Math.max(1,Math.ceil(this.terrain.cellM/ENGINEERED_PATCH_CELL_M));return {calls:info.render.calls,triangles:info.render.triangles,terrainTriangles:(this.landscape.geometry.getIndex()?.count??this.landscape.geometry.getAttribute('position').count)/3,terrainPatchTriangles:terrainPatchCells*patchDivisions*patchDivisions*2,geometries:info.memory.geometries,textures:info.memory.textures,trees:this.treeCount,detailedTrees:this.detailedTreeCount,simplifiedTrees:this.simplifiedTreeCount,buildings:this.buildingCount,trains:this.stressTrains?this.stressCount:this.trainModels.size,lod:first?.getCurrentLevel()??0,terrainErrorM:this.terrainErrorM,terrainPatchCells,...this.structureCounts,contextLost:this.renderer.getContext().isContextLost(),realism:this.realism.diagnostics()};}
+  /** Player graphics settings. Applies to the running scene without rebuilding it. */
+  setGraphicsQuality(quality:GraphicsQuality):void {this.realism.setQuality(quality);}
+  dispose():void {window.removeEventListener('resize',this.onResize);window.removeEventListener('keydown',this.keyDown);window.removeEventListener('keyup',this.keyUp);window.removeEventListener('blur',this.clearKeys);this.controls.removeEventListener('start',this.controlStart);this.controls.dispose();if(this.terrainBlockoutMaterial){this.landscape.material=this.terrainSurfaceMaterial;this.terrainBlockoutMaterial.dispose();this.terrainBlockoutMaterial=null;}this.realism.dispose();disposeObject(this.scene);if(this.ownsRenderer){this.renderer.dispose();this.renderer.forceContextLoss();}}
 }
 export class CampaignRenderHost {
   readonly renderer:THREE.WebGLRenderer;
   private disposed=false;
-  constructor(private readonly canvas:HTMLCanvasElement) {this.renderer=createWebGLRenderer(canvas);configureWebGLRenderer(this.renderer);}
-  create(terrain:GridTerrain,state:GameState,content:CampaignContent):FjordRenderer {if(this.disposed)throw new Error('Render host is disposed');if(!['fjord','terrain-study'].includes(content.presentation.rendererId))throw new Error(`Unsupported renderer: ${content.presentation.rendererId}`);return new FjordRenderer(this.canvas,terrain,state,content,this.renderer);}
+  /** Applied to every scene this host creates. Player preference, never part of a save. */
+  private quality:GraphicsQuality;
+  constructor(private readonly canvas:HTMLCanvasElement,quality:GraphicsQuality=graphicsPresets[defaultGraphicsPreset]) {this.quality=quality;this.renderer=createWebGLRenderer(canvas);configureWebGLRenderer(this.renderer);}
+  /** Quality for scenes created from now on. Update a running scene with FjordRenderer.setGraphicsQuality. */
+  setQuality(quality:GraphicsQuality):void {this.quality=quality;}
+  create(terrain:GridTerrain,state:GameState,content:CampaignContent):FjordRenderer {if(this.disposed)throw new Error('Render host is disposed');if(!['fjord','terrain-study'].includes(content.presentation.rendererId))throw new Error(`Unsupported renderer: ${content.presentation.rendererId}`);return new FjordRenderer(this.canvas,terrain,state,content,this.renderer,this.quality);}
   dispose():void {if(this.disposed)return;this.renderer.dispose();this.renderer.forceContextLoss();this.disposed=true;}
 }
 function createWebGLRenderer(canvas:HTMLCanvasElement):THREE.WebGLRenderer {return new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});}

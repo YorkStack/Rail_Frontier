@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type {BiomeDefinition} from '../world/profiles.js';
 import {createTerrainAtlases,TERRAIN_ATLAS_SIZE} from './terrain-textures.js';
+import type {RealismShared} from './realism/shared.js';
 
 const GLSL_HELPERS=`
 varying vec3 vTerrainWorld;
@@ -70,7 +71,10 @@ const NORMAL_FRAGMENT=`
 #endif
 `;
 
-export function createTerrainMaterial(profile:BiomeDefinition):THREE.MeshStandardMaterial {
+/** `realism` carries the graphics quality and shared uniforms (sun, haze, terrain shadow
+ * mask, tiers). It is undefined in Node tests and tools; that must keep producing the
+ * classic material. */
+export function createTerrainMaterial(profile:BiomeDefinition,_realism?:RealismShared):THREE.MeshStandardMaterial {
   const atlases=createTerrainAtlases(profile),desert=profile.id==='southwest';
   const material=new THREE.MeshStandardMaterial({
     vertexColors:true,roughness:.93,metalness:0,

@@ -16,5 +16,13 @@ export interface CampaignPresentation {
   readonly cameraPresets:Readonly<Record<string,CameraPreset>>;
   readonly entryCameraId:string;
   readonly cameraSweep:readonly string[];
+  /** Optional time of day and haze. Presentation content only: never part of a save.
+   * Sun azimuth is a compass bearing (0 = north/−Z, 90 = east/+X). Omitted values fall
+   * back to the biome lighting; an omitted block keeps the classic midday look. */
+  readonly atmosphere?:Readonly<{
+    timeOfDay:'day'|'golden-hour'|'dusk';sunAzimuthDeg:number;sunElevationDeg:number;
+    sunColor?:string;sunIntensity?:number;skyColor?:string;groundColor?:string;hazeColor?:string;
+    hazeBaseM?:number;hazeFalloffM?:number;windowGlow?:number;
+  }>;
   readonly proceduralScenery:'norway-fallback'|'southwest-study'|'rhine'|'tyne';
 }
