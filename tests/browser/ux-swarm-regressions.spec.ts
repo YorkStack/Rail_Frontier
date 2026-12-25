@@ -95,5 +95,5 @@ test('narrow 150% station planning retains usable space for placement controls',
 });
 
 test('an input-starved sawmill explains the required freight in the office and world detail',async({page})=>{
- await startCompany(page);await page.locator('#company-office').click();const mill=page.locator('#industry-list button').filter({hasText:'Sundvik Sawmill'});await expect(mill).toContainText('Wartet auf 10 t Holz');await expect(mill).toContainText('10 t Holz → 7 t Bretter');await mill.click();await expect(page.locator('#context-panel')).toContainText('Wartet auf 10 t Holz');await expect(page.locator('#context-panel')).toContainText('10 t Holz → 7 t Bretter');
+ await startCompany(page);await page.locator('#company-office').click();const mill=page.locator('#industry-list button').filter({hasText:'Sägewerk Sundvik'});await expect(mill).toContainText('Wartet auf 10 t Holz');await expect(mill).toContainText('10 t Holz → 7 t Bretter');await mill.click();await expect(page.locator('#context-panel')).toContainText('Wartet auf 10 t Holz');await expect(page.locator('#context-panel')).toContainText('10 t Holz → 7 t Bretter');
 });
