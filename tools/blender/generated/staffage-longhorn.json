@@ -1,0 +1,65 @@
+{
+ "source": "longhorn",
+ "job": "9a6a8794-ec65-4e3d-af42-83ce89306b44",
+ "model": "tripo_3d",
+ "prompt": "A longhorn cow with very long wide horns, speckled brown and white coat, standing still on four legs, natural anatomy, realistic game asset, isolated animal",
+ "outputs": [
+  {
+   "region": "arizona",
+   "kind": "infrastructure",
+   "smooth": 60,
+   "lod0": 780,
+   "lod1": 210,
+   "texture": [
+    256,
+    128
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "forward_probe": [
+     0,
+     1,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "forward_probe"
+   ],
+   "maxTriangles": [
+    800,
+    240
+   ],
+   "maxBytes": [
+    130000,
+    45000
+   ],
+   "roughness": 0.9,
+   "id": "staffage-longhorn",
+   "rotate": [
+    0,
+    0,
+    180
+   ],
+   "size": [
+    null,
+    null,
+    1.75
+   ],
+   "maxDimensionsM": [
+    1.9,
+    1.9,
+    2.8
+   ],
+   "material": "RF_Generated_Longhorn",
+   "rebake": {
+    "voxel": 0.028,
+    "reach": 0.07
+   }
+  }
+ ]
+}

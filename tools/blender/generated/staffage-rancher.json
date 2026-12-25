@@ -1,0 +1,71 @@
+{
+ "source": "rancher",
+ "job": "5ba7889a-c110-4b2c-ad66-8ac7c445d824",
+ "model": "tripo_3d",
+ "prompt": "A standing American rancher from 1900, wide brimmed felt hat, tan work shirt, brown leather vest, blue denim trousers, leather boots, holding a coiled rope, empty belt, upright pose, realistic proportions, clean low poly game character, isolated",
+ "outputs": [
+  {
+   "region": "arizona",
+   "kind": "infrastructure",
+   "smooth": 60,
+   "lod0": 780,
+   "lod1": 230,
+   "texture": [
+    256,
+    128
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "forward_probe": [
+     0,
+     1,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "forward_probe"
+   ],
+   "maxTriangles": [
+    800,
+    240
+   ],
+   "maxBytes": [
+    130000,
+    45000
+   ],
+   "roughness": 0.9,
+   "id": "staffage-rancher",
+   "rotate": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    null,
+    null,
+    1.84
+   ],
+   "maxDimensionsM": [
+    1.3,
+    2.0,
+    1.3
+   ],
+   "material": "RF_Generated_Rancher",
+   "rebake": {
+    "voxel": 0.022,
+    "reach": 0.06
+   },
+   "saturation": 0.62,
+   "tint": [
+    0.95,
+    0.9,
+    0.84
+   ]
+  }
+ ]
+}

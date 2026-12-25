@@ -1,0 +1,83 @@
+{
+ "source": "steamer",
+ "job": "6cc67e9e-305e-4b2a-85f5-237a6be7cc38",
+ "model": "tripo_h3_5_text_to_3d",
+ "prompt": "A small river paddle steamer excursion boat from 1900, long low white hull, one passenger deck saloon with a row of large windows and an open upper sun deck with railings, exactly one round paddle wheel housing amidships on each side, one tall black funnel in the middle, small wheelhouse at the front, realistic, clean game asset, isolated vehicle",
+ "negativePrompt": "text, ocean liner, water, ground, people",
+ "outputs": [
+  {
+   "region": "rhine",
+   "kind": "infrastructure",
+   "smooth": 60,
+   "lod0": 4600,
+   "lod1": 640,
+   "texture": [
+    768,
+    256
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "forward_probe": [
+     0,
+     19,
+     0
+    ],
+    "waterline": [
+     0,
+     0,
+     1.2
+    ],
+    "funnel_top": [
+     0,
+     -3.7,
+     9.3
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "forward_probe",
+    "waterline",
+    "funnel_top"
+   ],
+   "maxTriangles": [
+    4800,
+    700
+   ],
+   "maxBytes": [
+    520000,
+    90000
+   ],
+   "roughness": 0.9,
+   "id": "rhine-passenger-steamer",
+   "rotate": [
+    0,
+    0,
+    180
+   ],
+   "size": [
+    7.0,
+    36.0,
+    11.5
+   ],
+   "maxDimensionsM": [
+    7.4,
+    12,
+    37
+   ],
+   "material": "RF_Generated_PassengerSteamer",
+   "rebake": {
+    "voxel": 0.2,
+    "reach": 0.45
+   },
+   "rebakeNear": {
+    "voxel": 0.11,
+    "reach": 0.25
+   },
+   "gamma": 0.95
+  }
+ ]
+}
