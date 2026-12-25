@@ -6,14 +6,14 @@ test('German menu, tutorial and dynamic controls switch to English without chang
  await page.goto('/?lang=de');await page.waitForFunction(()=>window.__railProbe?.ready);
  await expect(page.getByRole('heading',{name:'Zieh deine Linie durch den Fjord.'})).toBeVisible();await expect(page.locator('#continue-game')).toBeHidden();
  mkdirSync('artifacts/evidence/ux-language',{recursive:true});await page.screenshot({path:'artifacts/evidence/ux-language/menu-de.png'});
- await page.locator('#choose-new-game').click();await page.locator('#new-game').click();await expect(page.locator('#tutorial-title')).toHaveText('Baue den ersten Bahnhof in Sundvik');
- await expect(page.locator('#tutorial-instruction')).toContainText('Öffne „Bahnhöfe“');await expect(page.locator('#tutorial-instruction')).toContainText('Das Spiel pausiert während des Baus.');
+ await page.locator('#choose-new-game').click();await page.locator('#new-game').click();await expect(page.locator('#tutorial-title')).toHaveText('Dein erster Bahnhof');
+ await expect(page.locator('#tutorial-instruction')).toHaveText('In Sundvik warten Fahrgäste. Sie brauchen einen Bahnhof.');await expect(page.locator('#tutorial-action')).toHaveText('Zeig mir den Platz');await expect(page.locator('#run-state')).toHaveText('PAUSIERT');
  await page.locator('#place-station').click();await expect(page.locator('#station-planner h2')).toHaveText('Beginne mit einem Bahnhof.');await expect(page.locator('#commit-station')).toBeInViewport();await expect(page.locator('#station-valid')).toBeInViewport();await expect(page.locator('#station-valid')).toContainText('Baubereit');
  await page.screenshot({path:'artifacts/evidence/ux-language/station-de.png'});
  await page.locator('#station-class').selectOption('small-station');const before=await page.evaluate(()=>window.__railProbe.snapshot());
  await page.locator('#game-menu-button').click();await page.locator('#menu-settings-button').click();await page.locator('#language-setting').selectOption('en');
  await expect(page.locator('html')).toHaveAttribute('lang','en');await expect(page.locator('#menu-settings h2')).toHaveText('Landscape & motion');await page.locator('#close-menu').click();
- await expect(page.locator('#tutorial-title')).toHaveText('Build the first station in Sundvik');await expect(page.locator('#tutorial-instruction')).toContainText('Open Build station');await page.locator('#place-station').click();await expect(page.locator('#station-planner h2')).toHaveText('Begin with a station.');await expect(page.locator('#station-class')).toHaveValue('small-station');
+ await expect(page.locator('#tutorial-title')).toHaveText('Your first station');await expect(page.locator('#tutorial-instruction')).toHaveText('Passengers are waiting in Sundvik. They need a station.');await expect(page.locator('#tutorial-action')).toHaveText('Show me the spot');await page.locator('#place-station').click();await expect(page.locator('#station-planner h2')).toHaveText('Begin with a station.');await expect(page.locator('#station-class')).toHaveValue('small-station');
  const after=await page.evaluate(()=>window.__railProbe.snapshot());expect(after.company).toEqual(before.company);expect(after.railway).toEqual(before.railway);expect(after.learning).toEqual(before.learning);expect(errors).toEqual([]);
 });
 

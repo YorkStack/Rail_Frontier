@@ -13,7 +13,7 @@ test('region selector starts a playable Rhine company with an aligned station an
   await page.locator('#place-station').click();
   await expect(page.locator('#station-orientation')).not.toHaveValue('0');
   await expect(page.locator('#commit-station')).toBeEnabled({timeout:20000});
-  await page.locator('#close-station').click();await page.locator('#operations').click();
+  await page.locator('#close-station').click();await page.locator('#operations').click();await page.locator('#service-customize:not([open]) > summary').click();
   await expect(page.locator('#locomotive-id option')).toHaveCount(1);
   await expect(page.locator('#locomotive-id option').first()).toContainText('Prussian G 3');
   await page.locator('#consist-kind').selectOption('freight');

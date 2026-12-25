@@ -19,9 +19,12 @@ test('large German interface keeps objectives clear of the clock and station con
  await page.setViewportSize({width:1280,height:720});await startCompany(page,'1.5');
  const positions=await page.evaluate(()=>{const rect=(selector:string)=>{const r=document.querySelector(selector)!.getBoundingClientRect();return{top:r.top,bottom:r.bottom,right:r.right};};return{objectives:rect('.objective-card'),clock:rect('.clock-deck'),cash:rect('.company-strip')};});
  expect(positions.objectives.top).toBeGreaterThanOrEqual(positions.cash.bottom+8);expect(positions.objectives.bottom).toBeLessThanOrEqual(positions.clock.top-8);
- for(const row of await page.locator('.objective-row').all())await expect(row).toBeInViewport();
+ // One goal is shown by default; the others open on request and still fit between cash and clock.
+ await expect(page.locator('.objective-row:visible')).toHaveCount(1);await expect(page.locator('.objective-row.flow-current')).toBeInViewport();
+ await page.locator('#objective-toggle').click();for(const row of await page.locator('.objective-row').all())await expect(row).toBeInViewport();
+ const expanded=await page.evaluate(()=>{const rect=(selector:string)=>document.querySelector(selector)!.getBoundingClientRect();return{bottom:rect('.objective-card').bottom,clock:rect('.clock-deck').top};});expect(expanded.bottom).toBeLessThanOrEqual(expanded.clock-8);
  await page.locator('#place-station').click();await expect(page.locator('#station-planner .tool-balance')).toContainText('5.000.000');const body=await page.locator('.station-planner-body').boundingBox();expect(body!.height).toBeGreaterThanOrEqual(180);
- await page.locator('#station-turn-right').scrollIntoViewIfNeeded();await expect(page.locator('#station-turn-right')).toBeInViewport();await page.locator('#station-turn-right').click();await expect(page.locator('#station-orientation')).toHaveValue('15');await expect(page.locator('#commit-station')).toBeInViewport();
+ await page.locator('#station-turn-right').scrollIntoViewIfNeeded();await expect(page.locator('#station-turn-right')).toBeInViewport();await page.locator('#station-turn-right').click();await expect(page.locator('#station-orientation')).toHaveValue('70');await expect(page.locator('#commit-station')).toBeInViewport();
  await expect(page.locator('#toast')).not.toHaveClass(/visible/);mkdirSync('artifacts/evidence/swarm',{recursive:true});await page.screenshot({path:'artifacts/evidence/swarm/large-station-controls.png'});
 });
 
@@ -73,7 +76,7 @@ test('the first guided track plan frames both built stations inside the map besi
 });
 
 test('a disconnected route keeps its stops and explains rejection at the attempted action',async({page})=>{
- await startCompany(page);await page.locator('#tutorial-action').click();await page.locator('#commit-station').click();await page.locator('#tutorial-action').click();await page.locator('#commit-station').click();await page.locator('#operations').click();
+ await startCompany(page);await page.locator('#tutorial-action').click();await page.locator('#commit-station').click();await page.locator('#tutorial-action').click();await page.locator('#commit-station').click();await page.locator('#operations').click();await page.locator('#service-customize:not([open]) > summary').click();
  const stations=await page.evaluate(()=>window.__railProbe.snapshot().stations.map(s=>s.id));for(const station of stations){await page.locator('#route-next-stop').selectOption(station);await page.locator('#route-add-stop').click();}
  const before=await page.evaluate(()=>window.__railProbe.snapshot());await page.locator('#create-route-action').click();const status=page.locator('#create-route #operations-valid');await expect(status).toBeFocused();await expect(status).toBeInViewport();await expect(status).toContainText('Fehlende Gleisverbindungen');await expect(status.locator('li')).toHaveCount(1);await expect(status.locator('li')).toContainText('Sundvik → Granli');await expect(page.locator('#route-draft li')).toHaveCount(2);
  const presentation=await status.evaluate((node)=>{const rect=node.getBoundingClientRect(),panel=node.closest('.operations-panel')!.getBoundingClientRect();return{fontSize:parseFloat(getComputedStyle(node).fontSize),fullyVisible:rect.top>=panel.top-1&&rect.bottom<=panel.bottom+1};});expect(presentation.fontSize).toBeGreaterThanOrEqual(16);expect(presentation.fullyVisible).toBe(true);mkdirSync('artifacts/evidence/swarm',{recursive:true});await page.screenshot({path:'artifacts/evidence/swarm/disconnected-route-specific.png'});
@@ -91,7 +94,7 @@ test('company and train tools switch directly instead of requiring a second clic
 
 test('narrow 150% station planning retains usable space for placement controls',async({page})=>{
  await page.setViewportSize({width:390,height:844});await startCompany(page,'1.5');await page.locator('#place-station').click();
- const body=await page.locator('.station-planner-body').boundingBox();expect(body!.height).toBeGreaterThanOrEqual(180);await page.locator('#station-turn-right').scrollIntoViewIfNeeded();await expect(page.locator('#station-turn-right')).toBeInViewport();await page.locator('#station-turn-right').click();await expect(page.locator('#station-orientation')).toHaveValue('15');await expect(page.locator('#commit-station')).toBeInViewport();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ const body=await page.locator('.station-planner-body').boundingBox();expect(body!.height).toBeGreaterThanOrEqual(180);await page.locator('#station-turn-right').scrollIntoViewIfNeeded();await expect(page.locator('#station-turn-right')).toBeInViewport();await page.locator('#station-turn-right').click();await expect(page.locator('#station-orientation')).toHaveValue('70');await expect(page.locator('#commit-station')).toBeInViewport();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 
 test('an input-starved sawmill explains the required freight in the office and world detail',async({page})=>{
