@@ -292,13 +292,13 @@
       "lods": [
         {
           "path": "/models/norway/nord-2-6-0_lod0.glb",
-          "maxTriangles": 12000,
-          "maxBytes": 350000
+          "maxTriangles": 7000,
+          "maxBytes": 950000
         },
         {
           "path": "/models/norway/nord-2-6-0_lod1.glb",
-          "maxTriangles": 3000,
-          "maxBytes": 140000
+          "maxTriangles": 1500,
+          "maxBytes": 330000
         }
       ]
     },
@@ -346,13 +346,13 @@
       "lods": [
         {
           "path": "/models/norway/nord-di-3b_lod0.glb",
-          "maxTriangles": 12000,
-          "maxBytes": 350000
+          "maxTriangles": 7000,
+          "maxBytes": 950000
         },
         {
           "path": "/models/norway/nord-di-3b_lod1.glb",
-          "maxTriangles": 3000,
-          "maxBytes": 140000
+          "maxTriangles": 1500,
+          "maxBytes": 330000
         }
       ]
     },
@@ -400,13 +400,13 @@
       "lods": [
         {
           "path": "/models/norway/nord-el-18_lod0.glb",
-          "maxTriangles": 12000,
-          "maxBytes": 350000
+          "maxTriangles": 7000,
+          "maxBytes": 950000
         },
         {
           "path": "/models/norway/nord-el-18_lod1.glb",
-          "maxTriangles": 3000,
-          "maxBytes": 140000
+          "maxTriangles": 1500,
+          "maxBytes": 330000
         }
       ]
     },
@@ -427,13 +427,13 @@
       "lods": [
         {
           "path": "/models/norway/fjord-passenger-coach_lod0.glb",
-          "maxTriangles": 12000,
-          "maxBytes": 350000
+          "maxTriangles": 7000,
+          "maxBytes": 950000
         },
         {
           "path": "/models/norway/fjord-passenger-coach_lod1.glb",
-          "maxTriangles": 3000,
-          "maxBytes": 140000
+          "maxTriangles": 1500,
+          "maxBytes": 330000
         }
       ]
     },
@@ -454,13 +454,13 @@
       "lods": [
         {
           "path": "/models/norway/fjord-freight-wagon_lod0.glb",
-          "maxTriangles": 12000,
-          "maxBytes": 350000
+          "maxTriangles": 5200,
+          "maxBytes": 950000
         },
         {
           "path": "/models/norway/fjord-freight-wagon_lod1.glb",
-          "maxTriangles": 3000,
-          "maxBytes": 140000
+          "maxTriangles": 1500,
+          "maxBytes": 330000
         }
       ]
     },

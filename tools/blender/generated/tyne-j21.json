@@ -1,0 +1,70 @@
+{
+ "source": "j21",
+ "job": "faba01da-721e-447d-bcec-4e0d2b09506b",
+ "model": "tripo_h3_5_text_to_3d",
+ "prompt": "A steam locomotive with coupled tender from 1890s northern England, original generic design, 0-6-0 wheel arrangement with three pairs of large driving wheels and splashers, apple green boiler with black and white lining bands, black smokebox and flared chimney at the front, brass steam dome, rounded cab, separate green six-wheel coal tender behind, buffers, realistic, neutral even lighting, clean game asset, isolated vehicle",
+ "negativePrompt": "text, numbers, logo, rails, track, ground, base, people, smoke",
+ "outputs": [
+  {
+   "kind": "vehicle",
+   "smooth": 35,
+   "texture": [
+    1024,
+    256
+   ],
+   "colours": 96,
+   "lod0": 6800,
+   "lod1": 1450,
+   "rebake": {
+    "voxel": 0.1,
+    "reach": 0.2
+   },
+   "maxTriangles": [
+    7000,
+    1500
+   ],
+   "maxBytes": [
+    950000,
+    330000
+   ],
+   "glassMaterial": "RF_Glass_Vehicle",
+   "roughness": 0.6,
+   "sheetYaw": 55,
+   "id": "tyne-j21",
+   "region": "tyne",
+   "material": "RF_HF_j21",
+   "mesh": "RF_Vehicle_Body",
+   "glassMesh": "RF_Vehicle_Window",
+   "trim": [
+    [
+     2,
+     0.045,
+     null
+    ],
+    [
+     0,
+     null,
+     0.905
+    ]
+   ],
+   "rotate": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    3.05,
+    16.0,
+    5.1
+   ],
+   "lamps": [
+    [
+     0,
+     2.95,
+     0.11,
+     1
+    ]
+   ]
+  }
+ ]
+}

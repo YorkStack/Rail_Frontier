@@ -1,0 +1,76 @@
+{
+ "source": "longcoach",
+ "job": "452a35ac-0db6-441b-944d-7de88c5a756a",
+ "model": "tripo_h3_5_text_to_3d",
+ "prompt": "A very long railway passenger coach from around 1900, original generic design, long straight wooden body about six times longer than it is tall, dark red varnished vertical planks below and cream window band above, one long row of twelve identical rectangular windows with dark glass along the side, a door at each end, curved light grey roof with small ventilators, two four-wheel bogies near the ends, buffers, black underframe with truss rods, realistic, neutral even lighting, clean game asset, isolated vehicle",
+ "negativePrompt": "text, numbers, logo, rails, track, ground, base, people",
+ "outputs": [
+  {
+   "kind": "vehicle",
+   "smooth": 35,
+   "texture": [
+    1024,
+    256
+   ],
+   "colours": 96,
+   "lod0": 6800,
+   "lod1": 1450,
+   "rebake": {
+    "voxel": 0.055,
+    "reach": 0.14
+   },
+   "maxTriangles": [
+    7000,
+    1500
+   ],
+   "maxBytes": [
+    950000,
+    330000
+   ],
+   "glassMaterial": "RF_Glass_Vehicle",
+   "roughness": 0.6,
+   "sheetYaw": 55,
+   "id": "fjord-passenger-coach",
+   "region": "norway",
+   "material": "RF_HF_Coach",
+   "mesh": "RF_Coach_Body",
+   "glassMesh": "RF_Coach_Window",
+   "rotate": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    2.95,
+    17.5,
+    4.35
+   ],
+   "trim": [
+    [
+     2,
+     0.05,
+     null
+    ]
+   ],
+   "glass": {
+    "mode": "dark",
+    "maxValue": 0.34,
+    "blueRatio": 0.62,
+    "grid": [
+     1,
+     1
+    ],
+    "bar": 0,
+    "inset": -0.02,
+    "step": 0.04,
+    "minW": 0.3,
+    "maxW": 1.6,
+    "minH": 0.35,
+    "maxH": 1.6,
+    "minZ": 2.1,
+    "maxZ": 3.6,
+    "fill": 0.45
+   }
+  }
+ ]
+}

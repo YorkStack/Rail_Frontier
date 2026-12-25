@@ -1,0 +1,65 @@
+{
+ "source": "p8",
+ "job": "4365381e-b1b5-4967-930b-0b1049aa082e",
+ "model": "tripo_h3_5_text_to_3d",
+ "prompt": "A German style passenger steam locomotive with tender from 1910, original generic design, 4-6-0 wheel arrangement, black boiler, red wheels and red underframe, three pairs of large driving wheels with rods, small leading bogie, tall chimney, two domes, closed cab with side windows, black box tender on bogies, buffers, realistic, clean game asset, isolated vehicle",
+ "outputs": [
+  {
+   "kind": "vehicle",
+   "smooth": 35,
+   "texture": [
+    1024,
+    256
+   ],
+   "colours": 96,
+   "lod0": 6800,
+   "lod1": 1450,
+   "rebake": {
+    "voxel": 0.1,
+    "reach": 0.2
+   },
+   "maxTriangles": [
+    7000,
+    1500
+   ],
+   "maxBytes": [
+    950000,
+    330000
+   ],
+   "glassMaterial": "RF_Glass_Vehicle",
+   "roughness": 0.6,
+   "sheetYaw": 55,
+   "id": "rhine-p8",
+   "region": "rhine",
+   "material": "RF_HF_rhine_p8",
+   "mesh": "RF_Vehicle_Body",
+   "glassMesh": "RF_Vehicle_Window",
+   "rotate": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    3.1,
+    18.9,
+    5.1
+   ],
+   "trim": [
+    [
+     2,
+     0.075,
+     0.5
+    ],
+    [
+     0,
+     null,
+     0.93
+    ]
+   ],
+   "rebakeNear": {
+    "voxel": 0.03,
+    "reach": 0.08
+   }
+  }
+ ]
+}

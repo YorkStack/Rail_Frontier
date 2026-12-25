@@ -1,0 +1,55 @@
+{
+ "source": "logwagon",
+ "job": "7ac54229-8c67-4f91-9ee7-3256b78fec5b",
+ "model": "tripo_3d",
+ "prompt": "A long four-wheel railway flat wagon from 1900 loaded with stacked timber logs, wooden deck, vertical iron side stakes holding the logs, black iron underframe, two axles with spoked wheels, round buffers at both ends, realistic, neutral even lighting, clean game asset, isolated vehicle",
+ "outputs": [
+  {
+   "kind": "vehicle",
+   "smooth": 35,
+   "texture": [
+    1024,
+    256
+   ],
+   "colours": 96,
+   "lod0": 5000,
+   "lod1": 1450,
+   "rebake": {
+    "voxel": 0.07,
+    "reach": 0.16
+   },
+   "maxTriangles": [
+    5200,
+    1500
+   ],
+   "maxBytes": [
+    950000,
+    330000
+   ],
+   "glassMaterial": "RF_Glass_Vehicle",
+   "roughness": 0.6,
+   "sheetYaw": 55,
+   "id": "tyne-flat",
+   "region": "tyne",
+   "material": "RF_HF_tyne_flat",
+   "mesh": "RF_Vehicle_Body",
+   "glassMesh": "RF_Vehicle_Window",
+   "rotate": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    2.8,
+    12.0,
+    3.5
+   ],
+   "tile": [
+    1,
+    -0.1175,
+    0.1175,
+    3
+   ]
+  }
+ ]
+}

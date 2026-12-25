@@ -6,20 +6,35 @@
  "negativePrompt": "text, numbers, logo, rails, track, ground, base, people, smoke, very tall chimney",
  "outputs": [
   {
-   "region": "norway",
    "kind": "vehicle",
-   "manifest": false,
    "smooth": 35,
    "texture": [
     1024,
-    512
+    256
    ],
-   "normal": 512,
-   "glassMaterial": "RF_Glass_Coach",
+   "colours": 96,
+   "lod0": 6800,
+   "lod1": 1450,
+   "rebake": {
+    "voxel": 0.1,
+    "reach": 0.2
+   },
+   "maxTriangles": [
+    7000,
+    1500
+   ],
+   "maxBytes": [
+    950000,
+    330000
+   ],
+   "glassMaterial": "RF_Glass_Vehicle",
    "roughness": 0.6,
    "sheetYaw": 55,
-   "id": "nord-2-6-0-hf-probe",
-   "compare": "nord-2-6-0",
+   "id": "nord-2-6-0",
+   "region": "norway",
+   "material": "RF_HF_Loco",
+   "mesh": "RF_Loco_Body",
+   "glassMesh": "RF_Loco_Window",
    "rotate": [
     0,
     0,
@@ -30,11 +45,7 @@
     13.8,
     5.55
    ],
-   "lod0": 7000,
-   "lod1": 4200,
-   "mesh": "RF_Loco_Body",
-   "glassMesh": "RF_Loco_Window",
-   "material": "RF_HF_Loco",
+   "lampMesh": "RF_Loco_Lamp",
    "panes": [
     [
      0,
@@ -55,7 +66,14 @@
      1.68
     ]
    ],
-   "directory": "assets/probes/rolling-stock"
+   "lamps": [
+    [
+     0,
+     4.36,
+     0.17,
+     1
+    ]
+   ]
   }
  ]
 }

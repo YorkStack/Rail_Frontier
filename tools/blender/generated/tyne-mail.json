@@ -3,29 +3,37 @@
  "job": "0181c1b9-588a-412f-9750-8973d48219bf",
  "model": "tripo_h3_5_text_to_3d",
  "prompt": "A short vintage four-wheel railway passenger coach from 1900, original generic design, varnished dark red wooden panelled body with cream upper panels, a row of rectangular side windows, side doors with brass handles, curved light grey roof with small ventilators, black iron underframe with two axles and four spoked wheels, buffers at both ends, realistic, neutral even lighting, clean game asset, isolated vehicle",
- "negativePrompt": "text, numbers, logo, rails, track, ground, base, people",
  "outputs": [
   {
-   "region": "norway",
    "kind": "vehicle",
-   "manifest": false,
    "smooth": 35,
    "texture": [
     1024,
-    512
+    256
    ],
-   "normal": 512,
-   "glassMaterial": "RF_Glass_Coach",
+   "colours": 96,
+   "lod0": 5500,
+   "lod1": 1450,
+   "rebake": {
+    "voxel": 0.06,
+    "reach": 0.14
+   },
+   "maxTriangles": [
+    5700,
+    1500
+   ],
+   "maxBytes": [
+    950000,
+    330000
+   ],
+   "glassMaterial": "RF_Glass_Vehicle",
    "roughness": 0.6,
    "sheetYaw": 55,
-   "id": "fjord-passenger-coach-hf-probe",
-   "compare": "fjord-passenger-coach",
-   "tile": [
-    0,
-    -0.165,
-    0.112,
-    4
-   ],
+   "id": "tyne-mail",
+   "region": "tyne",
+   "material": "RF_HF_tyne_mail",
+   "mesh": "RF_Vehicle_Body",
+   "glassMesh": "RF_Vehicle_Window",
    "rotate": [
     0,
     0,
@@ -33,35 +41,44 @@
    ],
    "size": [
     3.0,
-    17.5,
-    4.5
+    10.95,
+    3.9
    ],
-   "lod0": 6500,
-   "lod1": 4400,
-   "mesh": "RF_Coach_Body",
-   "glassMesh": "RF_Coach_Window",
-   "material": "RF_HF_Coach",
+   "tile": [
+    0,
+    -0.165,
+    0.112,
+    2
+   ],
    "panes": [
     [
      0,
      -1,
-     -7.8,
-     7.8,
-     2.5,
-     3.6,
-     -1.27
+     -4.6,
+     4.6,
+     2.2,
+     3.05,
+     -1.26
     ],
     [
      0,
      1,
-     -7.8,
-     7.8,
-     2.5,
-     3.6,
-     1.27
+     -4.6,
+     4.6,
+     2.2,
+     3.05,
+     1.26
     ]
    ],
-   "directory": "assets/probes/rolling-stock"
+   "rebakeNear": {
+    "voxel": 0.035,
+    "reach": 0.08
+   },
+   "tint": [
+    0.8,
+    0.8,
+    0.82
+   ]
   }
  ]
 }

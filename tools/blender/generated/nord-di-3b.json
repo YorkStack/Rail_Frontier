@@ -1,0 +1,84 @@
+{
+ "source": "di3",
+ "job": "cf05377e-2097-4958-ad8f-0d9a01ac77ff",
+ "model": "tripo_h3_5_text_to_3d",
+ "prompt": "A 1950s mainline diesel locomotive, original generic design, long body with a rounded nose and cab at both ends, divided front windscreens, dark green paint with one cream stripe, cooling grilles and round porthole windows along the sides, two six-wheel bogies, buffers, realistic, clean game asset, isolated vehicle",
+ "outputs": [
+  {
+   "kind": "vehicle",
+   "smooth": 35,
+   "texture": [
+    1024,
+    256
+   ],
+   "colours": 96,
+   "lod0": 6800,
+   "lod1": 1380,
+   "rebake": {
+    "voxel": 0.055,
+    "reach": 0.14
+   },
+   "maxTriangles": [
+    7000,
+    1500
+   ],
+   "maxBytes": [
+    950000,
+    330000
+   ],
+   "glassMaterial": "RF_Glass_Vehicle",
+   "roughness": 0.6,
+   "sheetYaw": 55,
+   "id": "nord-di-3b",
+   "region": "norway",
+   "material": "RF_HF_di_3b",
+   "mesh": "RF_Vehicle_Body",
+   "glassMesh": "RF_Vehicle_Window",
+   "mirror": [
+    0,
+    1
+   ],
+   "rotate": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    3.25,
+    19.0,
+    4.75
+   ],
+   "rebakeNear": {
+    "voxel": 0.035,
+    "reach": 0.08
+   },
+   "lamps": [
+    [
+     -1.05,
+     2.34,
+     0.17,
+     1
+    ],
+    [
+     -1.05,
+     2.34,
+     0.17,
+     -1
+    ],
+    [
+     1.05,
+     2.34,
+     0.17,
+     1
+    ],
+    [
+     1.05,
+     2.34,
+     0.17,
+     -1
+    ]
+   ],
+   "lampMesh": "RF_Di3_Headlamp"
+  }
+ ]
+}

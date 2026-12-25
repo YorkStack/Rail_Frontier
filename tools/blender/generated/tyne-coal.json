@@ -1,0 +1,65 @@
+{
+ "source": "coal",
+ "job": "3e65fdd1-8c6e-4e84-a473-ca2779da2c1f",
+ "model": "tripo_3d",
+ "prompt": "An open four-wheel railway coal wagon from 1900, high wooden plank sides with black iron strapping, heaped full of black coal, black iron underframe, spoked wheels, round buffers at both ends, realistic, clean game asset, isolated vehicle",
+ "outputs": [
+  {
+   "kind": "vehicle",
+   "smooth": 35,
+   "texture": [
+    1024,
+    256
+   ],
+   "colours": 96,
+   "lod0": 5000,
+   "lod1": 1450,
+   "rebake": {
+    "voxel": 0.07,
+    "reach": 0.16
+   },
+   "maxTriangles": [
+    5200,
+    1500
+   ],
+   "maxBytes": [
+    950000,
+    330000
+   ],
+   "glassMaterial": "RF_Glass_Vehicle",
+   "roughness": 0.6,
+   "sheetYaw": 55,
+   "id": "tyne-coal",
+   "region": "tyne",
+   "material": "RF_HF_tyne_coal",
+   "mesh": "RF_Vehicle_Body",
+   "glassMesh": "RF_Vehicle_Window",
+   "rotate": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    2.9,
+    8.45,
+    3.0
+   ],
+   "tile": [
+    1,
+    -0.047,
+    0.142,
+    5
+   ],
+   "saturation": 0.55,
+   "tint": [
+    0.9,
+    0.8,
+    0.75
+   ],
+   "rebakeNear": {
+    "voxel": 0.03,
+    "reach": 0.08
+   }
+  }
+ ]
+}
