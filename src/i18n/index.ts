@@ -35,12 +35,17 @@ const patterns=Object.entries(languages.en.messages).filter(([,text])=>/\{\w+\}/
 function escapeRegex(text:string){return text.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
 const sourceKeys=new Map(Object.entries(languages.en.messages).map(([key,value])=>[value,key]));
 const cache=new Map<string,string>();
+/** "cost {amount}" must not take "cost 5 · result 3" as one amount: such lists are translated part by part. */
+function swallowsParts(text:string,match:RegExpExecArray,expression:RegExp):boolean {
+  const [first,...rest]=text.split(' · ');
+  return rest.length>0&&match.slice(1).some(value=>value.includes(' · '))&&(expression.test(first!)||expression.test(rest.at(-1)!));
+}
 export function translateSource(source:string):string {
   const cacheKey=active+'|'+source,cached=cache.get(cacheKey);if(cached!==undefined)return cached;
   const trimmed=source.trim();if(!trimmed)return source;
   const key=sourceKeys.get(trimmed)??(Object.hasOwn(languages.en.messages,trimmed)?trimmed:undefined);
   let result=key?translate(key):trimmed;
-  if(!key)for(const pattern of patterns){const match=pattern.expression.exec(trimmed);if(match){result=translate(pattern.key,Object.fromEntries(pattern.names.map((name,i)=>[name,match[i+1]!])));break;}}
+  if(!key)for(const pattern of patterns){const match=pattern.expression.exec(trimmed);if(match&&!swallowsParts(trimmed,match,pattern.expression)){result=translate(pattern.key,Object.fromEntries(pattern.names.map((name,i)=>[name,match[i+1]!])));break;}}
   if(result===trimmed&&trimmed.includes(' · '))result=trimmed.split(' · ').map(part=>translateSource(part)).join(' · ');
   const rendered=source.slice(0,source.indexOf(trimmed))+result+source.slice(source.indexOf(trimmed)+trimmed.length);if(cache.size>2048)cache.clear();cache.set(cacheKey,rendered);return rendered;
 }

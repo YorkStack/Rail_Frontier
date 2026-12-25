@@ -4,7 +4,7 @@ import {mkdirSync} from 'node:fs';
 test('German menu, tutorial and dynamic controls switch to English without changing the company',async({page})=>{
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/?lang=de');await page.waitForFunction(()=>window.__railProbe?.ready);
- await expect(page.getByRole('heading',{name:'Die Nordbahn'})).toBeVisible();await expect(page.locator('#continue-game')).toBeHidden();
+ await expect(page.getByRole('heading',{name:'Zieh deine Linie durch den Fjord.'})).toBeVisible();await expect(page.locator('#continue-game')).toBeHidden();
  mkdirSync('artifacts/evidence/ux-language',{recursive:true});await page.screenshot({path:'artifacts/evidence/ux-language/menu-de.png'});
  await page.locator('#choose-new-game').click();await page.locator('#new-game').click();await expect(page.locator('#tutorial-title')).toHaveText('Baue den ersten Bahnhof in Sundvik');
  await expect(page.locator('#tutorial-instruction')).toContainText('Öffne „Bahnhöfe“');await expect(page.locator('#tutorial-instruction')).toContainText('Das Spiel pausiert während des Baus.');

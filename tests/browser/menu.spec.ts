@@ -5,7 +5,7 @@ test('main menu starts, resumes and manages a named save slot',async({page})=>{
   const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));page.on('console',event=>{if(event.type()==='error'||event.type()==='warning')errors.push(event.text());});
   await page.goto('/');await page.waitForFunction(()=>window.__railProbe?.ready);
   await expect(page.getByRole('region',{name:'Main menu'})).toBeVisible();
-  await expect(page.getByRole('heading',{name:'The Northern Line'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Draw your line along the fjord.'})).toBeVisible();
   await expect(page.locator('#continue-game')).toBeHidden();
   await expect(page.locator('#run-state')).toHaveText('PAUSED');
   mkdirSync('artifacts/evidence',{recursive:true});await page.screenshot({path:'artifacts/evidence/main-menu.png'});

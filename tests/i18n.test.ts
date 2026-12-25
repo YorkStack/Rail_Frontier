@@ -18,5 +18,7 @@ test('locale resolution, interpolation, source messages and formatting support l
  assert.equal(translateSource('44 m platform · Serves Sundvik').split(' · ').at(-1),'Bedient Sundvik');
  assert.equal(translate('To: {station}',{station:'Granli'}),'Nach: Granli');
  assert.equal(translateSource('2 · Terrain variant · Over land').split(' · ')[1],'Geländevariante');
+ assert.equal(translateSource('revenue 5 kr · cost 3 kr · result +2 kr'),'Einnahmen 5 kr · Kosten 3 kr · Ergebnis +2 kr');
+ assert.equal(translateSource('Haltepunkt · 900 m catchment'),'Haltepunkt · 900 m Einzugsgebiet');
  setLanguage('en');assert.equal(translateSource('Build station'),'Build station');assert.equal(number(1234.5),'1,234.5');
 });
