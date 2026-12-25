@@ -1,0 +1,84 @@
+{
+ "source": "house-farm",
+ "job": "3d0b38a2-37e9-48db-b0b4-c8024c1cffb7",
+ "model": "tripo_3d",
+ "prompt": "A small two-storey Norwegian timber farmhouse from 1900, vertical board cladding painted falu red, white corner boards, white framed multi-pane windows on all four sides, steep dark grey slate gable roof, one brick chimney, grey stone foundation, a plain wooden front door in the middle of the long side, realistic, neutral even lighting, clean game asset, isolated building",
+ "outputs": [
+  {
+   "region": "norway",
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 2600,
+   "lod1": 1300,
+   "texture": [
+    1024,
+    256
+   ],
+   "maxTriangles": [
+    3200,
+    1600
+   ],
+   "maxBytes": [
+    1000000,
+    220000
+   ],
+   "glass": {
+    "grid": [
+     2,
+     3
+    ]
+   },
+   "glassLod1": {
+    "grid": [
+     1,
+     1
+    ],
+    "bar": 0
+   },
+   "glassMaterial": "RF_Glass",
+   "glassMesh": "RF_House_Window",
+   "mesh": "RF_House_Body",
+   "rotate": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    11.2,
+    9.6,
+    8.9
+   ],
+   "nodes": {
+    "entrance": [
+     0,
+     4.65,
+     0
+    ],
+    "roof_ridge": [
+     0,
+     0,
+     8.2
+    ],
+    "roof_eave_left": [
+     -5.5,
+     -4.4,
+     5.6
+    ],
+    "roof_eave_right": [
+     5.5,
+     4.4,
+     5.6
+    ]
+   },
+   "id": "norway-house-ochre-white",
+   "material": "RF_House_Ochre_White",
+   "recolor": [
+    0.77,
+    0.58,
+    0.27
+   ],
+   "gamma": 0.82,
+   "colours": 64
+  }
+ ]
+}

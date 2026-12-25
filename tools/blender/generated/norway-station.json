@@ -1,0 +1,110 @@
+{
+ "source": "station",
+ "job": "fa74ddbd-4c9e-450b-b43e-de78438396a2",
+ "model": "tripo_3d",
+ "prompt": "A rural Norwegian railway station building from 1900, long two-storey timber building with ochre yellow weatherboard walls, dark green trim, white framed windows on all four sides, steep dark grey slate gable roof, one brick chimney, grey stone foundation, a wooden canopy on posts along one long side over the doors, a door on the other long side, realistic, neutral even lighting, clean game asset, isolated building",
+ "negativePrompt": "text, sign, lettering, clock, people, train, tracks, platform, ground, trees",
+ "outputs": [
+  {
+   "kind": "station",
+   "smooth": 30,
+   "lod0": 3000,
+   "lod1": 1300,
+   "texture": [
+    1024,
+    1024
+   ],
+   "maxTriangles": [
+    3800,
+    1900
+   ],
+   "maxBytes": [
+    1600000,
+    1600000
+   ],
+   "glass": {
+    "grid": [
+     2,
+     3
+    ],
+    "minW": 0.5,
+    "minH": 0.6,
+    "inset": 0.1
+   },
+   "glassLod1": {
+    "grid": [
+     2,
+     2
+    ]
+   },
+   "region": "norway",
+   "id": "norway-station",
+   "rotate": [
+    0,
+    0,
+    -90
+   ],
+   "size": [
+    10.93,
+    16.6,
+    8.7
+   ],
+   "offset": [
+    5.31,
+    1.5,
+    0
+   ],
+   "normal": 256,
+   "recolor": [
+    0.5,
+    0.26,
+    0.19
+   ],
+   "glassMaterial": "RF_Station_Glass",
+   "glassMesh": "RF_Station_Window",
+   "mesh": "RF_Station_Body",
+   "material": "RF_Station_Wall",
+   "keep": [
+    {
+     "name": "RF_Station_Canopy"
+    },
+    {
+     "name": "RF_Station_Post"
+    },
+    {
+     "name": "RF_Station_CanopyBrace"
+    },
+    {
+     "name": "RF_Station_Bench"
+    },
+    {
+     "name": "RF_Station_BenchBack"
+    },
+    {
+     "name": "RF_Station_Door",
+     "maxX": 4
+    },
+    {
+     "name": "RF_Station_DoorGlazing",
+     "maxX": 4
+    },
+    {
+     "name": "RF_Station_DoorTrim",
+     "maxX": 4
+    },
+    {
+     "name": "RF_Station_DoorLintel",
+     "maxX": 4
+    },
+    {
+     "name": "RF_Station_Chimney"
+    },
+    {
+     "name": "RF_Station_ChimneyCap"
+    }
+   ],
+   "gamma": 0.82,
+   "colours": 64
+  }
+ ]
+}

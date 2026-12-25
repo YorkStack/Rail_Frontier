@@ -1,0 +1,70 @@
+{
+ "source": "rhine-b",
+ "job": "9ff203f6-d8be-4ef5-8443-ecbf2fbcfedc",
+ "model": "tripo_3d",
+ "prompt": "A Middle Rhine wine village inn from 1900, ground floor of rough natural stone masonry, upper floor half-timbered with reddish brown beams and pale plaster, jettied upper storey, windows on all four sides, steep half-hipped slate roof with two small dormers, brick chimney, arched wooden door in the gable end, realistic, no signs, neutral even lighting, clean game asset, isolated building",
+ "outputs": [
+  {
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 2800,
+   "lod1": 1300,
+   "texture": [
+    1024,
+    256
+   ],
+   "maxTriangles": [
+    3400,
+    1600
+   ],
+   "maxBytes": [
+    1000000,
+    220000
+   ],
+   "glass": {
+    "grid": [
+     1,
+     2
+    ],
+    "minW": 0.2,
+    "maxW": 1.0,
+    "minH": 0.35,
+    "maxH": 1.5,
+    "inset": 0.015,
+    "step": 0.05,
+    "minValue": 0.4,
+    "maxChroma": 0.1,
+    "cool": 0.885,
+    "fill": 0.45,
+    "bar": 0.015,
+    "minZ": 1.0,
+    "maxZ": 10
+   },
+   "glassLod1": {
+    "grid": [
+     1,
+     1
+    ],
+    "bar": 0
+   },
+   "glassMesh": "RF_Window",
+   "mesh": "RF_Body",
+   "region": "rhine",
+   "id": "rhine-stone-house",
+   "rotate": [
+    0,
+    0,
+    -90
+   ],
+   "size": [
+    9.92,
+    12.98,
+    11.6
+   ],
+   "glassMaterial": "RF_Glass_rhine",
+   "material": "RF_House_RhineStone",
+   "colours": 64,
+   "gamma": 0.82
+  }
+ ]
+}

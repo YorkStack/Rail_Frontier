@@ -1,0 +1,196 @@
+{
+ "source": "house-deep",
+ "job": "02d8bbc4-aeb1-4593-9474-7ea2a211ae0f",
+ "model": "tripo_3d",
+ "prompt": "A deep narrow two-storey Norwegian wooden merchant house from 1900, short gable end facing the street with a double front door in the centre and a small carved gable ornament, horizontal weatherboard walls painted falu red, white corner boards, white framed windows on all four sides, long steep dark grey slate gable roof, two brick chimneys on the ridge, grey stone foundation, realistic, neutral even lighting, clean game asset, isolated building",
+ "outputs": [
+  {
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 3750,
+   "lod1": 1950,
+   "texture": [
+    1024,
+    256
+   ],
+   "maxTriangles": [
+    3900,
+    2200
+   ],
+   "maxBytes": [
+    1000000,
+    220000
+   ],
+   "glass": {
+    "grid": [
+     2,
+     3
+    ]
+   },
+   "glassLod1": {
+    "grid": [
+     1,
+     1
+    ],
+    "bar": 0
+   },
+   "region": "norway",
+   "glassMaterial": "RF_Glass",
+   "glassMesh": "RF_House_Window",
+   "mesh": "RF_House_Body",
+   "rotate": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    8.2,
+    13.7,
+    11.2
+   ],
+   "nodes": {
+    "entrance": [
+     0,
+     6.65,
+     0
+    ]
+   },
+   "id": "norway-house-red-dark",
+   "material": "RF_House_Red_Dark",
+   "recolor": [
+    0.52,
+    0.15,
+    0.12
+   ],
+   "retrim": [
+    0.27,
+    0.29,
+    0.285
+   ],
+   "gamma": 0.82,
+   "colours": 64
+  },
+  {
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 3750,
+   "lod1": 1950,
+   "texture": [
+    1024,
+    256
+   ],
+   "maxTriangles": [
+    3900,
+    2200
+   ],
+   "maxBytes": [
+    1000000,
+    220000
+   ],
+   "glass": {
+    "grid": [
+     2,
+     3
+    ]
+   },
+   "glassLod1": {
+    "grid": [
+     1,
+     1
+    ],
+    "bar": 0
+   },
+   "region": "norway",
+   "glassMaterial": "RF_Glass",
+   "glassMesh": "RF_House_Window",
+   "mesh": "RF_House_Body",
+   "rotate": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    8.2,
+    13.7,
+    11.2
+   ],
+   "nodes": {
+    "entrance": [
+     0,
+     6.65,
+     0
+    ]
+   },
+   "id": "norway-house-charcoal-white",
+   "material": "RF_House_Charcoal_White",
+   "recolor": [
+    0.21,
+    0.195,
+    0.185
+   ],
+   "gamma": 0.82,
+   "colours": 64
+  },
+  {
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 3750,
+   "lod1": 1950,
+   "texture": [
+    1024,
+    256
+   ],
+   "maxTriangles": [
+    3900,
+    2200
+   ],
+   "maxBytes": [
+    1000000,
+    220000
+   ],
+   "glass": {
+    "grid": [
+     2,
+     3
+    ]
+   },
+   "glassLod1": {
+    "grid": [
+     1,
+     1
+    ],
+    "bar": 0
+   },
+   "region": "norway",
+   "glassMaterial": "RF_Glass",
+   "glassMesh": "RF_House_Window",
+   "mesh": "RF_House_Body",
+   "rotate": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    8.2,
+    13.7,
+    11.2
+   ],
+   "nodes": {
+    "entrance": [
+     0,
+     6.65,
+     0
+    ]
+   },
+   "id": "norway-house-white-dark",
+   "material": "RF_House_White_Dark",
+   "recolor": [
+    0.88,
+    0.86,
+    0.81
+   ],
+   "gamma": 0.82,
+   "colours": 64
+  }
+ ]
+}

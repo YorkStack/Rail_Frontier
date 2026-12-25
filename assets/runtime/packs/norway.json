@@ -580,13 +580,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-house-red-white_lod0.glb",
-          "maxTriangles": 5000,
-          "maxBytes": 260000
+          "maxTriangles": 3200,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/norway/norway-house-red-white_lod1.glb",
-          "maxTriangles": 1800,
-          "maxBytes": 120000
+          "maxTriangles": 1600,
+          "maxBytes": 220000
         }
       ]
     },
@@ -609,13 +609,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-house-red-dark_lod0.glb",
-          "maxTriangles": 5000,
-          "maxBytes": 260000
+          "maxTriangles": 3900,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/norway/norway-house-red-dark_lod1.glb",
-          "maxTriangles": 1800,
-          "maxBytes": 120000
+          "maxTriangles": 2200,
+          "maxBytes": 220000
         }
       ]
     },
@@ -638,13 +638,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-house-ochre-white_lod0.glb",
-          "maxTriangles": 5000,
-          "maxBytes": 260000
+          "maxTriangles": 3200,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/norway/norway-house-ochre-white_lod1.glb",
-          "maxTriangles": 1800,
-          "maxBytes": 120000
+          "maxTriangles": 1600,
+          "maxBytes": 220000
         }
       ]
     },
@@ -667,13 +667,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-house-ochre-cream_lod0.glb",
-          "maxTriangles": 5000,
-          "maxBytes": 260000
+          "maxTriangles": 3200,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/norway/norway-house-ochre-cream_lod1.glb",
-          "maxTriangles": 1800,
-          "maxBytes": 120000
+          "maxTriangles": 1600,
+          "maxBytes": 220000
         }
       ]
     },
@@ -696,13 +696,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-house-charcoal-white_lod0.glb",
-          "maxTriangles": 5000,
-          "maxBytes": 260000
+          "maxTriangles": 3900,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/norway/norway-house-charcoal-white_lod1.glb",
-          "maxTriangles": 1800,
-          "maxBytes": 120000
+          "maxTriangles": 2200,
+          "maxBytes": 220000
         }
       ]
     },
@@ -725,13 +725,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-house-charcoal-dark_lod0.glb",
-          "maxTriangles": 5000,
-          "maxBytes": 260000
+          "maxTriangles": 3200,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/norway/norway-house-charcoal-dark_lod1.glb",
-          "maxTriangles": 1800,
-          "maxBytes": 120000
+          "maxTriangles": 1600,
+          "maxBytes": 220000
         }
       ]
     },
@@ -754,13 +754,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-house-white-red_lod0.glb",
-          "maxTriangles": 5000,
-          "maxBytes": 260000
+          "maxTriangles": 3200,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/norway/norway-house-white-red_lod1.glb",
-          "maxTriangles": 1800,
-          "maxBytes": 120000
+          "maxTriangles": 1600,
+          "maxBytes": 220000
         }
       ]
     },
@@ -783,13 +783,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-house-white-dark_lod0.glb",
-          "maxTriangles": 5000,
-          "maxBytes": 260000
+          "maxTriangles": 3900,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/norway/norway-house-white-dark_lod1.glb",
-          "maxTriangles": 1800,
-          "maxBytes": 120000
+          "maxTriangles": 2200,
+          "maxBytes": 220000
         }
       ]
     },
@@ -954,13 +954,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-station_lod0.glb",
-          "maxTriangles": 3000,
-          "maxBytes": 800000
+          "maxTriangles": 3800,
+          "maxBytes": 1600000
         },
         {
           "path": "/models/norway/norway-station_lod1.glb",
-          "maxTriangles": 1600,
-          "maxBytes": 800000
+          "maxTriangles": 1900,
+          "maxBytes": 1600000
         }
       ]
     },

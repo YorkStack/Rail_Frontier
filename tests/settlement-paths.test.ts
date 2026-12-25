@@ -1,8 +1,7 @@
 import {buildSettlementNavigation,SettlementNavigator} from '../src/world/settlement-navigation.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {loadGlbGeometry} from './glb-geometry.js';
 import {Heightfield} from '../src/world/terrain.js';
 import {pathValidator,routeSettlementPath,connectSettlementPaths,localToWorld,type PathObstacle} from '../src/world/settlement-paths.js';
 import {readBuildingAccess,placedBuildingAccess,placedStationAccess} from '../src/rendering/building-access.js';
@@ -32,8 +31,7 @@ test('rotated station access stays on its street side and unreachable access is 
 
 test('authored Norway thresholds connect all residential plots on the actual fjord terrain',async()=>{
  const terrain=generateNorwayV3World(norwayV3.world),state=createNorwayPreviewState(terrain,norwayV3);state.railway.edges=[];state.railway.nodes=[];const plots=generateNorwaySettlements(terrain,state),obstacles:PathObstacle[]=[],entrances=[];
- const loader=new GLTFLoader();
- for(const assetId of new Set(plots.map(p=>p.assetId))){const bytes=readFileSync(`assets/runtime/models/norway/${assetId}_lod0.glb`),asset=await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');const access=readBuildingAccess(asset.scene);
+ for(const assetId of new Set(plots.map(p=>p.assetId))){const asset=await loadGlbGeometry(`assets/runtime/models/norway/${assetId}_lod0.glb`);const access=readBuildingAccess(asset.scene);
   for(const plot of plots.filter(p=>p.assetId===assetId)){if(access){const placed=placedBuildingAccess(plot,access);obstacles.push(placed.obstacle);if(placed.entrance)entrances.push(placed.entrance);}else obstacles.push({id:plot.id,x:plot.x,z:plot.z,halfX:plot.footprintRadiusM,halfZ:plot.footprintRadiusM,rotationY:plot.rotationY});}
  }
  const rails=[...compileGraph(state.railway).values()].map(g=>g.samples.map(s=>s.position)),seeds=villageRoadSeeds(state,plots,false,1900).map(r=>({townId:r.townId!,points:r.points})),before=JSON.stringify(state),result=connectSettlementPaths(terrain,obstacles,rails,entrances,seeds);
