@@ -1,5 +1,6 @@
 import { vehicleDefinition } from '../content/vehicles.js';
 import { industryDefinition } from '../content/industries.js';
+import { unitFare } from '../content/tariffs.js';
 import type { CargoKind, GameState, Id, Industry, Money, Train } from '../domain/model.js';
 import { industryCoverage, townCoverage } from './coverage.js';
 import { postIncome } from './finance.js';
@@ -27,7 +28,7 @@ export function servicePassengers(state:GameState,train:Train,stationId:Id<'stat
   const delivered=train.cargo.filter(lot=>lot.kind==='passengers'&&lot.destinationId===stationId);
   let fare:Money=0,quantity=0;
   for(const lot of delivered) {
-    const unit=Math.max(1500,Math.round(lot.distanceM/1000*35)),amount=lot.quantity*unit;
+    const unit=unitFare('passengers',lot.distanceM),amount=lot.quantity*unit;
     if(!Number.isSafeInteger(amount)||!Number.isSafeInteger(fare+amount))throw new Error('Passenger fare exceeds finance range');
     fare+=amount;quantity+=lot.quantity;
   }
@@ -62,7 +63,7 @@ export function serviceMail(state:GameState,train:Train,stationId:Id<'station'>)
   const delivered=train.cargo.filter(lot=>lot.kind==='mail'&&lot.destinationId===stationId);
   let fare:Money=0,quantity=0;
   for(const lot of delivered) {
-    const unit=Math.max(800,Math.round(lot.distanceM/1000*18)),amount=lot.quantity*unit;
+    const unit=unitFare('mail',lot.distanceM),amount=lot.quantity*unit;
     if(!Number.isSafeInteger(amount)||!Number.isSafeInteger(fare+amount))throw new Error('Mail fare exceeds finance range');
     fare+=amount;quantity+=lot.quantity;
   }
@@ -104,7 +105,7 @@ function freightDestination(state:GameState,routeStops:Id<'station'>[],current:I
 
 function postFreightDelivery(state:GameState,train:Train,stationId:Id<'station'>,kind:FreightKind,quantity:number,distanceM:number):void {
   if(quantity<=0)return;
-  const unitFare=Math.max(1,Math.round(distanceM/1000*25)),fare=quantity*unitFare,service=state.operations.trainServices[train.id];
+  const fare=quantity*unitFare(kind,distanceM),service=state.operations.trainServices[train.id];
   if(!Number.isSafeInteger(fare)||!service||!Number.isSafeInteger(service.revenue+fare)||!Number.isSafeInteger((state.operations.delivered[kind]??0)+quantity))throw new Error('Freight totals exceed range');
   postIncome(state,'freight',fare,train.id,`${kind} freight at ${stationId}`);
   service.revenue+=fare;state.operations.delivered[kind]=(state.operations.delivered[kind]??0)+quantity;
