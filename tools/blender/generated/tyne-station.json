@@ -1,0 +1,82 @@
+{
+ "source": "stationiw",
+ "job": "759d599c-eb82-428f-af1b-90ead542db1b",
+ "model": "tripo_3d",
+ "prompt": "A 1930s Norwegian railway station building, long two-storey red brick building, white framed windows on all four sides, plain hipped-free gable roof with grey slate, one brick chimney, stone base, a door with small canopy in the middle of one long side, realistic, no signs, clean game asset, isolated building",
+ "outputs": [
+  {
+   "kind": "station",
+   "smooth": 30,
+   "lod0": 3300,
+   "lod1": 560,
+   "texture": [
+    1024,
+    256
+   ],
+   "maxTriangles": [
+    3900,
+    1100
+   ],
+   "maxBytes": [
+    1000000,
+    220000
+   ],
+   "glassMesh": "RF_Window",
+   "mesh": "RF_Body",
+   "region": "tyne",
+   "id": "tyne-station",
+   "glassMaterial": "RF_Glass_tyne",
+   "material": "RF_HF_tyne_station",
+   "colours": 64,
+   "gamma": 0.85,
+   "rebake": {
+    "voxel": 0.13,
+    "reach": 0.35
+   },
+   "rotate": [
+    0,
+    0,
+    -90
+   ],
+   "size": [
+    10.2,
+    16.6,
+    9.0
+   ],
+   "offset": [
+    5.04,
+    1.5,
+    0
+   ],
+   "keep": [
+    {
+     "name": "RF_PlatformCanopy"
+    },
+    {
+     "name": "RF_CanopyColumn"
+    }
+   ],
+   "saturation": 0.8,
+   "tint": [
+    0.9,
+    0.82,
+    0.74
+   ],
+   "glass": {
+    "grid": [
+     2,
+     3
+    ],
+    "minW": 0.5,
+    "minH": 0.6,
+    "inset": 0.1
+   },
+   "glassLod1": {
+    "grid": [
+     1,
+     1
+    ]
+   }
+  }
+ ]
+}

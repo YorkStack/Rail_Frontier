@@ -1,0 +1,80 @@
+{
+ "source": "factory",
+ "job": "08d204b3-71f1-45cf-8019-53efc24f3f5b",
+ "model": "tripo_3d",
+ "prompt": "An old red brick factory from 1900, long workshop hall with sawtooth roof and tall arched windows, one tall round brick chimney beside it, realistic, clean game asset, isolated building",
+ "outputs": [
+  {
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 5000,
+   "lod1": 780,
+   "texture": [
+    1024,
+    256
+   ],
+   "maxTriangles": [
+    5200,
+    800
+   ],
+   "maxBytes": [
+    1000000,
+    220000
+   ],
+   "glassMesh": "RF_Window",
+   "mesh": "RF_Body",
+   "region": "rhine",
+   "id": "rhine-factory",
+   "glassMaterial": "RF_Glass_rhine",
+   "material": "RF_HF_rhine_factory",
+   "colours": 64,
+   "gamma": 0.85,
+   "rebake": {
+    "voxel": 0.13,
+    "reach": 0.35
+   },
+   "parts": [
+    {
+     "rotate": [
+      0,
+      0,
+      -90
+     ],
+     "size": [
+      11.3,
+      25.6,
+      20.5
+     ],
+     "offset": [
+      -7.7,
+      0,
+      0
+     ]
+    },
+    {
+     "rotate": [
+      0,
+      0,
+      -90
+     ],
+     "size": [
+      11.3,
+      25.6,
+      18.5
+     ],
+     "offset": [
+      3.6,
+      0,
+      0
+     ]
+    }
+   ],
+   "saturation": 0.8,
+   "tint": [
+    0.95,
+    0.92,
+    0.9
+   ]
+  }
+ ]
+}

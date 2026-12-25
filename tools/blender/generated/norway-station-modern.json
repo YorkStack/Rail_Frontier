@@ -1,0 +1,128 @@
+{
+ "source": "stationmod",
+ "job": "30ce56c0-4be7-45c1-93f6-f18d3a20539b",
+ "model": "tripo_3d",
+ "prompt": "A 1960s Norwegian railway station building, long low two-storey modern building, light grey and white rendered walls with dark timber cladding panels, wide horizontal window bands on both long sides, low pitched dark roof, one simple chimney, entrance door with flat canopy in the middle of one long side, realistic, no signs, clean game asset, isolated building",
+ "outputs": [
+  {
+   "kind": "station",
+   "smooth": 30,
+   "lod0": 4500,
+   "lod1": 1300,
+   "texture": [
+    1024,
+    1024
+   ],
+   "maxTriangles": [
+    5000,
+    1900
+   ],
+   "maxBytes": [
+    1600000,
+    1600000
+   ],
+   "glass": {
+    "mode": "dark",
+    "maxValue": 0.5,
+    "blueRatio": 0.9,
+    "grid": [
+     2,
+     2
+    ],
+    "minW": 0.6,
+    "maxW": 2.6,
+    "minH": 0.7,
+    "maxH": 2.4,
+    "inset": 0.06,
+    "fill": 0.4,
+    "step": 0.06
+   },
+   "glassLod1": {
+    "grid": [
+     2,
+     2
+    ]
+   },
+   "region": "norway",
+   "id": "norway-station-modern",
+   "rotate": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    9.93,
+    16.6,
+    7.0
+   ],
+   "offset": [
+    5.18,
+    1.5,
+    0
+   ],
+   "normal": 256,
+   "glassMaterial": "RF_Station_Glass",
+   "glassMesh": "RF_Station_Window",
+   "mesh": "RF_Station_Body",
+   "material": "RF_Station_Wall",
+   "keep": [
+    {
+     "name": "RF_Station_Canopy"
+    },
+    {
+     "name": "RF_Station_Post"
+    },
+    {
+     "name": "RF_Station_CanopyBrace"
+    },
+    {
+     "name": "RF_Station_Bench"
+    },
+    {
+     "name": "RF_Station_BenchBack"
+    },
+    {
+     "name": "RF_Station_Door",
+     "maxX": 4
+    },
+    {
+     "name": "RF_Station_DoorGlazing",
+     "maxX": 4
+    },
+    {
+     "name": "RF_Station_DoorTrim",
+     "maxX": 4
+    },
+    {
+     "name": "RF_Station_DoorLintel",
+     "maxX": 4
+    },
+    {
+     "name": "RF_Station_Chimney"
+    },
+    {
+     "name": "RF_Station_ChimneyCap"
+    }
+   ],
+   "gamma": 0.82,
+   "colours": 64,
+   "nodes": {
+    "roof_ridge": [
+     4.9,
+     1.5,
+     6.7
+    ],
+    "roof_eave_left": [
+     0.05,
+     1.5,
+     4.7
+    ],
+    "roof_eave_right": [
+     9.75,
+     1.5,
+     4.7
+    ]
+   }
+  }
+ ]
+}

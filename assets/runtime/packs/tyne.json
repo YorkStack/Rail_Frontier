@@ -54,13 +54,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-stone-house_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 3400,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/tyne/tyne-stone-house_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 600,
+          "maxBytes": 220000
         }
       ]
     },
@@ -138,13 +138,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-villa_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 3400,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/tyne/tyne-villa_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 600,
+          "maxBytes": 220000
         }
       ]
     },
@@ -166,13 +166,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-barn_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 3400,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/tyne/tyne-barn_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 600,
+          "maxBytes": 220000
         }
       ]
     },
@@ -194,13 +194,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-shop_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 3400,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/tyne/tyne-shop_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 600,
+          "maxBytes": 220000
         }
       ]
     },
@@ -223,13 +223,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-station_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 3900,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/tyne/tyne-station_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 1100,
+          "maxBytes": 220000
         }
       ]
     },
@@ -305,13 +305,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-mine_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 5000,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/tyne/tyne-mine_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 1600,
+          "maxBytes": 220000
         }
       ]
     },
@@ -329,13 +329,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-factory_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 5200,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/tyne/tyne-factory_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 800,
+          "maxBytes": 220000
         }
       ]
     },
@@ -377,13 +377,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-crane_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 3800,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/tyne/tyne-crane_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 800,
+          "maxBytes": 220000
         }
       ]
     },
@@ -786,13 +786,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-church_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 3400,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/tyne/tyne-church_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 600,
+          "maxBytes": 220000
         }
       ]
     },

@@ -1,0 +1,104 @@
+{
+ "source": "stationiw",
+ "job": "759d599c-eb82-428f-af1b-90ead542db1b",
+ "model": "tripo_3d",
+ "prompt": "A 1930s Norwegian railway station building, long two-storey red brick building, white framed windows on all four sides, plain hipped-free gable roof with grey slate, one brick chimney, stone base, a door with small canopy in the middle of one long side, realistic, no signs, clean game asset, isolated building",
+ "outputs": [
+  {
+   "kind": "station",
+   "smooth": 30,
+   "lod0": 4500,
+   "lod1": 1300,
+   "texture": [
+    1024,
+    1024
+   ],
+   "maxTriangles": [
+    5000,
+    1900
+   ],
+   "maxBytes": [
+    1600000,
+    1600000
+   ],
+   "glass": {
+    "grid": [
+     2,
+     3
+    ],
+    "minW": 0.5,
+    "minH": 0.6,
+    "inset": 0.1
+   },
+   "glassLod1": {
+    "grid": [
+     2,
+     2
+    ]
+   },
+   "region": "norway",
+   "id": "norway-station-interwar",
+   "rotate": [
+    0,
+    0,
+    -90
+   ],
+   "size": [
+    10.2,
+    16.6,
+    9.0
+   ],
+   "offset": [
+    5.04,
+    1.5,
+    0
+   ],
+   "normal": 256,
+   "glassMaterial": "RF_Station_Glass",
+   "glassMesh": "RF_Station_Window",
+   "mesh": "RF_Station_Body",
+   "material": "RF_Station_Wall",
+   "keep": [
+    {
+     "name": "RF_Station_Canopy"
+    },
+    {
+     "name": "RF_Station_Post"
+    },
+    {
+     "name": "RF_Station_CanopyBrace"
+    },
+    {
+     "name": "RF_Station_Bench"
+    },
+    {
+     "name": "RF_Station_BenchBack"
+    },
+    {
+     "name": "RF_Station_Door",
+     "maxX": 4
+    },
+    {
+     "name": "RF_Station_DoorGlazing",
+     "maxX": 4
+    },
+    {
+     "name": "RF_Station_DoorTrim",
+     "maxX": 4
+    },
+    {
+     "name": "RF_Station_DoorLintel",
+     "maxX": 4
+    },
+    {
+     "name": "RF_Station_Chimney"
+    },
+    {
+     "name": "RF_Station_ChimneyCap"
+    }
+   ],
+   "gamma": 0.82,
+   "colours": 64
+  }
+ ]
+}

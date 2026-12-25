@@ -1,0 +1,60 @@
+{
+ "source": "yard",
+ "job": "85d01200-5388-4c89-8a30-b676d4bf1d48",
+ "model": "tripo_3d",
+ "prompt": "A timber yard storage scene as one object, wide low wooden deck with several neat stacks of long logs and piles of sawn planks, realistic, clean game asset, isolated",
+ "outputs": [
+  {
+   "region": "norway",
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 2800,
+   "lod1": 560,
+   "texture": [
+    512,
+    128
+   ],
+   "maxTriangles": [
+    3200,
+    600
+   ],
+   "maxBytes": [
+    1000000,
+    220000
+   ],
+   "glassLod1": {
+    "grid": [
+     1,
+     1
+    ],
+    "bar": 0
+   },
+   "glassMaterial": "RF_Glass",
+   "glassMesh": "RF_House_Window",
+   "mesh": "RF_TimberYard_Body",
+   "rotate": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    15.0,
+    19.0,
+    3.0
+   ],
+   "id": "norway-timber-yard",
+   "material": "RF_HF_norway_timber_yard",
+   "gamma": 0.85,
+   "colours": 64,
+   "rebake": {
+    "voxel": 0.14,
+    "reach": 0.35
+   },
+   "offset": [
+    0,
+    -0.5,
+    0
+   ]
+  }
+ ]
+}

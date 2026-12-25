@@ -257,13 +257,13 @@
       "lods": [
         {
           "path": "/models/arizona/arizona-timber-house-gable_lod0.glb",
-          "maxTriangles": 6500,
-          "maxBytes": 420000
+          "maxTriangles": 3400,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/arizona/arizona-timber-house-gable_lod1.glb",
-          "maxTriangles": 1800,
-          "maxBytes": 170000
+          "maxTriangles": 600,
+          "maxBytes": 220000
         }
       ]
     },
@@ -283,13 +283,13 @@
       "lods": [
         {
           "path": "/models/arizona/arizona-timber-house-hipped_lod0.glb",
-          "maxTriangles": 6500,
-          "maxBytes": 420000
+          "maxTriangles": 3400,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/arizona/arizona-timber-house-hipped_lod1.glb",
-          "maxTriangles": 1800,
-          "maxBytes": 170000
+          "maxTriangles": 600,
+          "maxBytes": 220000
         }
       ]
     },
@@ -309,13 +309,13 @@
       "lods": [
         {
           "path": "/models/arizona/arizona-adobe-house_lod0.glb",
-          "maxTriangles": 6500,
-          "maxBytes": 420000
+          "maxTriangles": 3400,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/arizona/arizona-adobe-house_lod1.glb",
-          "maxTriangles": 1800,
-          "maxBytes": 170000
+          "maxTriangles": 600,
+          "maxBytes": 220000
         }
       ]
     },
@@ -338,13 +338,13 @@
       "lods": [
         {
           "path": "/models/arizona/arizona-brick-house_lod0.glb",
-          "maxTriangles": 6500,
-          "maxBytes": 420000
+          "maxTriangles": 3400,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/arizona/arizona-brick-house_lod1.glb",
-          "maxTriangles": 1800,
-          "maxBytes": 170000
+          "maxTriangles": 600,
+          "maxBytes": 220000
         }
       ]
     },
@@ -422,13 +422,13 @@
       "lods": [
         {
           "path": "/models/arizona/arizona-depot_lod0.glb",
-          "maxTriangles": 6500,
-          "maxBytes": 420000
+          "maxTriangles": 3400,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/arizona/arizona-depot_lod1.glb",
-          "maxTriangles": 1800,
-          "maxBytes": 170000
+          "maxTriangles": 600,
+          "maxBytes": 220000
         }
       ]
     },
@@ -448,13 +448,13 @@
       "lods": [
         {
           "path": "/models/arizona/arizona-water-tower_lod0.glb",
-          "maxTriangles": 6500,
-          "maxBytes": 420000
+          "maxTriangles": 3400,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/arizona/arizona-water-tower_lod1.glb",
-          "maxTriangles": 1800,
-          "maxBytes": 170000
+          "maxTriangles": 600,
+          "maxBytes": 220000
         }
       ]
     },

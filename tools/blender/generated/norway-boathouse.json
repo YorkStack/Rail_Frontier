@@ -1,0 +1,82 @@
+{
+ "source": "boathouse",
+ "job": "d4c93e13-8b88-43ec-aade-d5a692136952",
+ "model": "tripo_3d",
+ "prompt": "A traditional Norwegian wooden boathouse on a fjord, long narrow building with red vertical board walls, wide open double doors in the gable end, grey slate gable roof, white trim, low stone foundation, realistic, clean game asset, isolated building",
+ "outputs": [
+  {
+   "region": "norway",
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 2800,
+   "lod1": 560,
+   "texture": [
+    512,
+    128
+   ],
+   "maxTriangles": [
+    3200,
+    600
+   ],
+   "maxBytes": [
+    1000000,
+    220000
+   ],
+   "glassLod1": {
+    "grid": [
+     1,
+     1
+    ],
+    "bar": 0
+   },
+   "glassMaterial": "RF_Glass",
+   "glassMesh": "RF_House_Window",
+   "mesh": "RF_Boathouse_Body",
+   "rotate": [
+    0,
+    0,
+    -90
+   ],
+   "size": [
+    8.4,
+    13.8,
+    6.9
+   ],
+   "id": "norway-boathouse",
+   "material": "RF_HF_norway_boathouse",
+   "gamma": 1,
+   "colours": 64,
+   "rebake": {
+    "voxel": 0.14,
+    "reach": 0.35
+   },
+   "nodes": {
+    "RF_Boathouse_Door": [
+     0,
+     -6.35,
+     0
+    ],
+    "roof_ridge": [
+     0,
+     0,
+     6.8
+    ],
+    "roof_eave_left": [
+     -4.1,
+     0,
+     3.8
+    ],
+    "roof_eave_right": [
+     4.1,
+     0,
+     3.8
+    ]
+   },
+   "recolor": [
+    0.55,
+    0.17,
+    0.13
+   ]
+  }
+ ]
+}

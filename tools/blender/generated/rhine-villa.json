@@ -1,0 +1,72 @@
+{
+ "source": "villa",
+ "job": "8622f840-0df4-4d7b-8b0b-4c8bd3fab84c",
+ "model": "tripo_3d",
+ "prompt": "An elegant European villa from 1900, two storeys, pale yellow plaster walls with light stone corner blocks, tall white framed windows with grey shutters on all four sides, dark slate mansard roof with small dormers, two chimneys, stone steps to a wooden front door in the middle of the front, realistic, clean game asset, isolated building",
+ "outputs": [
+  {
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 2800,
+   "lod1": 580,
+   "texture": [
+    1024,
+    256
+   ],
+   "maxTriangles": [
+    3400,
+    600
+   ],
+   "maxBytes": [
+    1000000,
+    220000
+   ],
+   "glassMesh": "RF_Window",
+   "mesh": "RF_Body",
+   "region": "rhine",
+   "id": "rhine-villa",
+   "glassMaterial": "RF_Glass_rhine",
+   "material": "RF_HF_rhine_villa",
+   "colours": 64,
+   "gamma": 0.82,
+   "rebake": {
+    "voxel": 0.13,
+    "reach": 0.35
+   },
+   "rotate": [
+    0,
+    0,
+    -90
+   ],
+   "size": [
+    9.7,
+    11.9,
+    10.9
+   ],
+   "glass": {
+    "grid": [
+     2,
+     3
+    ],
+    "minW": 0.5,
+    "maxW": 1.7,
+    "minH": 0.8,
+    "maxH": 2.2,
+    "inset": 0.14,
+    "minValue": 0.62,
+    "maxChroma": 0.12,
+    "cool": 0.95,
+    "fill": 0.35,
+    "diagonal": true,
+    "minZ": 1.2,
+    "maxZ": 9
+   },
+   "glassLod1": {
+    "grid": [
+     1,
+     1
+    ]
+   }
+  }
+ ]
+}

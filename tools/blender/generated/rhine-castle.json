@@ -1,0 +1,48 @@
+{
+ "source": "castle",
+ "job": "807ba6bc-49a4-4805-be09-3509f3af65f0",
+ "model": "tripo_3d",
+ "prompt": "A medieval Rhine hilltop castle ruin, tall round stone keep tower, broken curtain walls with battlements, a smaller square tower with slate roof, rough grey brown stone masonry with some ivy, realistic, clean game asset, isolated building",
+ "outputs": [
+  {
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 3200,
+   "lod1": 560,
+   "texture": [
+    1024,
+    256
+   ],
+   "maxTriangles": [
+    3400,
+    600
+   ],
+   "maxBytes": [
+    1000000,
+    220000
+   ],
+   "glassMesh": "RF_Window",
+   "mesh": "RF_Body",
+   "region": "rhine",
+   "id": "rhine-castle",
+   "glassMaterial": "RF_Glass_rhine",
+   "material": "RF_HF_rhine_castle",
+   "colours": 64,
+   "gamma": 0.85,
+   "rebake": {
+    "voxel": 0.13,
+    "reach": 0.35
+   },
+   "rotate": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    18.2,
+    11.9,
+    21.5
+   ]
+  }
+ ]
+}

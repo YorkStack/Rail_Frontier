@@ -1,0 +1,88 @@
+{
+ "source": "stabbur",
+ "job": "08b639ed-3125-40bc-b16e-7b93c3724846",
+ "model": "tripo_3d",
+ "prompt": "A traditional Norwegian stabbur, small two-storey log storehouse standing on short stone pillars, dark tarred timber logs, upper storey wider than the lower, small wooden door on the gable end with stone steps, green turf grass roof, realistic, clean game asset, isolated building",
+ "outputs": [
+  {
+   "region": "norway",
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 2800,
+   "lod1": 560,
+   "texture": [
+    512,
+    128
+   ],
+   "maxTriangles": [
+    3200,
+    600
+   ],
+   "maxBytes": [
+    1000000,
+    220000
+   ],
+   "glassLod1": {
+    "grid": [
+     1,
+     1
+    ],
+    "bar": 0
+   },
+   "glassMaterial": "RF_Glass",
+   "glassMesh": "RF_House_Window",
+   "mesh": "RF_Stabbur_Body",
+   "rotate": [
+    0,
+    0,
+    -90
+   ],
+   "size": [
+    7.6,
+    9.0,
+    9.2
+   ],
+   "id": "norway-stabbur",
+   "material": "RF_HF_norway_stabbur",
+   "gamma": 0.85,
+   "colours": 64,
+   "rebake": {
+    "voxel": 0.14,
+    "reach": 0.35
+   },
+   "dull": [
+    [
+     0.8,
+     0.97,
+     [
+      0.72,
+      0.98,
+      0.42
+     ]
+    ]
+   ],
+   "nodes": {
+    "RF_Stabbur_Door": [
+     0,
+     -4.05,
+     0
+    ],
+    "roof_ridge": [
+     0,
+     0,
+     9.0
+    ],
+    "roof_eave_left": [
+     -3.7,
+     3.6,
+     6.3
+    ],
+    "roof_eave_right": [
+     3.7,
+     -2.6,
+     6.3
+    ]
+   }
+  }
+ ]
+}

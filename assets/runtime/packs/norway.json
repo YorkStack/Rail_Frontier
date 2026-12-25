@@ -812,13 +812,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-barn_lod0.glb",
-          "maxTriangles": 5000,
-          "maxBytes": 260000
+          "maxTriangles": 3200,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/norway/norway-barn_lod1.glb",
-          "maxTriangles": 1800,
-          "maxBytes": 120000
+          "maxTriangles": 600,
+          "maxBytes": 220000
         }
       ]
     },
@@ -841,13 +841,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-stabbur_lod0.glb",
-          "maxTriangles": 5000,
-          "maxBytes": 260000
+          "maxTriangles": 3200,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/norway/norway-stabbur_lod1.glb",
-          "maxTriangles": 1800,
-          "maxBytes": 120000
+          "maxTriangles": 600,
+          "maxBytes": 220000
         }
       ]
     },
@@ -870,13 +870,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-boathouse_lod0.glb",
-          "maxTriangles": 5000,
-          "maxBytes": 260000
+          "maxTriangles": 3200,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/norway/norway-boathouse_lod1.glb",
-          "maxTriangles": 1800,
-          "maxBytes": 120000
+          "maxTriangles": 600,
+          "maxBytes": 220000
         }
       ]
     },
@@ -899,13 +899,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-sawmill_lod0.glb",
-          "maxTriangles": 5000,
-          "maxBytes": 260000
+          "maxTriangles": 4000,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/norway/norway-sawmill_lod1.glb",
-          "maxTriangles": 1800,
-          "maxBytes": 120000
+          "maxTriangles": 600,
+          "maxBytes": 220000
         }
       ]
     },
@@ -925,13 +925,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-timber-yard_lod0.glb",
-          "maxTriangles": 5000,
-          "maxBytes": 260000
+          "maxTriangles": 3200,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/norway/norway-timber-yard_lod1.glb",
-          "maxTriangles": 1800,
-          "maxBytes": 120000
+          "maxTriangles": 600,
+          "maxBytes": 220000
         }
       ]
     },
@@ -954,7 +954,7 @@
       "lods": [
         {
           "path": "/models/norway/norway-station_lod0.glb",
-          "maxTriangles": 3800,
+          "maxTriangles": 5000,
           "maxBytes": 1600000
         },
         {
@@ -983,13 +983,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-station-interwar_lod0.glb",
-          "maxTriangles": 3000,
-          "maxBytes": 800000
+          "maxTriangles": 5000,
+          "maxBytes": 1600000
         },
         {
           "path": "/models/norway/norway-station-interwar_lod1.glb",
-          "maxTriangles": 1600,
-          "maxBytes": 800000
+          "maxTriangles": 1900,
+          "maxBytes": 1600000
         }
       ]
     },
@@ -1012,13 +1012,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-station-modern_lod0.glb",
-          "maxTriangles": 3000,
-          "maxBytes": 800000
+          "maxTriangles": 5000,
+          "maxBytes": 1600000
         },
         {
           "path": "/models/norway/norway-station-modern_lod1.glb",
-          "maxTriangles": 1600,
-          "maxBytes": 800000
+          "maxTriangles": 1900,
+          "maxBytes": 1600000
         }
       ]
     },

@@ -1,0 +1,77 @@
+{
+ "source": "barn",
+ "job": "4fb6c48b-8002-47a1-87bb-06777683c357",
+ "model": "tripo_3d",
+ "prompt": "A large traditional Norwegian wooden barn from 1900, long building with vertical weathered dark red board walls, steep grey slate gable roof, big double barn doors in the centre of the short gable end, a few small windows, rough stone foundation, realistic, clean game asset, isolated building",
+ "outputs": [
+  {
+   "region": "norway",
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 2800,
+   "lod1": 560,
+   "texture": [
+    512,
+    128
+   ],
+   "maxTriangles": [
+    3200,
+    600
+   ],
+   "maxBytes": [
+    1000000,
+    220000
+   ],
+   "glassLod1": {
+    "grid": [
+     1,
+     1
+    ],
+    "bar": 0
+   },
+   "glassMaterial": "RF_Glass",
+   "glassMesh": "RF_House_Window",
+   "mesh": "RF_Barn_Body",
+   "rotate": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    10.9,
+    17.6,
+    9.0
+   ],
+   "id": "norway-barn",
+   "material": "RF_HF_norway_barn",
+   "gamma": 0.95,
+   "colours": 64,
+   "rebake": {
+    "voxel": 0.14,
+    "reach": 0.35
+   },
+   "nodes": {
+    "RF_Barn_Door": [
+     0,
+     -8.35,
+     0
+    ],
+    "roof_ridge": [
+     0,
+     0,
+     8.8
+    ],
+    "roof_eave_left": [
+     -5.4,
+     0,
+     4.4
+    ],
+    "roof_eave_right": [
+     5.4,
+     0,
+     4.4
+    ]
+   }
+  }
+ ]
+}
