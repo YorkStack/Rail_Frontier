@@ -46,7 +46,7 @@ assert.ok(probeResults[1]!.triangles<probeResults[0]!.triangles);
 
 const pack=packSchema.parse(JSON.parse(readFileSync('assets/runtime/packs/norway.json','utf8'))),packResults=[];
 assert.equal(pack.campaignId,'norwegian-fjords');
-assert.equal(new Set(pack.assets.map(asset=>asset.id)).size,pack.assets.length);assert.equal(pack.assets.length,38);assert.equal(pack.assets.filter(asset=>asset.kind==='vehicle').length,7);assert.equal(pack.assets.filter(asset=>asset.kind==='vegetation').length,7);assert.equal(pack.assets.filter(asset=>asset.kind==='rock').length,5);assert.equal(pack.assets.filter(asset=>asset.kind==='building').length,14);
+assert.equal(new Set(pack.assets.map(asset=>asset.id)).size,pack.assets.length);assert.equal(pack.assets.length,39);assert.equal(pack.assets.filter(asset=>asset.kind==='vehicle').length,7);assert.equal(pack.assets.filter(asset=>asset.kind==='vegetation').length,7);assert.equal(pack.assets.filter(asset=>asset.kind==='rock').length,5);assert.equal(pack.assets.filter(asset=>asset.kind==='building').length,14);
 const textureIds=new Set<string>();let decodedTextureBytes=0;for(const texture of pack.textures??[]){assert.equal(textureIds.has(texture.id),false);textureIds.add(texture.id);assert.equal(texture.role==='baseColor'?texture.colorSpace:'linear',texture.colorSpace);const bytes=readFileSync(`assets/runtime${texture.path}`);assert.deepEqual([...bytes.subarray(0,8)],[137,80,78,71,13,10,26,10]);decodedTextureBytes+=Math.ceil(bytes.readUInt32BE(16)*bytes.readUInt32BE(20)*4*4/3);}
 assert.equal(textureIds.size,12);for(const binding of pack.materialBindings??[])for(const id of [binding.map,binding.normalMap,binding.roughnessMap])assert.ok(textureIds.has(id),`Unknown texture binding ${id}`);
 assert.ok(decodedTextureBytes<=128*1024*1024,`Decoded pack textures exceed 128 MiB: ${decodedTextureBytes}`);
@@ -103,7 +103,8 @@ for(const asset of arizonaPack.assets){
   arizonaResults.push({id:asset.id,kind:asset.kind,lods:inspected.map(({nodes:_,...result})=>result)});
 }
 assert.ok(decodedTextureBytes<=128*1024*1024,'Norway external + embedded textures exceed 128 MiB');
-assert.ok(arizonaDecodedTextureBytes<=32*1024*1024,'Arizona external + embedded textures exceed 32 MiB');
+// 44 MiB since the two generated storefronts embed 1024² facades (ASSET_PIPELINE.md).
+assert.ok(arizonaDecodedTextureBytes<=44*1024*1024,'Arizona external + embedded textures exceed 44 MiB');
 const europeResults=[];
 for(const region of ['rhine','tyne']){
  const regional=packSchema.parse(JSON.parse(readFileSync(`assets/runtime/packs/${region}.json`,'utf8'))),ids=new Set(regional.assets.map(a=>a.id));assert.equal(ids.size,46);assert.equal(regional.assets.filter(a=>a.kind==='vehicle').length,12);

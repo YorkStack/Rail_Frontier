@@ -1,0 +1,54 @@
+{
+ "source": "pine2",
+ "job": "b5f024c0-e97c-43f9-8741-e81a8c8b583f",
+ "model": "tripo_3d",
+ "prompt": "A single mature Scots pine tree, tall brown trunk with bare lower half, dense rounded irregular crown of dark green needle foliage in several thick overlapping clumps covering the upper half, realistic natural forest tree, dark green foliage, neutral even lighting, clean game asset, isolated object",
+ "outputs": [
+  {
+   "region": "norway",
+   "kind": "vegetation",
+   "pivot": "trunk",
+   "smooth": 180,
+   "lod0": 3300,
+   "lod1": 480,
+   "texture": [
+    512,
+    128
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ]
+   },
+   "maxTriangles": [
+    3500,
+    260
+   ],
+   "maxBytes": [
+    420000,
+    60000
+   ],
+   "roughness": 0.95,
+   "shell": {
+    "sides": 8,
+    "rings": 13
+   },
+   "id": "norway-pine",
+   "size": [
+    8.2,
+    7.0,
+    16.7
+   ],
+   "material": "RF_Generated_Pine",
+   "gamma": 0.7,
+   "tint": [
+    1.0,
+    1.02,
+    0.95
+   ],
+   "colours": 48
+  }
+ ]
+}

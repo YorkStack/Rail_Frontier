@@ -7,7 +7,8 @@
     "sceneryScript": "tools/blender/generate_norway_scenery.py",
     "architectureScript": "tools/blender/generate_norway_architecture.py",
     "rollingStockDetail": "GFX-006B+VEHICLE-002+VEHICLE-003+VEHICLE-004+VEHICLE-005",
-    "stationScript": "tools/blender/generate_station_architecture.py"
+    "stationScript": "tools/blender/generate_station_architecture.py",
+    "generatedAssetScript": "tools/blender/import_generated_asset.py"
   },
   "assets": [
     {
@@ -24,13 +25,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-spruce-narrow_lod0.glb",
-          "maxTriangles": 5000,
-          "maxBytes": 220000
+          "maxTriangles": 3500,
+          "maxBytes": 420000
         },
         {
           "path": "/models/norway/norway-spruce-narrow_lod1.glb",
-          "maxTriangles": 1600,
-          "maxBytes": 100000
+          "maxTriangles": 260,
+          "maxBytes": 60000
         }
       ]
     },
@@ -48,13 +49,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-pine_lod0.glb",
-          "maxTriangles": 5000,
-          "maxBytes": 220000
+          "maxTriangles": 3500,
+          "maxBytes": 420000
         },
         {
           "path": "/models/norway/norway-pine_lod1.glb",
-          "maxTriangles": 1600,
-          "maxBytes": 100000
+          "maxTriangles": 260,
+          "maxBytes": 60000
         }
       ]
     },
@@ -72,13 +73,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-birch_lod0.glb",
-          "maxTriangles": 5000,
-          "maxBytes": 220000
+          "maxTriangles": 3500,
+          "maxBytes": 420000
         },
         {
           "path": "/models/norway/norway-birch_lod1.glb",
-          "maxTriangles": 1600,
-          "maxBytes": 100000
+          "maxTriangles": 260,
+          "maxBytes": 60000
         }
       ]
     },
@@ -96,13 +97,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-alder_lod0.glb",
-          "maxTriangles": 5000,
-          "maxBytes": 220000
+          "maxTriangles": 3500,
+          "maxBytes": 420000
         },
         {
           "path": "/models/norway/norway-alder_lod1.glb",
-          "maxTriangles": 1600,
-          "maxBytes": 100000
+          "maxTriangles": 260,
+          "maxBytes": 60000
         }
       ]
     },
@@ -120,13 +121,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-shrub_lod0.glb",
-          "maxTriangles": 5000,
-          "maxBytes": 220000
+          "maxTriangles": 1450,
+          "maxBytes": 160000
         },
         {
           "path": "/models/norway/norway-shrub_lod1.glb",
-          "maxTriangles": 1600,
-          "maxBytes": 100000
+          "maxTriangles": 70,
+          "maxBytes": 30000
         }
       ]
     },
@@ -168,13 +169,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-boulder-a_lod0.glb",
-          "maxTriangles": 5000,
-          "maxBytes": 220000
+          "maxTriangles": 1300,
+          "maxBytes": 420000
         },
         {
           "path": "/models/norway/norway-boulder-a_lod1.glb",
-          "maxTriangles": 1600,
-          "maxBytes": 100000
+          "maxTriangles": 200,
+          "maxBytes": 110000
         }
       ]
     },
@@ -192,13 +193,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-boulder-b_lod0.glb",
-          "maxTriangles": 5000,
-          "maxBytes": 220000
+          "maxTriangles": 1300,
+          "maxBytes": 420000
         },
         {
           "path": "/models/norway/norway-boulder-b_lod1.glb",
-          "maxTriangles": 1600,
-          "maxBytes": 100000
+          "maxTriangles": 200,
+          "maxBytes": 110000
         }
       ]
     },
@@ -216,13 +217,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-outcrop-a_lod0.glb",
-          "maxTriangles": 5000,
-          "maxBytes": 220000
+          "maxTriangles": 2000,
+          "maxBytes": 420000
         },
         {
           "path": "/models/norway/norway-outcrop-a_lod1.glb",
-          "maxTriangles": 1600,
-          "maxBytes": 100000
+          "maxTriangles": 300,
+          "maxBytes": 110000
         }
       ]
     },
@@ -240,13 +241,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-outcrop-b_lod0.glb",
-          "maxTriangles": 5000,
-          "maxBytes": 220000
+          "maxTriangles": 2000,
+          "maxBytes": 420000
         },
         {
           "path": "/models/norway/norway-outcrop-b_lod1.glb",
-          "maxTriangles": 1600,
-          "maxBytes": 100000
+          "maxTriangles": 300,
+          "maxBytes": 110000
         }
       ]
     },
@@ -501,13 +502,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-spruce_lod0.glb",
-          "maxTriangles": 5000,
-          "maxBytes": 220000
+          "maxTriangles": 3500,
+          "maxBytes": 420000
         },
         {
           "path": "/models/norway/norway-spruce_lod1.glb",
-          "maxTriangles": 1600,
-          "maxBytes": 100000
+          "maxTriangles": 260,
+          "maxBytes": 60000
         }
       ]
     },
@@ -1018,6 +1019,31 @@
           "path": "/models/norway/norway-station-modern_lod1.glb",
           "maxTriangles": 1600,
           "maxBytes": 800000
+        }
+      ]
+    },
+    {
+      "id": "norway-rowing-boat",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "waterline"
+      ],
+      "maxDimensionsM": [
+        2.2,
+        1.5,
+        5.8
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/norway-rowing-boat_lod0.glb",
+          "maxTriangles": 2200,
+          "maxBytes": 420000
+        },
+        {
+          "path": "/models/norway/norway-rowing-boat_lod1.glb",
+          "maxTriangles": 360,
+          "maxBytes": 60000
         }
       ]
     }
