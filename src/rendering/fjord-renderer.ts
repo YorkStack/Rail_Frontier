@@ -426,7 +426,8 @@ export class FjordRenderer implements WorldRenderer {
     this.selection=selection;
     if(this.selectionMarker){this.scene.remove(this.selectionMarker);disposeObject(this.selectionMarker);this.selectionMarker=null;}
     if(!selection)return;
-    const group=new THREE.Group(),ring=new THREE.Mesh(new THREE.TorusGeometry(13,.7,8,48),new THREE.MeshBasicMaterial({color:'#f1d78d',depthTest:false})),pin=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,22,8),new THREE.MeshBasicMaterial({color:'#f1d78d',transparent:true,opacity:.8,depthTest:false}));ring.rotation.x=Math.PI/2;pin.position.y=11;group.add(ring,pin);group.renderOrder=12;this.selectionMarker=group;this.scene.add(markUiLayer(group));this.syncSelectionMarker(state);
+    // A train gets a small ring only; the tall pin is for places seen from far away.
+    const small=selection.kind==='train',group=new THREE.Group(),ring=new THREE.Mesh(new THREE.TorusGeometry(small?7:13,small?.3:.7,8,48),new THREE.MeshBasicMaterial({color:'#f1d78d',depthTest:false})),pin=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,22,8),new THREE.MeshBasicMaterial({color:'#f1d78d',transparent:true,opacity:.8,depthTest:false}));ring.rotation.x=Math.PI/2;pin.position.y=11;pin.visible=!small;group.add(ring,pin);group.renderOrder=12;this.selectionMarker=group;this.scene.add(markUiLayer(group));this.syncSelectionMarker(state);
   }
   private selectionPosition(state:Readonly<GameState>):Vec3|null {
     if(!this.selection)return null;
@@ -435,7 +436,7 @@ export class FjordRenderer implements WorldRenderer {
     if(this.selection.kind==='station'){const station=state.stations.find(item=>item.id===this.selection!.id);return state.railway.nodes.find(item=>item.id===station?.nodeId)?.position??null;}
     const train=state.trains.find(item=>item.id===this.selection!.id);return train?motionPosition(train.motion,this.geometry):null;
   }
-  private syncSelectionMarker(state:Readonly<GameState>):void {const position=this.selectionPosition(state);if(!this.selectionMarker||!position)return;this.selectionMarker.position.set(position.x,position.y+1.5,position.z);}
+  private syncSelectionMarker(state:Readonly<GameState>):void {const position=this.selectionPosition(state);if(!this.selectionMarker||!position)return;this.selectionMarker.position.set(position.x,position.y+1.5,position.z);/* The camera already shows which train is followed. */this.selectionMarker.visible=!(this.follow&&this.selection?.kind==='train'&&this.selection.id===this.followedTrainId);}
   private syncLabels(state:Readonly<GameState>):void {let townIndex=0,industryIndex=0;for(const label of this.labels){if(label.selection.kind==='town'){const town=state.towns[townIndex++];if(town){label.name=town.name;label.position=town.position;label.selection={kind:'town',id:town.id};}}else{const industry=state.industries[industryIndex++];if(industry){label.name=industryName(industry.definitionId);label.position=industry.position;label.selection={kind:'industry',id:industry.id};}}}}
   focusSelection(selection:WorldSelection,state:Readonly<GameState>):void {this.selection=selection;const position=this.selectionPosition(state);if(position)this.focus(position);}
   setOverlay(kind:MapOverlay,state:Readonly<GameState>):void {this.overlayKind=kind;this.overlaySignature='';this.syncOverlay(state);}

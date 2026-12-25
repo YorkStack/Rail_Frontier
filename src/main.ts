@@ -430,7 +430,7 @@ if(selectedStation)element<HTMLSelectElement>('#station-class').value=selectedSt
     worker.onerror = (event) => {const current = planningIdentity;if (!current || !samePlanningIdentity(current, identity)) return;finish();planningFailure = { draftKey, reason: event.message || 'The route calculation worker stopped unexpectedly' };planningCache = null;updatePlanner();};
     const request: CorridorWorkerRequest = { type: 'plan-corridors', wishPath: true, ...(engineering ? { engineering } : {}), identity, anchors: anchors.map((point) => ({ ...point })), tangents, terrain: terrainWindow, candidateBudget: wider ? 15 : 9, maxOffsetM, expansionBudget: wider ? 12_000 : 6_000 };worker.postMessage(request, [terrainWindow.heights.buffer, terrainWindow.forest.buffer, terrainWindow.rock.buffer, terrainWindow.urban.buffer]);
   };
-  let obstacleMarkers: {button: HTMLButtonElement;point: Vec3;sketchIssue?:boolean;}[] = [];
+  let obstacleMarkers: {button: HTMLButtonElement;point: Vec3;sketchIssue?:boolean;}[] = [];let shownChoice='';
   function showSketchIssue(issue:SketchIssue):void {
     const copy=sketchHelp[issue.kind],help=element('#route-help');help.hidden=false;help.dataset.kind=issue.kind;element('.route-planner-body').scrollTop=0;
     setText(help.querySelector('strong')!,copy.title);setText(help.querySelector('p')!,copy.help);
@@ -474,7 +474,7 @@ if(selectedStation)element<HTMLSelectElement>('#station-class').value=selectedSt
           planningCache={draftKey,alternatives:retained};select.replaceChildren();
         }
         if (planningCache?.draftKey !== draftKey) {requestCorridorPlan(draft, tangents, draftKey);throw new Error(planningSearchLevel>0?'No direct route found. Checking a wider detour automatically …':'Checking your route …');}
-        const alternatives = planningCache.alternatives,selected = select.value,alternative = alternatives.find((item) => item.id === selected) ?? alternatives[0]!;
+        const alternatives = planningCache.alternatives,selected = select.value,cheapest = alternatives.reduce((best, item) => item.cost < best.cost ? item : best),alternative = alternatives.find((item) => item.id === selected) ?? (cheapest.cost < alternatives[0]!.cost * .9 ? cheapest : alternatives[0]!); // without a choice yet, a clearly cheaper route is the default
         select.replaceChildren(...alternatives.map((item, index) => {const option = document.createElement('option');option.value = item.id;setText(option, `${index + 1} · ${money(item.cost)}`);return option;}));select.value = alternative.id;routeInput.chooseDesign(alternative.curves,false);
         const baseline=comparisonBaseline(alternatives)!;
         if(planningCache.scope){
@@ -497,6 +497,7 @@ if(selectedStation)element<HTMLSelectElement>('#station-class').value=selectedSt
           detail.hidden=item!==alternative;button.append(title,price,change,detail);button.onclick = () => chooseAlternative(item.id);element('#route-choices').append(button);
         }
         curves = alternative.curves;selectedAlternative=alternative;
+        if(shownChoice!==draftKey+alternative.id){shownChoice=draftKey+alternative.id;element<HTMLElement>('.route-choice[aria-pressed=true]')?.scrollIntoView({block:'nearest'});}
         for (const challenge of engineeringChallenges(curves, sessionHost.terrain, standard, alternative)) {
           const button = document.createElement('button');button.className = 'route-obstacle';setText(button, `${challenge.kind === 'bridge' ? 'Bridge' : 'Tunnel'} · ${Math.round(challenge.lengthM)} m · ${'Compare solutions'}`);
           button.onclick = () => {element('.route-planner-body').scrollTop=0;select.value = 'engineering:current';requestCorridorPlan(draft, tangents, draftKey, { curves, challenge });updatePlanner();};element('#route-obstacles').append(button);

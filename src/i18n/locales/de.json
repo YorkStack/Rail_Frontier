@@ -504,7 +504,7 @@
     "ui.language": "Sprache",
     "ui.languageHelp": "Gilt für Bedienelemente und die Einführung.",
     "ui.graphicsQuality": "Grafikqualität",
-    "ui.graphicsQualityHelp": "Verringere sie, wenn die Landschaft auf diesem Gerät ruckelt.",
+    "ui.graphicsQualityHelp": "Stell sie niedriger, wenn das Bild auf diesem Gerät ruckelt.",
     "ui.graphicsLow": "Niedrig",
     "ui.graphicsMedium": "Mittel",
     "ui.graphicsHigh": "Hoch",

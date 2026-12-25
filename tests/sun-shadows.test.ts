@@ -48,6 +48,8 @@ test('lit shaders receive the terrain shadow exactly once',()=>{
   const once=receiveTerrainShadow(THREE.ShaderLib.standard.fragmentShader);
   assert.equal(once.split('directLight.color*=rfSunVisibility(').length-1,1);assert.equal(once.split('rfShadowFade(vDirectionalShadowCoord').length-1,1);
   assert.equal(receiveTerrainShadow(once),once);
+  // A shader that already reads the baked mask (the terrain) is left alone: a second declaration would not compile.
+  const terrain=THREE.ShaderLib.standard.fragmentShader.replace('void main() {','uniform sampler2D rfTerrainShadowMask;\nvoid main() {');assert.equal(receiveTerrainShadow(terrain),terrain);
   assert.equal(receiveTerrainShadow(THREE.ShaderLib.basic.fragmentShader),THREE.ShaderLib.basic.fragmentShader);
 });
 

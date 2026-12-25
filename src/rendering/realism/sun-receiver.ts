@@ -41,7 +41,8 @@ export function markTranslucent(material:THREE.Material,kind:Translucency):void 
 
 /** Exported for tests: rewrites one lit fragment shader. A second call changes nothing. */
 export function receiveTerrainShadow(fragment:string,translucent?:Translucency):string {
-  if(fragment.includes(MARKER)||!/\bvViewPosition\b|<lights_physical_pars_fragment>|<lights_lambert_pars_fragment>/.test(fragment))return fragment;
+  // The terrain shader reads the baked mask itself; declaring the uniforms a second time would not compile.
+  if(fragment.includes(MARKER)||fragment.includes('uniform sampler2D rfTerrainShadowMask')||!/\bvViewPosition\b|<lights_physical_pars_fragment>|<lights_lambert_pars_fragment>/.test(fragment))return fragment;
   const resolved=fragment.replace('#include <lights_fragment_begin>',THREE.ShaderChunk.lights_fragment_begin);
   if(!resolved.includes(LIGHT_INFO))return fragment;
   const lit=resolved
