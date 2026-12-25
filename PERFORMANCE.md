@@ -1,5 +1,26 @@
 # Performance evidence and budgets
 
+## Pass split on the integrated build, 2026-12-26
+
+Norway, preset high, 1440x900, headless Chrome on an Apple M-series machine that was running other jobs. Counts only; frame times were not measured for this table.
+
+The renderer's own counters add up every pass of a frame. Earlier figures of 2.9 to 3.3 million triangles for the village and forest-edge views were that sum. The view itself stays inside the budget of 2.0 million triangles and 300 calls. The second large item is the water reflection, which draws the terrain and the trees again at full detail. Shadow maps are small because trees and houses cast through stand-ins.
+
+| View | main calls | main triangles | shadow calls | shadow triangles | reflection calls | reflection triangles | post calls | all passes |
+|---|---|---|---|---|---|---|---|---|
+| entry | 66 | 1.11 M | 36 | 0.02 M | 49 | 1.03 M | 8 | 2.16 M |
+| village | 99 | 1.66 M | 30 | 0.02 M | 54 | 1.58 M | 8 | 3.25 M |
+| waterfall | 50 | 1.08 M | 4 | 0.00 M | 0 | 0 | 8 | 1.08 M |
+| regional | 113 | 1.13 M | 0 | 0 | 0 | 0 | 8 | 1.13 M |
+| shore | 127 | 1.51 M | 39 | 0.04 M | 51 | 1.34 M | 8 | 2.90 M |
+| forest-edge | 101 | 1.58 M | 34 | 0.02 M | 47 | 1.40 M | 8 | 3.01 M |
+| station | 65 | 1.11 M | 36 | 0.02 M | 44 | 1.02 M | 8 | 2.15 M |
+| train (followed) | 64 | 1.15 M | 31 | 0.03 M | 45 | 1.03 M | 8 | 2.22 M |
+
+`__railProbe.graphics()` reports these as `calls.main`, `calls.shadow`, `calls.reflection`, `calls.post` and `triangles.main`, `triangles.shadow`, `triangles.reflection`. `stats().calls` and `stats().triangles` cover the view and its shadow maps, as they did before the reflection existed; `frameCalls` and `frameTriangles` are the sum of all passes.
+
+Open point: the reflection pass has a call budget (60) but no triangle budget. It costs about as much geometry as the view. Reflecting a coarser terrain, or skipping the pass when no water is on screen (the forest-edge view shows none), would be the place to save.
+
 ## Realism techniques (studio/gfx)
 
 Measured 2026-12-25 on the Apple M2 Pro with headless Chrome at 1440×900, DPR 1, simulation paused, 150 frames per view, through `tools/capture-realism.ts`. The machine was shared with other builds and browsers during every run (load average 10 to 12), and frame time is capped by vsync, so these numbers show draw-call and triangle deltas reliably and frame time only roughly. Single 33 ms p95 readings appeared at every tier including low. In an alternating low/high run of 600 frames on the two regional views, high dropped more frames than low in most rounds (Norway 68, 18, 65 against 25, 76, 0 frames over 20 ms; Arizona 289, 234, 63 against 140, 48, 32). The 16.8 ms p95 limit for high is therefore not proven on a quiet machine yet. `gpuMs` from the timer query varied between 3 and 110 ms for the same view under this load and is not reported.

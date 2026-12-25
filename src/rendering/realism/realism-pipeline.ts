@@ -51,9 +51,10 @@ export type {RealismShared} from './shared.js';
 
 export interface RealismDiagnostics {
   quality:GraphicsQuality;
-  /** Draw calls of the last frame. `shadowAndMain` is held to 300, `reflection` to 60, `post` to 20. */
-  calls:{shadowAndMain:number;reflection:number;post:number;ui:number;total:number};
-  triangles:{main:number;reflection:number;total:number};
+  /** Draw calls of the last frame. `main` (the view itself) is held to 300, `reflection` to 60, `post` to 20. `shadowAndMain` = `main` + `shadow`. */
+  calls:{shadowAndMain:number;main:number;shadow:number;reflection:number;post:number;ui:number;total:number};
+  /** `main` excludes the shadow-map pass, which is reported as `shadow`. */
+  triangles:{main:number;shadow:number;reflection:number;total:number};
   composerActive:boolean;
   shadowMapSize:number;shadowRadiusM:number;
   /** GPU time of the last measured frame, or null when EXT_disjoint_timer_query_webgl2 is unavailable. */
@@ -82,7 +83,10 @@ export class RealismPipeline {
   private readonly techniques:[string,RealismTechnique][];
   private readonly post:PostChain;
   private readonly reflection:PlanarReflection;
-  private readonly counts={shadowAndMain:0,reflection:0,post:0,ui:0,total:0,mainTriangles:0,reflectionTriangles:0,triangles:0};
+  private readonly counts={shadowAndMain:0,shadow:0,reflection:0,post:0,ui:0,total:0,mainTriangles:0,shadowTriangles:0,reflectionTriangles:0,triangles:0};
+  /** Draws issued inside the shadow-map pass since the frame began; the renderer's own counters do not separate them. */
+  private readonly shadowPass={calls:0,triangles:0};
+  private restoreShadowRender:(()=>void)|null=null;
   private lastWallMs=0;
   private visualTimeS=0;
   private deltaS=0;
@@ -109,6 +113,9 @@ export class RealismPipeline {
     this.shared={quality,atmosphere,uniforms,subscribe(listener){listeners.add(listener);return ()=>{listeners.delete(listener);};}};
     this.applyTiers();this.syncSun();
     context.camera.layers.enable(UI_LAYER);
+    const shadowMap=context.renderer.shadowMap,renderShadows=shadowMap.render,info=context.renderer.info,shadowPass=this.shadowPass;
+    shadowMap.render=function(...args:Parameters<typeof renderShadows>){const calls=info.render.calls,triangles=info.render.triangles;renderShadows.apply(this,args);shadowPass.calls+=info.render.calls-calls;shadowPass.triangles+=info.render.triangles-triangles;};
+    this.restoreShadowRender=()=>{shadowMap.render=renderShadows;};
     this.post=createPostChain(context,this.shared);this.reflection=createPlanarReflection(context,this.shared);
     // Order matters for update(): atmosphere may move the sun, shadows then fit to it.
     this.techniques=[
@@ -164,21 +171,23 @@ export class RealismPipeline {
     // WebGLRenderer resets its counters on every render() call. With several passes per
     // frame that would report only the last one, so count across the whole frame here.
     const autoReset=info.autoReset;info.autoReset=false;info.reset();
-    const counts=this.counts;let calls=0,triangles=0;
+    const counts=this.counts,shadowPass=this.shadowPass;let calls=0,triangles=0;shadowPass.calls=shadowPass.triangles=0;
     const lap=():[number,number]=>{const result:[number,number]=[info.render.calls-calls,info.render.triangles-triangles];calls=info.render.calls;triangles=info.render.triangles;return result;};
     this.beginGpuTimer();
     try {
       this.reflection.render(frame);[counts.reflection,counts.reflectionTriangles]=lap();
+      // Shadow maps drawn for the reflection belong to the reflection; from here on they belong to the view.
+      shadowPass.calls=shadowPass.triangles=0;
       if(this.post.active){
         camera.layers.disable(UI_LAYER);
         try {this.post.render(frame);} finally {camera.layers.enable(UI_LAYER);}
         const [postCalls,postTriangles]=lap();
         // Fullscreen passes cannot be told apart from scene draws by the renderer counters,
         // so the post chain reports how many it issued (one triangle each).
-        const reported=this.post.diagnostics?.().fullscreenCalls;counts.post=Math.min(postCalls,typeof reported==='number'?reported:0);counts.shadowAndMain=postCalls-counts.post;counts.mainTriangles=postTriangles-counts.post;
+        const reported=this.post.diagnostics?.().fullscreenCalls;counts.post=Math.min(postCalls,typeof reported==='number'?reported:0);counts.shadowAndMain=postCalls-counts.post;counts.shadow=shadowPass.calls;counts.shadowTriangles=shadowPass.triangles;counts.mainTriangles=postTriangles-counts.post-shadowPass.triangles;
         this.renderUiLayer();[counts.ui]=lap();
       } else {
-        renderer.render(scene,camera);[counts.shadowAndMain,counts.mainTriangles]=lap();counts.post=0;counts.ui=0;
+        renderer.render(scene,camera);[counts.shadowAndMain,counts.mainTriangles]=lap();counts.shadow=shadowPass.calls;counts.shadowTriangles=shadowPass.triangles;counts.mainTriangles-=shadowPass.triangles;counts.post=0;counts.ui=0;
       }
     } finally {
       this.endGpuTimer();
@@ -191,8 +200,8 @@ export class RealismPipeline {
     if(!this.disposed)for(const [name,technique] of this.techniques){const values=technique.diagnostics?.();if(values)techniques[name]=values;}
     return {
       quality:this.shared.quality,
-      calls:{shadowAndMain:counts.shadowAndMain,reflection:counts.reflection,post:counts.post,ui:counts.ui,total:counts.total},
-      triangles:{main:counts.mainTriangles,reflection:counts.reflectionTriangles,total:counts.triangles},
+      calls:{shadowAndMain:counts.shadowAndMain,main:counts.shadowAndMain-counts.shadow,shadow:counts.shadow,reflection:counts.reflection,post:counts.post,ui:counts.ui,total:counts.total},
+      triangles:{main:counts.mainTriangles,shadow:counts.shadowTriangles,reflection:counts.reflectionTriangles,total:counts.triangles},
       composerActive:!this.disposed&&this.post.active,
       shadowMapSize:shadow.mapSize.x,shadowRadiusM:shadow.camera.right,
       gpuMs:this.gpuMs,techniques
@@ -203,7 +212,7 @@ export class RealismPipeline {
   dispose():void {
     if(this.disposed)return;this.disposed=true;
     for(const [,technique] of [...this.techniques].reverse())technique.dispose();
-    this.listeners.clear();
+    this.listeners.clear();this.restoreShadowRender?.();this.restoreShadowRender=null;
     const {renderer}=this.context,uniforms=this.shared.uniforms;uniforms.rfReflectionMap.value=null;uniforms.rfTerrainShadowMask.value=null;
     if(this.gpuQuery){const gl=renderer.getContext() as WebGL2RenderingContext;if(!gl.isContextLost())gl.deleteQuery(this.gpuQuery);this.gpuQuery=null;}
     renderer.setRenderTarget(null);
