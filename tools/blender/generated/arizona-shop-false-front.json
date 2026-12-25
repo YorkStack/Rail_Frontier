@@ -1,0 +1,76 @@
+{
+ "source": "az-a",
+ "job": "1db065f7-d882-42f7-aaa3-8f6246d51251",
+ "model": "tripo_3d",
+ "prompt": "An American Old West wooden general store from 1900, long building with a tall rectangular false front facade with a simple cornice, weathered faded red board siding, covered wooden porch with posts across the front, two large display windows and a double door, plain gable roof with wooden shingles behind the facade, windows on the side walls, realistic, no signs, no lettering, neutral even lighting, clean game asset, isolated building",
+ "negativePrompt": "text, sign, lettering, people, ground, barrels, horse",
+ "outputs": [
+  {
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 2800,
+   "lod1": 1300,
+   "texture": [
+    1024,
+    256
+   ],
+   "maxTriangles": [
+    3400,
+    1600
+   ],
+   "maxBytes": [
+    1000000,
+    220000
+   ],
+   "glass": {
+    "grid": [
+     2,
+     2
+    ],
+    "minValue": 0.36,
+    "maxChroma": 0.1,
+    "minW": 0.6,
+    "minH": 0.8,
+    "inset": 0.12,
+    "maxZ": 7.2
+   },
+   "glassLod1": {
+    "grid": [
+     1,
+     1
+    ],
+    "bar": 0
+   },
+   "region": "arizona",
+   "id": "arizona-shop-false-front",
+   "rotate": [
+    0,
+    0,
+    -90
+   ],
+   "size": [
+    11.9,
+    16.8,
+    8.9
+   ],
+   "offset": [
+    0,
+    -1.17,
+    0
+   ],
+   "glassMaterial": "RF_Glass_AZ",
+   "glassMesh": "RF_AZ_Shop_Window",
+   "mesh": "RF_AZ_Shop_FalseFront",
+   "material": "RF_House_AZStore",
+   "nodes": {
+    "RF_AZ_Shop_Door": [
+     0,
+     -6.3,
+     0
+    ]
+   },
+   "colours": 64,
+   "gamma": 0.82
+  }
+ ]
+}

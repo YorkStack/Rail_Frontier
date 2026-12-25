@@ -1,0 +1,71 @@
+{
+ "source": "rhine-a",
+ "job": "b8bc3393-338e-40f7-a001-0863bcd655a9",
+ "model": "tripo_3d",
+ "prompt": "A traditional Middle Rhine half-timbered house from 1900, two storeys, dark brown exposed timber beams with diagonal braces, cream white plaster infill, small paned windows with green shutters on all four sides, steep gable roof with dark slate shingles, brick chimney, stone ground plinth, wooden front door in the gable end, realistic, neutral even lighting, clean game asset, isolated building",
+ "outputs": [
+  {
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 2800,
+   "lod1": 1300,
+   "texture": [
+    1024,
+    256
+   ],
+   "maxTriangles": [
+    3400,
+    1600
+   ],
+   "maxBytes": [
+    1000000,
+    220000
+   ],
+   "glass": {
+    "grid": [
+     2,
+     3
+    ],
+    "minW": 0.55,
+    "maxW": 1.5,
+    "minH": 0.7,
+    "maxH": 1.6,
+    "inset": 0.07,
+    "step": 0.05,
+    "minValue": 0.42,
+    "maxChroma": 0.17,
+    "cool": 0.9,
+    "fill": 0.22,
+    "bar": 0.03,
+    "minZ": 1.0,
+    "maxZ": 9,
+    "diagonal": true
+   },
+   "glassLod1": {
+    "grid": [
+     1,
+     1
+    ],
+    "bar": 0
+   },
+   "glassMesh": "RF_Window",
+   "mesh": "RF_Body",
+   "region": "rhine",
+   "id": "rhine-half-timber",
+   "rotate": [
+    0,
+    0,
+    180
+   ],
+   "size": [
+    9.92,
+    12.98,
+    11.6
+   ],
+   "glassMaterial": "RF_Glass_rhine",
+   "material": "RF_House_RhineTimber",
+   "colours": 64,
+   "gamma": 0.82
+  }
+ ]
+}

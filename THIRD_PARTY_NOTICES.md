@@ -1,6 +1,6 @@
 # Third-party notices
 
-Rail Frontier remains MIT licensed under LICENSE, copyright 2026 York. Game code, procedural world, wagon geometry and materials are original project work. No external game art/audio/textures are imported. Two locally bundled font families have their own OFL licenses.
+Rail Frontier remains MIT licensed under LICENSE, copyright 2026 York. Game code, procedural world, wagon geometry and materials are original project work. A listed set of models was generated on the owner's Higgsfield account (see below). No other external game art/audio/textures are imported. Two locally bundled font families have their own OFL licenses.
 
 | Dependency | Version | License | Use |
 |---|---|---|---|
@@ -24,3 +24,7 @@ Blender 4.0.2 is an external authoring tool, not bundled. Runtime GLBs contain o
 ## European terrain
 
 Middle Rhine and Tyne/Wear use Mapzen Skadi elevation data with Copernicus, Environment Agency and USGS attribution. See [terrain source notice](licenses/terrain-data.txt) for licences, source files and modifications.
+
+## Generated 3D models
+
+Selected trees, rocks, buildings, a boat, people and animals, and two rolling-stock probes were generated with Higgsfield (models `tripo_3d` and `tripo_h3_5_text_to_3d`) on the owner's account on 2026-12-25 and post-processed in Blender. See [files, models and prompts](licenses/HIGGSFIELD_GENERATED_ASSETS.md). The service's terms apply to these files.

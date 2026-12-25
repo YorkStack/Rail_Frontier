@@ -1,0 +1,67 @@
+{
+ "source": "horse",
+ "job": "dc7424d3-e049-4b53-9910-02f65077bd4d",
+ "model": "tripo_3d",
+ "prompt": "A sturdy brown fjord work horse with a light mane standing on four legs, realistic proportions, clean low poly game asset, isolated animal",
+ "outputs": [
+  {
+   "region": "norway",
+   "kind": "infrastructure",
+   "smooth": 50,
+   "lod0": 780,
+   "lod1": 190,
+   "texture": [
+    256,
+    128
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "forward_probe": [
+     0,
+     1,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "forward_probe"
+   ],
+   "maxTriangles": [
+    800,
+    240
+   ],
+   "maxBytes": [
+    130000,
+    45000
+   ],
+   "roughness": 0.9,
+   "id": "staffage-horse",
+   "rotate": [
+    0,
+    0,
+    180
+   ],
+   "size": [
+    null,
+    null,
+    1.95
+   ],
+   "maxDimensionsM": [
+    1.0,
+    2.2,
+    2.5
+   ],
+   "material": "RF_Generated_Horse",
+   "saturation": 0.6,
+   "tint": [
+    0.8,
+    0.74,
+    0.66
+   ]
+  }
+ ]
+}

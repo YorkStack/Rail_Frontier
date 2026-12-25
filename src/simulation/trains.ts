@@ -35,7 +35,7 @@ function stepTrain(state:GameState,train:Train,network:RailNetwork,reservedNext:
   const target=anticipatorySpeedLimit(limit,restrictions,stopDistance);
   const acceleration=train.speedMps>target? -SERVICE_BRAKE_MPS2:tractionAcceleration(physics,train.speedMps,signedGrade(train,network));
   const nextSpeed=Math.max(0,Math.min(target,train.speedMps+acceleration*FIXED_DT)),travelLimit=reservedNext?pathRemaining:Math.max(0,currentRemaining-1e-6),distanceM=Math.min(travelLimit,(train.speedMps+nextSpeed)*.5*FIXED_DT);
-  try {accrueRunningCost(state,train.id,distanceM,physics.runningCostPerKm);} catch(error) {if(error instanceof Error&&error.message==='Insufficient funds'){train.phase='blocked';train.speedMps=0;return;}throw error;}
+  accrueRunningCost(state,train.id,distanceM,physics.runningCostPerKm);
   advanceMotion(train.motion,distanceM,network.geometry);train.speedMps=nextSpeed;
   for(const lot of train.cargo)lot.distanceM+=distanceM;
   if(train.motion.arrived){train.speedMps=0;train.phase='dwelling';train.dwellTicks=0;const service=state.operations.trainServices[train.id],route=train.routeId===null?null:state.routes.find(candidate=>candidate.id===train.routeId);if(service&&route)serviceStop(state,train,route.stops[service.nextStopIndex]!);}

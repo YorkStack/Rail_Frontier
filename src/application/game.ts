@@ -4,8 +4,9 @@ import { stationCommandHandlers } from './stations.js';
 import { trainCommandHandlers } from './trains.js';
 import { routeCommandHandlers } from './routes.js';
 import { electrificationCommandHandlers } from './electrification.js';
+import { starterAidCommandHandlers } from './starter-aid.js';
 import type { CommandEnvelope, CommandResult, GameApplication, WorldRenderer } from './ports.js';
-import { snapshotState } from './snapshot.js';
+import { freezeCommittedState,snapshotState } from './snapshot.js';
 import type { GameState, Speed } from '../domain/model.js';
 import { validateState } from '../persistence/save.js';
 import { compileCurve } from '../rail/geometry.js';
@@ -43,11 +44,11 @@ export class RailFrontierGame implements GameApplication {
   constructor(initialState:GameState,baseTerrain:GridTerrain,options:GameOptions={}) {
     this.state=validateState(structuredClone(initialState));
     updateLearningFromSimulation(this.state);
-    this.state=validateState(this.state);
+    this.state=freezeCommittedState(validateState(this.state));
     this.terrain=new EngineeredTerrain(baseTerrain,this.state.operations.terrain);
     this.published=snapshotState(this.state);
     this.previousPublished=this.published;
-    this.handlers={...baseCommandHandlers,...constructionCommandHandlers,...stationCommandHandlers,...trainCommandHandlers,...routeCommandHandlers,...electrificationCommandHandlers,...options.handlers};
+    this.handlers={...baseCommandHandlers,...constructionCommandHandlers,...stationCommandHandlers,...trainCommandHandlers,...routeCommandHandlers,...electrificationCommandHandlers,...starterAidCommandHandlers,...options.handlers};
     this.stepSystems=options.stepSystems??createSimulationSystems();
     this.runtimeSpeed=options.initialSpeed??1;
     this.clock=new SimulationClock(()=>this.step());
@@ -63,7 +64,7 @@ export class RailFrontierGame implements GameApplication {
       const effect=executeCommand(working,envelope.command,{terrain:this.terrain,speed:this.runtimeSpeed},this.handlers);
       updateLearningAfterCommand(working,envelope.command,effect.createdIds);
       working.operations.lastCommandSequence=envelope.sequence;
-      const committed=validateState(working);
+      const committed=freezeCommittedState(validateState(working));
       this.terrain.publish(committed.operations.terrain);
       this.state=committed;
       this.previousPublished=this.published;
@@ -89,7 +90,7 @@ export class RailFrontierGame implements GameApplication {
   pauseForVisibility():void {this.runtimeSpeed=0;}
 
   replaceState(nextState:GameState):void {
-    this.state=validateState(structuredClone(nextState));updateLearningFromSimulation(this.state);this.state=validateState(this.state);this.terrain.publish(this.state.operations.terrain);
+    this.state=validateState(structuredClone(nextState));updateLearningFromSimulation(this.state);this.state=freezeCommittedState(validateState(this.state));this.terrain.publish(this.state.operations.terrain);
     this.published=snapshotState(this.state);
     this.previousPublished=this.published;
     this.runtimeSpeed=0;

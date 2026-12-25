@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createInitialState } from '../src/content/norway.js';
 import type { GameState } from '../src/domain/model.js';
-import { accrueRunningCost, postExpense, postIncome, postTransaction, reconcileCash } from '../src/simulation/finance.js';
+import { accrueRunningCost, financeStatus, OVERDRAFT_LIMIT, postExpense, postIncome, postTransaction, reconcileCash } from '../src/simulation/finance.js';
 
 const smallCompany=():GameState=>{
   const state=createInitialState();
@@ -49,12 +49,20 @@ test('running cost carries fractional minor units and posts only whole amounts',
   assert.equal(state.company.cash,97);
 });
 
-test('unaffordable running cost leaves service and ledger unchanged',()=>{
+test('running costs use a bounded overdraft and never stop the ledger reconciling',()=>{
   const state=smallCompany();
   state.trains.push({id:'train:5',routeId:null,locomotiveId:'test-loco',vehicleIds:[],motion:{path:[],leg:0,distanceM:0,arrived:false},speedMps:0,phase:'idle',dwellTicks:0,cargo:[]});
-  state.operations.trainServices['train:5']={nextStopIndex:0,direction:1,ageDays:0,condition:1,distanceM:0,revenue:0,operatingCosts:0,costRemainder:.25};
+  state.operations.trainServices['train:5']={nextStopIndex:0,direction:1,ageDays:0,condition:1,distanceM:0,revenue:0,operatingCosts:0,costRemainder:0};
   state.nextEntityId=6;
-  const before=structuredClone(state);
-  assert.throws(()=>accrueRunningCost(state,'train:5',1000,101),/Insufficient funds/);
-  assert.deepEqual(state,before);
+  assert.equal(accrueRunningCost(state,'train:5',1000,101),101);assert.equal(state.company.cash,-1);
+  assert.deepEqual(financeStatus(state),{overdrawn:true,overdraft:1,overdraftLimit:OVERDRAFT_LIMIT,limitReached:false});
+  assert.equal(accrueRunningCost(state,'train:5',1000,OVERDRAFT_LIMIT+50),OVERDRAFT_LIMIT-1);
+  assert.equal(state.company.cash,-OVERDRAFT_LIMIT);assert.equal(financeStatus(state).limitReached,true);
+  const entries=state.company.ledger.length;
+  assert.equal(accrueRunningCost(state,'train:5',1000,101),0);assert.equal(state.company.ledger.length,entries);
+  assert.equal(state.operations.trainServices['train:5']!.distanceM,3000);
+  assert.equal(state.operations.trainServices['train:5']!.operatingCosts,100+OVERDRAFT_LIMIT);
+  for(const category of ['construction','vehicle'] as const)assert.throws(()=>postExpense(state,category,1,'x','Purchase'),/Insufficient funds/);
+  postIncome(state,'passenger',40,'train:5','Fares');assert.equal(state.company.cash,40-OVERDRAFT_LIMIT);
+  assert.equal(reconcileCash(state),state.company.cash);
 });

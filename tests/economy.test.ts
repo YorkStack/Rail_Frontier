@@ -49,7 +49,7 @@ test('boarding obeys capacity and destination; only final delivery pays once',()
   assert.equal(train.cargo.length,1);assert.equal(state.company.ledger.length,0);
   servicePassengers(state,train,'station:12');
   assert.equal(train.cargo.length,0);assert.equal(state.operations.delivered.passengers,48);
-  assert.equal(state.company.ledger[0]!.amount,48*1500);assert.equal(state.operations.trainServices['train:14']!.revenue,48*1500);
+  assert.equal(state.company.ledger[0]!.amount,48*3600);assert.equal(state.operations.trainServices['train:14']!.revenue,48*3600);
   const cash=state.company.cash;servicePassengers(state,train,'station:12');assert.equal(state.company.cash,cash);assert.equal(state.company.ledger.length,1);
 });
 
@@ -76,8 +76,8 @@ test('mail uses a separate coach compartment and pays once at its deterministic 
   assert.equal(state.operations.delivered.mail,0);assert.equal(state.company.ledger.length,0);
   serviceMail(state,train,'station:12');
   assert.equal(state.operations.delivered.mail,24);assert.equal(train.cargo.filter(lot=>lot.kind==='mail'&&lot.originId==='station:10').length,0);assert.deepEqual(train.cargo.filter(lot=>lot.kind==='mail').map(lot=>[lot.quantity,lot.originId]),[[24,'station:12']]);
-  assert.equal(state.company.ledger[0]!.category,'mail');assert.equal(state.company.ledger[0]!.amount,24*800);
-  assert.equal(state.operations.trainServices['train:14']!.revenue,24*800);
+  assert.equal(state.company.ledger[0]!.category,'mail');assert.equal(state.company.ledger[0]!.amount,24*1800);
+  assert.equal(state.operations.trainServices['train:14']!.revenue,24*1800);
   const cash=state.company.cash;serviceMail(state,train,'station:12');assert.equal(state.company.cash,cash);assert.equal(state.company.ledger.length,1);
 });
 

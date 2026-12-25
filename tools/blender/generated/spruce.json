@@ -1,0 +1,106 @@
+{
+ "source": "spruce",
+ "job": "9d8218d1-bb9c-4905-b9a6-5b428aefb138",
+ "model": "tripo_3d",
+ "prompt": "A single tall Norway spruce tree, narrow conical silhouette, layered drooping branches with dense dark green needles, irregular gaps between branch layers, straight brown trunk visible at the bottom, realistic natural colours, neutral even lighting, clean game asset, isolated object",
+ "negativePrompt": "ground, base, pedestal, soil, grass, pot, snow, decorations, christmas ornaments, text, logo, cartoon",
+ "outputs": [
+  {
+   "region": "norway",
+   "kind": "vegetation",
+   "pivot": "trunk",
+   "smooth": 180,
+   "lod0": 3300,
+   "lod1": 480,
+   "texture": [
+    512,
+    128
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ]
+   },
+   "maxTriangles": [
+    3500,
+    260
+   ],
+   "maxBytes": [
+    420000,
+    60000
+   ],
+   "roughness": 0.95,
+   "id": "norway-spruce",
+   "size": [
+    8.0,
+    7.5,
+    14.9
+   ],
+   "material": "RF_Generated_Spruce",
+   "shell": {
+    "sides": 8,
+    "rings": 13
+   },
+   "gamma": 0.78,
+   "tint": [
+    0.98,
+    1.04,
+    0.92
+   ],
+   "colours": 48
+  },
+  {
+   "region": "norway",
+   "kind": "vegetation",
+   "pivot": "trunk",
+   "smooth": 180,
+   "lod0": 3300,
+   "lod1": 480,
+   "texture": [
+    512,
+    128
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ]
+   },
+   "maxTriangles": [
+    3500,
+    260
+   ],
+   "maxBytes": [
+    420000,
+    60000
+   ],
+   "roughness": 0.95,
+   "id": "norway-spruce-narrow",
+   "size": [
+    6.2,
+    5.4,
+    17.4
+   ],
+   "rotate": [
+    0,
+    0,
+    110
+   ],
+   "material": "RF_Generated_SpruceNarrow",
+   "tint": [
+    0.93,
+    1.0,
+    0.95
+   ],
+   "shell": {
+    "sides": 8,
+    "rings": 13
+   },
+   "gamma": 0.78,
+   "colours": 48
+  }
+ ]
+}

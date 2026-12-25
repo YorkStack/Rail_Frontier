@@ -1,7 +1,7 @@
 import { stationDefinition } from '../content/stations.js';
 import { vehicleDefinition } from '../content/vehicles.js';
 import type { GameState, Money } from '../domain/model.js';
-import { postExpense } from './finance.js';
+import { postOperatingCost } from './finance.js';
 
 interface Charge {amount:Money;entityId:string;description:string;trainId?:string}
 
@@ -20,13 +20,12 @@ export function postDailyMaintenance(state:GameState):void {
   }
   const total=charges.reduce((sum,charge)=>sum+charge.amount,0);
   if(!Number.isSafeInteger(total))throw new Error('Daily maintenance exceeds finance range');
-  if(total>state.company.cash){for(const train of state.trains){train.phase='blocked';train.speedMps=0;}return;}
   if(state.nextEntityId+charges.length>Number.MAX_SAFE_INTEGER)throw new Error('Invalid ID counter');
   for(const charge of charges) {
-    postExpense(state,'maintenance',charge.amount,charge.entityId,charge.description);
+    const paid=postOperatingCost(state,charge.amount,charge.entityId,charge.description);
     if(charge.trainId) {
       const service=state.operations.trainServices[charge.trainId as keyof typeof state.operations.trainServices];
-      if(service){service.operatingCosts+=charge.amount;service.ageDays++;}
+      if(service){service.operatingCosts+=paid;service.ageDays++;}
     }
   }
 }

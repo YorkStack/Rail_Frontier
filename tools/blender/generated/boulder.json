@@ -1,0 +1,235 @@
+{
+ "source": "boulder",
+ "job": "ed57e4a7-968f-47e4-b816-3824e9b5ba05",
+ "model": "tripo_3d",
+ "prompt": "A single large weathered granite boulder with fractured angular faces and ledges, patches of green moss on the upper surfaces, realistic natural grey rock, neutral even lighting, clean game asset, isolated object",
+ "outputs": [
+  {
+   "region": "norway",
+   "kind": "rock",
+   "smooth": 50,
+   "lod0": 1200,
+   "lod1": 160,
+   "texture": [
+    512,
+    256
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ]
+   },
+   "maxTriangles": [
+    1300,
+    200
+   ],
+   "maxBytes": [
+    420000,
+    110000
+   ],
+   "roughness": 0.95,
+   "id": "norway-boulder-a",
+   "size": [
+    7.5,
+    6.0,
+    5.2
+   ],
+   "sink": 0.5,
+   "material": "RF_Generated_BoulderA",
+   "gamma": 0.85,
+   "colours": 48
+  },
+  {
+   "region": "norway",
+   "kind": "rock",
+   "smooth": 50,
+   "lod0": 1200,
+   "lod1": 160,
+   "texture": [
+    512,
+    256
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ]
+   },
+   "maxTriangles": [
+    1300,
+    200
+   ],
+   "maxBytes": [
+    420000,
+    110000
+   ],
+   "roughness": 0.95,
+   "id": "norway-boulder-b",
+   "size": [
+    4.0,
+    6.9,
+    3.9
+   ],
+   "sink": 0.4,
+   "rotate": [
+    14,
+    0,
+    130
+   ],
+   "material": "RF_Generated_BoulderB",
+   "tint": [
+    1.04,
+    1,
+    0.94
+   ],
+   "gamma": 0.85,
+   "colours": 48
+  },
+  {
+   "region": "norway",
+   "kind": "rock",
+   "smooth": 50,
+   "lod0": 1900,
+   "lod1": 260,
+   "texture": [
+    512,
+    256
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ]
+   },
+   "maxTriangles": [
+    2000,
+    300
+   ],
+   "maxBytes": [
+    420000,
+    110000
+   ],
+   "roughness": 0.95,
+   "id": "norway-outcrop-a",
+   "material": "RF_Generated_OutcropA",
+   "parts": [
+    {
+     "size": [
+      8.2,
+      6.7,
+      6.6
+     ],
+     "sink": 0.7,
+     "rotate": [
+      0,
+      12,
+      40
+     ],
+     "offset": [
+      -3.3,
+      0,
+      0
+     ]
+    },
+    {
+     "size": [
+      7.6,
+      6.0,
+      4.8
+     ],
+     "sink": 0.8,
+     "rotate": [
+      0,
+      -10,
+      200
+     ],
+     "offset": [
+      2.9,
+      0.3,
+      0
+     ]
+    }
+   ],
+   "gamma": 0.85,
+   "colours": 48
+  },
+  {
+   "region": "norway",
+   "kind": "rock",
+   "smooth": 50,
+   "lod0": 1900,
+   "lod1": 260,
+   "texture": [
+    512,
+    256
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ]
+   },
+   "maxTriangles": [
+    2000,
+    300
+   ],
+   "maxBytes": [
+    420000,
+    110000
+   ],
+   "roughness": 0.95,
+   "id": "norway-outcrop-b",
+   "material": "RF_Generated_OutcropB",
+   "tint": [
+    1.03,
+    1,
+    0.95
+   ],
+   "parts": [
+    {
+     "size": [
+      7.0,
+      9.6,
+      8.7
+     ],
+     "sink": 0.8,
+     "rotate": [
+      0,
+      0,
+      90
+     ],
+     "offset": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "size": [
+      6.0,
+      5.4,
+      4.0
+     ],
+     "sink": 0.6,
+     "rotate": [
+      12,
+      0,
+      250
+     ],
+     "offset": [
+      -3.8,
+      0.9,
+      0
+     ]
+    }
+   ],
+   "gamma": 0.85,
+   "colours": 48
+  }
+ ]
+}
