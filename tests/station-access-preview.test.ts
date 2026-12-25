@@ -1,7 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {loadGlbGeometry} from './glb-geometry.js';
 import {Heightfield} from '../src/world/terrain.js';
 import {surveyStationForecourt} from '../src/world/station-forecourt.js';
 import {createStationForecourt} from '../src/rendering/station-forecourt.js';
@@ -28,8 +27,8 @@ test('forecourt meets the doorway and ground with solid support; buried or subme
 });
 
 for(const southwest of [false,true])test(`access preview matches actual construction without mutating state (${southwest?'Arizona':'Norway'})`,async()=>{
- const generate=southwest?generateArizonaSettlements:generateNorwaySettlements,state=southwest?createInitialState(arizonaV2):createNorwayGameState(),base=new ContentRegistry().resolve(state).worldGenerator.generate(state.world),loader=new GLTFLoader(),assets=new Map<string,BuildingAccess>();
- for(const id of new Set(generate(base,state).map(p=>p.assetId))){const bytes=readFileSync(`assets/runtime/models/${southwest?'arizona':'norway'}/${id}_lod0.glb`),scene=(await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')).scene,access=readBuildingAccess(scene);if(access)assets.set(id,access);}
+ const generate=southwest?generateArizonaSettlements:generateNorwaySettlements,state=southwest?createInitialState(arizonaV2):createNorwayGameState(),base=new ContentRegistry().resolve(state).worldGenerator.generate(state.world),assets=new Map<string,BuildingAccess>();
+ for(const id of new Set(generate(base,state).map(p=>p.assetId))){const scene=(await loadGlbGeometry(`assets/runtime/models/${southwest?'arizona':'norway'}/${id}_lod0.glb`)).scene,access=readBuildingAccess(scene);if(access)assets.set(id,access);}
  const before=JSON.stringify(state),ground=base.sample(state.towns[0]!.position.x,state.towns[0]!.position.z);
  for(const angle of [0,55,180]){
   const game=new RailFrontierGame(state,base),position=state.towns[0]!.position,definition=stationDefinition('rural-halt')!,site=surveyStationSite(game.terrain,position,angle*Math.PI/180,definition.platformLengthM),quotedCost=definition.purchaseCost+site.earthworkCost,request={requestId:angle,state:structuredClone(state),assets:[...assets],position,orientationRad:site.orientationRad,classId:definition.id,quotedCost};

@@ -4,7 +4,8 @@
   "generator": {
     "blender": "4.0.2",
     "regionalScript": "tools/blender/generate_regional_catalogues.py",
-    "script": "tools/blender/generate_regional_catalogues.py"
+    "script": "tools/blender/generate_regional_catalogues.py",
+    "generatedAssetScript": "tools/blender/import_generated_asset.py"
   },
   "assets": [
     {
@@ -81,13 +82,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-brick-house_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 3400,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/tyne/tyne-brick-house_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 1600,
+          "maxBytes": 220000
         }
       ]
     },
@@ -109,13 +110,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-terrace_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 6200,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/tyne/tyne-terrace_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 3000,
+          "maxBytes": 220000
         }
       ]
     },

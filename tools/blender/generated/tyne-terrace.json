@@ -1,0 +1,86 @@
+{
+ "source": "tyne-a",
+ "job": "3177cc0d-c330-4a03-9211-81455778080a",
+ "model": "tripo_3d",
+ "prompt": "A row of three attached Victorian brick terrace houses in northern England from 1900, two storeys, weathered red-brown brick walls, stone lintels and sills, white framed sash windows on front and rear, continuous dark slate gable roof, three brick chimney stacks with clay pots, three wooden front doors with stone steps, realistic, no signs, neutral even lighting, clean game asset, isolated building",
+ "outputs": [
+  {
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 5200,
+   "lod1": 2400,
+   "texture": [
+    1024,
+    256
+   ],
+   "maxTriangles": [
+    6200,
+    3000
+   ],
+   "maxBytes": [
+    1000000,
+    220000
+   ],
+   "glass": {
+    "grid": [
+     1,
+     2
+    ],
+    "minW": 0.45,
+    "minH": 0.7,
+    "inset": 0.1
+   },
+   "glassLod1": {
+    "grid": [
+     1,
+     1
+    ],
+    "bar": 0
+   },
+   "glassMesh": "RF_Window",
+   "mesh": "RF_Body",
+   "region": "tyne",
+   "id": "tyne-terrace",
+   "parts": [
+    {
+     "rotate": [
+      0,
+      0,
+      -90
+     ],
+     "size": [
+      9.44,
+      10.98,
+      10.9
+     ],
+     "offset": [
+      -4.7,
+      0,
+      0
+     ]
+    },
+    {
+     "rotate": [
+      0,
+      0,
+      -90
+     ],
+     "size": [
+      9.44,
+      10.98,
+      10.9
+     ],
+     "offset": [
+      4.7,
+      0,
+      0
+     ]
+    }
+   ],
+   "glassMaterial": "RF_Glass_tyne",
+   "material": "RF_House_TyneTerrace",
+   "colours": 64,
+   "gamma": 0.82
+  }
+ ]
+}

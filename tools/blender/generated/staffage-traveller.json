@@ -1,0 +1,61 @@
+{
+ "source": "man",
+ "job": "deec910c-6091-4bb6-80de-507aaa84f39b",
+ "model": "tripo_3d",
+ "prompt": "A standing man in 1900 clothing, dark grey wool overcoat, bowler hat, holding a brown leather suitcase, upright pose, realistic proportions, clean low poly game character, isolated",
+ "outputs": [
+  {
+   "region": "norway",
+   "kind": "infrastructure",
+   "smooth": 50,
+   "lod0": 780,
+   "lod1": 300,
+   "texture": [
+    256,
+    128
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "forward_probe": [
+     0,
+     1,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "forward_probe"
+   ],
+   "maxTriangles": [
+    800,
+    320
+   ],
+   "maxBytes": [
+    130000,
+    45000
+   ],
+   "roughness": 0.9,
+   "id": "staffage-traveller",
+   "rotate": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    null,
+    null,
+    1.78
+   ],
+   "maxDimensionsM": [
+    1.2,
+    1.9,
+    1.2
+   ],
+   "material": "RF_Generated_Traveller"
+  }
+ ]
+}

@@ -1,0 +1,60 @@
+{
+ "source": "boat",
+ "job": "0fb559b1-ec2d-44d1-abac-ad27d207baeb",
+ "model": "tripo_3d",
+ "prompt": "A small traditional wooden rowing boat, clinker-built brown planks, pointed bow and stern, three bench seats, empty, realistic, neutral even lighting, clean game asset, isolated object",
+ "outputs": [
+  {
+   "id": "norway-rowing-boat",
+   "region": "norway",
+   "kind": "infrastructure",
+   "size": [
+    2.0,
+    5.4,
+    1.25
+   ],
+   "rotate": [
+    0,
+    0,
+    90
+   ],
+   "smooth": 45,
+   "lod0": 2000,
+   "lod1": 300,
+   "texture": [
+    512,
+    128
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "waterline": [
+     0,
+     0,
+     0.35
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "waterline"
+   ],
+   "maxDimensionsM": [
+    2.2,
+    1.5,
+    5.8
+   ],
+   "maxTriangles": [
+    2200,
+    360
+   ],
+   "maxBytes": [
+    420000,
+    60000
+   ],
+   "material": "RF_Generated_Boat"
+  }
+ ]
+}

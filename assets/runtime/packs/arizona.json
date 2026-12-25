@@ -6,7 +6,8 @@
     "script": "tools/blender/generate_arizona_architecture.py",
     "referenceEra": "Arizona circa 1900 interpretation",
     "stationScript": "tools/blender/generate_station_architecture.py",
-    "regionalScript": "tools/blender/generate_regional_catalogues.py"
+    "regionalScript": "tools/blender/generate_regional_catalogues.py",
+    "generatedAssetScript": "tools/blender/import_generated_asset.py"
   },
   "textures": [
     {
@@ -366,13 +367,13 @@
       "lods": [
         {
           "path": "/models/arizona/arizona-shop-false-front_lod0.glb",
-          "maxTriangles": 6500,
-          "maxBytes": 420000
+          "maxTriangles": 3400,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/arizona/arizona-shop-false-front_lod1.glb",
-          "maxTriangles": 1800,
-          "maxBytes": 170000
+          "maxTriangles": 1600,
+          "maxBytes": 220000
         }
       ]
     },
@@ -392,13 +393,13 @@
       "lods": [
         {
           "path": "/models/arizona/arizona-shop-awning_lod0.glb",
-          "maxTriangles": 6500,
-          "maxBytes": 420000
+          "maxTriangles": 3400,
+          "maxBytes": 1000000
         },
         {
           "path": "/models/arizona/arizona-shop-awning_lod1.glb",
-          "maxTriangles": 1800,
-          "maxBytes": 170000
+          "maxTriangles": 1600,
+          "maxBytes": 220000
         }
       ]
     },

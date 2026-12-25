@@ -40,3 +40,11 @@ Runtime selection: Three.js first requests `/packs/norway.json`, then loads exac
 GFX-R07 adds the required `/packs/arizona.json` selection path. Its ten original architecture types use 20 LOD GLBs and nine shared timber, masonry and weathered-roof PNG maps (base colour, normal and roughness), totaling roughly 652 KiB. Runtime placement builds 180 deterministic, street-oriented plots and clones the requested near/far assets through the same loader. Validation additionally checks UV coverage, roof ridge height and type-specific windows, doors, awnings, porches, tanks or headframe details. The fixed entry scene records 116 calls and 1,110,250 main-pass triangles.
 
 Status: Blender → GLB → Three.js is validated for the architecture probe and both production Norway and Arizona packs. Blender 4.0.2 generated the checked-in artifacts locally; the browser validated all normals, bounds, UVs, LODs, selected-pack requests, close/strategic views and complete WebGL disposal. Astra is a Codex model, not an engine. GLB remains the runtime asset format.
+
+## Generated assets (2026-12-25)
+
+Trees, rocks, houses, the heritage Norway station, two Rhine houses, two Tyne houses, two Arizona storefronts, a boat and six staffage figures are generated models imported by `tools/blender/import_generated_asset.py` from the specs in [tools/blender/generated](tools/blender/generated/README.md). Contact sheets against the replaced models are in `docs/art/generated/`; provenance is in `licenses/HIGGSFIELD_GENERATED_ASSETS.md`.
+
+The older generators still write the same file names. Running `generate_norway_scenery.py`, `generate_norway_architecture.py`, `generate_arizona_architecture.py`, `generate_station_architecture.py` or `generate_regional_catalogues.py` overwrites the generated replacements, so re-run the matching specs or restore the GLBs and manifests from git afterwards.
+
+Generated buildings embed their own facade texture and do not use the shared `RF_Wall_` / `RF_Roof_` bindings. Window panes are separate meshes whose materials start with `RF_Glass` or `RF_Station_Glass`. The Arizona decoded-texture budget rose from 32 to 44 MiB for the two 1024 px storefronts. Rolling-stock probes live in `assets/probes/`, outside the shipped runtime folder.

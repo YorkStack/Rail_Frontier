@@ -1,0 +1,61 @@
+{
+ "source": "worker",
+ "job": "82cd25f4-4700-423e-aa87-22da67527721",
+ "model": "tripo_3d",
+ "prompt": "A standing railway worker in 1900 clothing, dark navy work jacket and trousers, flat peaked cap, heavy boots, holding a small lantern, upright pose, realistic proportions, clean low poly game character, isolated",
+ "outputs": [
+  {
+   "region": "norway",
+   "kind": "infrastructure",
+   "smooth": 50,
+   "lod0": 780,
+   "lod1": 480,
+   "texture": [
+    256,
+    128
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "forward_probe": [
+     0,
+     1,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "forward_probe"
+   ],
+   "maxTriangles": [
+    800,
+    500
+   ],
+   "maxBytes": [
+    130000,
+    45000
+   ],
+   "roughness": 0.9,
+   "id": "staffage-railway-worker",
+   "rotate": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    null,
+    null,
+    1.78
+   ],
+   "maxDimensionsM": [
+    1.4,
+    1.9,
+    1.4
+   ],
+   "material": "RF_Generated_RailwayWorker"
+  }
+ ]
+}
