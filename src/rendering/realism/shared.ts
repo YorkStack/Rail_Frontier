@@ -19,6 +19,12 @@ export interface AtmosphereSettings {
   readonly hazeBaseM:number;readonly hazeFalloffM:number;
   /** 0 = unlit windows, 1 = full evening glow. */
   readonly windowGlow:number;
+  readonly zenithColor:string;readonly horizonColor:string;
+  /** Colour below the horizon past the map edge; null derives it from haze and zenith. */
+  readonly distantGroundColor:string|null;
+  /** Height haze per metre at hazeBaseM; 0 disables the haze pass contribution. */
+  readonly hazeDensity:number;
+  readonly distanceFogScale:number;readonly fillIntensity:number;readonly cloudCover:number;
 }
 
 /** What every technique may read from the renderer. Getters are live: the terrain mesh
@@ -40,7 +46,7 @@ export interface RealismContext {
  * into `shader.uniforms` / `ShaderMaterial.uniforms`; the pipeline or the owning technique
  * updates `.value`. Never replace an entry, only its value. */
 export interface RealismUniforms {
-  /** Seconds of simulation time (tick × 0.05). Pipeline. */
+  /** Visual animation time in seconds: wall-clock by default, simulation time in test mode. Pipeline. */
   readonly rfTime:{value:number};
   /** Unit vector from the scene toward the sun, world space. Pipeline, each frame. */
   readonly rfSunDirection:{value:THREE.Vector3};
@@ -82,6 +88,7 @@ export interface RealismShared {
 }
 
 export interface RealismFrame {
+  /** Visual animation time, see RealismPipeline.advanceClock. */
   readonly timeS:number;
   /** Wall-clock seconds since the previous rendered frame, clamped to 0.25. */
   readonly deltaS:number;

@@ -1,5 +1,27 @@
 # Performance evidence and budgets
 
+## Realism techniques (studio/gfx)
+
+Measured 2026-12-25 on the Apple M2 Pro with headless Chrome at 1440×900, DPR 1, simulation paused, 150 frames per view, through `tools/capture-realism.ts`. The machine was shared with other builds and browsers during every run (load average 10 to 12), and frame time is capped by vsync, so these numbers show draw-call and triangle deltas reliably and frame time only roughly. Single 33 ms p95 readings appeared at every tier including low. In an alternating low/high run of 600 frames on the two regional views, high dropped more frames than low in most rounds (Norway 68, 18, 65 against 25, 76, 0 frames over 20 ms; Arizona 289, 234, 63 against 140, 48, 32). The 16.8 ms p95 limit for high is therefore not proven on a quiet machine yet. `gpuMs` from the timer query varied between 3 and 110 ms for the same view under this load and is not reported.
+
+### Technique 9: atmosphere, sky and height haze
+
+The sky dome adds one draw call to the scene pass. The post chain adds two fullscreen draws (haze and resolve, output). The scene renders into a half-float target with 4× MSAA and a depth texture. Images: `docs/art/realism/<world>-<view>-low.jpg` (before) and `-atmosphere.jpg` (after).
+
+| View | low: calls (scene + post) | triangles | frame p95 ms | atmosphere high, bloom off: calls (scene + post) | triangles | frame p95 ms |
+|---|---|---|---|---|---|---|
+| norway-entry | 212 + 0 | 0.95 M | 16.8 | 213 + 2 | 0.95 M | 16.7 |
+| norway-settlement | 247 + 0 | 1.84 M | 16.8 | 248 + 2 | 1.84 M | 16.8 |
+| norway-landmark | 159 + 0 | 0.99 M | 16.7 | 160 + 2 | 0.99 M | 16.8 |
+| norway-regional | 245 + 0 | 1.05 M | 16.7 | 246 + 2 | 1.05 M | 16.8 |
+| norway-train | 233 + 0 | 0.95 M | 16.7 | 234 + 2 | 0.95 M | 16.8 |
+| norway-shore | 297 + 0 | 1.65 M | 16.7 | 298 + 2 | 1.65 M | 16.8 |
+| arizona-entry | 123 + 0 | 0.87 M | 16.8 | 124 + 2 | 0.87 M | 16.7 |
+| arizona-settlement | 132 + 0 | 0.91 M | 33.4 | 133 + 2 | 0.91 M | 16.7 |
+| arizona-landmark | 107 + 0 | 0.83 M | 16.8 | 108 + 2 | 0.83 M | 16.8 |
+| arizona-regional | 121 + 0 | 0.84 M | 16.7 | 115 + 2 | 0.83 M | 16.8 |
+| arizona-train | 111 + 0 | 0.84 M | 16.7 | 105 + 2 | 0.84 M | 33.4 |
+
 ## GFX-007 Norway production scene
 
 Measured 2026-09-20 on the same Apple M2 Pro with installed headless Chrome 153 at 1440×900, DPR 1. A continuous 60-second regional-to-train camera path produced 16.8 ms frame p95 at both 1× and 8×. CPU render submission p95 was 5.4/4.4 ms; fixed-tick batch p95 was 0.7/9.1 ms. Camera-distance submission preserves all 28,000 deterministic tree placements while the four fixed normal views measure 199–245 calls and 1.05–1.95 million visible triangles. The 20k-tree/2k-building/100-proxy scale fixture measured 81 calls, 2.29 million triangles and 16.8 ms frame p95. Full evidence and limitations: [GFX007_COMPOSITION_PERFORMANCE.md](docs/art/GFX007_COMPOSITION_PERFORMANCE.md).

@@ -13,7 +13,9 @@ Selected engine: Three.js 0.186.0, MIT. “Astra Engine” in the initial direct
 | Camera / damping / input | Supported with application policy | OrbitControls, zoom/pan/orbit/tilt, WASD, focus/follow/regional, terrain clearance |
 | Picking | Supported | Raycaster terrain hits agree within 0.001 m (measured max ~0.00000742 m) |
 | Water / waterfall | Requires custom implementation | ShaderMaterial animated water and surface-following waterfall strip proven |
-| Shadows / haze / color pipeline | Supported | Camera-following 2,048² PCF sun shadows, FogExp2, ACES tone mapping, sRGB output |
+| Shadows / color pipeline | Supported | Camera-following 2,048² PCF sun shadows, ACES tone mapping, sRGB output |
+| Sky, time of day and haze | Supported with custom implementation | `realism/atmosphere.ts`: per-campaign time of day from `CampaignPresentation.atmosphere` (never saved), analytic sky dome with sun disc and drifting clouds, sun and hemisphere colours derived from it. `realism/post-chain.ts`: exponential height haze reconstructed from a depth texture, drawn into a half-float target with 4× MSAA (`capabilities.maxSamples`), then `OutputPass` for ACES and sRGB. Graphics tier low keeps FogExp2 and the flat background unchanged |
+| Visual animation clock | Supported | Water, waterfall and clouds run on wall-clock time while the simulation is paused; frozen for `prefers-reduced-motion`; `?visual-clock=sim` for reproducible test frames |
 | Asset normals / materials | Supported | Finite imported normal buffers, 12 manifest textures and material bindings; close views inspected |
 | Animation / audio | Partially validated | Time-uniform animation and graph motion proven; skeletal clips/audio not needed/tested |
 | Frustum culling / spatial | Supported for Norway scene | 8 km detailed quadrants plus hysteretic global distant-canopy representation |

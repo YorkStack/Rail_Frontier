@@ -16,6 +16,14 @@ DRAW_IMPLEMENTATION_STARTED=true
 DRAW_IMPLEMENTATION_COMPLETE=false
 AWAITING_USER_PLAYTEST=true
 
+# Realism work on `studio/gfx`, 2026-12-25
+
+Plan, ownership and hooks: [docs/art/REALISM_PLAN.md](docs/art/REALISM_PLAN.md). Graphics quality (low, medium, high; default high) is a device preference; preset low reproduces the earlier image.
+
+- Step 0, scaffold: done. `RealismPipeline` facade, per-technique stubs, settings select, `?gfx=` override, probe diagnostics.
+- Visual clock: done. Water and clouds keep moving while the simulation is paused.
+- Technique 9, atmosphere: done. Golden-hour Norway, clear late-afternoon Arizona, mild Rhine and cooler Tyne light; sky dome with clouds; height haze in the valleys. Reviewed images in `docs/art/realism/`. Open: the frame-time limit for high is unproven on a quiet machine (see PERFORMANCE.md).
+
 # Current status — paused after automatic regional route recovery, 2026-09-22
 
 The user requested a clean pause after the Tyne/Wear route-planning correction. Source, tests and documentation are committed and synchronized to `main` and `implementation/passenger-slice`. Project development servers, preview servers and test browsers are stopped. Resume from the automatic regional route-recovery checkpoint below.

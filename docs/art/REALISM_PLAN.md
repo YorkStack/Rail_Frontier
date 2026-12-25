@@ -234,6 +234,15 @@ Each owner adds their own specs and Node tests in new files. Shared docs (`PERFO
 - `gpuMs` uses `EXT_disjoint_timer_query_webgl2` when the context has it and stays `null` otherwise.
 - CEO decisions recorded: budgets are 300 calls for shadow plus main, 60 for reflection, 20 for post (`graphics-composition.spec.ts` now asserts the split); ground cover geometry is procedural; no stop points, order as in C.1; default preset `high`, no automatic step down; Blender 4.0.2 is at `/Applications/Blender.app/Contents/MacOS/Blender`.
 
+### C.5 Techniques 9 and 10 as built
+
+- Time of day is the optional `atmosphere` block of `CampaignPresentation`, authored in `content/registry.ts` and `content/europe.ts`. `sunOffsetFor` still returns the classic midday offset; the atmosphere technique moves the sun each frame when its tier is medium or high. Tier low and a missing block both give the earlier image (verified by identical screenshot hashes for four Norway views).
+- The chain does not use `EffectComposer`. `post-chain.ts` renders the scene into its own half-float target (4× MSAA, depth texture), runs one haze and resolve pass, lets `UnrealBloomPass` add onto the resolved target and finishes with `OutputPass`. This avoids the composer's buffer swapping, which makes the depth texture hard to track.
+- The haze pass also applies a small grade (saturation 1.16, midtone contrast 1.07) before tone mapping.
+- Owners B, C and D: with the chain active your materials render into a linear HDR target, so `tonemapping_fragment` and `colorspace_fragment` are no-ops there and tone mapping happens once in `OutputPass`. Values above 1.05 bloom. Scene fog still applies in your shaders through `scene.fog`; the height haze is added afterwards from depth, so transparent surfaces without depth write take the haze of what lies behind them. `shared.uniforms.rfSunDirection` and `rfSunColor` now follow the authored time of day.
+- Owner B: the sky dome is a normal scene mesh named `realism-sky-dome` on layer 0 and will appear in a planar reflection without extra work. It draws at depth 1.
+- Owner D: at golden hour the sun stands 30° above the horizon in Norway. Shadows are long, and the fixed 700 m shadow box is the next visible limit.
+
 ## D. Risks and measurement
 
 ### D.1 Disposal
