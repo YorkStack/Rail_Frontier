@@ -33,7 +33,11 @@ export const staffageCatalogue:readonly StaffageEntry[]=[
   {id:'staffage-school-child',role:'street',count:[1,2],spaceM:.5},
   {id:'staffage-dog',role:'street',count:[1,1],spaceM:.6},
   {id:'staffage-hay-cart',role:'pasture',count:[1,1],spaceM:2.6},
-  {id:'norway-steam-launch',role:'mooring',count:[1,1],spaceM:6,waterlineM:.85}
+  {id:'norway-steam-launch',role:'mooring',count:[1,1],spaceM:6,waterlineM:.85},
+  {id:'staffage-rancher',role:'street',count:[1,2],spaceM:.7},
+  {id:'staffage-longhorn',role:'pasture',count:[3,5],spaceM:2.1},
+  {id:'rhine-passenger-steamer',role:'mooring',count:[1,1],spaceM:18,waterlineM:1.2},
+  {id:'tyne-steam-tug',role:'mooring',count:[1,1],spaceM:10,waterlineM:1.3}
 ];
 
 /** FjordRenderer draws water this far above the terrain's water level. */

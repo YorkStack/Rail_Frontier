@@ -16,7 +16,7 @@ export function generateRegionalPlots(terrain:GridTerrain,state:Readonly<GameSta
  const add=(asset:string,x:number,z:number,townId:string|null,rotationY=0,radius=12)=>{if(x<25||z<25||x>terrain.widthM-25||z>terrain.depthM-25||!clear(x,z,radius+16))return false;const s=terrain.sample(x,z),p=terrain.planeAt(x,z);if(s.elevationM<(s.waterLevelM??-999)+1.5||Math.hypot(p.dx,p.dz)>.20||plots.some(a=>Math.hypot(x-a.x,z-a.z)<radius+a.footprintRadiusM+3))return false;plots.push({id:`regional:${region}:${plots.length}`,assetId:`${region}-${asset}`,x,y:s.elevationM,z,townId,rotationY,scale:1,footprintRadiusM:radius});return true;};
  for(const town of state.towns){
   if(region==='arizona'){add('windpump',town.position.x+225,town.position.z-180,null,0,9);for(let i=0;i<6;i++)add('ranch-fence',town.position.x+245,town.position.z-200+i*8,null,0,2);continue;}
-  const styles=region==='rhine'?['half-timber','stone-house','shop','brick-house','villa','barn']:['terrace','brick-house','shop','terrace','stone-house','barn'];
+  const styles=region==='rhine'?['half-timber','stone-house','shop','brick-house','villa','terrace','barn']:['terrace','brick-house','shop','terrace','stone-house','barn'];
   let accepted=0;
   // Search outward from the real settlement coordinate. Narrow river towns can
   // occupy only one bank, while flatter English towns naturally spread wider.

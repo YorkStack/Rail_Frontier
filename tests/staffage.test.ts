@@ -39,7 +39,8 @@ test('animals leave ground that a new line claims, boats float at their waterlin
 
 test('the catalogue matches the asset files',()=>{
   for(const entry of staffageCatalogue){
-    const path=`assets/runtime/models/norway/${entry.id}_lod0.glb`;assert.ok(existsSync(path),path);
+    // Regional figures and ships live in their own pack.
+    const path=['norway','rhine','tyne','arizona'].map(region=>`assets/runtime/models/${region}/${entry.id}_lod0.glb`).find(candidate=>existsSync(candidate));assert.ok(path,entry.id);
     const file=readFileSync(path),nodes=(JSON.parse(file.subarray(20,20+file.readUInt32LE(12)).toString()) as {nodes:{name:string;translation?:number[]}[]}).nodes,waterline=nodes.find(node=>node.name==='waterline')?.translation?.[1];
     assert.equal(waterline===undefined?undefined:Math.round(waterline*1000)/1000,entry.waterlineM);
     if(entry.waterlineM===undefined)assert.ok(nodes.find(node=>node.name==='forward_probe')!.translation![2]!<0,'figures look along −z');
