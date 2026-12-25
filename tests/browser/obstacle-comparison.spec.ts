@@ -5,6 +5,7 @@ test('local comparison keeps a fixed price baseline, identifies retained section
  test.setTimeout(120000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.setViewportSize({width:1280,height:720});
  await page.goto('/?draw-practice=1&lesson=inlet&lang=de');await page.waitForFunction(()=>window.__railProbe?.ready);
  await page.locator('#route-ports button').first().click();await page.locator('#route-ports button').first().click();await expect(page.locator('#commit-track')).toBeEnabled({timeout:20000});
+ /* The clearly cheaper land route is preselected and has nothing to compare; take the bridge route. */await page.locator('.route-choice',{hasText:'Mit Brücke'}).first().click();await expect(page.locator('#route-obstacles button').first()).toBeVisible();
  const before=await page.evaluate(()=>window.__railProbe.snapshot()),baseline=Number(await page.locator('#quote-cost').getAttribute('data-cost'));
  await page.locator('#route-obstacles button').first().click();await expect(page.locator('#commit-track')).toBeEnabled({timeout:20000});
  await expect(page.locator('#route-comparison')).toBeVisible();await expect(page.locator('#route-comparison strong')).toContainText('vergleichen');

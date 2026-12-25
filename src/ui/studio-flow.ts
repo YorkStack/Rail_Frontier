@@ -186,8 +186,9 @@ export function createStudioFlow(host:StudioFlowHost) {
   let session:object|null=null,before:RewardSnapshot|null=null,cheerTimer=0,tickTimer=0,resumeSpeed:Speed=1,won:{amount:number;passengers:number}|null=null;
   const cheers:string[]=[];
   const nextCheer=()=>{const text=cheers.shift();if(!text){cheer.hidden=true;cheerTimer=0;return;}put(cheer.querySelector('span')!,text);cheer.hidden=false;cheer.classList.remove('pop');void cheer.offsetWidth;cheer.classList.add('pop');cheerTimer=window.setTimeout(nextCheer,cheers.length?2600:4600);};
-  let spokeAt=-Infinity;
-  const celebrate=(text:string)=>{spokeAt=performance.now();el('#toast').classList.remove('visible');cheers.push(text);if(!cheerTimer)nextCheer();};
+  let spoken=0;
+  /** `ownAction`: the banner answers something the player just did, so it replaces that action's own message. */
+  const celebrate=(text:string,ownAction=false)=>{if(ownAction){spoken++;el('#toast').classList.remove('visible');}cheers.push(text);if(!cheerTimer)nextCheer();};
   const objectiveName=(id:string)=>document.querySelector(`.objective-row[data-objective="${CSS.escape(id)}"] b`)?.textContent??id;
   function showIncome(amount:number):void {
     const anchor=[el('#cash'),...document.querySelectorAll<HTMLElement>('.tool-balance')].find(node=>node.getClientRects().length>0);if(!anchor)return;
@@ -210,9 +211,9 @@ export function createStudioFlow(host:StudioFlowHost) {
   success.addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();closeSuccess(true);el('#world').focus();}});
   function handle(event:RewardEvent):void {
     if(event.kind==='income')showIncome(event.amount);
-    else if(event.kind==='first-station')celebrate(translate(event.town?'flow.cheer.station':'flow.cheer.station.rural',{town:event.town??''}));
-    else if(event.kind==='first-track')celebrate(translate('flow.cheer.track'));
-    else if(event.kind==='first-train')celebrate(translate('flow.cheer.train'));
+    else if(event.kind==='first-station')celebrate(translate(event.town?'flow.cheer.station':'flow.cheer.station.rural',{town:event.town??''}),true);
+    else if(event.kind==='first-track')celebrate(translate('flow.cheer.track'),true);
+    else if(event.kind==='first-train')celebrate(translate('flow.cheer.train'),true);
     else if(event.kind==='first-fare')celebrate(translate('flow.cheer.fare',{amount:host.money(event.amount)}));
     else if(event.kind==='objective')celebrate(translate('flow.cheer.objective',{objective:objectiveName(event.objectiveId)}));
     else {won={amount:event.amount,passengers:event.passengers};resumeSpeed=host.speed()===0?1:host.speed();host.setSpeed(0);success.hidden=false;renderSuccess();el('#first-ride-continue').focus();}
@@ -239,7 +240,7 @@ export function createStudioFlow(host:StudioFlowHost) {
 
   function sync():void {host.refreshCash();renderCard();renderSuggest();renderQuick();renderMoney();renderRewards();renderGoals();}
   const observer=new MutationObserver(()=>sync());for(const selector of ['#station-planner','#planner','#operations-panel'])observer.observe(el(selector),{attributes:true,attributeFilter:['hidden','data-phase','data-mode']});
-  /** True right after a milestone banner started: the banner is the only voice for that moment. */
-  const speaking=()=>{renderRewards();return performance.now()-spokeAt<400;};
+  /** True when the action that is about to be announced has just earned a milestone banner: the banner is then the only voice. */
+  const speaking=()=>{const before=spoken;renderRewards();return spoken!==before;};
   return {sync,renderCard,openStationTool,speaking};
 }

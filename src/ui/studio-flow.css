@@ -93,3 +93,6 @@
   body:has(.floating-panel:not([hidden])) :is(#toast,#flow-cheer){left:calc((100vw - var(--panel-width,400px) * var(--ui-scale,1) - 24px) / 2);max-width:min(420px,calc(100vw - var(--panel-width,400px) * var(--ui-scale,1) - 96px))}
   body:has(.floating-panel:not([hidden])) #toast{top:76px;bottom:auto}
 }
+
+/* A map label moved off its spot to make room has no pin. */
+.map-label.stacked:before{display:none}

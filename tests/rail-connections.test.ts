@@ -17,3 +17,13 @@ test('overlapping names prefer stations and the focused connection without losin
  const boxes=[{x:10,y:10,width:220,height:44,priority:0},{x:20,y:20,width:220,height:44,priority:1},{x:400,y:20,width:220,height:44,priority:0}];
  assert.deepEqual([...visibleConnectionLabels(boxes)].sort(),[1,2]);boxes[0]!.priority=3;assert.deepEqual([...visibleConnectionLabels(boxes)].sort(),[0,2]);
 });
+
+test('a map label keeps its spot when free, stacks above a taken one and gives up when every slot is taken',async()=>{
+  const {placeLabel}=await import('../src/ui/rail-connections.js'),placed:import('../src/ui/rail-connections.js').LabelBox[]=[],box=(x:number,y:number)=>({x,y,width:80,height:20,priority:0});
+  assert.equal(placeLabel(placed,box(100,100),0),0);            // the town
+  assert.equal(placeLabel(placed,box(120,100),3),1);            // an industry beside it moves one step up
+  assert.equal(placeLabel(placed,box(110,100),3),2);            // the next one two steps
+  assert.equal(placeLabel(placed,box(300,100),3),0);            // far away: untouched
+  assert.equal(placeLabel(placed,box(105,100),0),null);         // a second town on the same spot is hidden
+  assert.equal(placed.length,4);
+});

@@ -5,7 +5,7 @@ import {industryStatus} from './ui/industry-status.js';
 import {stationUpgradeReason} from './rail/station-upgrade.js';
 import {stationBearingDegrees} from './ui/station-direction.js';
 import {cargoSummary} from './ui/cargo-summary.js';
-import {railConnectionNodes,visibleConnectionLabels,type LabelBox} from './ui/rail-connections.js';
+import {railConnectionNodes,placeLabel,type LabelBox} from './ui/rail-connections.js';
 import {practiceService} from './ui/practice-service.js';
 import {comparisonBaseline,comparisonRange,routeDifference} from './ui/route-comparison.js';
 import {diagnoseSketch,type SketchIssue} from './rail/sketch-diagnostics.js';
@@ -744,10 +744,11 @@ if(selectedStation)element<HTMLSelectElement>('#station-class').value=selectedSt
     syncCash();
     if (delta > 0 && !document.hidden) {frames.push(delta * 1000);renderTimes.push(performance.now() - afterTick);tickTimes.push(afterTick - begin);if (frames.length > 1800) {frames.shift();renderTimes.shift();tickTimes.shift();}}
     for (const { button, point, sketchIssue } of obstacleMarkers) {const p = view.project(point, 0);button.hidden = !p.visible || interaction !== 'free-track' || (!preview&&!sketchIssue) || !element('#main-menu').hidden || routeInput.busy;button.style.transform = `translate(${p.x}px,${p.y}px)`;}
-    // Town names win; an industry sign that would cover one stays hidden until the view separates them.
-    const labelBoxes: LabelBox[] = [],labelIndex: number[] = [];
-    for (let i = 0; i < labels.length; i++) {const p = view.project(view.labels[i]!.position),label = labels[i]!,text = label.textContent ?? '';label.style.transform = `translate(${p.x}px,${p.y}px)`;if (!p.visible) {label.hidden = true;continue;}let size = labelSizes.get(text);if (!size) {label.hidden = false;size = { width: label.offsetWidth, height: label.offsetHeight };if (size.width > 0) labelSizes.set(text, size);}labelBoxes.push({ x: p.x - size.width / 2, y: p.y - size.height, width: size.width, height: size.height, priority: view.labels[i]!.selection.kind === 'town' ? 2 : 1 });labelIndex.push(i);}
-    const shownLabels = visibleConnectionLabels(labelBoxes);labelIndex.forEach((i, position) => {const hide = !shownLabels.has(position);if (labels[i]!.hidden !== hide) labels[i]!.hidden = hide;});
+    // Town names keep their place; an industry sign that would cover one is stacked above it, and hidden only if no free slot is left.
+    const placedLabels: LabelBox[] = [],labelOrder = labels.map((_, i) => i).sort((a, b) => Number(view.labels[b]!.selection.kind === 'town') - Number(view.labels[a]!.selection.kind === 'town'));
+    for (const i of labelOrder) {const p = view.project(view.labels[i]!.position),label = labels[i]!,text = label.textContent ?? '';if (!p.visible) {if (!label.hidden) label.hidden = true;continue;}let size = labelSizes.get(text);if (!size) {label.hidden = false;size = { width: label.offsetWidth, height: label.offsetHeight };if (size.width > 0) labelSizes.set(text, size);}
+      const slot = placeLabel(placedLabels, { x: p.x - size.width / 2, y: p.y - size.height, width: size.width, height: size.height, priority: 0 }, view.labels[i]!.selection.kind === 'town' ? 0 : 3);
+      if (slot === null) {if (!label.hidden) label.hidden = true;continue;}label.style.transform = `translate(${p.x}px,${p.y - slot * (size.height + 6)}px)`;label.classList.toggle('stacked', slot > 0);if (label.hidden) label.hidden = false;}
     if (++frameCount % 15 === 0) {const recent = frames.slice(-60),fps = recent.length ? recent.length * 1000 / recent.reduce((a, b) => a + b, 0) : 0,stats = view.stats(),lead = state.trains[0],report = companyReport(state);setText(element('#fps'), `${Math.round(fps)} FPS · LIVE LANDSCAPE`);element('#stats').textContent = translate('diag.stats', { calls: stats.calls, triangles: Math.round(stats.triangles / 1000), trees: stats.trees, buildings: stats.buildings, trains: stats.trains, lod: stats.lod, geometries: stats.geometries, textures: stats.textures, error: stats.terrainErrorM.toFixed(6), tick: state.tick });shownCash = null;syncCash();setText(element('#date'), `Day ${dayOfYear(state)} · ${currentYear(state)}`);setText(element('#passengers'), `${state.operations.delivered.passengers.toLocaleString(locale())} delivered`);setText(element('#mail'), `${state.operations.delivered.mail.toLocaleString(locale())} delivered`);setText(element('#profit'), report.operatingProfit === 0 ? 'No result yet' : `${report.operatingProfit >= 0 ? '+' : ''}${money(report.operatingProfit)}`);setText(element('#service-summary'), lead ? `${lead.phase} · ${Math.round(lead.speedMps * 3.6)} km/h · ${lead.cargo.reduce((sum, lot) => sum + lot.quantity, 0)} aboard` : 'No train commissioned');updateObjectives(state);renderTutorial();renderPractice();if (!element('#operations-panel').hidden) renderOperations();if (!element('#context-panel').hidden) renderContext();}
     request = requestAnimationFrame(frame);
   };
