@@ -47,6 +47,8 @@ The Norwegian target covers two halts, the measured Sundvik to Granli line and a
 
 A company that spends the aid without building an earning line can still get stuck. The limit of one claim is deliberate.
 
+Update after integration: the Middle Rhine now starts with 40 million and its aid target is 30 million. Played the way the interface offers it (halts at Boppard and St. Goar, the suggested line, the recommended train), the opening costs 28.87 million and leaves 27.8% of the cash. Tyne & Wear costs 3.60 million and leaves 64.0%; Norway costs 0.75 million and leaves 84.9%. `tests/region-first-line.test.ts` checks all three. A hand-drawn line along the river bank came out at about 12 million in one trial, so a cheaper Rhine opening exists for players who sketch it; the suggested line does not find it.
+
 ## Long sessions
 
 Before, each moving train posted a ledger entry on nearly every tick, and every tick copied the whole ledger. Now each train has one running-cost entry per day, older months are merged, and snapshots share unchanged data. Measured in Node with the full game loop, three trains and three connected towns, on a machine that was also running other jobs:

@@ -1,8 +1,35 @@
 # Rail Frontier
 
-Original browser-based single-player railroad strategy game. Build networks through Norwegian fjords, Germany's Middle Rhine and England's Tyne/Wear industrial coast, with an Arizona landscape study alongside them. MIT licensed.
+**Draw your line along the fjord.**
 
-**Current milestone: the Norway passenger, mail, timber-freight, first town-economy, management-reporting, electrification, portable-save and safe-dispatch gates are complete.** The browser runs the atomic game application across the generated 16 km fjord. Players can build track and six progressively larger station classes, commission their first service through one guided train → stops → start sequence. The live consist preview shows the locomotive and cars, seats, mail capacity, length versus platform, purchase price and operating costs before purchase. Players can also create ordered shuttle or loop routes, electrify routes, carry people, mail and timber, grow connected towns, inspect live trains/stations/towns/industries, compare profitability, read three map overlays, import/export save archives and complete campaign objectives. Station-to-station path reservations keep opposing trains outside occupied single-track corridors. The production scene uses an original two-LOD Blender pack with mixed Norwegian vegetation and rocks, timber settlements, industries, detailed current rolling stock and researched El 1, Di 3B, Di 4 and El 18 era locomotives; electrified edges visibly gain overhead-line portals and wires.
+A calm, single-player railway game in your browser. Place two stations, sketch the track, compare what a bridge, tunnel or detour would cost, and watch your first train leave.
+
+- Sketch freely; the game turns it into buildable track and shows the price first
+- Carry passengers, mail and freight; towns grow when you serve them
+- Norway fjords to learn, Middle Rhine and Tyne & Wear to play freely
+- German and English, local saves, MIT licensed
+
+`npm ci && npm run dev`, then open http://127.0.0.1:5173
+
+![The first ride ends with a success card: passengers carried, first income and the next goal](docs/screenshots/first-ride-success.png)
+
+## Start here: the first ride
+
+"First ride" ("Erste Fahrt") in the main menu is the tutorial level. It takes a new player from an empty map to a train that earns money in seven short steps:
+
+1. Build a station in Sundvik. The gold preview already stands in a good spot.
+2. Build a second station in Granli.
+3. Press "Suggest a route" in the track tool, or draw your own line.
+4. Check the price and build.
+5. Press "Start the train" in the railway office. One click buys the recommended train, sets up the line and sends it off.
+6. Follow the train.
+7. The first fare arrives, and a card shows what you earned and the next goal.
+
+After that the company is a normal one and keeps running. A station in the wrong place does not block the level; the guide says how to carry on.
+
+What the game does not have: sound, competitors, multiplayer, signals, extra platforms or sidings, a playable Arizona (it is a scenery study), a guided start outside Norway, touch controls or a hosted online version. No unassisted human play-test has confirmed yet that beginners find it easy. On the Middle Rhine the first line the planner offers is long and tunnel-heavy (about 28 million Mark), so that region starts with 40 million.
+
+Current state, verification and known limits: [CURRENT_STATUS.md](CURRENT_STATUS.md). The sections below are the development log, newest first.
 
 Astra and Sol refer to Codex models. The actual rendering engine is **Three.js**, with TypeScript and Vite. Current implementation and model-handoff decisions are documented in [CURRENT_STATUS.md](CURRENT_STATUS.md).
 
@@ -224,7 +251,7 @@ The new images come from the running game. Recreate them with `npx tsx tools/cap
 
 The panel follows **Start → Draw path → Build**. Track standards sit under settings, and the purchase summary appears after choosing a destination. Named endpoints remain on the map; station selection keeps the camera in place. The first proposal and build button remain visible at 1280×720.
 
-New normal companies start with **NOK 5 million**. Drawing practices start with **NOK 10 million before buying the two prepared stations**. Existing companies keep their current cash.
+New normal companies start with **NOK 5 million** in Norway, 40 million Mark on the Middle Rhine and GBP 10 million on Tyne & Wear. Drawing practices start with **NOK 10 million before buying the two prepared stations**. Existing companies keep their current cash.
 
 Try four construction exercises in order: **valley → inlet → mountain ridge → highlands**. After connecting the stations, continue to the next exercise in a new company; your current railway is saved first. Other exercises are also available under **Construction school / Bauschule** in the main menu. These are construction exercises on the real map, not completed campaign progression.
 
