@@ -74,3 +74,22 @@
   #income-tick.rise{animation:flow-fade 1.7s linear forwards}
   @keyframes flow-fade{0%,80%{opacity:1}100%{opacity:0}}
 }
+
+/* --- money help: starter aid, overdraft, busy line --- */
+.money-help[hidden],#line-busy-note[hidden],.money-help button[hidden]{display:none!important}
+.money-help{margin:10px 0 4px;padding:11px 13px;border:1px solid #e0c58d80;border-radius:4px;background:#1d342b}
+.money-help p{margin:0!important;color:#f1e7c8!important;font-size:calc(.875rem * var(--ui-scale))!important;line-height:1.45!important}
+.money-help-action{width:100%;min-height:44px;margin-top:9px;padding:0 12px;border:1px solid #e0c58d;border-radius:4px;color:#f0dfae;font-size:calc(.9375rem * var(--ui-scale));font-weight:700}
+.money-help-action:hover{background:#dce4ce1a;color:#fff0c4}
+#line-busy-note{grid-column:1/-1;margin:0!important;padding:10px 12px;border:1px solid #e0c58d80;border-radius:4px;color:#f1e7c8!important;font-size:calc(.875rem * var(--ui-scale))!important;line-height:1.45!important}
+#cash.overdrawn{color:#ffc1a8!important}
+
+/* --- active tool: dark label on gold, also while the pointer rests on it --- */
+.build-tools .icon-button[aria-expanded=true],.build-tools .icon-button[aria-expanded=true]:hover,.build-tools .icon-button[aria-expanded=true] :is(b,span,svg){color:#22382f}
+.build-tools .icon-button[aria-expanded=true],.build-tools .icon-button[aria-expanded=true]:hover{background:var(--gold)}
+
+/* --- messages keep clear of an open tool panel and its Build button --- */
+@media(min-width:801px){
+  body:has(.floating-panel:not([hidden])) :is(#toast,#flow-cheer){left:calc((100vw - var(--panel-width,400px) * var(--ui-scale,1) - 24px) / 2);max-width:min(420px,calc(100vw - var(--panel-width,400px) * var(--ui-scale,1) - 96px))}
+  body:has(.floating-panel:not([hidden])) #toast{top:76px;bottom:auto}
+}

@@ -947,6 +947,22 @@
     "flow.goals.less": "Show next goal only",
     "flow.goals.done": "All goals reached",
     "flow.menu.ride.title": "First ride",
-    "flow.menu.ride.copy": "Step by step to your first fare. Norway only."
+    "flow.menu.ride.copy": "Step by step to your first fare. Norway only.",
+    "flow.finance.overdrawn": "Your account is overdrawn: {amount} of at most {limit}. Your trains keep running, and new income pays it back.",
+    "flow.finance.limitReached": "Your credit limit is used up. Further running costs are waived until money comes in again.",
+    "flow.finance.purchase": "To build and buy you need enough cash again.",
+    "flow.finance.recovered": "Your account is back in credit.",
+    "flow.aid.offer": "You do not have enough money for the next step. You can take {amount} of starter aid, once.",
+    "flow.aid.action": "Take starter aid",
+    "flow.aid.claimed": "{amount} of starter aid received. Use it to build a line that earns money.",
+    "flow.aid.used": "You have already used the starter aid.",
+    "flow.line.busy": "A train already runs on this line. A second one has to wait for it.",
+    "flow.reason.Starter aid was already used": "You have already used the starter aid.",
+    "flow.reason.Starter aid is not available": "Starter aid is not available right now.",
+    "Starter aid": "Starter aid",
+    "Monthly summary": "Monthly summary",
+    "Deliver freight": "Deliver freight",
+    "Deliver mail": "Deliver mail",
+    "Goal": "Goal"
   }
 }

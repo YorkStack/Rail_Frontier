@@ -5,6 +5,8 @@ import {vehicleDefinition} from '../content/vehicles.js';
 import {RailNetwork} from '../rail/graph.js';
 import {translate,translateSource} from '../i18n/index.js';
 import {setText} from '../i18n/dom.js';
+import {financeStatus} from '../simulation/finance.js';
+import {financeTransition,lineBusy,moneyHelp,type MoneyHelp} from './finance-notices.js';
 import {firstRideCard,ghostServesTown,lessonStationDegrees,type FirstRideTool} from './first-ride.js';
 import {quickServicePlan,runQuickService,type QuickServiceOffer,type QuickServicePlan} from './quick-service.js';
 import {currentGoal,rewardEvents,rewardSnapshot,type RewardEvent,type RewardSnapshot} from './rewards.js';
@@ -32,6 +34,12 @@ export interface StudioFlowHost {
   serviceStarted(trainId:Id<'train'>,routeId:Id<'route'>):void;
   practiceScope():boolean;
   startPractice():void;
+  /** Price the open station or track tool is quoting right now, or null. */
+  stationCost():number|null;trackCost():number|null;
+  /** Show the current cash at once, without waiting for the next HUD pass. */
+  refreshCash():void;
+  /** Re-check the open build tools after money changed. */
+  refreshTools():void;
 }
 
 const el=<T extends HTMLElement=HTMLElement>(selector:string)=>document.querySelector<T>(selector)!;
@@ -97,7 +105,7 @@ export function createStudioFlow(host:StudioFlowHost) {
   const office=el('#operations-panel'),workflow=el('.service-workflow');
   const quick=make('section',{id:'quick-service',class:'quick-service','data-no-translate':'','aria-labelledby':'quick-service-title',hidden:''},
     make('p',{class:'quick-eyebrow'}),make('h3',{id:'quick-service-title'}),make('p',{id:'quick-service-copy'}),make('p',{id:'quick-service-price'}),
-    make('button',{id:'quick-service-action',type:'button'}),make('p',{id:'quick-service-status',role:'status',tabindex:'-1'}));
+    make('div',{class:'money-help','data-tool':'office',hidden:''}),make('button',{id:'quick-service-action',type:'button'}),make('p',{id:'quick-service-status',role:'status',tabindex:'-1'}));
   const customize=make('details',{id:'service-customize',class:'flow-customize',open:''},make('summary',{'data-no-translate':''}));
   workflow.before(quick,customize);customize.append(workflow,...office.querySelectorAll<HTMLElement>(':scope > .service-stage'));
   const quickAction=el<HTMLButtonElement>('#quick-service-action'),quickStatus=el('#quick-service-status');
@@ -140,6 +148,32 @@ export function createStudioFlow(host:StudioFlowHost) {
     sync();
   };
 
+  // ---- money: starter aid, overdraft, busy line -------------------------------------------------
+  const helpBox=(tool:string)=>make('div',{class:'money-help','data-tool':tool,'data-no-translate':'',hidden:''});
+  el('#commit-station').before(helpBox('station'));el('#commit-track').before(helpBox('track'));
+  for(const box of document.querySelectorAll<HTMLElement>('.money-help')){box.dataset.noTranslate='';box.append(make('p',{role:'status'}),make('button',{type:'button',class:'money-help-action'}));
+    box.querySelector('button')!.onclick=()=>{const amount=moneyHelpNow(box.dataset.tool!);if(amount.kind!=='aid')return;const result=host.dispatch({type:'claimStarterAid'});host.toast(result.ok?translate('flow.aid.claimed',{amount:host.money(amount.amount)}):friendlyReason(result.reason));host.refreshTools();sync();};}
+  const missingFor=(tool:string):number|null=>{const cash=host.state().company.cash,cost=tool==='station'?el('#station-planner').hidden?null:host.stationCost():tool==='track'?el('#planner').hidden?null:host.trackCost():null;
+    if(tool==='office'){const offer=offerOf(plan);return !office.hidden&&offer?.blocked?.reason==='cash'?offer.blocked.missing:null;}
+    return cost===null?null:cost-cash;};
+  const moneyHelpNow=(tool:string):MoneyHelp=>moneyHelp(host.state(),missingFor(tool));
+  const busyNote=make('p',{id:'line-busy-note',role:'status','data-no-translate':'',hidden:''});el('#assign-route .office-action').before(busyNote);
+  let finance=financeStatus(host.state()),financeSession:object|null=null;
+  function renderMoney():void {
+    const state=host.state(),now=financeStatus(state);
+    if(financeSession!==host.session()){financeSession=host.session();finance=now;}
+    const notice=financeTransition(finance,now);finance=now;
+    if(notice)host.toast(translate(`flow.finance.${notice}`,{amount:host.money(now.overdraft),limit:host.money(now.overdraftLimit)}));
+    el('#cash').classList.toggle('overdrawn',now.overdrawn);
+    for(const box of document.querySelectorAll<HTMLElement>('.money-help')){
+      const help=moneyHelpNow(box.dataset.tool!);show(box,help.kind!=='none');if(help.kind==='none')continue;
+      put(box.querySelector('p')!,help.kind==='aid'?translate('flow.aid.offer',{amount:host.money(help.amount)}):translate(help.kind==='aid-used'?'flow.aid.used':'flow.finance.purchase'));
+      const button=box.querySelector<HTMLButtonElement>('button')!;show(button,help.kind==='aid');put(button,translate('flow.aid.action'));
+    }
+    const assignOpen=!office.hidden&&!el('#assign-route').hidden,busy=assignOpen&&lineBusy(state,(el<HTMLSelectElement>('#assign-route-select').value||null) as Id<'route'>|null,(el<HTMLSelectElement>('#assign-train').value||null) as Id<'train'>|null);
+    show(busyNote,busy);if(busy)put(busyNote,translate('flow.line.busy'));
+  }
+
   // ---- rewards -----------------------------------------------------------------------------------
   const app=el('#app');
   const cheer=make('div',{id:'flow-cheer','aria-live':'polite','data-no-translate':'',hidden:''},make('i',{'aria-hidden':'true'}),make('span'));
@@ -152,7 +186,8 @@ export function createStudioFlow(host:StudioFlowHost) {
   let session:object|null=null,before:RewardSnapshot|null=null,cheerTimer=0,tickTimer=0,resumeSpeed:Speed=1,won:{amount:number;passengers:number}|null=null;
   const cheers:string[]=[];
   const nextCheer=()=>{const text=cheers.shift();if(!text){cheer.hidden=true;cheerTimer=0;return;}put(cheer.querySelector('span')!,text);cheer.hidden=false;cheer.classList.remove('pop');void cheer.offsetWidth;cheer.classList.add('pop');cheerTimer=window.setTimeout(nextCheer,cheers.length?2600:4600);};
-  const celebrate=(text:string)=>{cheers.push(text);if(!cheerTimer)nextCheer();};
+  let spokeAt=-Infinity;
+  const celebrate=(text:string)=>{spokeAt=performance.now();el('#toast').classList.remove('visible');cheers.push(text);if(!cheerTimer)nextCheer();};
   const objectiveName=(id:string)=>document.querySelector(`.objective-row[data-objective="${CSS.escape(id)}"] b`)?.textContent??id;
   function showIncome(amount:number):void {
     const anchor=[el('#cash'),...document.querySelectorAll<HTMLElement>('.tool-balance')].find(node=>node.getClientRects().length>0);if(!anchor)return;
@@ -202,7 +237,9 @@ export function createStudioFlow(host:StudioFlowHost) {
   // ---- menu copy -----------------------------------------------------------------------------------
   setText(el('#new-game span'),'flow.menu.ride.title');setText(el('#new-game small'),'flow.menu.ride.copy');
 
-  function sync():void {renderCard();renderSuggest();renderQuick();renderRewards();renderGoals();}
+  function sync():void {host.refreshCash();renderCard();renderSuggest();renderQuick();renderMoney();renderRewards();renderGoals();}
   const observer=new MutationObserver(()=>sync());for(const selector of ['#station-planner','#planner','#operations-panel'])observer.observe(el(selector),{attributes:true,attributeFilter:['hidden','data-phase','data-mode']});
-  return {sync,renderCard,openStationTool};
+  /** True right after a milestone banner started: the banner is the only voice for that moment. */
+  const speaking=()=>{renderRewards();return performance.now()-spokeAt<400;};
+  return {sync,renderCard,openStationTool,speaking};
 }

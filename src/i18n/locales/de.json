@@ -947,6 +947,22 @@
     "flow.goals.less": "Nur das nächste Ziel",
     "flow.goals.done": "Alle Ziele erreicht",
     "flow.menu.ride.title": "Erste Fahrt",
-    "flow.menu.ride.copy": "Schritt für Schritt bis zur ersten Fahrkarte. Nur Norwegen."
+    "flow.menu.ride.copy": "Schritt für Schritt bis zur ersten Fahrkarte. Nur Norwegen.",
+    "flow.finance.overdrawn": "Dein Konto ist überzogen: {amount} von höchstens {limit}. Deine Züge fahren weiter, und neue Einnahmen gleichen das Konto aus.",
+    "flow.finance.limitReached": "Der Kreditrahmen ist ausgeschöpft. Weitere Betriebskosten werden dir erlassen, bis wieder Geld hereinkommt.",
+    "flow.finance.purchase": "Zum Bauen und Kaufen brauchst du wieder genug Guthaben.",
+    "flow.finance.recovered": "Dein Konto ist wieder im Plus.",
+    "flow.aid.offer": "Dein Geld reicht nicht für den nächsten Schritt. Du kannst einmalig {amount} Starthilfe bekommen.",
+    "flow.aid.action": "Starthilfe annehmen",
+    "flow.aid.claimed": "{amount} Starthilfe erhalten. Baue damit eine Strecke, die Geld einbringt.",
+    "flow.aid.used": "Du hast die Starthilfe schon genutzt.",
+    "flow.line.busy": "Auf dieser Strecke fährt schon ein Zug. Ein zweiter muss warten.",
+    "flow.reason.Starter aid was already used": "Du hast die Starthilfe schon genutzt.",
+    "flow.reason.Starter aid is not available": "Starthilfe gibt es gerade nicht.",
+    "Starter aid": "Starthilfe",
+    "Monthly summary": "Monatssumme",
+    "Deliver freight": "Güter liefern",
+    "Deliver mail": "Post liefern",
+    "Goal": "Ziel"
   }
 }

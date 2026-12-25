@@ -15,6 +15,7 @@ import { SimulationClock } from '../simulation/clock.js';
 import type { GridTerrain } from '../world/terrain.js';
 import {EngineeredTerrain} from '../world/engineered-terrain.js';
 import { createSimulationSystems } from '../simulation/systems.js';
+import {evaluateObjectives} from '../simulation/objectives.js';
 import {updateLearningAfterCommand,updateLearningFromSimulation} from '../ui/tutorial.js';
 
 export interface GameOptions {
@@ -63,6 +64,8 @@ export class RailFrontierGame implements GameApplication {
       const working=structuredClone(this.state);
       const effect=executeCommand(working,envelope.command,{terrain:this.terrain,speed:this.runtimeSpeed},this.handlers);
       updateLearningAfterCommand(working,envelope.command,effect.createdIds);
+      // Goals such as connecting two towns are met by building, so they are checked without waiting for the clock.
+      if(envelope.command.type!=='setSpeed')evaluateObjectives(working);
       working.operations.lastCommandSequence=envelope.sequence;
       const committed=freezeCommittedState(validateState(working));
       this.terrain.publish(committed.operations.terrain);
