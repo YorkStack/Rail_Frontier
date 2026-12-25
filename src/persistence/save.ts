@@ -12,7 +12,7 @@ import {compileCurve} from '../rail/geometry.js';
 import {RAIL_TO_FORMATION_M,STATION_MAX_RELIEF_M} from '../rail/station-layout.js';
 
 export const SAVE_LIMITS=Object.freeze({
-  bytes:20_000_000,nodes:25_000,edges:25_000,stations:5_000,trains:2_000,routes:5_000,towns:5_000,industries:5_000,ledger:100_000,
+  bytes:20_000_000,nodes:25_000,edges:25_000,stations:5_000,trains:2_000,routes:5_000,towns:5_000,industries:5_000,ledger:160_000,
   demand:50_000,reservations:25_000,monthlyAccounts:10_000,objectives:1_000,vehicleIdsPerTrain:128,pathEdgesPerTrain:25_000,cargoLotsPerEntity:2_048,stopsPerRoute:512,spansPerEdge:2_048,terrainOperations:50_000,earthworkSections:2_048
 });
 const record=(value:unknown):Record<string,unknown>|null=>typeof value==='object'&&value!==null&&!Array.isArray(value)?value as Record<string,unknown>:null;

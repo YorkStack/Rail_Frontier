@@ -4,6 +4,7 @@ import { generateDailyDemand } from './demand.js';
 import { createTrainSimulation } from './trains.js';
 import { postDailyMaintenance } from './maintenance.js';
 import { rebuildMonthlyAccounts } from './accounting.js';
+import { compactLedger } from './ledger-compaction.js';
 import { evaluateObjectives } from './objectives.js';
 import { advanceIndustries } from './industry.js';
 import { advanceTownEconomies } from './city.js';
@@ -13,7 +14,7 @@ export function createSimulationSystems():(state:GameState)=>void {
   return state=>{
     trains(state);
     advanceIndustries(state);
-    if(state.tick%ECONOMY_INTERVAL_TICKS===0){advanceTownEconomies(state);generateDailyDemand(state);postDailyMaintenance(state);rebuildMonthlyAccounts(state);}
+    if(state.tick%ECONOMY_INTERVAL_TICKS===0){advanceTownEconomies(state);generateDailyDemand(state);postDailyMaintenance(state);compactLedger(state);rebuildMonthlyAccounts(state);}
     evaluateObjectives(state);
   };
 }

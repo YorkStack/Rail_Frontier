@@ -1,5 +1,7 @@
+import { ECONOMY_INTERVAL_TICKS } from './clock.js';
 import { allocateId, type GameState, type Id, type Money, type Transaction } from '../domain/model.js';
 
+export const RUNNING_COST_DESCRIPTION='Train running cost';
 export type TransactionCategory=Transaction['category'];
 
 /** Upkeep and running costs may take cash this far below zero; purchases never may. */
@@ -38,7 +40,7 @@ export function postTransaction(state:GameState,post:TransactionPost):Id<'transa
   if(!Number.isSafeInteger(cash))throw new Error('Transaction exceeds finance range');
   if(post.amount<0&&cash<(post.category==='maintenance'?-OVERDRAFT_LIMIT:0))throw new Error('Insufficient funds');
   const id=allocateId(state,'transaction');
-  state.company.ledger.push({id,tick:state.tick,...post});
+  state.company.ledger.push(Object.freeze({id,tick:state.tick,...post}));
   state.company.cash=cash;
   return id;
 }
@@ -71,6 +73,22 @@ export function reconcileCash(state:Pick<GameState,'company'>):Money {
   return cash;
 }
 
+/** Charge immediately, but keep one ledger entry per train and economic day. */
+function postRunningCost(state:GameState,trainId:Id<'train'>,amount:Money):Money {
+  const {company}=state,day=Math.floor(state.tick/ECONOMY_INTERVAL_TICKS);
+  for(let index=company.ledger.length-1;index>=0;index--) {
+    const entry=company.ledger[index]!;if(Math.floor(entry.tick/ECONOMY_INTERVAL_TICKS)<day)break;
+    if(entry.entityId!==trainId||entry.description!==RUNNING_COST_DESCRIPTION)continue;
+    if(reconcileCash(state)!==company.cash)throw new Error('Ledger does not reconcile');
+    const payable=Math.min(amount,Math.max(0,company.cash+OVERDRAFT_LIMIT)),total=entry.amount-payable,cash=company.cash-payable;
+    if(!Number.isSafeInteger(total)||!Number.isSafeInteger(cash))throw new Error('Transaction exceeds finance range');
+    // Replace rather than edit the entry: published snapshots share it.
+    if(payable>0){company.ledger[index]=Object.freeze({...entry,amount:total});company.cash=cash;}
+    return payable;
+  }
+  return postOperatingCost(state,amount,trainId,RUNNING_COST_DESCRIPTION);
+}
+
 /** Convert fractional per-kilometre operating cost into exact ledger postings. */
 export function accrueRunningCost(state:GameState,trainId:Id<'train'>,distanceM:number,costPerKm:Money):Money {
   if(!Number.isFinite(distanceM)||distanceM<0)throw new Error('Running distance must be finite and non-negative');
@@ -82,7 +100,7 @@ export function accrueRunningCost(state:GameState,trainId:Id<'train'>,distanceM:
   const whole=Math.floor(total),remainder=total-whole;
   const nextDistance=service.distanceM+distanceM,nextOperating=service.operatingCosts+whole;
   if(!Number.isFinite(nextDistance)||!Number.isSafeInteger(nextOperating)||remainder<0||remainder>=1)throw new Error('Invalid running cost accumulation');
-  const paid=whole>0?postOperatingCost(state,whole,trainId,'Train running cost'):0;
+  const paid=whole>0?postRunningCost(state,trainId,whole):0;
   service.distanceM=nextDistance;
   service.operatingCosts+=paid;
   service.costRemainder=remainder;
