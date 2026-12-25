@@ -4,7 +4,7 @@ These are the implemented initial economic rules. Values are data-driven balance
 
 ## Calendar and demand
 
-1 economic day = 1,200 ticks. 30-day month / 360-day year. Generate destination-specific passenger queues once at each day boundary. A town produces floor(population×0.025) passengers per day. Destination weights: sqrt(destinationPopulation)/(1+straightLineDistanceKm/10), excluding origin. Allocate integer totals by largest remainder, ties by town ID. Cap each OD queue at seven days of its current generation; no stochastic hidden arrivals required. Town attractiveness/service multipliers can later modify weights using the same queues.
+1 economic day = 1,200 ticks. 30-day month / 360-day year. Generate destination-specific passenger queues once at each day boundary. A new company also starts with one ordinary daily batch dated tick 0, so its first train does not leave empty; loading a save never adds a batch. A town produces floor(population×0.025) passengers per day. Destination weights: sqrt(destinationPopulation)/(1+straightLineDistanceKm/10), excluding origin. Allocate integer totals by largest remainder, ties by town ID. Cap each OD queue at seven days of its current generation; no stochastic hidden arrivals required. Town attractiveness/service multipliers can later modify weights using the same queues.
 
 Coverage assigns a town to the closest eligible station within StationDefinition.coverageRadiusM, ties by station ID. A town's demand belongs to one station at a time; coverage changes never duplicate queues. Passengers board only when their destination station lies on the planned service and free coach capacity exists. Board oldest queues first with stable destination ordering. Unserved passengers remain queued up to the cap.
 
