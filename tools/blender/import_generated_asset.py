@@ -146,13 +146,17 @@ def fit(obj, out):
         cap(mesh); mesh.to_mesh(obj.data); mesh.free()
     if 'tile' in out:                                               # lengthen a vehicle by repeating one bay instead of stretching it
         axis, a, b, count = out['tile']; base = obj.data.copy(); mesh = bmesh.new(); normal = [0, 0, 0]; normal[axis] = 1; step = b - a
-        def slab(low, high, shift):
+        def slab(low, high, shift, reflect=False):
             piece = bmesh.new(); piece.from_mesh(base)
             for at, inner in ((low, True), (high, False)):
                 if at is not None: plane = [0, 0, 0]; plane[axis] = at; bmesh.ops.bisect_plane(piece, geom=piece.verts[:] + piece.edges[:] + piece.faces[:], plane_co=plane, plane_no=normal, clear_inner=inner, clear_outer=not inner)
-            cap(piece); move = [0, 0, 0]; move[axis] = shift; bmesh.ops.translate(piece, verts=piece.verts, vec=move); data = bpy.data.meshes.new('slab'); piece.to_mesh(data); piece.free(); mesh.from_mesh(data)
+            cap(piece)
+            if reflect:                                             # odd bays run backwards, so planks and logs meet at every joint
+                for vertex in piece.verts: vertex.co[axis] = low + high - vertex.co[axis]
+                bmesh.ops.reverse_faces(piece, faces=piece.faces)
+            move = [0, 0, 0]; move[axis] = shift; bmesh.ops.translate(piece, verts=piece.verts, vec=move); data = bpy.data.meshes.new('slab'); piece.to_mesh(data); piece.free(); mesh.from_mesh(data)
         slab(None, a, 0); slab(b, None, step * (count - 1))
-        for index in range(count): slab(a, b, step * index)
+        for index in range(count): slab(a, b, step * index, count % 2 == 1 and index % 2 == 1)
         mesh.to_mesh(obj.data); mesh.free()
     if out.get('align'):                                             # generated at a slant: square the walls to the axes (area-weighted wall normals, modulo 90 degrees)
         walls = [(math.atan2(f.normal.y, f.normal.x) * 4, f.area) for f in obj.data.polygons if abs(f.normal.z) < .25]; turn = -math.atan2(sum(math.sin(a) * w for a, w in walls), sum(math.cos(a) * w for a, w in walls)) / 4

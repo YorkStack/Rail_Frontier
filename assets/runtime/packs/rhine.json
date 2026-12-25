@@ -886,7 +886,7 @@
         {
           "path": "/models/rhine/rhine-g3_lod0.glb",
           "maxTriangles": 7000,
-          "maxBytes": 950000
+          "maxBytes": 1050000
         },
         {
           "path": "/models/rhine/rhine-g3_lod1.glb",
@@ -913,7 +913,7 @@
         {
           "path": "/models/rhine/rhine-p8_lod0.glb",
           "maxTriangles": 7000,
-          "maxBytes": 950000
+          "maxBytes": 1050000
         },
         {
           "path": "/models/rhine/rhine-p8_lod1.glb",
@@ -967,7 +967,7 @@
         {
           "path": "/models/rhine/rhine-e10_lod0.glb",
           "maxTriangles": 7000,
-          "maxBytes": 950000
+          "maxBytes": 1050000
         },
         {
           "path": "/models/rhine/rhine-e10_lod1.glb",
@@ -994,7 +994,7 @@
         {
           "path": "/models/rhine/rhine-coach_lod0.glb",
           "maxTriangles": 5700,
-          "maxBytes": 950000
+          "maxBytes": 1050000
         },
         {
           "path": "/models/rhine/rhine-coach_lod1.glb",
@@ -1021,7 +1021,7 @@
         {
           "path": "/models/rhine/rhine-modern-coach_lod0.glb",
           "maxTriangles": 6500,
-          "maxBytes": 950000
+          "maxBytes": 1050000
         },
         {
           "path": "/models/rhine/rhine-modern-coach_lod1.glb",
@@ -1048,7 +1048,7 @@
         {
           "path": "/models/rhine/rhine-mail_lod0.glb",
           "maxTriangles": 5700,
-          "maxBytes": 950000
+          "maxBytes": 1050000
         },
         {
           "path": "/models/rhine/rhine-mail_lod1.glb",
@@ -1075,7 +1075,7 @@
         {
           "path": "/models/rhine/rhine-coal_lod0.glb",
           "maxTriangles": 5200,
-          "maxBytes": 950000
+          "maxBytes": 1050000
         },
         {
           "path": "/models/rhine/rhine-coal_lod1.glb",
@@ -1102,7 +1102,7 @@
         {
           "path": "/models/rhine/rhine-hopper_lod0.glb",
           "maxTriangles": 5200,
-          "maxBytes": 950000
+          "maxBytes": 1050000
         },
         {
           "path": "/models/rhine/rhine-hopper_lod1.glb",
@@ -1129,7 +1129,7 @@
         {
           "path": "/models/rhine/rhine-goods_lod0.glb",
           "maxTriangles": 4400,
-          "maxBytes": 950000
+          "maxBytes": 1050000
         },
         {
           "path": "/models/rhine/rhine-goods_lod1.glb",
@@ -1156,7 +1156,7 @@
         {
           "path": "/models/rhine/rhine-flat_lod0.glb",
           "maxTriangles": 5200,
-          "maxBytes": 950000
+          "maxBytes": 1050000
         },
         {
           "path": "/models/rhine/rhine-flat_lod1.glb",
@@ -1183,7 +1183,7 @@
         {
           "path": "/models/rhine/rhine-tank_lod0.glb",
           "maxTriangles": 5000,
-          "maxBytes": 950000
+          "maxBytes": 1050000
         },
         {
           "path": "/models/rhine/rhine-tank_lod1.glb",

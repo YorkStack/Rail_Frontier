@@ -11,7 +11,7 @@
     1024,
     256
    ],
-   "colours": 96,
+   "colours": 208,
    "lod0": 6800,
    "lod1": 1380,
    "rebake": {
@@ -23,7 +23,7 @@
     1500
    ],
    "maxBytes": [
-    950000,
+    1050000,
     330000
    ],
    "glassMaterial": "RF_Glass_Vehicle",

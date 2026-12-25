@@ -50,7 +50,7 @@
     "cards": 3,
     "sides": 6,
     "rings": 6,
-    "shade": 1.15
+    "shade": 1.0
    }
   },
   {
@@ -103,7 +103,7 @@
     "cards": 3,
     "sides": 6,
     "rings": 6,
-    "shade": 1.15
+    "shade": 1.0
    }
   }
  ]
