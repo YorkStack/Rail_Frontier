@@ -14,6 +14,9 @@ One JSON file per raw generation. Run one with:
 | `trim`, `align` | Cut stray rails or duplicates (fractions of the raw bounds); square a slanted generation to the axes |
 | `parts`, `mirror`, `tile`, `clamp`, `thin` | Several placed copies, reflect the good half, repeat (`n`) or remove (`0`) a bay, flatten protrusions, thin a dense region |
 | `lod0`, `lod1`, `cards`, `rebake` | Triangle targets; `cards` builds a tree LOD1 from cutout cards and an opaque crown; `rebake` (`voxel`, `reach` in metres) skins, decimates and re-bakes LOD1 |
+| `row` | Far LOD for a hedge or vine row: two side cards and a top card |
+| `stretch` | Lengthen one zone along an axis: `[axis, [from fractions], [to fractions]]` |
+| `quality` | WebP quality, default 82 |
 | `rebakeNear` | The same skin-and-bake for LOD0; keeps vehicle stripes straight |
 | `lamps` | Glowing `RF_Lamp_Head` discs `[x, z, radius, end]`, snapped to the front (+1) or rear (-1) face |
 | `dull` | Replace a hue range `[low, high, factor]`, for example purple running gear |

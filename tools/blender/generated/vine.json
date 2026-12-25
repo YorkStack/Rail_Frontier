@@ -1,0 +1,68 @@
+{
+ "source": "vine",
+ "job": "7f21295e-0869-40dc-bce7-8a4fe62c606e",
+ "model": "tripo_3d",
+ "prompt": "One straight row of grape vines in a vineyard, evenly spaced thin wooden stakes with gnarled brown vine stems and bright green vine leaves forming a narrow leafy hedge, realistic natural colours, clean game asset, isolated object without ground",
+ "outputs": [
+  {
+   "region": "rhine",
+   "kind": "vegetation",
+   "pivot": "centre",
+   "smooth": 180,
+   "lod0": 1500,
+   "lod1": 6,
+   "texture": [
+    256,
+    128
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ]
+   },
+   "maxTriangles": [
+    1700,
+    10
+   ],
+   "maxBytes": [
+    190000,
+    30000
+   ],
+   "roughness": 0.95,
+   "id": "rhine-vine",
+   "size": [
+    1.2,
+    7.8,
+    2.0
+   ],
+   "material": "RF_Generated_Vine",
+   "requiredNodes": [
+    "ground_origin"
+   ],
+   "maxDimensionsM": [
+    40,
+    45,
+    45
+   ],
+   "trim": [
+    [
+     0,
+     0.32,
+     null
+    ]
+   ],
+   "row": {
+    "cell": 64,
+    "shade": 1.0
+   },
+   "saturation": 0.85,
+   "tint": [
+    0.95,
+    0.95,
+    0.8
+   ]
+  }
+ ]
+}

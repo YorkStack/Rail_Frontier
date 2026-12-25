@@ -1,0 +1,69 @@
+{
+ "source": "juniper",
+ "job": "7b453ad1-0c14-4976-b617-0b06a7291963",
+ "model": "tripo_3d",
+ "prompt": "A desert juniper tree, short thick twisted grey trunk splitting near the ground, broad low irregular crown of dense dusty olive green foliage clumps, realistic natural colours, clean game asset, isolated object without ground",
+ "outputs": [
+  {
+   "region": "arizona",
+   "kind": "vegetation",
+   "pivot": "trunk",
+   "smooth": 180,
+   "lod0": 2100,
+   "lod1": 480,
+   "texture": [
+    512,
+    128
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ]
+   },
+   "maxTriangles": [
+    2200,
+    96
+   ],
+   "maxBytes": [
+    260000,
+    60000
+   ],
+   "roughness": 0.95,
+   "id": "arizona-juniper",
+   "size": [
+    4.2,
+    4.8,
+    4.8
+   ],
+   "material": "RF_Generated_Juniper",
+   "cards": {
+    "cards": 3,
+    "sides": 6,
+    "rings": 4,
+    "shade": 1.12,
+    "levels": [
+     0,
+     0.42,
+     1
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin"
+   ],
+   "maxDimensionsM": [
+    40,
+    45,
+    45
+   ],
+   "saturation": 0.75,
+   "tint": [
+    0.92,
+    0.95,
+    0.85
+   ],
+   "gamma": 0.85
+  }
+ ]
+}

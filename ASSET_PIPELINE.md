@@ -49,12 +49,20 @@ The older generators still write the same file names. Running `generate_norway_s
 
 Generated buildings embed their own facade texture and do not use the shared `RF_Wall_` / `RF_Roof_` bindings. Window panes are separate meshes whose materials start with `RF_Glass` or `RF_Station_Glass`. Lamps are separate discs with the material `RF_Lamp_Head`.
 
-Decoded-texture budgets in `tools/validate-assets.ts` (external plus embedded, with mipmaps): Norway 144 MiB (139 used), Arizona 64 MiB (62 used), Rhine and Tyne 144 MiB each (131 and 126 used). The European packs had no embedded-texture limit before. `node`-side tests load GLB geometry through `tests/glb-geometry.ts`, which drops embedded images.
+Decoded-texture budgets in `tools/validate-assets.ts` (external plus embedded, with mipmaps): Norway, Rhine and Tyne 128 MiB each, Arizona 40 MiB. `node`-side tests load GLB geometry through `tests/glb-geometry.ts`, which drops embedded images.
 
-Still authored on purpose: El 1 (the generation was a three-axle shunter), Di 4 (rounded nose instead of the documented angular cab), Rhine V 100 (no centre cab) and Tyne class 91 (not attempted), plus the Arizona windpump, headframe and freight shed, the Rhine terrace, and the interwar and modern Rhine and Tyne stations.
+Still authored on purpose: El 1 (the generation was a three-axle shunter), Di 4 (rounded nose instead of the documented angular cab), Rhine V 100 (no centre cab), Tyne class 91, the Arizona windpump (thin lattice does not survive generation), yucca and grass, and the interwar and modern Rhine and Tyne stations.
+
+### Texture format
+
+Opaque textures inside GLBs are WebP through the required glTF extension `EXT_texture_webp`, which the installed Three.js `GLTFLoader` reads natively. `tools/blender/glb_webp.py` does the conversion; the importer calls it after every export, and it can be run on existing files (`--edge N` also shrinks them, `--tiles N` limits small repeating tiles). Cutout foliage stays PNG, because lossy WebP discards the colour under transparent texels and gives dark fringes. Validation accepts both formats.
+
+### Sharing one model between packs
+
+Campaign packs load separately, so an id only has to be unique within its pack and an entry may point at a model in another region's folder. `npx tsx tools/share-generated-assets.ts` holds the mapping (common trees, rocks, the rowing boat and the staffage figures, always under the same staffage ids) and copies the source entry's LOD paths and limits. Run it again after re-importing a shared source.
 
 ### Far LODs of generated assets
 
-- **Trees and shrubs** (`cards` in the spec): two or three crossed cutout cards around a small opaque crown, 78 triangles per tree and 38 per shrub, in one mesh, one material and one 256 px (shrub 128 px) palette PNG with a `tRNS` alpha chunk. Cards alone were tried and rejected: from the game's steep camera they turn see-through. The cards are duplicated back to back with upward-leaning custom normals, so both sides light like the crown and no double-sided material is needed.
+- **Trees and shrubs** (`cards` in the spec): two or three crossed cutout cards around a small opaque crown, 90 triangles per tree and about 46 per shrub, in one mesh, one material and one 256 px (shrub 128 px) palette PNG with a `tRNS` alpha chunk. Cards alone were tried and rejected: from the game's steep camera they turn see-through. Each card is cut to the outline of the tree, because the shadow stand-ins draw this geometry without its alpha; a rectangular card would cast a rectangular shadow. The cards are duplicated back to back with upward-leaning custom normals, so both sides light like the crown and no double-sided material is needed.
 - **Alpha handling**: the GLB material is `alphaMode: MASK`, `alphaCutoff: 0.4`. Three.js `GLTFLoader` maps this to `material.alphaTest = 0.4` with `transparent = false`; `material.clone()` keeps it, so the instanced batches stay in the opaque queue and write depth. Do not set `transparent` on these materials. Code that replaces `onBeforeCompile` must keep the `alphatest_fragment` chunk. If far crowns look thin after a change to mip or anisotropy settings, lower `alphaTest` or use `alphaToCoverage` with MSAA.
 - **Buildings, vehicles, people and animals** (`rebake`): the near mesh is voxel-skinned, decimated without UV constraints, unwrapped again and the near colours are baked onto it. This avoids the torn textures of plain decimation; houses stay at or below 600 triangles.

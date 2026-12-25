@@ -24,7 +24,7 @@
    },
    "maxTriangles": [
     2200,
-    90
+    96
    ],
    "maxBytes": [
     420000,
@@ -48,8 +48,13 @@
    "cards": {
     "cards": 3,
     "sides": 6,
-    "rings": 6,
-    "shade": 1.0
+    "rings": 4,
+    "shade": 1.0,
+    "levels": [
+     0,
+     0.42,
+     1
+    ]
    }
   }
  ]

@@ -8,19 +8,28 @@ const gltfSchema=z.object({asset:z.object({version:z.literal('2.0')}),nodes:z.ar
 const packSchema=z.object({version:z.literal(1),campaignId:z.string(),generator:z.object({blender:z.string(),script:z.string(),sceneryScript:z.string().optional(),architectureScript:z.string().optional()}).passthrough(),textures:z.array(z.object({id:z.string(),path:z.string(),role:z.enum(['baseColor','normal','roughness']),colorSpace:z.enum(['srgb','linear'])})).optional(),materialBindings:z.array(z.object({materialPrefix:z.string(),map:z.string(),normalMap:z.string(),roughnessMap:z.string(),repeat:z.tuple([z.number().positive(),z.number().positive()])})).optional(),assets:z.array(z.object({id:z.string(),kind:z.enum(['vehicle','station','building','vegetation','rock','infrastructure']),requiredNodes:z.array(z.string()),maxDimensionsM:tuple,lods:z.array(z.object({path:z.string(),maxTriangles:z.number().int().positive(),maxBytes:z.number().int().positive()})).length(2)}))});
 
 interface Inspection {file:string;bytes:number;triangles:number;materials:number;hasUvs:boolean;embeddedTextureBytes:number;embeddedImageHashes:string[];bounds:{min:number[];max:number[]};dimensions:number[];nodes:Map<string,number[]>}
+function pngSize(data:Buffer):[number,number] {assert.deepEqual([...data.subarray(0,8)],[137,80,78,71,13,10,26,10]);return [data.readUInt32BE(16),data.readUInt32BE(20)];}
+/** Lossy (VP8), lossless (VP8L) and extended (VP8X) WebP headers. */
+function webpSize(data:Buffer):[number,number] {
+  assert.equal(data.toString('latin1',0,4),'RIFF');assert.equal(data.toString('latin1',8,12),'WEBP');const kind=data.toString('latin1',12,16);
+  if(kind==='VP8 ')return [data.readUInt16LE(26)&0x3fff,data.readUInt16LE(28)&0x3fff];
+  if(kind==='VP8L'){const bits=data.readUInt32LE(21);return [(bits&0x3fff)+1,(bits>>>14&0x3fff)+1];}
+  assert.equal(kind,'VP8X');return [data.readUIntLE(24,3)+1,data.readUIntLE(27,3)+1];
+}
 function inspect(file:string):Inspection {
   const bytes=readFileSync(file);assert.equal(bytes.readUInt32LE(0),0x46546c67);assert.equal(bytes.readUInt32LE(4),2);assert.equal(bytes.readUInt32LE(8),bytes.length);assert.equal(bytes.readUInt32LE(16),0x4e4f534a);
   const raw=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString('utf8')),doc=gltfSchema.parse(raw),bounds={min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]},nodes=new Map<string,number[]>();let triangles=0,hasUvs=true;
   let embeddedTextureBytes=0;const embeddedImageHashes:string[]=[];
   const binaryStart=20+bytes.readUInt32LE(12)+8;
   for(const image of raw.images??[]) {
-    assert.equal(image.mimeType,'image/png',`${file}: embedded image must be PNG`);
+    // PNG stays allowed for cutout foliage; opaque textures ship as WebP through EXT_texture_webp.
+    assert.ok(['image/png','image/webp'].includes(image.mimeType),`${file}: embedded image must be PNG or WebP`);
     const view=raw.bufferViews[image.bufferView];assert.equal(view.buffer,0);
-    const png=bytes.subarray(binaryStart+(view.byteOffset??0),binaryStart+(view.byteOffset??0)+view.byteLength);
-    assert.deepEqual([...png.subarray(0,8)],[137,80,78,71,13,10,26,10]);
-    embeddedTextureBytes+=Math.ceil(png.readUInt32BE(16)*png.readUInt32BE(20)*4*4/3);
-    embeddedImageHashes.push(createHash('sha256').update(png).digest('hex'));
+    const data=bytes.subarray(binaryStart+(view.byteOffset??0),binaryStart+(view.byteOffset??0)+view.byteLength),[width,height]=image.mimeType==='image/png'?pngSize(data):webpSize(data);
+    embeddedTextureBytes+=Math.ceil(width*height*4*4/3);
+    embeddedImageHashes.push(createHash('sha256').update(data).digest('hex'));
   }
+  if((raw.images??[]).some((image:{mimeType:string})=>image.mimeType==='image/webp'))assert.ok(raw.extensionsRequired?.includes('EXT_texture_webp'),`${file}: WebP images must declare EXT_texture_webp`);
   for(const node of doc.nodes) {
     if(node.name)nodes.set(node.name,[...(node.translation??[0,0,0])]);
     if(node.mesh===undefined)continue;
@@ -48,7 +57,7 @@ const pack=packSchema.parse(JSON.parse(readFileSync('assets/runtime/packs/norway
 assert.equal(pack.campaignId,'norwegian-fjords');
 assert.equal(new Set(pack.assets.map(asset=>asset.id)).size,pack.assets.length);assert.equal(pack.assets.length,52);assert.equal(pack.assets.filter(asset=>asset.kind==='vehicle').length,7);assert.equal(pack.assets.filter(asset=>asset.kind==='vegetation').length,7);assert.equal(pack.assets.filter(asset=>asset.kind==='rock').length,5);assert.equal(pack.assets.filter(asset=>asset.kind==='building').length,14);
 const textureIds=new Set<string>();let decodedTextureBytes=0;for(const texture of pack.textures??[]){assert.equal(textureIds.has(texture.id),false);textureIds.add(texture.id);assert.equal(texture.role==='baseColor'?texture.colorSpace:'linear',texture.colorSpace);const bytes=readFileSync(`assets/runtime${texture.path}`);assert.deepEqual([...bytes.subarray(0,8)],[137,80,78,71,13,10,26,10]);decodedTextureBytes+=Math.ceil(bytes.readUInt32BE(16)*bytes.readUInt32BE(20)*4*4/3);}
-assert.equal(textureIds.size,12);for(const binding of pack.materialBindings??[])for(const id of [binding.map,binding.normalMap,binding.roughnessMap])assert.ok(textureIds.has(id),`Unknown texture binding ${id}`);
+assert.equal(textureIds.size,3);for(const binding of pack.materialBindings??[])for(const id of [binding.map,binding.normalMap,binding.roughnessMap])assert.ok(textureIds.has(id),`Unknown texture binding ${id}`);
 assert.ok(decodedTextureBytes<=128*1024*1024,`Decoded pack textures exceed 128 MiB: ${decodedTextureBytes}`);
 for(const asset of pack.assets) {
   const inspected=asset.lods.map(lod=>{
@@ -80,10 +89,10 @@ for(const asset of pack.assets) {
 }
 
 const arizonaPack=packSchema.parse(JSON.parse(readFileSync('assets/runtime/packs/arizona.json','utf8'))),arizonaResults=[];
-assert.equal(arizonaPack.campaignId,'arizona-terrain-study');assert.equal(arizonaPack.assets.length,23);assert.equal(arizonaPack.assets.filter(asset=>asset.kind==='building').length,10);assert.equal(arizonaPack.assets.filter(asset=>asset.kind==='station').length,3);assert.equal(new Set(arizonaPack.assets.map(asset=>asset.id)).size,23);
+assert.equal(arizonaPack.campaignId,'arizona-terrain-study');assert.equal(arizonaPack.assets.length,28);assert.equal(arizonaPack.assets.filter(asset=>asset.kind==='building').length,10);assert.equal(arizonaPack.assets.filter(asset=>asset.kind==='station').length,3);assert.equal(new Set(arizonaPack.assets.map(asset=>asset.id)).size,28);
 const arizonaTextureIds=new Set<string>();let arizonaDecodedTextureBytes=0;
 for(const texture of arizonaPack.textures??[]){assert.equal(arizonaTextureIds.has(texture.id),false);arizonaTextureIds.add(texture.id);assert.equal(texture.role==='baseColor'?texture.colorSpace:'linear',texture.colorSpace);const bytes=readFileSync(`assets/runtime${texture.path}`);assert.deepEqual([...bytes.subarray(0,8)],[137,80,78,71,13,10,26,10]);arizonaDecodedTextureBytes+=Math.ceil(bytes.readUInt32BE(16)*bytes.readUInt32BE(20)*4*4/3);}
-assert.equal(arizonaTextureIds.size,24);assert.ok(arizonaDecodedTextureBytes<=32*1024*1024);
+assert.equal(arizonaTextureIds.size,3);assert.ok(arizonaDecodedTextureBytes<=32*1024*1024);
 for(const binding of arizonaPack.materialBindings??[])for(const id of [binding.map,binding.normalMap,binding.roughnessMap])assert.ok(arizonaTextureIds.has(id),`Unknown Arizona texture binding ${id}`);
 const arizonaDetails:Readonly<Record<string,readonly string[]>>={
   'arizona-timber-house-gable':['RF_AZ_Gable_Body','RF_AZ_Gable_Window','RF_AZ_Gable_Door'],
@@ -94,8 +103,8 @@ const arizonaDetails:Readonly<Record<string,readonly string[]>>={
   'arizona-shop-awning':['RF_AZ_Awning_Canopy','RF_AZ_Awning_Window','RF_AZ_Awning_Door'],
   'arizona-depot':['RF_AZ_Depot_Body','RF_AZ_Depot_Door'],
   'arizona-water-tower':['RF_AZ_Tower_Body'],
-  'arizona-freight-shed':['RF_AZ_Freight_RoofLeft','RF_AZ_Freight_Door','RF_AZ_Freight_Platform'],
-  'arizona-mine-headframe':['RF_AZ_Mine_Leg','RF_AZ_Mine_Sheave','RF_AZ_Mine_Shed']
+  'arizona-freight-shed':['RF_AZ_Freight_Body','RF_AZ_Freight_Door'],
+  'arizona-mine-headframe':['RF_AZ_Mine_Body']
 };
 for(const asset of arizonaPack.assets){
   const inspected=asset.lods.map(lod=>{const file=`assets/runtime${lod.path}`,result=inspect(file);assert.ok(result.bytes<=lod.maxBytes,`${asset.id} exceeds byte budget`);assert.ok(result.triangles<=lod.maxTriangles,`${asset.id} exceeds triangle budget`);assert.ok(result.materials<=10,`${asset.id} exceeds material budget`);for(let axis=0;axis<3;axis++)assert.ok(result.dimensions[axis]!<=asset.maxDimensionsM[axis]!+.01,`${asset.id} exceeds dimension ${axis}`);for(const name of asset.requiredNodes)assert.ok(result.nodes.has(name),`${asset.id} is missing ${name}`);assert.ok(result.bounds.min[1]!>=-.02,`${asset.id} extends below its ground pivot`);assert.ok(result.hasUvs,`${asset.id} is missing texture coordinates`);return result;});
@@ -105,11 +114,11 @@ for(const asset of arizonaPack.assets){
   arizonaResults.push({id:asset.id,kind:asset.kind,lods:inspected.map(({nodes:_,...result})=>result)});
 }
 // Generated assets embed their own facades; budgets and measured values are recorded in ASSET_PIPELINE.md.
-assert.ok(decodedTextureBytes<=144*1024*1024,"Norway external + embedded textures exceed 144 MiB");
-assert.ok(arizonaDecodedTextureBytes<=64*1024*1024,"Arizona external + embedded textures exceed 64 MiB");
+assert.ok(decodedTextureBytes<=128*1024*1024,"Norway external + embedded textures exceed 128 MiB");
+assert.ok(arizonaDecodedTextureBytes<=40*1024*1024,"Arizona external + embedded textures exceed 40 MiB");
 const europeResults=[];
 for(const region of ['rhine','tyne']){
- const regional=packSchema.parse(JSON.parse(readFileSync(`assets/runtime/packs/${region}.json`,'utf8'))),ids=new Set(regional.assets.map(a=>a.id));assert.equal(ids.size,46);assert.equal(regional.assets.filter(a=>a.kind==='vehicle').length,12);
+ const regional=packSchema.parse(JSON.parse(readFileSync(`assets/runtime/packs/${region}.json`,'utf8'))),ids=new Set(regional.assets.map(a=>a.id));assert.equal(ids.size,58);assert.equal(regional.assets.filter(a=>a.kind==='vehicle').length,12);
  const textures=new Set<string>();let textureBytes=0,embeddedBytes=0;
  for(const t of regional.textures??[]){assert.ok(!textures.has(t.id));textures.add(t.id);const png=readFileSync(`assets/runtime${t.path}`);assert.deepEqual([...png.subarray(0,8)],[137,80,78,71,13,10,26,10]);textureBytes+=Math.ceil(png.readUInt32BE(16)*png.readUInt32BE(20)*4*4/3);}
  assert.ok(textureBytes<16*1024*1024);for(const binding of regional.materialBindings??[])for(const id of [binding.map,binding.normalMap,binding.roughnessMap])assert.ok(textures.has(id));
@@ -118,7 +127,7 @@ for(const region of ['rhine','tyne']){
  if(asset.kind==='vehicle'){assert.ok(results[0]!.nodes.get('coupler_front')![2]!<0);assert.ok(results[0]!.nodes.get('coupler_rear')![2]!>0);}
  if(asset.kind==='station'){const n=results[0]!.nodes;assert.ok(n.get('roof_ridge')![1]!>n.get('roof_eave_left')![1]!+.5);}
  }
- assert.ok(textureBytes+embeddedBytes<=144*1024*1024,`${region} external + embedded textures exceed 144 MiB`);
+ assert.ok(textureBytes+embeddedBytes<=128*1024*1024,`${region} external + embedded textures exceed 128 MiB`);
  europeResults.push({campaignId:regional.campaignId,assets:regional.assets.length,decodedTextureBytes:textureBytes+embeddedBytes});
 }
 console.log(JSON.stringify({formatValidated:true,engineImportValidated:false,regionalPacks:europeResults,probe:probeResults,packs:[{campaignId:pack.campaignId,generator:pack.generator,decodedTextureBytes,assets:packResults},{campaignId:arizonaPack.campaignId,generator:arizonaPack.generator,decodedTextureBytes:arizonaDecodedTextureBytes,assets:arizonaResults}]},null,2));

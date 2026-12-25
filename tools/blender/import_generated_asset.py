@@ -15,6 +15,7 @@ from mathutils.bvhtree import BVHTree
 
 ROOT = Path(__file__).resolve().parents[2]
 ARGS = sys.argv[sys.argv.index('--') + 1:]
+sys.path.insert(0, str(Path(__file__).resolve().parent)); from glb_webp import convert as webp
 SPEC = json.loads(Path(ARGS[0]).read_text()); RAW = Path(ARGS[1])
 ONLY = ARGS[ARGS.index('--only') + 1] if '--only' in ARGS else None
 WORK = ROOT / 'artifacts/generated-textures'; WORK.mkdir(parents=True, exist_ok=True)
@@ -60,7 +61,9 @@ def pixels(image):
 
 
 def shrink(rgb, size):
-    while rgb.shape[0] > size: rgb = (rgb[::2, ::2] + rgb[1::2, ::2] + rgb[::2, 1::2] + rgb[1::2, 1::2]) / 4
+    while rgb.shape[0] >= size * 2: rgb = (rgb[::2, ::2] + rgb[1::2, ::2] + rgb[::2, 1::2] + rgb[1::2, 1::2]) / 4
+    if rgb.shape[0] > size:                                          # e.g. 768 px: bilinear from the next power of two
+        at = (np.arange(size) + .5) * rgb.shape[0] / size - .5; low = np.clip(at.astype(int), 0, rgb.shape[0] - 2); t = (at - low)[:, None, None]; rgb = rgb[low] * (1 - t) + rgb[low + 1] * t; t = (at - low)[None, :, None]; rgb = rgb[:, low] * (1 - t) + rgb[:, low + 1] * t
     return rgb
 
 
@@ -144,6 +147,9 @@ def fit(obj, out):
             if limit is None: continue
             plane = [0, 0, 0]; plane[axis] = lo[axis] + (hi[axis] - lo[axis]) * limit; bmesh.ops.bisect_plane(mesh, geom=mesh.verts[:] + mesh.edges[:] + mesh.faces[:], plane_co=plane, plane_no=normal, clear_inner=inner, clear_outer=not inner)
         cap(mesh); mesh.to_mesh(obj.data); mesh.free()
+    if 'stretch' in out:                                            # lengthen one zone only: [axis, [from fractions], [to fractions]]
+        axis, source_at, target_at = out['stretch']; lo, hi = bounds(obj); span = hi[axis] - lo[axis]
+        for vertex in obj.data.vertices: vertex.co[axis] = lo[axis] + span * float(np.interp((vertex.co[axis] - lo[axis]) / span, source_at, target_at))
     if 'tile' in out:                                               # lengthen a vehicle by repeating one bay instead of stretching it
         axis, a, b, count = out['tile']; base = obj.data.copy(); mesh = bmesh.new(); normal = [0, 0, 0]; normal[axis] = 1; step = b - a
         def slab(low, high, shift, reflect=False):
@@ -229,13 +235,24 @@ def tree_cards(obj, rgb, rule):
                 hit = ray(origin + right * ((j + .5) / fine) + up * (1 - (i + .5) / fine), direction)
                 if hit is None: continue
                 shade = .70 + .30 * max(0, hit[1].z if hit[1].dot(direction) < 0 else -hit[1].z); y, x = row * fine + i, column * fine + j; colour[y, x] = hit[2] * shade; cover[y, x] = 1
-    def quad(slot, corners, normal):
-        row, column = divmod(slot, 2); base = len(verts); verts.extend(corners); faces.append((base, base + 1, base + 2, base + 3)); u0, v0 = column / 2, 1 - (row + 1) / 2; e = .5 / cell / 2
-        uv.extend([(u0 + e, v0 + e), (u0 + .5 - e, v0 + e), (u0 + .5 - e, v0 + .5 - e), (u0 + e, v0 + .5 - e)]); normals.extend([normal] * 4)
+    def outline(slot, right, lit, back):
+        """Cut the card to the silhouette: the game's shadow pass draws this geometry without its alpha."""
+        row, column = divmod(slot, 2); part = cover[row * fine:(row + 1) * fine, column * fine:(column + 1) * fine][::-1] > 0; wide = [(np.nonzero(line)[0].min() / fine, (np.nonzero(line)[0].max() + 1) / fine) if line.any() else None for line in part]
+        spread = [w[1] - w[0] if w else 0 for w in wide]; crown = next((i for i, v in enumerate(spread) if v > .38 * max(spread)), 0) / fine; levels = ([0, crown - .004] if crown > .03 else []) + [crown + .004 + (.996 - crown) * t for t in rule.get('levels', (0, .3, .66, 1))]; ring = []
+        for index, level in enumerate(levels):
+            trunk = crown > .03 and index < 2; reach_at = .06 if not trunk else .02; near = [w for i, w in enumerate(wide) if w and abs(i / fine - level) <= reach_at and (i / fine < crown) == trunk] or [w for w in wide if w][:1]
+            ring.append((level, max(0, min(w[0] for w in near)), min(1, max(w[1] for w in near))))
+        u0, v0 = column / 2, 1 - (row + 1) / 2
+        for normal, flip in ((lit, False), (back, True)):
+            base = len(verts)
+            for level, low, high in ring:
+                for at in (low, high): verts.append(right * (at * 2 - 1) * half + Vector((0, 0, level * height))); uv.append((u0 + min(max(at, .006), .994) / 2, v0 + min(max(level, .006), .994) / 2)); normals.append(normal)
+            for i in range(len(ring) - 1):
+                q = (base + i * 2, base + i * 2 + 1, base + i * 2 + 3, base + i * 2 + 2); faces.append(tuple(reversed(q)) if flip else q)
     for k in range(count):
         angle = math.pi * k / count; right = Vector((math.cos(angle), math.sin(angle), 0)); out = Vector((right.y, -right.x, 0)); slot = k
-        bake(slot, -right * half + out * half * 1.6, right * half * 2, Vector((0, 0, height)), -out); a, b = -right * half, right * half; top = Vector((0, 0, height)); lit = (out * .7 + Vector((0, 0, .7))).normalized(); back = (-out * .7 + Vector((0, 0, .7))).normalized()
-        quad(slot, [a, b, b + top, a + top], lit); quad(slot, [a, b, b + top, a + top], back); faces[-1] = tuple(reversed(faces[-1]))
+        bake(slot, -right * half + out * half * 1.6, right * half * 2, Vector((0, 0, height)), -out); lit = (out * .7 + Vector((0, 0, .7))).normalized(); back = (-out * .7 + Vector((0, 0, .7))).normalized()
+        outline(slot, right, lit, back)
     # Opaque inner crown in the fourth atlas cell: cards alone turn see-through from the game's steep camera.
     sides, rings = rule.get('sides', 6), rule.get('rings', 5); radius = np.zeros((fine, fine)); reach = half * 2
     for i in range(fine):
@@ -257,6 +274,25 @@ def tree_cards(obj, rgb, rule):
     for r in range(rings):
         for k in range(sides):
             a = first + r * (sides + 1) + k; b = a + 1; c, d = b + sides + 1, a + sides + 1; faces += [(a, b, c)] + ([(a, c, d)] if r < rings - 1 else [])
+    return finish_cards(obj, verts, faces, uv, normals, colour, cover, cell, rule)
+
+
+def row_cards(obj, rgb, rule):
+    """Far LOD of a hedge or vine row along Y: one cutout card on each long side and one on top."""
+    ray = sampler(obj, rgb); lo, hi = bounds(obj); cell = rule.get('cell', 64); fine = cell * 2; colour = np.zeros((fine * 2, fine * 2, 3)); cover = np.zeros((fine * 2, fine * 2)); verts, faces, uv, normals = [], [], [], []; middle = (lo[0] + hi[0]) / 2; half = (hi[0] - lo[0]) * .28; length = Vector((0, hi[1] - lo[1], 0)); top = hi[2]
+    views = [(Vector((hi[0] + 1, lo[1], 0)), length, Vector((0, 0, top)), Vector((-1, 0, 0)), [(middle + half, lo[1], 0), (middle + half, hi[1], 0), (middle + half, hi[1], top), (middle + half, lo[1], top)], Vector((.6, 0, .8))),
+             (Vector((lo[0] - 1, hi[1], 0)), -length, Vector((0, 0, top)), Vector((1, 0, 0)), [(middle - half, hi[1], 0), (middle - half, lo[1], 0), (middle - half, lo[1], top), (middle - half, hi[1], top)], Vector((-.6, 0, .8))),
+             (Vector((hi[0], lo[1], top + 1)), length, Vector((lo[0] - hi[0], 0, 0)), Vector((0, 0, -1)), [(hi[0], lo[1], top * .86), (hi[0], hi[1], top * .86), (lo[0], hi[1], top * .86), (lo[0], lo[1], top * .86)], Vector((0, 0, 1)))]
+    for slot, (origin, right, up, direction, corners, normal) in enumerate(views):
+        row, column = divmod(slot, 2); base = len(verts); verts.extend(corners); faces.append(tuple(range(base, base + 4))); u0, v0 = column / 2, 1 - (row + 1) / 2; e = .25 / cell; uv.extend([(u0 + e, v0 + e), (u0 + .5 - e, v0 + e), (u0 + .5 - e, v0 + .5 - e), (u0 + e, v0 + .5 - e)]); normals.extend([normal] * 4)
+        for i in range(fine):
+            for j in range(fine):
+                hit = ray(origin + right * ((j + .5) / fine) + up * (1 - (i + .5) / fine), direction)
+                if hit: colour[row * fine + i, column * fine + j] = hit[2] * (.72 + .28 * max(0, hit[1].z)); cover[row * fine + i, column * fine + j] = 1
+    return finish_cards(obj, verts, faces, uv, normals, colour, cover, cell, rule)
+
+
+def finish_cards(obj, verts, faces, uv, normals, colour, cover, cell, rule):
     solid = cover > 0; mean = colour[solid].mean(axis=0) if solid.any() else np.ones(3) * .3; filled = np.where(solid[..., None], colour, mean)
     small = filled.reshape(cell * 2, 2, cell * 2, 2, 3); weight = cover.reshape(cell * 2, 2, cell * 2, 2); total = weight.sum(axis=(1, 3)); rgb_small = np.where(total[..., None] > 0, (small * weight[..., None]).sum(axis=(1, 3)) / np.maximum(total, 1)[..., None], mean) * rule.get('shade', .9)
     alpha = (total >= rule.get('coverage', 1)).astype(float)       # generous: mipmaps thin cutouts at distance
@@ -271,7 +307,6 @@ def tree_cards(obj, rgb, rule):
     for polygon in mesh.polygons: polygon.use_smooth = True
     mesh.normals_split_custom_set([normals[loop.vertex_index] for loop in mesh.loops]); cards = bpy.data.objects.new('cards', mesh); bpy.context.collection.objects.link(cards); bpy.data.objects.remove(obj)
     return cards, rgb_small, alpha
-
 
 def rebake(obj, rgb, target, size, angle, rule):
     """Light LOD without torn UVs: voxel skin, decimate, unwrap again and bake the near model's colours onto it (Cycles, one sample)."""
@@ -379,6 +414,7 @@ def build(out, lod):
     if 'thin' in out: thin(obj, out['thin'], lod)
     alpha = None
     if lod and 'cards' in out: obj, rgb, alpha = tree_cards(obj, rgb, out['cards'])
+    elif lod and 'row' in out: obj, rgb, alpha = row_cards(obj, rgb, out['row'])
     elif not lod and 'rebakeNear' in out: obj, rgb = rebake(obj, rgb, out['lod0'] - len(panes) * 2, out['texture'][0], out.get('smooth', 60), out['rebakeNear'])
     elif lod and 'rebake' in out: obj, rgb = rebake(obj, rgb, out['lod1'] - len(panes) * 2, out['texture'][1], out.get('smooth', 60), out['rebake'])
     else: decimate(obj, out['lod%d' % lod] - len(panes) * 2)
@@ -398,6 +434,7 @@ def build(out, lod):
     for name, position in {**old_nodes(out.get('compare', out['id'])), **out.get('nodes', {})}.items(): empty(name, position)
     path = ROOT / out.get('directory', f"assets/runtime/models/{out['region']}") / f"{out['id']}_lod{lod}.glb"
     path.parent.mkdir(parents=True, exist_ok=True); bpy.ops.export_scene.gltf(filepath=str(path), export_format='GLB', export_yup=True, export_animations=False, export_cameras=False, export_lights=False)
+    webp(path, out.get('quality', 82), 128 if out['kind'] == 'station' else None)
     total = sum(triangles(o) for o in bpy.context.scene.objects if o.type == 'MESH'); print('RF_GENERATED', out['id'], 'lod', lod, 'triangles', total, 'bytes', path.stat().st_size, 'panes', len(panes)); return path
 
 

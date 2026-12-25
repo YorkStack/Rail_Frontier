@@ -1,0 +1,130 @@
+{
+ "source": "hawthorn",
+ "job": "7265949d-5a0f-4ce9-a050-cade089f7f56",
+ "model": "tripo_3d",
+ "prompt": "A single windswept hawthorn tree, short twisted dark trunk leaning to one side, crown of small dense dark green leaves blown to one side by the wind, realistic natural colours, neutral even lighting, clean game asset, isolated object",
+ "outputs": [
+  {
+   "region": "tyne",
+   "kind": "vegetation",
+   "pivot": "trunk",
+   "smooth": 180,
+   "lod0": 2100,
+   "lod1": 480,
+   "texture": [
+    512,
+    128
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ]
+   },
+   "maxTriangles": [
+    2200,
+    96
+   ],
+   "maxBytes": [
+    260000,
+    60000
+   ],
+   "roughness": 0.95,
+   "id": "tyne-oak",
+   "size": [
+    8.2,
+    9.4,
+    8.8
+   ],
+   "material": "RF_Generated_Hawthorn",
+   "cards": {
+    "cards": 3,
+    "sides": 6,
+    "rings": 4,
+    "shade": 1.12,
+    "levels": [
+     0,
+     0.42,
+     1
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin"
+   ],
+   "maxDimensionsM": [
+    40,
+    45,
+    45
+   ],
+   "saturation": 1.1,
+   "gamma": 0.74
+  },
+  {
+   "region": "arizona",
+   "kind": "vegetation",
+   "pivot": "trunk",
+   "smooth": 180,
+   "lod0": 2100,
+   "lod1": 480,
+   "texture": [
+    256,
+    128
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ]
+   },
+   "maxTriangles": [
+    2200,
+    96
+   ],
+   "maxBytes": [
+    200000,
+    60000
+   ],
+   "roughness": 0.95,
+   "id": "arizona-mesquite",
+   "size": [
+    4.9,
+    5.6,
+    4.6
+   ],
+   "material": "RF_Generated_Mesquite",
+   "cards": {
+    "cards": 3,
+    "sides": 6,
+    "rings": 4,
+    "shade": 1.12,
+    "levels": [
+     0,
+     0.42,
+     1
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin"
+   ],
+   "maxDimensionsM": [
+    40,
+    45,
+    45
+   ],
+   "rotate": [
+    0,
+    0,
+    140
+   ],
+   "saturation": 0.8,
+   "tint": [
+    1.12,
+    1.08,
+    0.72
+   ],
+   "gamma": 0.68
+  }
+ ]
+}

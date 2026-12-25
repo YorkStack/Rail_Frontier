@@ -30,7 +30,7 @@
         },
         {
           "path": "/models/norway/norway-spruce-narrow_lod1.glb",
-          "maxTriangles": 90,
+          "maxTriangles": 96,
           "maxBytes": 60000
         }
       ]
@@ -54,7 +54,7 @@
         },
         {
           "path": "/models/norway/norway-pine_lod1.glb",
-          "maxTriangles": 90,
+          "maxTriangles": 96,
           "maxBytes": 60000
         }
       ]
@@ -78,7 +78,7 @@
         },
         {
           "path": "/models/norway/norway-birch_lod1.glb",
-          "maxTriangles": 90,
+          "maxTriangles": 96,
           "maxBytes": 60000
         }
       ]
@@ -102,7 +102,7 @@
         },
         {
           "path": "/models/norway/norway-alder_lod1.glb",
-          "maxTriangles": 90,
+          "maxTriangles": 96,
           "maxBytes": 60000
         }
       ]
@@ -126,7 +126,7 @@
         },
         {
           "path": "/models/norway/norway-shrub_lod1.glb",
-          "maxTriangles": 45,
+          "maxTriangles": 75,
           "maxBytes": 60000
         }
       ]
@@ -507,7 +507,7 @@
         },
         {
           "path": "/models/norway/norway-spruce_lod1.glb",
-          "maxTriangles": 90,
+          "maxTriangles": 96,
           "maxBytes": 60000
         }
       ]
@@ -1393,113 +1393,9 @@
       "path": "/textures/norway/rolling-metal-roughness.png",
       "role": "roughness",
       "colorSpace": "linear"
-    },
-    {
-      "id": "rolling-wood-base",
-      "path": "/textures/norway/rolling-wood-base.png",
-      "role": "baseColor",
-      "colorSpace": "srgb"
-    },
-    {
-      "id": "rolling-wood-normal",
-      "path": "/textures/norway/rolling-wood-normal.png",
-      "role": "normal",
-      "colorSpace": "linear"
-    },
-    {
-      "id": "rolling-wood-roughness",
-      "path": "/textures/norway/rolling-wood-roughness.png",
-      "role": "roughness",
-      "colorSpace": "linear"
-    },
-    {
-      "id": "timber-base",
-      "path": "/textures/norway/timber-base.png",
-      "role": "baseColor",
-      "colorSpace": "srgb"
-    },
-    {
-      "id": "timber-normal",
-      "path": "/textures/norway/timber-normal.png",
-      "role": "normal",
-      "colorSpace": "linear"
-    },
-    {
-      "id": "timber-roughness",
-      "path": "/textures/norway/timber-roughness.png",
-      "role": "roughness",
-      "colorSpace": "linear"
-    },
-    {
-      "id": "slate-base",
-      "path": "/textures/norway/slate-base.png",
-      "role": "baseColor",
-      "colorSpace": "srgb"
-    },
-    {
-      "id": "slate-normal",
-      "path": "/textures/norway/slate-normal.png",
-      "role": "normal",
-      "colorSpace": "linear"
-    },
-    {
-      "id": "slate-roughness",
-      "path": "/textures/norway/slate-roughness.png",
-      "role": "roughness",
-      "colorSpace": "linear"
     }
   ],
   "materialBindings": [
-    {
-      "materialPrefix": "RF_Loco_",
-      "map": "rolling-metal-base",
-      "normalMap": "rolling-metal-normal",
-      "roughnessMap": "rolling-metal-roughness",
-      "repeat": [
-        2,
-        4
-      ]
-    },
-    {
-      "materialPrefix": "RF_Coach_",
-      "map": "rolling-metal-base",
-      "normalMap": "rolling-metal-normal",
-      "roughnessMap": "rolling-metal-roughness",
-      "repeat": [
-        2,
-        4
-      ]
-    },
-    {
-      "materialPrefix": "RF_Freight_Paint",
-      "map": "rolling-metal-base",
-      "normalMap": "rolling-metal-normal",
-      "roughnessMap": "rolling-metal-roughness",
-      "repeat": [
-        2,
-        4
-      ]
-    },
-    {
-      "materialPrefix": "RF_Freight_Metal",
-      "map": "rolling-metal-base",
-      "normalMap": "rolling-metal-normal",
-      "roughnessMap": "rolling-metal-roughness",
-      "repeat": [
-        2,
-        4
-      ]
-    },
-    {
-      "materialPrefix": "RF_Diesel_Paint",
-      "map": "rolling-metal-base",
-      "normalMap": "rolling-metal-normal",
-      "roughnessMap": "rolling-metal-roughness",
-      "repeat": [
-        2,
-        4
-      ]
-    },
     {
       "materialPrefix": "RF_Diesel_Metal",
       "map": "rolling-metal-base",
@@ -1597,36 +1493,6 @@
       "roughnessMap": "rolling-metal-roughness",
       "repeat": [
         2,
-        4
-      ]
-    },
-    {
-      "materialPrefix": "RF_Freight_Wood",
-      "map": "rolling-wood-base",
-      "normalMap": "rolling-wood-normal",
-      "roughnessMap": "rolling-wood-roughness",
-      "repeat": [
-        2,
-        4
-      ]
-    },
-    {
-      "materialPrefix": "RF_Wall_",
-      "map": "timber-base",
-      "normalMap": "timber-normal",
-      "roughnessMap": "timber-roughness",
-      "repeat": [
-        2,
-        3
-      ]
-    },
-    {
-      "materialPrefix": "RF_Roof_",
-      "map": "slate-base",
-      "normalMap": "slate-normal",
-      "roughnessMap": "slate-roughness",
-      "repeat": [
-        3,
         4
       ]
     }

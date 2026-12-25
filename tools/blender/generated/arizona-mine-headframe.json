@@ -1,0 +1,48 @@
+{
+ "source": "headframe",
+ "job": "44593ec8-d38d-4a05-acbd-18718408aa5f",
+ "model": "tripo_3d",
+ "prompt": "An old desert mine headframe, tall weathered timber A-frame tower with one large winding wheel on top and a small rusty corrugated iron shed beside it, realistic, clean game asset, isolated building",
+ "outputs": [
+  {
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 4600,
+   "lod1": 1100,
+   "texture": [
+    768,
+    256
+   ],
+   "maxTriangles": [
+    4800,
+    1200
+   ],
+   "maxBytes": [
+    1000000,
+    220000
+   ],
+   "glassMesh": "RF_Window",
+   "mesh": "RF_AZ_Mine_Body",
+   "region": "arizona",
+   "id": "arizona-mine-headframe",
+   "glassMaterial": "RF_Glass_arizona",
+   "material": "RF_HF_arizona_mine_headframe",
+   "gamma": 0.85,
+   "rebake": {
+    "voxel": 0.12,
+    "reach": 0.3
+   },
+   "rotate": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    9.0,
+    13.8,
+    17.0
+   ],
+   "nodes": {}
+  }
+ ]
+}
