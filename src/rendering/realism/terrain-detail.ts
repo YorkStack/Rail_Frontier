@@ -98,16 +98,18 @@ function detailTexture(name:string,data:Uint8Array,size:number,anisotropy:number
 }
 
 /** Uniform objects shared by the terrain material (rebuilt on earthworks) and the track materials. */
-export interface DetailUniforms {readonly rtNoise:{value:THREE.Texture|null};readonly rtRelief:{value:THREE.Texture|null}}
+export interface DetailUniforms {readonly rtNoise:{value:THREE.Texture|null};readonly rtRelief:{value:THREE.Texture|null};
+  /** World metres covered by one CSS pixel at one metre view distance. */
+  readonly rtPixelAngle:{value:number}}
 const detailUniforms=new WeakMap<RealismShared,DetailUniforms>();
 
 export function terrainDetailUniforms(shared:RealismShared):DetailUniforms {
   let uniforms=detailUniforms.get(shared);
-  if(!uniforms){uniforms={rtNoise:{value:null},rtRelief:{value:null}};detailUniforms.set(shared,uniforms);}
+  if(!uniforms){uniforms={rtNoise:{value:null},rtRelief:{value:null},rtPixelAngle:{value:.00085}};detailUniforms.set(shared,uniforms);}
   return uniforms;
 }
 
-export function createTerrainDetail(_context:RealismContext,shared:RealismShared):RealismTechnique {
+export function createTerrainDetail(context:RealismContext,shared:RealismShared):RealismTechnique {
   const uniforms=terrainDetailUniforms(shared);
   const release=()=>{for(const uniform of [uniforms.rtNoise,uniforms.rtRelief]){uniform.value?.dispose();uniform.value=null;}};
   const apply=()=>{
@@ -117,8 +119,10 @@ export function createTerrainDetail(_context:RealismContext,shared:RealismShared
     uniforms.rtNoise.value=detailTexture('terrain-detail-noise',noiseData,DETAIL_NOISE_SIZE,4);
     uniforms.rtRelief.value=detailTexture('terrain-rock-relief',reliefData,ROCK_RELIEF_SIZE,8);
   };
+  const size=new THREE.Vector2();
   apply();
   return {
+    update(){uniforms.rtPixelAngle.value=2*Math.tan(context.camera.fov*Math.PI/360)/Math.max(1,context.renderer.getSize(size).y);},
     qualityChanged:apply,
     diagnostics:()=>({detailTextures:uniforms.rtNoise.value?2:0,detailTextureKB:uniforms.rtNoise.value?Math.round((DETAIL_NOISE_SIZE**2+ROCK_RELIEF_SIZE**2)*4*4/3/1024):0}),
     dispose(){release();disposeTrackMaterials(shared);}
