@@ -1046,6 +1046,156 @@
           "maxBytes": 60000
         }
       ]
+    },
+    {
+      "id": "staffage-traveller",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1.2,
+        1.9,
+        1.2
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-traveller_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-traveller_lod1.glb",
+          "maxTriangles": 320,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "staffage-railway-worker",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1.4,
+        1.9,
+        1.4
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-railway-worker_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-railway-worker_lod1.glb",
+          "maxTriangles": 500,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "staffage-woman-basket",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1.2,
+        1.9,
+        1.2
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-woman-basket_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-woman-basket_lod1.glb",
+          "maxTriangles": 360,
+          "maxBytes": 60000
+        }
+      ]
+    },
+    {
+      "id": "staffage-cow",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1.2,
+        1.8,
+        2.6
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-cow_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-cow_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "staffage-sheep",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        0.8,
+        1.1,
+        1.4
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-sheep_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-sheep_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "staffage-horse",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1.0,
+        2.2,
+        2.5
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-horse_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-horse_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 45000
+        }
+      ]
     }
   ],
   "textures": [

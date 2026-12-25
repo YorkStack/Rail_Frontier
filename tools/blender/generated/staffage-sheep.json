@@ -1,0 +1,66 @@
+{
+ "source": "sheep",
+ "job": "739e1b27-38ae-4554-9946-87a3b115883b",
+ "model": "tripo_3d",
+ "prompt": "A white woolly sheep standing on four legs, realistic proportions, clean low poly game asset, isolated animal",
+ "outputs": [
+  {
+   "region": "norway",
+   "kind": "infrastructure",
+   "smooth": 50,
+   "lod0": 780,
+   "lod1": 190,
+   "texture": [
+    256,
+    128
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "forward_probe": [
+     0,
+     1,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "forward_probe"
+   ],
+   "maxTriangles": [
+    800,
+    240
+   ],
+   "maxBytes": [
+    130000,
+    45000
+   ],
+   "roughness": 0.9,
+   "id": "staffage-sheep",
+   "rotate": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    null,
+    null,
+    0.92
+   ],
+   "maxDimensionsM": [
+    0.8,
+    1.1,
+    1.4
+   ],
+   "material": "RF_Generated_Sheep",
+   "tint": [
+    0.92,
+    0.9,
+    0.85
+   ]
+  }
+ ]
+}
