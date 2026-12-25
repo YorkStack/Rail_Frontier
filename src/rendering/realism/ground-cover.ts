@@ -165,10 +165,12 @@ export function createGroundCover(context:RealismContext,shared:RealismShared):R
     // Cells leave memory well outside the range they enter at, so panning back and forth is free.
     if(cells.size>1400)for(const [key,cell] of cells)if(Math.hypot((cell.x+.5)*CELL_M-cx,(cell.z+.5)*CELL_M-cz)>reach*1.25+CELL_M)cells.delete(key);
     visible.sort((a,b)=>a.distance-b.distance);instances=triangles=0;
+    // Seen only from afar, a plant is a pixel or two; a third of the budget looks the same.
+    const closeness=1-Math.max(0,Math.min(1,((visible[0]?.distance??0)-60)/130)),share=.3+.7*closeness;
     for(const layer of layers){
       const {kind}=layer,budget=tier.kinds[kind],total=groundCoverCandidates[kind],near=visible.filter(cell=>cell.distance<budget.rangeM);
       // Share the budget evenly over what is on screen instead of cutting off the far cells.
-      const demand=(scale:number)=>near.reduce((sum,cell)=>sum+Math.min(1,allowed(cell.distance,scale))*total,0),accepted=near.reduce((sum,cell)=>sum+cell.patches[kind].count,0)/Math.max(1,near.reduce((sum,cell)=>sum+cell.patches[kind].tried,0)),scale=Math.min(kind==='stone'?1:3,budget.instances*.97/Math.max(1,demand(1)*Math.max(.25,accepted||.6)));
+      const demand=(scale:number)=>near.reduce((sum,cell)=>sum+Math.min(1,allowed(cell.distance,scale))*total,0),accepted=near.reduce((sum,cell)=>sum+cell.patches[kind].count,0)/Math.max(1,near.reduce((sum,cell)=>sum+cell.patches[kind].tried,0)),scale=Math.min(kind==='stone'?1:3,budget.instances*share*.97/Math.max(1,demand(1)*Math.max(.25,accepted||.6)));
       layer.fade.value.x=scale;let count=0;const target=layer.buffer.array as Float32Array;
       for(const cell of near){
         const patch=cell.patches[kind],wanted=Math.min(total,Math.ceil(allowed(cell.distance,scale)*total));
@@ -182,7 +184,7 @@ export function createGroundCover(context:RealismContext,shared:RealismShared):R
         }
         let take=patch.count;
         if(patch.tried>wanted){let low=0,high=patch.count;const limit=wanted/total;while(low<high){const middle=low+high>>1;if(patch.data[middle*STRIDE+11]!<limit)low=middle+1;else high=middle;}take=low;}
-        take=Math.min(take,budget.instances-count);if(take>0){target.set(patch.data.subarray(0,take*STRIDE),count*STRIDE);count+=take;}
+        take=Math.min(take,Math.floor(budget.instances*share)-count);if(take>0){target.set(patch.data.subarray(0,take*STRIDE),count*STRIDE);count+=take;}
       }
       layer.mesh.geometry.instanceCount=count;layer.mesh.visible=count>0;layer.buffer.clearUpdateRanges();if(count){layer.buffer.addUpdateRange(0,count*STRIDE);layer.buffer.needsUpdate=true;}
       instances+=count;triangles+=count*layer.mesh.geometry.getAttribute('position').count/3;

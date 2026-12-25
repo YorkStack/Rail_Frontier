@@ -13,7 +13,7 @@ export interface RealismAsset {readonly id:string;readonly kind:'vehicle'|'stati
  * hooks, so this only leaves tags. Idempotent. */
 export function prepareFoliageMaterial(material:THREE.Material,asset:RealismAsset,_shared:RealismShared):void {
   tagAssetMaterial(material,asset);
-  if(asset.kind==='vegetation'&&!/bark|metal|wood|stone|sand/i.test(material.name))markTranslucent(material,'crown');
+  if(asset.kind==='vegetation'&&!/bark|metal|wood|stone|sand/i.test(material.name))markTranslucent(material,asset.lod===0?'crown':'distant-crown');
 }
 
 export function createFoliage(context:RealismContext,shared:RealismShared):RealismTechnique {

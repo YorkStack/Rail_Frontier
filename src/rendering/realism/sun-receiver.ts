@@ -26,10 +26,12 @@ vec3 rfTransmission(vec3 leaf,vec3 normal,vec3 view,vec3 light,vec3 open,vec3 sh
 }
 `;
 /** `crown`: a closed shell that shades its own back, so part of the light ignores the shadow
- * map. `blade`: grass, lit like the ground, glows only when looking toward the sun. */
-export type Translucency='crown'|'blade';
+ * map. `distant-crown`: the same for LOD1, weaker, because 200 triangles leave no dark gaps
+ * between the leaves. `blade`: grass, lit like the ground, glows only when looking toward the sun. */
+export type Translucency='crown'|'distant-crown'|'blade';
 const translucencyDefines:Readonly<Record<Translucency,string>>={
   crown:'#define RF_TRANSMISSION (behind*.28+toward*1.3*behind)\n#define RF_OPEN .45\n',
+  'distant-crown':'#define RF_TRANSMISSION (behind*.12+toward*.55*behind)\n#define RF_OPEN .35\n',
   blade:'#define RF_TRANSMISSION (toward*1.1)\n#define RF_OPEN 0.0\n'
 };
 const LIGHT_INFO='getDirectionalLightInfo( directionalLight, directLight );';
