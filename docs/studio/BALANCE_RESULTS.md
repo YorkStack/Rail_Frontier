@@ -39,19 +39,31 @@ Two further runs had the new fares but not yet the opening demand. Sundvik to Fj
 
 Operating costs may take cash down to -25,000. Costs beyond that are waived. Purchases need sufficient cash. Tests cover a save stranded at zero cash that recovers, the limit, a reload during recovery and a rejected purchase.
 
-One gap remains. A company that spends its money before it owns an earning train has no income and cannot buy one. Undo, a sale or a starter credit would close it.
+## Starter aid
 
-## Performance limit found while measuring
+A company without an earning train can claim aid once. With two connected towns, the aid raises cash to 150,000 in Norway, the price of a locomotive and one coach. Without a connected pair, it raises cash to 800,000 in Norway and 3,700,000 on the Rhine and Tyne.
 
-Each moving train posts a ledger entry on nearly every tick, about 35,000 in 30 days, and `snapshotState` copies and freezes the whole ledger every tick. Measured on this Mac:
+The Norwegian target covers two halts, the measured Sundvik to Granli line and a small train. The Tyne target covers the cheapest line I found between town centres (Newcastle to North Shields, 3.23 million) with two halts and a small train. It does not cover a Rhine line: the cheapest one the planner returned there, Boppard to St. Goar, costs 23.9 million, more than the 10 million starting cash. I tried four platform directions at the town centres and no drawn detours, so a cheaper Rhine route may exist. This needs a balance check before players start there.
 
-| Ledger entries | Approximate play time with one train | Snapshot time per tick |
-|---|---|---|
-| 1,000 | 1 day | 2.4 ms |
-| 9,000 | 8 days | 22 ms |
-| 36,000 | 30 days | 85 ms |
+A company that spends the aid without building an earning line can still get stuck. The limit of one claim is deliberate.
 
-At 1x a tick may take 50 ms, and at 8x only 6 ms. The game therefore falls behind at 8x after about 2 days and at 1x after about 18 days, long before the first railway has paid for itself. This existed before the balance change and is not fixed here.
+## Long sessions
+
+Before, each moving train posted a ledger entry on nearly every tick, and every tick copied the whole ledger. Now each train has one running-cost entry per day, older months are merged, and snapshots share unchanged data. Measured in Node with the full game loop, three trains and three connected towns, on a machine that was also running other jobs:
+
+| Day | Before: ms per tick | Before: ledger entries | After: ms per tick | After: ledger entries | After: save size |
+|---|---|---|---|---|---|
+| 5 | 19.5 | 11,864 | 0.30 | 194 | 0.39 MB |
+| 10 | 55.1 | 23,645 | not recorded | not recorded | not recorded |
+| 30 | not run | about 71,000 (projected) | 0.38 | 1,124 | 0.52 MB |
+| 360 | not run | over the save limit | 0.52 | 1,193 | 0.54 MB |
+| 720 | not run | over the save limit | 0.61 | 1,219 | 0.54 MB |
+
+Times are averages since the previous measuring point. A tick may take 6 ms at 8x. Cash on day 5 is identical before and after. The longest single tick after the change was 287 ms. I did not investigate the cause.
+
+The old rate of about 2,370 entries per day would have passed the 100,000-entry save limit after about 42 days with three trains. The game could still write such a save but not read it back.
+
+`tests/ledger-growth.test.ts` repeats the 720 days on every `npm test` run, in about 18 to 60 seconds, and fails above 2 ms per tick or 1,500 ledger entries.
 
 ## Not covered
 
