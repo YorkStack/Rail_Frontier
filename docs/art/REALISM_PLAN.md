@@ -201,16 +201,47 @@ The brief asks for stops after technique 5 and technique 10 in its numbering. Wi
 
 ### C.2 File ownership for parallel work
 
-Step 0 must land first. After that, four programmers can work without touching the same lines.
+Step 0 has landed: the facade, all hooks and one stub module per technique exist, and every stub already has its final exported signature and is already called. From here on nobody edits `fjord-renderer.ts`, `realism/realism-pipeline.ts` or `realism/shared.ts`. If a hook turns out to be missing, report it to the architect.
 
 | Owner | Techniques | Files owned |
 |---|---|---|
-| A, pipeline lead | 0, 9, 10 | `fjord-renderer.ts` (sole editor), `realism-pipeline.ts`, `post-chain.ts`, `atmosphere.ts`, `emissive.ts`, `graphics-quality.ts`, `ui/preferences.ts`, `content/presentation.ts`, `content/registry.ts`, `main.ts` |
-| B, water | 8, 7 | `water-material.ts`, `planar-reflection.ts` |
-| C, terrain and track | 1, 2 | `terrain-material.ts`, `terrain-textures.ts`, `terrain-mesh.ts`, `track-mesh.ts` |
-| D, vegetation and light | 5, 4, 6, 3 | `sun-shadows.ts`, `ground-cover.ts`, `foliage-material.ts`, `scenery-placement.ts` (exports only), `tools/blender/*`, `tools/validate-assets.ts`, `assets/runtime/packs/*` |
+| A | 9 atmosphere, 10 post chain, bloom, emissive | `realism/atmosphere.ts`, `realism/post-chain.ts`, `realism/emissive.ts`, `content/registry.ts` (the `atmosphere` block of each presentation) |
+| B | 8 water, 7 reflection | `realism/water-material.ts`, `realism/planar-reflection.ts` |
+| C | 1 and 2 terrain detail, track materials | `realism/terrain-detail.ts`, `realism/track-material.ts`, `terrain-material.ts`, `terrain-textures.ts`, `terrain-mesh.ts`, `track-mesh.ts` |
+| D | 5 shadows, 4 ground cover, 6 translucency, 3 foliage cards | `realism/sun-shadows.ts`, `realism/ground-cover.ts`, `realism/foliage-material.ts`, `scenery-placement.ts`, `tools/blender/*`, `tools/validate-assets.ts`, `assets/runtime/packs/*`, `assets/runtime/models/*`, `assets/runtime/textures/*` |
 
-Rules that keep this conflict-free: only A edits `fjord-renderer.ts` and `realism-pipeline.ts`; B, C and D deliver a module plus a three-line wiring request. Shared uniforms (sun direction, sun colour, time, tier scalars) are defined once in `realism-pipeline.ts` and passed in. C and D both touch the terrain shader for the shadow mask: D writes `bakeTerrainShadowMask`, C samples it. Docs (`PERFORMANCE.md`, `RENDERING_CAPABILITIES.md`, `CURRENT_STATUS.md`) are edited by A at each merge to avoid conflicts.
+Each owner adds their own specs and Node tests in new files. Shared docs (`PERFORMANCE.md`, `RENDERING_CAPABILITIES.md`, `CURRENT_STATUS.md`) are edited by whoever merges, one technique at a time.
+
+### C.3 How to add your technique
+
+1. Open your stub in `src/rendering/realism/`. Replace the body and keep the exported signature. The header comment of each stub states its contract with the pipeline.
+2. Technique objects implement `RealismTechnique` from `realism/shared.ts`. All callbacks are optional except `dispose`: `sceneReady()`, `update(frame)`, `resize(width,height,pixelRatio)`, `worldChanged(state,paths)`, `qualityChanged(quality)`, `diagnostics()`. Per frame the pipeline runs every `update`, then `reflection.render`, then the main pass (the post chain when `post.active`, a direct render otherwise), then the UI layer.
+3. Read your tier from `shared.quality.<technique>` each time you need it. Tier `low` must reproduce the image from before this work; `off` exists for ground cover, reflection and bloom. Test with `?gfx=low`, `?gfx=medium` and `?gfx=high`, or call `window.__railProbe.setGraphics('medium')`.
+4. Shared values travel as uniform objects in `shared.uniforms` (`rfTime`, `rfSunDirection`, `rfSunColor`, `rfHaze*`, `rfWindowGlow`, `rfReflectionMap`, `rfReflectionMatrix`, `rfReflectionStrength`, `rfTerrainShadowMask`, `rfTerrainShadowStrength`, `rfWorld`, `rfTier*`). Put the object itself into your shader's uniforms. The comment on each entry names the module that writes it.
+5. Materials created outside a technique get `shared` as an argument: `createWaterMaterial(shared,profile,terrain)`, `createTerrainMaterial(profile,shared)`, `createTrackMaterials(shared)`. Use `shared.subscribe` to react to quality changes there. `shared` is undefined in Node tests for terrain and track; that path must keep the classic material.
+6. Asset materials: `prepareEmissiveMeshes`, `prepareFoliageMaterial` and `applyEmissive` run once per GLB level before meshes are merged by material. They must be idempotent.
+7. Every `onBeforeCompile` hook chains the previous hook and extends `customProgramCacheKey` (pattern: `setTerrainPortalOpenings`). Tier values go into uniforms.
+8. Dispose what you create, including render targets, `DataTexture`s and textures that live only in `ShaderMaterial` uniforms. Leave no state on the shared `WebGLRenderer` after a call returns.
+9. Diagnostics: `window.__railProbe.graphics()` returns `RealismDiagnostics` with call and triangle subtotals and one entry per technique. The post chain reports `fullscreenCalls`, ground cover reports `instances`.
+10. One commit per technique with before/after images of every preset and a `PERFORMANCE.md` entry.
+
+### C.4 Step 0 as built, where it differs from section B
+
+- The pipeline is created right after the lights (before the terrain mesh), because the terrain, water and track materials need `shared` at construction. `realism.sceneReady()` followed by one `worldChanged` runs at the end of the constructor.
+- Graphics quality is stored under its own key `rail-frontier:graphics:v1` through `readGraphicsQuality` and `writeGraphicsQuality` in `ui/preferences.ts`. `PresentationPreferences` is unchanged, so existing callers and tests keep working.
+- `prepareAsset` also receives the LOD index. `terrainMesh`, `createTerrainMaterial` and `createTrack` take an optional `RealismShared` argument.
+- UI geometry is on layer 1 (`UI_LAYER`). While the post chain is inactive the camera sees both layers and the frame is drawn in one pass as before. The second UI pass in `RealismPipeline.renderUiLayer` was checked once with a throwaway chain (`RenderPass` plus `OutputPass` on a 4× MSAA half-float target, not committed): the catchment overlay drew on top of the composed frame, the counters read 212 main, 1 post, 1 UI, and no console warning appeared. Lit previews (station ghost) in that pass are untested.
+- `gpuMs` uses `EXT_disjoint_timer_query_webgl2` when the context has it and stays `null` otherwise.
+- CEO decisions recorded: budgets are 300 calls for shadow plus main, 60 for reflection, 20 for post (`graphics-composition.spec.ts` now asserts the split); ground cover geometry is procedural; no stop points, order as in C.1; default preset `high`, no automatic step down; Blender 4.0.2 is at `/Applications/Blender.app/Contents/MacOS/Blender`.
+
+### C.5 Techniques 9 and 10 as built
+
+- Time of day is the optional `atmosphere` block of `CampaignPresentation`, authored in `content/registry.ts` and `content/europe.ts`. `sunOffsetFor` still returns the classic midday offset; the atmosphere technique moves the sun each frame when its tier is medium or high. Tier low and a missing block both give the earlier image (verified by identical screenshot hashes for four Norway views).
+- The chain does not use `EffectComposer`. `post-chain.ts` renders the scene into its own half-float target (4× MSAA, depth texture), runs one haze and resolve pass, adds a compact six-draw bloom onto the resolved target and finishes with `OutputPass`. `UnrealBloomPass` was tried first and dropped frames in the camera sweep. This avoids the composer's buffer swapping, which makes the depth texture hard to track.
+- The haze pass also applies a small grade (saturation 1.16, midtone contrast 1.07) before tone mapping.
+- Owners B, C and D: with the chain active your materials render into a linear HDR target, so `tonemapping_fragment` and `colorspace_fragment` are no-ops there and tone mapping happens once in `OutputPass`. Values above 1.05 bloom. Scene fog still applies in your shaders through `scene.fog`; the height haze is added afterwards from depth, so transparent surfaces without depth write take the haze of what lies behind them. `shared.uniforms.rfSunDirection` and `rfSunColor` now follow the authored time of day.
+- Owner B: the sky dome (`realism-sky-dome`) carries `userData.noReflection=true`; mirror the sky from `shared.uniforms.rfSkyZenith` and `rfSkyHorizon` instead. It draws at depth 1.
+- Owner D: at golden hour the sun stands 30° above the horizon in Norway. Shadows are long, and the fixed 700 m shadow box is the next visible limit.
 
 ## D. Risks and measurement
 

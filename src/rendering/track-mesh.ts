@@ -1,36 +1,126 @@
 import * as THREE from 'three';
 import { sampleDistance,type TrackGeometry } from '../rail/geometry.js';
 import type { Terrain } from '../world/terrain.js';
+import {BALLAST_HALF_WIDTH,createDetailedTrackMaterials,createTrackMaterials,detailedTrack} from './realism/track-material.js';
+import type {RealismShared} from './realism/shared.js';
 
-export function createTrack(geometry:TrackGeometry,terrain:Terrain):THREE.Group {
+/** Track of one railway edge. The look follows the terrain detail tier: when the player moves
+ * between low and medium/high the group rebuilds its own meshes, because FjordRenderer only
+ * rebuilds tracks when the railway changes. */
+export function createTrack(geometry:TrackGeometry,terrain:Terrain,realism?:RealismShared):THREE.Group {
   const group=new THREE.Group();group.name='derived-rail-track';
-  const railMaterial=new THREE.MeshStandardMaterial({color:'#647474',roughness:.5,metalness:.65});
-  const ballastMaterial=new THREE.MeshStandardMaterial({color:'#827c6e',roughness:1});
+  if(!realism){addFlatTrack(group,geometry);addPiers(group,geometry,terrain,createTrackMaterials().bridge);return group;}
+  let detailed=false,swapping=false,unsubscribe=()=>{};
+  const build=()=>{
+    detailed=detailedTrack(realism);
+    if(detailed)addDetailedTrack(group,geometry,realism);else addFlatTrack(group,geometry,realism);
+    // The deck is .9 m deep below the railhead; detailed piers end under it.
+    addPiers(group,geometry,terrain,createTrackMaterials(realism).bridge,detailed?.9:0);
+    // The owner disposes the geometries of a discarded track group; stop listening then.
+    (group.children[0] as THREE.Mesh).geometry.addEventListener('dispose',()=>{if(!swapping)unsubscribe();});
+  };
+  build();
+  unsubscribe=realism.subscribe(()=>{
+    if(detailedTrack(realism)===detailed)return;
+    swapping=true;for(const child of [...group.children]){group.remove(child);if(child instanceof THREE.InstancedMesh)child.dispose();if(child instanceof THREE.Mesh)child.geometry.dispose();}swapping=false;
+    build();
+  });
+  return group;
+}
+
+/** Unit vector to the right of the track in world XZ. */
+function rightOf(geometry:TrackGeometry,distanceM:number):[number,number] {
+  const next=sampleDistance(geometry,Math.min(geometry.lengthM,distanceM+1)),prev=sampleDistance(geometry,Math.max(0,distanceM-1)),dx=next.x-prev.x,dz=next.z-prev.z,norm=Math.hypot(dx,dz);
+  return [dz/norm,-dx/norm];
+}
+
+function addSleepers(group:THREE.Group,geometry:TrackGeometry,material:THREE.Material,box:THREE.BoxGeometry,offsetY:number):THREE.InstancedMesh {
+  const count=Math.floor(geometry.lengthM/.7),sleepers=new THREE.InstancedMesh(box,material,count),dummy=new THREE.Object3D();
+  for(let i=0;i<count;i++){const p=sampleDistance(geometry,i*.7),q=sampleDistance(geometry,i*.7+.1);dummy.position.set(p.x,p.y+offsetY,p.z);dummy.rotation.set(0,Math.atan2(q.x-p.x,q.z-p.z),0);dummy.updateMatrix();sleepers.setMatrixAt(i,dummy.matrix);}
+  sleepers.computeBoundingSphere();group.add(sleepers);return sleepers;
+}
+
+function addFlatTrack(group:THREE.Group,geometry:TrackGeometry,realism?:RealismShared):void {
+  const materials=createTrackMaterials(realism);
   function ribbon(offset:number,width:number,height:number,material:THREE.Material):void {
     const positions:number[]=[],indices:number[]=[];
     for(let i=0;i<geometry.samples.length;i++) {
-      const sample=geometry.samples[i]!,p=sample.position,next=sampleDistance(geometry,Math.min(geometry.lengthM,sample.distanceM+1)),prev=sampleDistance(geometry,Math.max(0,sample.distanceM-1));
-      const dx=next.x-prev.x,dz=next.z-prev.z,norm=Math.hypot(dx,dz),nx=dz/norm,nz=-dx/norm;
+      const sample=geometry.samples[i]!,p=sample.position,[nx,nz]=rightOf(geometry,sample.distanceM);
       for(const side of [-1,1])positions.push(p.x+nx*(offset+side*width/2),p.y+height,p.z+nz*(offset+side*width/2));
       if(i>0){const a=(i-1)*2;indices.push(a,a+2,a+1,a+1,a+2,a+3);}
     }
     const meshGeometry=new THREE.BufferGeometry();meshGeometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));meshGeometry.setIndex(indices);meshGeometry.computeVertexNormals();group.add(new THREE.Mesh(meshGeometry,material));
   }
-  ribbon(0,4.5,-.36,ballastMaterial);ribbon(-.7175,.15,0,railMaterial);ribbon(.7175,.15,0,railMaterial);
-  const count=Math.floor(geometry.lengthM/.7),sleepers=new THREE.InstancedMesh(new THREE.BoxGeometry(2.6,.16,.23),new THREE.MeshStandardMaterial({color:'#4e5145'}),count),dummy=new THREE.Object3D();
-  for(let i=0;i<count;i++){const p=sampleDistance(geometry,i*.7),q=sampleDistance(geometry,i*.7+.1);dummy.position.set(p.x,p.y-.13,p.z);dummy.rotation.set(0,Math.atan2(q.x-p.x,q.z-p.z),0);dummy.updateMatrix();sleepers.setMatrixAt(i,dummy.matrix);}sleepers.computeBoundingSphere();group.add(sleepers);
-  const bridgeMaterial=new THREE.MeshStandardMaterial({color:'#3e534f',roughness:.8,metalness:.2});
-  const box=new THREE.BoxGeometry(1,1,1);
-  const supports:THREE.Matrix4[]=[];
-  for(let s=12;s<geometry.lengthM;s+=18){const p=sampleDistance(geometry,s),ground=terrain.sample(p.x,p.z).elevationM;
-    if(p.y-ground>7){dummy.position.set(p.x,(p.y+ground)/2,p.z);dummy.rotation.set(0,0,0);dummy.scale.set(2.4,p.y-ground,2.4);dummy.updateMatrix();supports.push(dummy.matrix.clone());}
+  ribbon(0,4.5,-.36,materials.ballast);ribbon(-.7175,.15,0,materials.rail);ribbon(.7175,.15,0,materials.rail);
+  addSleepers(group,geometry,materials.sleeper,new THREE.BoxGeometry(2.6,.16,.23),-.13);
+}
+
+/** Cross sections as [offset, height above railhead, bed coordinate], left to right. The
+ * railhead stays at height 0, exactly where trains run. */
+const BALLAST_PROFILE=[[-BALLAST_HALF_WIDTH,-.78,-BALLAST_HALF_WIDTH],[-1.62,-.16,-1.62],[-.55,-.19,-.55],[.55,-.19,.55],[1.62,-.16,1.62],[BALLAST_HALF_WIDTH,-.78,BALLAST_HALF_WIDTH]] as const;
+const RAIL_PROFILE=[[-.085,-.17,-2],[-.065,-.04,-1.1],[-.065,0,-1],[.065,0,1],[.065,-.04,1.1],[.085,-.17,2]] as const;
+
+/** The underside lies in the ballast and is left out: thousands of sleepers, two triangles each. */
+function sleeperBox():THREE.BoxGeometry {
+  const box=new THREE.BoxGeometry(2.6,.2,.25),index=box.getIndex()!,normal=box.getAttribute('normal'),kept:number[]=[];
+  for(let i=0;i<index.count;i+=3)if(normal.getY(index.getX(i))>-.5)kept.push(index.getX(i),index.getX(i+1),index.getX(i+2));
+  box.setIndex(kept);box.clearGroups();return box;
+}
+
+/** Curve samples are at most 5 m apart. Straight track does not need them all: keep a sample
+ * when the line has left the straight continuation by 8 mm, or after 25 m. */
+function thinned(geometry:TrackGeometry):TrackGeometry['samples'] {
+  const all=geometry.samples,kept=[all[0]!];
+  for(let i=1;i<all.length-1;i++){
+    const from=kept[kept.length-1]!,next=all[i+1]!,span=next.distanceM-from.distanceM;
+    let straight=span<=25;
+    for(let k=i;straight&&k>0&&all[k]!.distanceM>from.distanceM;k--){
+      const t=(all[k]!.distanceM-from.distanceM)/span,p=all[k]!.position,a=from.position,b=next.position;
+      straight=Math.hypot(a.x+(b.x-a.x)*t-p.x,a.y+(b.y-a.y)*t-p.y,a.z+(b.z-a.z)*t-p.z)<.008;
+    }
+    if(!straight)kept.push(all[i]!);
   }
-  const piers=new THREE.InstancedMesh(box,bridgeMaterial,supports.length);supports.forEach((matrix,i)=>piers.setMatrixAt(i,matrix));piers.computeBoundingSphere();group.add(piers);
-  return group;
+  if(all.length>1)kept.push(all[all.length-1]!);
+  return kept;
+}
+
+/** Ballast and both rails in one mesh, so an edge costs two draw calls instead of four. */
+function addDetailedTrack(group:THREE.Group,geometry:TrackGeometry,realism:RealismShared):void {
+  const materials=createDetailedTrackMaterials(realism),samples=thinned(geometry),positions:number[]=[],normals:number[]=[],sides:number[]=[],bed:number[]=[],indices:number[]=[];
+  const extrude=(profile:readonly (readonly [number,number,number])[],centre:number,rail:number):void=>{
+    const segments=profile.length-1,start=positions.length/3,stride=segments*2;
+    samples.forEach((sample,row)=>{
+      const p=sample.position,[nx,nz]=rightOf(geometry,sample.distanceM);
+      for(let s=0;s<segments;s++){
+        const a=profile[s]!,b=profile[s+1]!,length=Math.hypot(b[0]-a[0],b[1]-a[1]),out=-(b[1]-a[1])/length,up=(b[0]-a[0])/length;
+        for(const point of [a,b]){
+          // The railhead is slightly crowned, which spreads the sun over it.
+          const crown=rail===1&&Math.abs(point[2])===1&&a[2]===-1&&b[2]===1?point[2]*.22:out;
+          positions.push(p.x+nx*(centre+point[0]),p.y+point[1],p.z+nz*(centre+point[0]));normals.push(nx*crown,up,nz*crown);sides.push(nx,nz,point[0],rail);bed.push(point[2],sample.distanceM);
+        }
+        if(row>0){const c=start+(row-1)*stride+s*2,d=c+stride;indices.push(c,d,c+1,c+1,d,d+1);}
+      }
+    });
+  };
+  extrude(BALLAST_PROFILE,0,0);extrude(RAIL_PROFILE,-.7175,1);extrude(RAIL_PROFILE,.7175,1);
+  const mesh=new THREE.BufferGeometry();mesh.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));mesh.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));mesh.setAttribute('rtSide',new THREE.Float32BufferAttribute(sides,4));mesh.setAttribute('rtBed',new THREE.Float32BufferAttribute(bed,2));mesh.setIndex(indices);
+  // The shader widens the ribbon at a distance, so culling needs some slack.
+  mesh.computeBoundingSphere();mesh.boundingSphere!.radius+=40;
+  const way=new THREE.Mesh(mesh,materials.way);way.name='track-permanent-way';way.receiveShadow=true;group.add(way);
+  addSleepers(group,geometry,materials.sleeper,sleeperBox(),-.17).receiveShadow=true;
+}
+
+function addPiers(group:THREE.Group,geometry:TrackGeometry,terrain:Terrain,material:THREE.Material,below=0):void {
+  const box=new THREE.BoxGeometry(1,1,1),supports:THREE.Matrix4[]=[],dummy=new THREE.Object3D();
+  for(let s=12;s<geometry.lengthM;s+=18){const p=sampleDistance(geometry,s),ground=terrain.sample(p.x,p.z).elevationM;
+    if(p.y-ground>7){dummy.position.set(p.x,(p.y-below+ground)/2,p.z);dummy.rotation.set(0,0,0);dummy.scale.set(2.4,p.y-below-ground,2.4);dummy.updateMatrix();supports.push(dummy.matrix.clone());}
+  }
+  const piers=new THREE.InstancedMesh(box,material,supports.length);supports.forEach((matrix,i)=>piers.setMatrixAt(i,matrix));piers.computeBoundingSphere();group.add(piers);
 }
 
 /** Lightweight derived catenary for authoritative electrified edges. */
-export function createElectrification(geometry:TrackGeometry):THREE.Group {
+/** `_realism` is passed by the renderer so mast and wire materials can be shared per scene. */
+export function createElectrification(geometry:TrackGeometry,_realism?:RealismShared):THREE.Group {
   const group=new THREE.Group();group.name='derived-route-electrification';
   const contactHeight=6.94,messengerHeight=7.27;
   const steel=new THREE.MeshStandardMaterial({color:'#57645f',roughness:.72,metalness:.45}),wireMaterial=new THREE.LineBasicMaterial({color:'#343d3a'}),mastGeometry=new THREE.BoxGeometry(1,1,1),beamGeometry=new THREE.BoxGeometry(1,1,1),supportDistances:number[]=[];

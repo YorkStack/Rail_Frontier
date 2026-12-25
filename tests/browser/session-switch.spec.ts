@@ -11,14 +11,15 @@ test('current save reloads on one WebGL context and preserves a live session on 
   });
   await page.goto('/?skip-menu=1');await page.waitForFunction(()=>window.__railProbe?.ready===true);
   await page.getByRole('button',{name:'Pause',exact:true}).click();
-  await page.getByRole('button',{name:'Save study',exact:true}).click();await expect(page.getByRole('status')).toContainText('Study saved');
+  await page.locator('#save').click();await expect(page.getByRole('status')).toContainText('Study saved');
   const saved=await page.evaluate(()=>window.__railProbe.snapshot());
   expect(saved.campaignVersion).toBe(3);expect(saved.world.generatorVersion).toBe(3);
   const contextCount=await page.evaluate(()=>(window as unknown as {__webglContextCount():number}).__webglContextCount());expect(contextCount).toBe(1);
-  await page.getByRole('button',{name:'Open main menu'}).click();await page.locator('#menu-settings-button').click();await page.locator('#choose-new-game').click();await page.getByRole('button',{name:/Start new company/}).click();
+  await page.getByRole('button',{name:'Open main menu'}).click();await page.locator('#menu-settings-button').click();await page.locator('[data-menu-view="campaign"]').click();if(await page.locator('#new-game-options').isHidden())await page.locator('#choose-new-game').click();await page.locator('#free-game').click();await expect(page.locator('#main-menu')).toBeHidden({timeout:30_000});
   await page.waitForFunction(()=>window.__railProbe.snapshot().world.generatorVersion===3);expect((await page.evaluate(()=>window.__railProbe.snapshot())).campaignVersion).toBe(3);
   expect(await page.evaluate(()=>(window as unknown as {__webglContextCount():number}).__webglContextCount())).toBe(1);
-  await page.getByRole('button',{name:'Load study',exact:true}).click();await expect(page.getByRole('status')).toContainText('Study resumed');
+  // The header no longer has a load button; the probe runs the same session replacement.
+  await page.evaluate(()=>window.__railProbe.load());
   expect(await page.evaluate(()=>window.__railProbe.snapshot())).toEqual(saved);
   expect(await page.evaluate(()=>(window as unknown as {__webglContextCount():number}).__webglContextCount())).toBe(1);
   expect(await page.evaluate(()=>window.__railProbe.stats().contextLost)).toBe(false);
@@ -30,7 +31,7 @@ test('current save reloads on one WebGL context and preserves a live session on 
     await new Promise<void>((resolve,reject)=>{tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);});db.close();
   });
   const beforeRejectedLoad=await page.evaluate(()=>window.__railProbe.snapshot());
-  await page.getByRole('button',{name:'Load study',exact:true}).click();await expect(page.getByRole('status')).toContainText('Unsupported campaign content');
+  const rejection=await page.evaluate(()=>window.__railProbe.load().then(()=>'',(error:unknown)=>error instanceof Error?error.message:String(error)));expect(rejection).toContain('Unsupported campaign content');
   expect(await page.evaluate(()=>window.__railProbe.snapshot())).toEqual(beforeRejectedLoad);
   expect(await page.evaluate(()=>(window as unknown as {__webglContextCount():number}).__webglContextCount())).toBe(1);
   expect(errors).toEqual([]);

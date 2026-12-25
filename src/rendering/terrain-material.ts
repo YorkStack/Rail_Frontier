@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import type {BiomeDefinition} from '../world/profiles.js';
 import {createTerrainAtlases,TERRAIN_ATLAS_SIZE} from './terrain-textures.js';
+import type {RealismShared} from './realism/shared.js';
+import {tierAtLeast} from './graphics-quality.js';
+import {terrainDetailUniforms} from './realism/terrain-detail.js';
+import {TERRAIN_DETAIL_PARS,TERRAIN_SHADOW_MASK_FRAGMENT,terrainDetailSurface} from './realism/terrain-detail-shader.js';
+import {terrainLookUniforms} from './realism/terrain-look.js';
 
 const GLSL_HELPERS=`
 varying vec3 vTerrainWorld;
@@ -70,7 +75,13 @@ const NORMAL_FRAGMENT=`
 #endif
 `;
 
-export function createTerrainMaterial(profile:BiomeDefinition):THREE.MeshStandardMaterial {
+/** `realism` carries the graphics quality and shared uniforms (sun, haze, terrain shadow
+ * mask, tiers). It is undefined in Node tests and tools, which keep the classic material.
+ *
+ * Tier low compiles the GFX-R03 chunks above unchanged, so that image stays bit-identical.
+ * Medium and high share one second program (medium/high differ by the uniform
+ * rfTierTerrain); only a switch between low and the other two recompiles. */
+export function createTerrainMaterial(profile:BiomeDefinition,realism?:RealismShared):THREE.MeshStandardMaterial {
   const atlases=createTerrainAtlases(profile),desert=profile.id==='southwest';
   const material=new THREE.MeshStandardMaterial({
     vertexColors:true,roughness:.93,metalness:0,
@@ -79,17 +90,30 @@ export function createTerrainMaterial(profile:BiomeDefinition):THREE.MeshStandar
   });
   material.name=`${desert?'arizona':'norway'}-terrain-pbr-v2`;
   material.userData.terrainAtlas={size:TERRAIN_ATLAS_SIZE,families:atlases.families,worldSpace:true,triplanarRock:true};
-  material.customProgramCacheKey=()=>`rail-frontier-terrain-v2-${profile.id}`;
+  const detailed=()=>realism!==undefined&&tierAtLeast(realism.quality.terrainDetail,'medium');
+  material.customProgramCacheKey=()=>`rail-frontier-terrain-${detailed()?'v3':'v2'}-${profile.id}`;
+  const look=realism?{...terrainDetailUniforms(realism),...terrainLookUniforms(profile)}:null;
   material.onBeforeCompile=shader=>{
+    const detail=detailed();
     shader.vertexShader=shader.vertexShader
       .replace('void main() {','attribute vec3 terrainMask;\nvarying vec3 vTerrainWorld;\nvarying vec3 vTerrainNormalWorld;\nvarying vec3 vTerrainMask;\nvoid main() {')
       .replace('#include <project_vertex>','#include <project_vertex>\nvTerrainWorld=(modelMatrix*vec4(transformed,1.0)).xyz;\nvTerrainNormalWorld=normalize((modelMatrix*vec4(objectNormal,0.0)).xyz);\nvTerrainMask=terrainMask;');
     shader.fragmentShader=shader.fragmentShader
-      .replace('void main() {',`${desert?'#define TERRAIN_DESERT\n':''}${GLSL_HELPERS}\nvoid main() {`)
-      .replace('#include <map_fragment>',MAP_FRAGMENT)
-      .replace('#include <roughnessmap_fragment>',ROUGHNESS_FRAGMENT)
-      .replace('#include <normal_fragment_maps>',NORMAL_FRAGMENT);
+      .replace('void main() {',`${desert?'#define TERRAIN_DESERT\n':''}${GLSL_HELPERS}${detail?TERRAIN_DETAIL_PARS:''}\nvoid main() {`)
+      .replace('#include <map_fragment>',detail?terrainDetailSurface(desert):MAP_FRAGMENT)
+      .replace('#include <roughnessmap_fragment>',detail?'float roughnessFactor=rtRoughness;':ROUGHNESS_FRAGMENT)
+      .replace('#include <normal_fragment_maps>',detail?'normal=normalize((viewMatrix*vec4(rtNormalWorld,0.0)).xyz);':NORMAL_FRAGMENT);
+    if(!detail||!realism)return;
+    const {rfTierTerrain,rfWorld,rfSunDirection,rfTerrainShadowMask,rfTerrainShadowStrength}=realism.uniforms;
+    Object.assign(shader.uniforms,{rfTierTerrain,rfWorld,rfSunDirection,rfTerrainShadowMask,rfTerrainShadowStrength},look);
+    // The detailed surface has its own albedo; the vertex colours belong to the classic one.
+    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','')
+      .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\n${TERRAIN_SHADOW_MASK_FRAGMENT}`);
   };
+  if(realism){
+    let compiled=detailed();const unsubscribe=realism.subscribe(()=>{if(detailed()!==compiled){compiled=detailed();material.needsUpdate=true;}});
+    material.addEventListener('dispose',unsubscribe);
+  }
   return material;
 }
 

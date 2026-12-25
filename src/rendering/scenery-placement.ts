@@ -9,19 +9,19 @@ export interface SceneryTargets {trees:number;understorey:number;rocks:number}
 const defaults:SceneryTargets={trees:28000,understorey:12000,rocks:1800};
 const cellKey=(x:number,z:number,size:number)=>`${Math.floor(x/size)}:${Math.floor(z/size)}`;
 
-function trackBuckets(state:Pick<GameState,'railway'>,size=100):Map<string,{x:number;z:number}[]> {
+export function trackBuckets(state:Pick<GameState,'railway'>,size=100):Map<string,{x:number;z:number}[]> {
   const buckets=new Map<string,{x:number;z:number}[]>();
   for(const track of compileGraph(structuredClone(state.railway)).values())for(const sample of track.samples){const point={x:sample.position.x,z:sample.position.z},key=cellKey(point.x,point.z,size),bucket=buckets.get(key)??[];bucket.push(point);buckets.set(key,bucket);}
   return buckets;
 }
 
-function closeToTrack(x:number,z:number,buckets:Map<string,{x:number;z:number}[]>,clearance:number,size=100):boolean {
+export function closeToTrack(x:number,z:number,buckets:Map<string,{x:number;z:number}[]>,clearance:number,size=100):boolean {
   const cx=Math.floor(x/size),cz=Math.floor(z/size),range=Math.ceil(clearance/size);
   for(let dz=-range;dz<=range;dz++)for(let dx=-range;dx<=range;dx++)for(const point of buckets.get(`${cx+dx}:${cz+dz}`)??[])if(Math.hypot(x-point.x,z-point.z)<clearance)return true;
   return false;
 }
 
-function closeToOperations(x:number,z:number,state:Pick<GameState,'towns'|'industries'|'stations'|'railway'>):boolean {
+export function closeToOperations(x:number,z:number,state:Pick<GameState,'towns'|'industries'|'stations'|'railway'>):boolean {
   if(state.towns.some(item=>Math.hypot(x-item.position.x,z-item.position.z)<330))return true;
   if(state.industries.some(item=>Math.hypot(x-item.position.x,z-item.position.z)<58))return true;
   return state.stations.some(station=>{const node=state.railway.nodes.find(item=>item.id===station.nodeId);return node!==undefined&&Math.hypot(x-node.position.x,z-node.position.z)<34;});
