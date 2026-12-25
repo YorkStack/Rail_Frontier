@@ -2,6 +2,7 @@ import type {CommandResult,GameCommand} from '../application/ports.js';
 import type {CampaignDefinition,GameState,Id,Speed,Vec3} from '../domain/model.js';
 import {stationDefinition} from '../content/stations.js';
 import {vehicleDefinition} from '../content/vehicles.js';
+import {RailNetwork} from '../rail/graph.js';
 import {translate,translateSource} from '../i18n/index.js';
 import {setText} from '../i18n/dom.js';
 import {firstRideCard,ghostServesTown,lessonStationDegrees,type FirstRideTool} from './first-ride.js';
@@ -100,13 +101,15 @@ export function createStudioFlow(host:StudioFlowHost) {
   const customize=make('details',{id:'service-customize',class:'flow-customize',open:''},make('summary',{'data-no-translate':''}));
   workflow.before(quick,customize);customize.append(workflow,...office.querySelectorAll<HTMLElement>(':scope > .service-stage'));
   const quickAction=el<HTMLButtonElement>('#quick-service-action'),quickStatus=el('#quick-service-status');
+  let network:RailNetwork|null=null,networkFor:object|null=null;
   let plan:QuickServicePlan={kind:'served'},officeWasOpen=false,customizeChosen=false,quickBusy=false,statusFor='';
   customize.querySelector('summary')!.addEventListener('click',()=>{customizeChosen=true;});
   const offerOf=(value:QuickServicePlan):QuickServiceOffer|null=>value.kind==='ready'||value.kind==='blocked'?value:null;
   function renderQuick():void {
     const open=!office.hidden&&office.dataset.mode!=='office',state=host.state();
     if(!open){officeWasOpen=false;return;}
-    plan=quickServicePlan(state,state.learning?.status==='active'?state.learning.bound.stationIds:[]);
+    if(network?.revision!==state.railway.revision||networkFor!==host.session()){network=new RailNetwork(state.railway);networkFor=host.session();}
+    plan=quickServicePlan(state,state.learning?.status==='active'?state.learning.bound.stationIds:[],network);
     const offer=offerOf(plan),visible=plan.kind!=='served'&&!host.practiceScope();show(quick,visible);quick.dataset.kind=plan.kind;
     put(customize.querySelector('summary')!,translate(visible?'flow.customize':'flow.customize.all'));
     if(!officeWasOpen){officeWasOpen=true;if(!customizeChosen)customize.open=!visible;put(quickStatus,'');quickStatus.classList.remove('invalid');if(visible&&!customize.open)quickAction.focus({preventScroll:true});else host.focusOffice();}
@@ -181,7 +184,7 @@ export function createStudioFlow(host:StudioFlowHost) {
   }
   function renderRewards():void {
     const now=rewardSnapshot(host.state());
-    if(session!==host.session()||!before){session=host.session();before=now;closeSuccess(false);cheers.length=0;customizeChosen=false;return;}
+    if(session!==host.session()||!before){session=host.session();before=now;closeSuccess(false);cheers.length=0;customizeChosen=false;suggestionKey='';return;}
     const events=rewardEvents(before,now);before=now;for(const event of events)handle(event);
     if(!success.hidden&&openTool()!==null)closeSuccess(false);else renderSuccess();
   }

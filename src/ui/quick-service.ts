@@ -40,10 +40,11 @@ const passengerSeats=(train:Pick<Train,'vehicleIds'>)=>train.vehicleIds.reduce((
  * Recommends the next passenger shuttle for a beginner: a connected pair of stations without a running
  * service, and the best standard consist that fits both platforms and the cash at hand.
  * Read-only; `runQuickService` performs it through the normal commands.
+ * Callers that ask repeatedly may pass a network compiled for the current railway revision.
  */
-export function quickServicePlan(state:Readonly<GameState>,preferred:readonly Id<'station'>[]=[]):QuickServicePlan {
+export function quickServicePlan(state:Readonly<GameState>,preferred:readonly Id<'station'>[]=[],network:Pick<RailNetwork,'findPath'>|null=null):QuickServicePlan {
   if(state.stations.length<2)return {kind:'need-stations',stations:state.stations.length};
-  const network=new RailNetwork(state.railway),pairs:{a:Station;b:Station;rank:number}[]=[];let connected=0;
+  network??=new RailNetwork(state.railway);const pairs:{a:Station;b:Station;rank:number}[]=[];let connected=0;
   for(let i=0;i<state.stations.length;i++)for(let j=i+1;j<state.stations.length;j++) {
     const a=state.stations[i]!,b=state.stations[j]!;if(!network.findPath(a.nodeId,b.nodeId))continue;connected++;
     const served=state.routes.some(route=>route.stops.includes(a.id)&&route.stops.includes(b.id)&&state.trains.some(train=>train.routeId===route.id));if(served)continue;

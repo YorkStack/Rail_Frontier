@@ -7,6 +7,7 @@ for(const lang of ['de','en'])test(`station rotation is explicit, saved, and dat
  await page.locator('#choose-new-game').click();await page.locator('#new-game').click();await page.locator('#place-station').click();
  await expect(page.locator('#date')).toBeVisible();await expect(page.locator('#date')).toHaveText(lang==='de'?'Tag 1 · 1900':'Day 1 · 1900');
  const initial=await page.evaluate(()=>window.__railProbe.snapshot());
+ /* The first ride starts the preview turned toward Granli; reset it to test the explicit controls and the wrap-around. */await expect(page.locator('#station-orientation')).toHaveValue('55');await page.locator('#station-orientation').fill('0');
  await page.locator('#station-turn-left').click();await expect(page.locator('#station-orientation')).toHaveValue('345');
  await page.locator('#station-turn-right').click();await expect(page.locator('#station-orientation')).toHaveValue('0');
  await page.locator('#station-bearing-town').selectOption(initial.towns[1]!.id);await page.locator('#station-face-town').click();
