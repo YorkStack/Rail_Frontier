@@ -22,6 +22,24 @@ The sky dome adds one draw call to the scene pass. The post chain adds two fulls
 | arizona-regional | 121 + 0 | 0.84 M | 16.7 | 115 + 2 | 0.83 M | 16.8 |
 | arizona-train | 111 + 0 | 0.84 M | 16.7 | 105 + 2 | 0.84 M | 33.4 |
 
+### Technique 10: emissive windows, lamps and bloom
+
+Bloom is a compact chain of six fullscreen draws (bright pass at a quarter of the resolution, two separable blurs at a quarter and an eighth, additive composite), for eight post draws in total against a budget of 20. A first version with `UnrealBloomPass` (13 draws) dropped 73 to 118 of about 1,100 frames in a 20 s camera sweep where low dropped 0 to 13; the compact chain dropped 0 and 7 where low dropped 50 and 2 in the same alternating run. Emissive materials add no draw calls. Images: `-atmosphere.jpg` (before) and `-high.jpg` (after).
+
+| View | before (bloom off): calls (scene + post) | triangles | frame p95 ms | preset high: calls (scene + post) | triangles | frame p95 ms |
+|---|---|---|---|---|---|---|
+| norway-entry | 213 + 2 | 0.95 M | 16.7 | 213 + 8 | 0.95 M | 16.8 |
+| norway-settlement | 248 + 2 | 1.84 M | 16.8 | 248 + 8 | 1.84 M | 16.7 |
+| norway-landmark | 160 + 2 | 0.99 M | 16.8 | 160 + 8 | 0.99 M | 16.7 |
+| norway-regional | 246 + 2 | 1.05 M | 16.8 | 246 + 8 | 1.05 M | 16.8 |
+| norway-train | 234 + 2 | 0.95 M | 16.8 | 234 + 8 | 0.95 M | 16.8 |
+| norway-shore | 298 + 2 | 1.65 M | 16.8 | 298 + 8 | 1.65 M | 16.7 |
+| arizona-entry | 124 + 2 | 0.87 M | 16.7 | 124 + 8 | 0.87 M | 16.8 |
+| arizona-settlement | 133 + 2 | 0.91 M | 16.7 | 133 + 8 | 0.91 M | 16.7 |
+| arizona-landmark | 108 + 2 | 0.83 M | 16.8 | 108 + 8 | 0.83 M | 16.8 |
+| arizona-regional | 115 + 2 | 0.83 M | 16.8 | 115 + 8 | 0.83 M | 33.3 |
+| arizona-train | 105 + 2 | 0.84 M | 33.4 | 105 + 8 | 0.84 M | 16.7 |
+
 ## GFX-007 Norway production scene
 
 Measured 2026-09-20 on the same Apple M2 Pro with installed headless Chrome 153 at 1440×900, DPR 1. A continuous 60-second regional-to-train camera path produced 16.8 ms frame p95 at both 1× and 8×. CPU render submission p95 was 5.4/4.4 ms; fixed-tick batch p95 was 0.7/9.1 ms. Camera-distance submission preserves all 28,000 deterministic tree placements while the four fixed normal views measure 199–245 calls and 1.05–1.95 million visible triangles. The 20k-tree/2k-building/100-proxy scale fixture measured 81 calls, 2.29 million triangles and 16.8 ms frame p95. Full evidence and limitations: [GFX007_COMPOSITION_PERFORMANCE.md](docs/art/GFX007_COMPOSITION_PERFORMANCE.md).

@@ -22,6 +22,7 @@ Plan, ownership and hooks: [docs/art/REALISM_PLAN.md](docs/art/REALISM_PLAN.md).
 
 - Step 0, scaffold: done. `RealismPipeline` facade, per-technique stubs, settings select, `?gfx=` override, probe diagnostics.
 - Visual clock: done. Water and clouds keep moving while the simulation is paused.
+- Technique 10, emissive and bloom: done. Lit windows on houses, stations and coaches, locomotive headlamps, soft bloom; strength follows the time of day. Signals do not exist in the game and are not covered.
 - Technique 9, atmosphere: done. Golden-hour Norway, clear late-afternoon Arizona, mild Rhine and cooler Tyne light; sky dome with clouds; height haze in the valleys. Reviewed images in `docs/art/realism/`. Open: the frame-time limit for high is unproven on a quiet machine (see PERFORMANCE.md).
 
 # Current status — paused after automatic regional route recovery, 2026-09-22
