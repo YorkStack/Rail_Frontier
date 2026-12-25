@@ -1,0 +1,81 @@
+{
+ "source": "launch",
+ "job": "a22ee049-0a88-4a9b-8086-62696f1c38df",
+ "model": "tripo_3d",
+ "prompt": "A small steam launch boat from 1900, white wooden hull with dark red waterline, small wooden wheelhouse, one tall black funnel with a brass band, open aft deck with benches, realistic, clean game asset, isolated",
+ "outputs": [
+  {
+   "region": "norway",
+   "kind": "infrastructure",
+   "smooth": 60,
+   "lod0": 3600,
+   "lod1": 560,
+   "texture": [
+    512,
+    256
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "forward_probe": [
+     0,
+     6.5,
+     0
+    ],
+    "waterline": [
+     0,
+     0,
+     0.85
+    ],
+    "funnel_top": [
+     0,
+     1.1,
+     5.0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "forward_probe",
+    "waterline",
+    "funnel_top"
+   ],
+   "maxTriangles": [
+    3800,
+    600
+   ],
+   "maxBytes": [
+    420000,
+    90000
+   ],
+   "roughness": 0.9,
+   "id": "norway-steam-launch",
+   "rotate": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    3.6,
+    11.0,
+    5.3
+   ],
+   "maxDimensionsM": [
+    3.8,
+    5.6,
+    11.4
+   ],
+   "material": "RF_Generated_SteamLaunch",
+   "rebake": {
+    "voxel": 0.09,
+    "reach": 0.2
+   },
+   "rebakeNear": {
+    "voxel": 0.05,
+    "reach": 0.12
+   }
+  }
+ ]
+}

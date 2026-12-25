@@ -1196,6 +1196,183 @@
           "maxBytes": 45000
         }
       ]
+    },
+    {
+      "id": "staffage-conductor",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1.3,
+        2.0,
+        1.3
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-conductor_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-conductor_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "staffage-dog",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        0.5,
+        0.8,
+        1.2
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-dog_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-dog_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "staffage-hay-cart",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        2.4,
+        2.8,
+        4.4
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-hay-cart_lod0.glb",
+          "maxTriangles": 1600,
+          "maxBytes": 330000
+        },
+        {
+          "path": "/models/norway/staffage-hay-cart_lod1.glb",
+          "maxTriangles": 260,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "norway-steam-launch",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe",
+        "waterline",
+        "funnel_top"
+      ],
+      "maxDimensionsM": [
+        3.8,
+        5.6,
+        11.4
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/norway-steam-launch_lod0.glb",
+          "maxTriangles": 3800,
+          "maxBytes": 420000
+        },
+        {
+          "path": "/models/norway/norway-steam-launch_lod1.glb",
+          "maxTriangles": 600,
+          "maxBytes": 90000
+        }
+      ]
+    },
+    {
+      "id": "staffage-school-child",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        0.9,
+        1.4,
+        0.9
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-school-child_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-school-child_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "staffage-gull",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1.5,
+        0.4,
+        0.8
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-gull_lod0.glb",
+          "maxTriangles": 640,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-gull_lod1.glb",
+          "maxTriangles": 120,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "staffage-reindeer",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1.4,
+        1.9,
+        2.6
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-reindeer_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-reindeer_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 45000
+        }
+      ]
     }
   ],
   "textures": [

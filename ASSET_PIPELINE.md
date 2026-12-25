@@ -43,11 +43,15 @@ Status: Blender → GLB → Three.js is validated for the architecture probe and
 
 ## Generated assets (2026-12-25)
 
-Trees, rocks, houses, the heritage Norway station, two Rhine houses, two Tyne houses, two Arizona storefronts, a boat and six staffage figures are generated models imported by `tools/blender/import_generated_asset.py` from the specs in [tools/blender/generated](tools/blender/generated/README.md). Contact sheets against the replaced models are in `docs/art/generated/`; provenance is in `licenses/HIGGSFIELD_GENERATED_ASSETS.md`.
+Norway trees, shrubs, rocks, houses, farm and industry buildings and all three station eras; the Rhine and Tyne houses, shops, villas, barns, churches, factories, mines, cranes and heritage stations; the Rhine castle; seven Arizona houses and shops, depot and water tower; most rolling stock; two boats and twelve staffage figures are generated models imported by `tools/blender/import_generated_asset.py` from the specs in [tools/blender/generated](tools/blender/generated/README.md). Contact sheets against the replaced models are in `docs/art/generated/`; provenance is in `licenses/HIGGSFIELD_GENERATED_ASSETS.md`.
 
 The older generators still write the same file names. Running `generate_norway_scenery.py`, `generate_norway_architecture.py`, `generate_arizona_architecture.py`, `generate_station_architecture.py` or `generate_regional_catalogues.py` overwrites the generated replacements, so re-run the matching specs or restore the GLBs and manifests from git afterwards.
 
-Generated buildings embed their own facade texture and do not use the shared `RF_Wall_` / `RF_Roof_` bindings. Window panes are separate meshes whose materials start with `RF_Glass` or `RF_Station_Glass`. The Arizona decoded-texture budget rose from 32 to 44 MiB for the two 1024 px storefronts. Rolling-stock probes live in `assets/probes/`, outside the shipped runtime folder.
+Generated buildings embed their own facade texture and do not use the shared `RF_Wall_` / `RF_Roof_` bindings. Window panes are separate meshes whose materials start with `RF_Glass` or `RF_Station_Glass`. Lamps are separate discs with the material `RF_Lamp_Head`.
+
+Decoded-texture budgets in `tools/validate-assets.ts` (external plus embedded, with mipmaps): Norway 144 MiB (139 used), Arizona 64 MiB (62 used), Rhine and Tyne 144 MiB each (131 and 126 used). The European packs had no embedded-texture limit before. `node`-side tests load GLB geometry through `tests/glb-geometry.ts`, which drops embedded images.
+
+Still authored on purpose: El 1 (the generation was a three-axle shunter), Di 4 (rounded nose instead of the documented angular cab), Rhine V 100 (no centre cab) and Tyne class 91 (not attempted), plus the Arizona windpump, headframe and freight shed, the Rhine terrace, and the interwar and modern Rhine and Tyne stations.
 
 ### Far LODs of generated assets
 

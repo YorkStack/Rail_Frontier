@@ -27,4 +27,4 @@ Middle Rhine and Tyne/Wear use Mapzen Skadi elevation data with Copernicus, Envi
 
 ## Generated 3D models
 
-Selected trees, rocks, buildings, a boat, people and animals, and two rolling-stock probes were generated with Higgsfield (models `tripo_3d` and `tripo_h3_5_text_to_3d`) on the owner's account on 2026-12-25 and post-processed in Blender. See [files, models and prompts](licenses/HIGGSFIELD_GENERATED_ASSETS.md). The service's terms apply to these files.
+Selected trees, rocks, buildings, boats, people and animals, and most locomotives, coaches and wagons were generated with Higgsfield (models `tripo_3d` and `tripo_h3_5_text_to_3d`) on the owner's account on 2026-12-25 and post-processed in Blender. See [files, models and prompts](licenses/HIGGSFIELD_GENERATED_ASSETS.md). The service's terms apply to these files.

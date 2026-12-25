@@ -1,0 +1,65 @@
+{
+ "source": "gull",
+ "job": "4e261a60-87f2-45fc-ade5-752965065b09",
+ "model": "tripo_3d",
+ "prompt": "A herring gull seagull in flight with both long wings fully spread, white body, grey wings with black tips, yellow beak, realistic proportions, clean low poly game asset, isolated bird",
+ "outputs": [
+  {
+   "region": "norway",
+   "kind": "infrastructure",
+   "smooth": 60,
+   "lod0": 600,
+   "lod1": 90,
+   "texture": [
+    256,
+    64
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "forward_probe": [
+     0,
+     1,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "forward_probe"
+   ],
+   "maxTriangles": [
+    640,
+    120
+   ],
+   "maxBytes": [
+    130000,
+    45000
+   ],
+   "roughness": 0.9,
+   "id": "staffage-gull",
+   "rotate": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    1.35,
+    0.62,
+    0.2
+   ],
+   "maxDimensionsM": [
+    1.5,
+    0.4,
+    0.8
+   ],
+   "material": "RF_Generated_Gull",
+   "rebake": {
+    "voxel": 0.009,
+    "reach": 0.02
+   }
+  }
+ ]
+}

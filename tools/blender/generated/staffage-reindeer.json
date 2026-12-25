@@ -1,0 +1,65 @@
+{
+ "source": "reindeer",
+ "job": "1c71ac41-6d4d-40cb-8325-44370fe2002c",
+ "model": "tripo_3d",
+ "prompt": "A realistic Norwegian reindeer, thick grey-brown fur coat with pale neck, medium branching antlers, standing still on four legs, natural wildlife anatomy, smooth body, game asset, isolated animal",
+ "outputs": [
+  {
+   "region": "norway",
+   "kind": "infrastructure",
+   "smooth": 60,
+   "lod0": 780,
+   "lod1": 220,
+   "texture": [
+    256,
+    128
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "forward_probe": [
+     0,
+     1,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "forward_probe"
+   ],
+   "maxTriangles": [
+    800,
+    240
+   ],
+   "maxBytes": [
+    130000,
+    45000
+   ],
+   "roughness": 0.9,
+   "id": "staffage-reindeer",
+   "rotate": [
+    0,
+    0,
+    180
+   ],
+   "size": [
+    null,
+    null,
+    1.75
+   ],
+   "maxDimensionsM": [
+    1.4,
+    1.9,
+    2.6
+   ],
+   "material": "RF_Generated_Reindeer",
+   "rebake": {
+    "voxel": 0.028,
+    "reach": 0.07
+   }
+  }
+ ]
+}
