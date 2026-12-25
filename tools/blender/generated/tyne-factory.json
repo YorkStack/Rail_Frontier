@@ -10,7 +10,7 @@
    "lod0": 5000,
    "lod1": 780,
    "texture": [
-    1024,
+    768,
     256
    ],
    "maxTriangles": [
@@ -74,7 +74,35 @@
     0.92,
     0.88,
     0.85
-   ]
+   ],
+   "glass": {
+    "mode": "light",
+    "minValue": 0.42,
+    "maxChroma": 0.12,
+    "cool": 0.9,
+    "grid": [
+     2,
+     3
+    ],
+    "bar": 0.04,
+    "minW": 0.8,
+    "maxW": 2.6,
+    "minH": 1.0,
+    "maxH": 3.2,
+    "minZ": 1.0,
+    "maxZ": 7.5,
+    "inset": 0.14,
+    "fill": 0.35,
+    "diagonal": true,
+    "step": 0.09
+   },
+   "glassLod1": {
+    "grid": [
+     1,
+     1
+    ],
+    "bar": 0
+   }
   }
  ]
 }

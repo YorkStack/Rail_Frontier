@@ -1,0 +1,62 @@
+{
+ "source": "lighthouse",
+ "job": "6eeed737-5aa0-48c2-a477-59902dfb6d9f",
+ "model": "tripo_3d",
+ "prompt": "A white round stone lighthouse from 1900 with one broad red band, black iron gallery railing and glass lantern room with a domed cap at the top, small door at the base, realistic, no text, clean game asset, isolated building",
+ "outputs": [
+  {
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 3200,
+   "lod1": 560,
+   "texture": [
+    512,
+    128
+   ],
+   "maxTriangles": [
+    3400,
+    600
+   ],
+   "maxBytes": [
+    1000000,
+    220000
+   ],
+   "glassMesh": "RF_Window",
+   "mesh": "RF_Body",
+   "region": "tyne",
+   "id": "tyne-lighthouse",
+   "glassMaterial": "RF_Glass_rhine",
+   "material": "RF_HF_tyne_lighthouse",
+   "gamma": 0.9,
+   "rebake": {
+    "voxel": 0.13,
+    "reach": 0.35
+   },
+   "rotate": [
+    0,
+    0,
+    -90
+   ],
+   "size": [
+    6.3,
+    6.4,
+    22.2
+   ],
+   "stretch": [
+    2,
+    [
+     0,
+     0.06,
+     0.42,
+     1
+    ],
+    [
+     0,
+     0.03,
+     0.74,
+     1
+    ]
+   ]
+  }
+ ]
+}

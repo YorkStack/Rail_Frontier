@@ -1,0 +1,65 @@
+{
+ "source": "freight",
+ "job": "376c5198-e4d5-4bf2-b04c-474340a8394f",
+ "model": "tripo_3d",
+ "prompt": "An old American railroad freight house, long weathered brown wooden warehouse with sliding doors, raised wooden loading platform, shingle gable roof with deep eaves, realistic, clean game asset, isolated building",
+ "outputs": [
+  {
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 3600,
+   "lod1": 560,
+   "texture": [
+    768,
+    256
+   ],
+   "maxTriangles": [
+    3800,
+    1150
+   ],
+   "maxBytes": [
+    1000000,
+    220000
+   ],
+   "glassMesh": "RF_Window",
+   "mesh": "RF_AZ_Freight_Body",
+   "region": "arizona",
+   "id": "arizona-freight-shed",
+   "glassMaterial": "RF_Glass_arizona",
+   "material": "RF_HF_arizona_freight_shed",
+   "gamma": 0.85,
+   "rebake": {
+    "voxel": 0.13,
+    "reach": 0.35
+   },
+   "rotate": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    15.6,
+    24.6,
+    10.4
+   ],
+   "nodes": {
+    "RF_AZ_Freight_Door": [
+     0,
+     -12.6,
+     0
+    ]
+   },
+   "tile": [
+    1,
+    -0.17,
+    0.23,
+    3
+   ],
+   "offset": [
+    0,
+    -1.5,
+    0
+   ]
+  }
+ ]
+}
