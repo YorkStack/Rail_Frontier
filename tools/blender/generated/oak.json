@@ -1,0 +1,135 @@
+{
+ "source": "oak",
+ "job": "8b3abbd1-ef7d-42be-b69b-1c5c306e7fab",
+ "model": "tripo_3d",
+ "prompt": "A single mature broadleaf oak tree, short thick brown trunk, wide rounded dense crown of medium green leaves in irregular overlapping clumps, realistic natural colours, neutral even lighting, clean game asset, isolated object",
+ "outputs": [
+  {
+   "region": "rhine",
+   "kind": "vegetation",
+   "pivot": "trunk",
+   "smooth": 180,
+   "lod0": 2100,
+   "lod1": 480,
+   "texture": [
+    512,
+    128
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ]
+   },
+   "maxTriangles": [
+    2200,
+    96
+   ],
+   "maxBytes": [
+    260000,
+    60000
+   ],
+   "roughness": 0.95,
+   "id": "rhine-oak",
+   "size": [
+    10.2,
+    11.4,
+    12.4
+   ],
+   "material": "RF_Generated_Oak",
+   "cards": {
+    "cards": 3,
+    "sides": 6,
+    "rings": 4,
+    "shade": 1.12,
+    "levels": [
+     0,
+     0.42,
+     1
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin"
+   ],
+   "maxDimensionsM": [
+    40,
+    45,
+    45
+   ],
+   "saturation": 0.9,
+   "tint": [
+    0.98,
+    1,
+    0.86
+   ],
+   "gamma": 0.9
+  },
+  {
+   "region": "rhine",
+   "kind": "vegetation",
+   "pivot": "trunk",
+   "smooth": 180,
+   "lod0": 2100,
+   "lod1": 480,
+   "texture": [
+    512,
+    128
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ]
+   },
+   "maxTriangles": [
+    2200,
+    96
+   ],
+   "maxBytes": [
+    260000,
+    60000
+   ],
+   "roughness": 0.95,
+   "id": "rhine-beech",
+   "size": [
+    10.8,
+    11.8,
+    15.2
+   ],
+   "material": "RF_Generated_Beech",
+   "cards": {
+    "cards": 3,
+    "sides": 6,
+    "rings": 4,
+    "shade": 1.12,
+    "levels": [
+     0,
+     0.42,
+     1
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin"
+   ],
+   "maxDimensionsM": [
+    40,
+    45,
+    45
+   ],
+   "rotate": [
+    0,
+    0,
+    70
+   ],
+   "saturation": 0.85,
+   "tint": [
+    0.86,
+    0.95,
+    0.78
+   ],
+   "gamma": 0.92
+  }
+ ]
+}

@@ -1,0 +1,61 @@
+{
+ "source": "saguaro",
+ "job": "d6de2bb7-45af-4b4e-9cfe-cfc844b19f08",
+ "model": "tripo_3d",
+ "prompt": "A tall saguaro cactus with a ribbed green main column and three upward curving arms, natural desert plant, realistic, clean game asset, isolated object without ground",
+ "outputs": [
+  {
+   "region": "arizona",
+   "kind": "vegetation",
+   "pivot": "trunk",
+   "smooth": 60,
+   "lod0": 1300,
+   "lod1": 100,
+   "texture": [
+    256,
+    64
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ]
+   },
+   "maxTriangles": [
+    1400,
+    120
+   ],
+   "maxBytes": [
+    160000,
+    30000
+   ],
+   "roughness": 0.95,
+   "id": "arizona-saguaro",
+   "size": [
+    1.5,
+    2.7,
+    6.3
+   ],
+   "material": "RF_Generated_Saguaro",
+   "requiredNodes": [
+    "ground_origin"
+   ],
+   "maxDimensionsM": [
+    40,
+    45,
+    45
+   ],
+   "rebake": {
+    "voxel": 0.09,
+    "reach": 0.2
+   },
+   "saturation": 0.8,
+   "tint": [
+    0.9,
+    0.92,
+    0.85
+   ]
+  }
+ ]
+}
