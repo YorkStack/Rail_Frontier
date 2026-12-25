@@ -56,6 +56,10 @@ export interface RealismUniforms {
   readonly rfHazeColor:{value:THREE.Color};
   readonly rfHazeBaseM:{value:number};
   readonly rfHazeFalloffM:{value:number};
+  /** Sky gradient of the active tier, linear colour: straight up and at the horizon.
+   * atmosphere.ts writes; water and other reflective shaders may mirror it. */
+  readonly rfSkyZenith:{value:THREE.Color};
+  readonly rfSkyHorizon:{value:THREE.Color};
   /** Extra haze strength, 0 = none. atmosphere.ts. */
   readonly rfHazeDensity:{value:number};
   /** Emissive scale for windows, 0..1. emissive.ts / atmosphere.ts. */

@@ -98,7 +98,7 @@ export class RealismPipeline {
     const {terrain,profile,content}=context,scale=Math.max(terrain.widthM,terrain.depthM)/4000,atmosphere=resolveAtmosphere(content.presentation,profile,scale);
     const uniforms:RealismUniforms={
       rfTime:{value:0},rfSunDirection:{value:new THREE.Vector3(0,1,0)},rfSunColor:{value:new THREE.Color(1,1,1)},
-      rfHazeColor:{value:new THREE.Color(atmosphere.hazeColor)},rfHazeBaseM:{value:atmosphere.hazeBaseM},rfHazeFalloffM:{value:atmosphere.hazeFalloffM},rfHazeDensity:{value:0},
+      rfHazeColor:{value:new THREE.Color(atmosphere.hazeColor)},rfHazeBaseM:{value:atmosphere.hazeBaseM},rfHazeFalloffM:{value:atmosphere.hazeFalloffM},rfHazeDensity:{value:0},rfSkyZenith:{value:new THREE.Color(atmosphere.skyColor)},rfSkyHorizon:{value:new THREE.Color(atmosphere.hazeColor)},
       rfWindowGlow:{value:atmosphere.windowGlow},
       rfReflectionMap:{value:null},rfReflectionMatrix:{value:new THREE.Matrix4()},rfReflectionStrength:{value:0},
       rfTerrainShadowMask:{value:null},rfTerrainShadowStrength:{value:0},

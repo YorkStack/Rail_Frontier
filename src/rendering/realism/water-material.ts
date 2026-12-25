@@ -75,7 +75,7 @@ const fragmentShader=/* glsl */`
   uniform vec3 waterDeep;uniform vec3 waterShallow;uniform vec3 foamColor;uniform vec3 skyLight;
   uniform vec4 optics;              // colour depth, extinction, offshore slope, foam width
   uniform float foamAmount;uniform float rfTierWater;
-  uniform vec3 rfSunDirection;uniform vec3 rfSunColor;uniform vec3 rfHazeColor;
+  uniform vec3 rfSunDirection;uniform vec3 rfSunColor;uniform vec3 rfHazeColor;uniform vec3 rfSkyZenith;uniform vec3 rfSkyHorizon;
   uniform sampler2D rfReflectionMap;uniform mat4 rfReflectionMatrix;uniform float rfReflectionStrength;
   uniform highp sampler2D reflectionDepth;uniform mat4 reflectionInverse;
   varying vec3 vWorld;
@@ -88,7 +88,7 @@ const fragmentShader=/* glsl */`
     vec2 gradient=f.x>=f.y?vec2(b-a,d-b):vec2(d-c,c-a);
     return vec3(a+dot(gradient,f),gradient/gridInfo.z);
   }
-  vec3 skyRadiance(float up){return mix(rfHazeColor,skyLight*vec3(.42,.56,.72),pow(clamp(up,0.0,1.0),.55));}
+  vec3 skyRadiance(float up){return mix(rfSkyHorizon,rfSkyZenith,pow(clamp(up,0.0,1.0),.55));}
 
   // Metres from this water point to whatever its mirror ray hits.
   float mirrorDistance(vec2 uv){
@@ -238,7 +238,7 @@ export function createWaterMaterial(shared:RealismShared,profile:Readonly<BiomeD
     layerOffset:{value:data.offsets},gustOffset:{value:data.gustOffset},foamOffset:{value:data.foamOffset},lap:data.lap,
     waterDeep:{value:new THREE.Color(look.deep)},waterShallow:{value:new THREE.Color(look.shallow)},foamColor:{value:new THREE.Color(look.foam)},skyLight:{value:new THREE.Color(shared.atmosphere.skyColor)},
     optics:{value:new THREE.Vector4(look.colourDepthM,look.extinction,look.offshoreSlope,look.foamWidthM)},foamAmount:{value:look.foamAmount},
-    rfTierWater:own.rfTierWater,rfSunDirection:own.rfSunDirection,rfSunColor:own.rfSunColor,rfHazeColor:own.rfHazeColor,
+    rfTierWater:own.rfTierWater,rfSunDirection:own.rfSunDirection,rfSunColor:own.rfSunColor,rfHazeColor:own.rfHazeColor,rfSkyZenith:own.rfSkyZenith,rfSkyHorizon:own.rfSkyHorizon,
     rfReflectionMap:own.rfReflectionMap,rfReflectionMatrix:own.rfReflectionMatrix,rfReflectionStrength:own.rfReflectionStrength,
     reflectionDepth:data.reflectionDepth,reflectionInverse:data.reflectionInverse
   };

@@ -72,14 +72,14 @@ void main(){
 /** Applies sun, fill and fog for the chosen tier, owns the sky dome and publishes haze
  * parameters to `shared.uniforms`. The fullscreen haze pass lives in post-chain.ts. */
 export function createAtmosphere(context:RealismContext,shared:RealismShared):RealismTechnique {
-  const {scene,sun,terrain,profile,content}=context,scale=Math.max(terrain.widthM,terrain.depthM)/4000,authored=shared.atmosphere,uniforms=shared.uniforms;
+  const {scene,sun,camera,terrain,profile,content}=context,classicNear=camera.near,scale=Math.max(terrain.widthM,terrain.depthM)/4000,authored=shared.atmosphere,uniforms=shared.uniforms;
   const {atmosphere:authoredBlock,...plainPresentation}=content.presentation,classic=resolveAtmosphere(plainPresentation,profile,scale),hasAuthored=authoredBlock!==undefined;
   const fill=scene.children.find((child):child is THREE.HemisphereLight=>(child as THREE.HemisphereLight).isHemisphereLight===true)??null;
   const fog=scene.fog instanceof THREE.FogExp2?scene.fog:null,classicFogDensity=fog?.density??0,classicBackground=scene.background;
   const offset=new THREE.Vector3(),horizon=new THREE.Color();
   const skyUniforms={zenith:{value:new THREE.Color(authored.zenithColor)},horizon:{value:new THREE.Color(authored.horizonColor)},below:{value:authored.distantGroundColor?new THREE.Color(authored.distantGroundColor):new THREE.Color(authored.hazeColor).lerp(new THREE.Color(authored.zenithColor),.4).multiplyScalar(.62)},rfSunDirection:uniforms.rfSunDirection,rfSunColor:uniforms.rfSunColor,rfTime:uniforms.rfTime,cloudCover:{value:authored.cloudCover},detail:{value:0}};
   const sky=new THREE.Mesh(new THREE.IcosahedronGeometry(1,3),new THREE.ShaderMaterial({uniforms:skyUniforms,vertexShader:SKY_VERTEX,fragmentShader:SKY_FRAGMENT,side:THREE.BackSide,depthWrite:false,depthTest:true,fog:false}));
-  sky.name='realism-sky-dome';sky.frustumCulled=false;sky.renderOrder=1000;sky.matrixAutoUpdate=false;sky.visible=false;scene.add(sky);
+  sky.name='realism-sky-dome';sky.userData.noReflection=true;sky.frustumCulled=false;sky.renderOrder=1000;sky.matrixAutoUpdate=false;sky.visible=false;scene.add(sky);
   let active:AtmosphereSettings=classic,enabled=false;
   const apply=()=>{
     const tier=shared.quality.atmosphere;enabled=hasAuthored&&tierAtLeast(tier,'medium');active=enabled?authored:classic;
@@ -89,9 +89,14 @@ export function createAtmosphere(context:RealismContext,shared:RealismShared):Re
     if(fog){fog.color.copy(horizon);fog.density=classicFogDensity*active.distanceFogScale;}
     // The background colour stays as the clear colour behind the dome.
     scene.background=enabled?horizon.clone():classicBackground;
+    // Near plane 2 m instead of 0.5 m above tier low: the camera never comes closer than 8 m
+    // to terrain or 18 m to its target, and depth precision at regional distance improves
+    // fourfold (less sea-bed flicker, steadier haze). Tier low keeps the classic value.
+    camera.near=enabled?Math.max(classicNear,2):classicNear;camera.updateProjectionMatrix();
     sky.visible=enabled;skyUniforms.detail.value=tierAtLeast(tier,'high')?1:0;
     uniforms.rfHazeColor.value.set(active.hazeColor);uniforms.rfHazeBaseM.value=active.hazeBaseM;uniforms.rfHazeFalloffM.value=active.hazeFalloffM;
     uniforms.rfHazeDensity.value=enabled?active.hazeDensity:0;
+    uniforms.rfSkyZenith.value.set(enabled?active.zenithColor:classic.skyColor);uniforms.rfSkyHorizon.value.copy(horizon);
     uniforms.rfWindowGlow.value=enabled?active.windowGlow:0;
   };
   apply();
@@ -102,6 +107,6 @@ export function createAtmosphere(context:RealismContext,shared:RealismShared):Re
       offset.set(active.sunOffset.x,active.sunOffset.y,active.sunOffset.z);sun.target.position.copy(frame.target);sun.position.copy(frame.target).add(offset);
     },
     diagnostics:()=>({timeOfDay:active.timeOfDay,sky:enabled,hazeDensity:uniforms.rfHazeDensity.value}),
-    dispose(){scene.remove(sky);sky.geometry.dispose();sky.material.dispose();scene.background=classicBackground;}
+    dispose(){scene.remove(sky);sky.geometry.dispose();sky.material.dispose();scene.background=classicBackground;camera.near=classicNear;camera.updateProjectionMatrix();}
   };
 }

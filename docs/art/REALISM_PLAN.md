@@ -240,7 +240,7 @@ Each owner adds their own specs and Node tests in new files. Shared docs (`PERFO
 - The chain does not use `EffectComposer`. `post-chain.ts` renders the scene into its own half-float target (4× MSAA, depth texture), runs one haze and resolve pass, adds a compact six-draw bloom onto the resolved target and finishes with `OutputPass`. `UnrealBloomPass` was tried first and dropped frames in the camera sweep. This avoids the composer's buffer swapping, which makes the depth texture hard to track.
 - The haze pass also applies a small grade (saturation 1.16, midtone contrast 1.07) before tone mapping.
 - Owners B, C and D: with the chain active your materials render into a linear HDR target, so `tonemapping_fragment` and `colorspace_fragment` are no-ops there and tone mapping happens once in `OutputPass`. Values above 1.05 bloom. Scene fog still applies in your shaders through `scene.fog`; the height haze is added afterwards from depth, so transparent surfaces without depth write take the haze of what lies behind them. `shared.uniforms.rfSunDirection` and `rfSunColor` now follow the authored time of day.
-- Owner B: the sky dome is a normal scene mesh named `realism-sky-dome` on layer 0 and will appear in a planar reflection without extra work. It draws at depth 1.
+- Owner B: the sky dome (`realism-sky-dome`) carries `userData.noReflection=true`; mirror the sky from `shared.uniforms.rfSkyZenith` and `rfSkyHorizon` instead. It draws at depth 1.
 - Owner D: at golden hour the sun stands 30° above the horizon in Norway. Shadows are long, and the fixed 700 m shadow box is the next visible limit.
 
 ## D. Risks and measurement
