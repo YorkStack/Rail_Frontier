@@ -43,12 +43,8 @@ if(!only||only==='norway'){
   await page.locator('#plan').click();await page.locator('#route-ports button').first().click();await page.locator('#route-ports button').first().click();
   await page.waitForFunction(()=>!document.querySelector<HTMLButtonElement>('#commit-track')!.disabled);await page.locator('#commit-track').click();
   await page.waitForFunction(()=>window.__railProbe.snapshot().railway.edges.length>4);
-  await page.locator('#operations').click();await page.locator('#purchase-train .office-action').click();await page.waitForFunction(()=>window.__railProbe.snapshot().trains.length>0);
-  const stops=await page.evaluate(()=>window.__railProbe.snapshot().stations.map(station=>station.id));
-  if(await page.locator('#create-route-action').isDisabled())for(const stop of stops){await page.locator('#route-next-stop').selectOption(stop);await page.locator('#route-add-stop').click();}
-  await page.locator('#create-route-action').click();
-  await page.evaluate(()=>{for(const [selector,index] of [['#assign-train',0],['#assign-route-select',0]] as const){const select=document.querySelector<HTMLSelectElement>(selector)!;select.selectedIndex=[...select.options].findIndex((option,i)=>i>=index&&option.value!=='');select.dispatchEvent(new Event('change'));}});
-  await page.locator('#assign-route button').click();await page.locator('#close-operations').click();
+  // One click buys the recommended train, creates the shuttle and starts it.
+  await page.locator('#operations').click();await page.locator('#quick-service-action').click();await page.waitForFunction(()=>window.__railProbe.snapshot().trains[0]?.routeId!=null);
   await page.evaluate(()=>window.__railProbe.setSpeed(1));await page.waitForFunction(()=>window.__railProbe.snapshot().trains[0]!.speedMps>4,null,{timeout:120000});await page.waitForTimeout(2500);
   await page.evaluate(()=>{window.__railProbe.setSpeed(0);window.__railProbe.focusTrain();});await page.waitForTimeout(500);
   // Low view past the locomotive towards Sundvik and the fjord.
