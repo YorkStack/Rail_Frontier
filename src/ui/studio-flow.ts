@@ -1,0 +1,205 @@
+import type {CommandResult,GameCommand} from '../application/ports.js';
+import type {CampaignDefinition,GameState,Id,Speed,Vec3} from '../domain/model.js';
+import {stationDefinition} from '../content/stations.js';
+import {vehicleDefinition} from '../content/vehicles.js';
+import {translate,translateSource} from '../i18n/index.js';
+import {setText} from '../i18n/dom.js';
+import {firstRideCard,ghostServesTown,lessonStationDegrees,type FirstRideTool} from './first-ride.js';
+import {quickServicePlan,runQuickService,type QuickServiceOffer,type QuickServicePlan} from './quick-service.js';
+import {currentGoal,rewardEvents,rewardSnapshot,type RewardEvent,type RewardSnapshot} from './rewards.js';
+import {suggestRoute,type RouteSuggestion} from './suggest-route.js';
+import {nextLessonTown,tutorialPrompt} from './tutorial.js';
+import './studio-flow.css';
+
+/** Everything the beginner flow needs from the shell. The shell keeps owning state, tools and camera. */
+export interface StudioFlowHost {
+  state():Readonly<GameState>;
+  /** Changes identity whenever another company is loaded or started. */
+  session():object;
+  speed():Speed;setSpeed(speed:Speed):void;
+  dispatch(command:GameCommand):CommandResult;
+  toast(message:string):void;money(amount:number):string;
+  objectives():CampaignDefinition['objectives'];
+  trackDraftReady():boolean;trackDraftComplete():boolean;
+  stationGhost():{x:number;z:number}|null;stationClassId():string;
+  placeStationGhost(position:{x:number;z:number},degrees:number|null):void;
+  openStation():void;openPlanner():void;openOffice():void;closeOffice():void;
+  /** Moves keyboard focus to the current step of the detailed service forms. */
+  focusOffice():void;
+  focus(position:Vec3):void;followTrain(trainId:Id<'train'>):void;
+  suggest(from:Vec3,to:Vec3):void;
+  serviceStarted(trainId:Id<'train'>,routeId:Id<'route'>):void;
+  practiceScope():boolean;
+  startPractice():void;
+}
+
+const el=<T extends HTMLElement=HTMLElement>(selector:string)=>document.querySelector<T>(selector)!;
+const put=(node:Element,text:string)=>{if(node.textContent!==text)node.textContent=text;};
+const show=(node:HTMLElement,visible:boolean)=>{if(node.hidden===visible)node.hidden=!visible;};
+function make<K extends keyof HTMLElementTagNameMap>(tag:K,attributes:Record<string,string>={},...children:(Node|string)[]):HTMLElementTagNameMap[K] {
+  const node=document.createElement(tag);for(const [name,value] of Object.entries(attributes))node.setAttribute(name,value);node.append(...children);return node;
+}
+const friendlyReason=(reason:string)=>{const key=`flow.reason.${reason}`,text=translate(key);return text===key?translateSource(reason):text;};
+
+export function createStudioFlow(host:StudioFlowHost) {
+  // ---- guided card ---------------------------------------------------------------------------
+  const card=el('#tutorial-card'),title=el('#tutorial-title'),instruction=el('#tutorial-instruction'),action=el<HTMLButtonElement>('#tutorial-action');
+  for(const node of [title,instruction,action])node.dataset.noTranslate='';
+  const recover=make('button',{id:'tutorial-recover',type:'button',hidden:'','data-no-translate':''});instruction.after(recover);
+  const openTool=():FirstRideTool=>!el('#station-planner').hidden?'station':!el('#planner').hidden?'track':!el('#operations-panel').hidden&&el('#operations-panel').dataset.mode!=='office'?'office':null;
+  const view=()=>{
+    const state=host.state(),prompt=tutorialPrompt(state,host.trackDraftReady());if(!prompt)return null;
+    return firstRideCard(state,prompt,{tool:openTool(),ghost:host.stationGhost(),ghostRadiusM:stationDefinition(host.stationClassId())?.coverageRadiusM??0,draftComplete:host.trackDraftComplete(),speed:host.speed()});
+  };
+  function renderCard():void {
+    const current=view();document.body.classList.toggle('flow-guided',Boolean(current));
+    if(card.hidden!==!current)card.hidden=!current;if(!current)return;
+    card.classList.toggle('flow-compact',current.compact);
+    const step=`STEP ${current.step} OF ${current.total}`;if(card.dataset.step!==step+translate('flow.customize')){card.dataset.step=step+translate('flow.customize');setText(el('#tutorial-step'),step);}
+    put(title,translate(current.titleKey,current.params));put(instruction,translate(current.textKey,current.params));
+    show(el('.tutorial-actions'),current.actionKey!==null);if(current.actionKey)put(action,translate(current.actionKey,current.params));
+    if(current.actionKey===null&&!el('#tutorial-hint-copy').hidden){el('#tutorial-hint-copy').hidden=true;el('#tutorial-hint').setAttribute('aria-expanded','false');}
+    show(recover,current.recovery!==null);if(current.recovery)put(recover,translate(current.recovery.key,current.params));
+  }
+  const lessonTown=()=>{const state=host.state(),id=state.learning?.status==='active'&&state.learning.bound.stationIds.length<2?nextLessonTown(state):null;return state.towns.find(town=>town.id===id)??null;};
+  const resetGhost=()=>{const town=lessonTown();if(town)host.placeStationGhost(town.position,lessonStationDegrees(host.state(),town.id));};
+  /** Opens the station tool; in the guided ride the gold preview starts on the right town, turned toward the other one. */
+  function openStationTool():void {
+    const hadGhost=host.stationGhost()!==null,town=lessonTown();host.openStation();if(!town)return;
+    const ghost=host.stationGhost(),radius=stationDefinition(host.stationClassId())?.coverageRadiusM??0;
+    if(!hadGhost||!ghost||!ghostServesTown(ghost,town,radius))resetGhost();else host.focus(town.position);
+    sync();
+  }
+  recover.onclick=()=>{resetGhost();sync();};
+  action.onclick=()=>{
+    const current=view();if(!current)return;
+    if(current.action==='station')openStationTool();else if(current.action==='track')host.openPlanner();else if(current.action==='operations')host.openOffice();
+    else {const trainId=host.state().learning?.bound.trainId;if(trainId)host.followTrain(trainId);if(host.speed()===0)host.setSpeed(2);}
+    sync();
+  };
+
+  // ---- suggest a route -------------------------------------------------------------------------
+  const suggestButton=make('button',{id:'suggest-route',type:'button'},make('span'),make('small')),suggestBox=make('div',{id:'suggest-route-box','data-no-translate':'',hidden:''},suggestButton);
+  el('#route-ports').before(suggestBox);
+  let suggestion:RouteSuggestion|null=null,suggestionKey='';
+  const stationLabel=(id:Id<'station'>)=>{const state=host.state(),station=state.stations.find(item=>item.id===id);return state.towns.find(town=>town.id===station?.townId)?.name??translate('flow.station.unnamed',{number:id.split(':')[1]??''});};
+  function renderSuggest():void {
+    const planner=el('#planner');if(planner.hidden)return;
+    const state=host.state(),key=`${state.railway.revision}:${state.stations.length}`;
+    if(key!==suggestionKey){suggestionKey=key;suggestion=suggestRoute(state,state.learning?.status==='active'?state.learning.bound.stationIds:[]);}
+    const visible=suggestion!==null&&(planner.dataset.phase==='start'||planner.dataset.phase==='drawing');show(suggestBox,visible);if(!visible||!suggestion)return;
+    put(suggestButton.querySelector('span')!,translate('flow.suggest.action'));put(suggestButton.querySelector('small')!,`${stationLabel(suggestion.from.stationId)} ↔ ${stationLabel(suggestion.to.stationId)}`);
+  }
+  suggestButton.onclick=()=>{if(!suggestion)return;host.suggest(suggestion.from.point,suggestion.to.point);sync();el('#commit-track').scrollIntoView({block:'nearest'});};
+
+  // ---- one-click train ---------------------------------------------------------------------------
+  const office=el('#operations-panel'),workflow=el('.service-workflow');
+  const quick=make('section',{id:'quick-service',class:'quick-service','data-no-translate':'','aria-labelledby':'quick-service-title',hidden:''},
+    make('p',{class:'quick-eyebrow'}),make('h3',{id:'quick-service-title'}),make('p',{id:'quick-service-copy'}),make('p',{id:'quick-service-price'}),
+    make('button',{id:'quick-service-action',type:'button'}),make('p',{id:'quick-service-status',role:'status',tabindex:'-1'}));
+  const customize=make('details',{id:'service-customize',class:'flow-customize',open:''},make('summary',{'data-no-translate':''}));
+  workflow.before(quick,customize);customize.append(workflow,...office.querySelectorAll<HTMLElement>(':scope > .service-stage'));
+  const quickAction=el<HTMLButtonElement>('#quick-service-action'),quickStatus=el('#quick-service-status');
+  let plan:QuickServicePlan={kind:'served'},officeWasOpen=false,customizeChosen=false,quickBusy=false,statusFor='';
+  customize.querySelector('summary')!.addEventListener('click',()=>{customizeChosen=true;});
+  const offerOf=(value:QuickServicePlan):QuickServiceOffer|null=>value.kind==='ready'||value.kind==='blocked'?value:null;
+  function renderQuick():void {
+    const open=!office.hidden&&office.dataset.mode!=='office',state=host.state();
+    if(!open){officeWasOpen=false;return;}
+    plan=quickServicePlan(state,state.learning?.status==='active'?state.learning.bound.stationIds:[]);
+    const offer=offerOf(plan),visible=plan.kind!=='served'&&!host.practiceScope();show(quick,visible);quick.dataset.kind=plan.kind;
+    put(customize.querySelector('summary')!,translate(visible?'flow.customize':'flow.customize.all'));
+    if(!officeWasOpen){officeWasOpen=true;if(!customizeChosen)customize.open=!visible;put(quickStatus,'');quickStatus.classList.remove('invalid');if(visible&&!customize.open)quickAction.focus({preventScroll:true});else host.focusOffice();}
+    if(!visible)return;
+    const planKey=offer?`${offer.from}|${offer.to}`:plan.kind;if(statusFor&&statusFor!==planKey){statusFor='';put(quickStatus,'');quickStatus.classList.remove('invalid');}
+    if(!offer){
+      put(el('.quick-eyebrow'),translate('flow.quick.eyebrow.todo'));put(el('#quick-service-title'),translate(plan.kind==='need-stations'?'flow.quick.stations.title':'flow.quick.track.title'));
+      put(el('#quick-service-copy'),translate(plan.kind==='need-stations'?'flow.quick.stations.copy':'flow.quick.track.copy'));put(el('#quick-service-price'),'');
+      put(quickAction,translate(plan.kind==='need-stations'?'flow.quick.stations.action':'flow.quick.track.action'));quickAction.disabled=false;quickAction.classList.remove('gold');return;
+    }
+    const locomotive=translateSource(vehicleDefinition(offer.locomotiveId)?.name??''),from=stationLabel(offer.from),to=stationLabel(offer.to);
+    put(el('.quick-eyebrow'),translate(offer.trainId?'flow.quick.eyebrow.waiting':'flow.quick.eyebrow'));put(el('#quick-service-title'),`${from} ↔ ${to}`);
+    put(el('#quick-service-copy'),translate('flow.quick.consist',{locomotive,count:offer.wagonCount,seats:offer.seats}));
+    put(el('#quick-service-price'),offer.blocked?.reason==='cash'?translate('flow.quick.blocked.cash',{missing:host.money(offer.blocked.missing),cost:host.money(offer.cost)}):offer.blocked?.reason==='platform'?translate('flow.quick.blocked.platform'):offer.blocked?friendlyReason(offer.blocked.detail):offer.trainId?translate('flow.quick.owned'):translate('flow.quick.price',{cost:host.money(offer.cost),rest:host.money(state.company.cash-offer.cost)}));
+    el('#quick-service-price').classList.toggle('invalid',offer.blocked!==null);
+    put(quickAction,translate('flow.quick.action'));quickAction.disabled=offer.blocked!==null||quickBusy;quickAction.classList.add('gold');
+  }
+  quickAction.onclick=()=>{
+    if(plan.kind==='need-stations'){openStationTool();return;}if(plan.kind==='need-track'){host.openPlanner();sync();return;}
+    const offer=offerOf(plan);if(!offer||offer.kind!=='ready'||quickBusy)return;quickBusy=true;
+    const guided=host.state().learning?.status==='active',from=stationLabel(offer.from),to=stationLabel(offer.to),result=runQuickService(offer,host.dispatch);quickBusy=false;
+    statusFor=`${offer.from}|${offer.to}`;
+    if(!result.ok){
+      put(quickStatus,translate(`flow.quick.failed.${result.failed}`,{reason:friendlyReason(result.reason)}));quickStatus.classList.add('invalid');sync();quickStatus.focus();quickStatus.scrollIntoView({block:'nearest'});return;
+    }
+    host.serviceStarted(result.trainId,result.routeId);quickStatus.classList.remove('invalid');put(quickStatus,translate('flow.quick.started',{from,to}));
+    if(guided){host.closeOffice();host.followTrain(result.trainId);}else host.toast(translate(host.speed()===0?'flow.quick.started.paused':'flow.quick.started',{from,to}));
+    sync();
+  };
+
+  // ---- rewards -----------------------------------------------------------------------------------
+  const app=el('#app');
+  const cheer=make('div',{id:'flow-cheer','aria-live':'polite','data-no-translate':'',hidden:''},make('i',{'aria-hidden':'true'}),make('span'));
+  const tick=make('div',{id:'income-tick','aria-hidden':'true','data-no-translate':'',hidden:''});
+  const success=make('aside',{id:'first-ride-success',role:'dialog','aria-labelledby':'first-ride-success-title','data-no-translate':'',hidden:''},
+    make('p',{class:'quick-eyebrow'}),make('h2',{id:'first-ride-success-title'}),make('p',{id:'first-ride-success-copy'}),
+    make('div',{id:'first-ride-next',class:'success-next'},make('small'),make('strong'),make('span')),
+    make('div',{class:'success-actions'},make('button',{id:'first-ride-continue',type:'button',class:'gold'}),make('button',{id:'first-ride-practice',type:'button'})));
+  app.append(cheer,tick,success);
+  let session:object|null=null,before:RewardSnapshot|null=null,cheerTimer=0,tickTimer=0,resumeSpeed:Speed=1,won:{amount:number;passengers:number}|null=null;
+  const cheers:string[]=[];
+  const nextCheer=()=>{const text=cheers.shift();if(!text){cheer.hidden=true;cheerTimer=0;return;}put(cheer.querySelector('span')!,text);cheer.hidden=false;cheer.classList.remove('pop');void cheer.offsetWidth;cheer.classList.add('pop');cheerTimer=window.setTimeout(nextCheer,cheers.length?2600:4600);};
+  const celebrate=(text:string)=>{cheers.push(text);if(!cheerTimer)nextCheer();};
+  const objectiveName=(id:string)=>document.querySelector(`.objective-row[data-objective="${CSS.escape(id)}"] b`)?.textContent??id;
+  function showIncome(amount:number):void {
+    const anchor=[el('#cash'),...document.querySelectorAll<HTMLElement>('.tool-balance')].find(node=>node.getClientRects().length>0);if(!anchor)return;
+    const rect=anchor.getBoundingClientRect();put(tick,`+${host.money(amount)}`);tick.hidden=false;
+    tick.style.left=`${Math.round(Math.max(8,rect.right-tick.offsetWidth))}px`;tick.style.top=`${Math.round(Math.max(8,rect.top-tick.offsetHeight-2))}px`;
+    tick.classList.remove('rise');void tick.offsetWidth;tick.classList.add('rise');window.clearTimeout(tickTimer);tickTimer=window.setTimeout(()=>{tick.hidden=true;},1700);
+    anchor.classList.remove('flow-cash-flash');void anchor.offsetWidth;anchor.classList.add('flow-cash-flash');
+  }
+  function renderSuccess():void {
+    if(!won||success.hidden)return;const state=host.state(),goal=currentGoal(state,host.objectives());
+    put(success.querySelector('.quick-eyebrow')!,translate('flow.success.eyebrow'));put(el('#first-ride-success-title'),translate('flow.success.title'));
+    put(el('#first-ride-success-copy'),translate('flow.success.copy',{count:won.passengers,amount:host.money(won.amount)}));
+    const next=el('#first-ride-next');show(next,goal!==null);
+    if(goal){put(next.querySelector('small')!,translate('flow.success.next'));put(next.querySelector('strong')!,objectiveName(goal.id));put(next.querySelector('span')!,document.querySelector(`.objective-row[data-objective="${CSS.escape(goal.id)}"] small`)?.textContent??'');}
+    put(el('#first-ride-continue'),translate('flow.success.continue'));put(el('#first-ride-practice'),translate('flow.success.practice'));
+  }
+  const closeSuccess=(resume:boolean)=>{if(success.hidden)return;success.hidden=true;won=null;if(resume&&host.speed()===0)host.setSpeed(resumeSpeed);};
+  el('#first-ride-continue').onclick=()=>{closeSuccess(true);el('#world').focus();};
+  el('#first-ride-practice').onclick=()=>{closeSuccess(false);host.startPractice();};
+  success.addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();closeSuccess(true);el('#world').focus();}});
+  function handle(event:RewardEvent):void {
+    if(event.kind==='income')showIncome(event.amount);
+    else if(event.kind==='first-station')celebrate(translate(event.town?'flow.cheer.station':'flow.cheer.station.rural',{town:event.town??''}));
+    else if(event.kind==='first-track')celebrate(translate('flow.cheer.track'));
+    else if(event.kind==='first-train')celebrate(translate('flow.cheer.train'));
+    else if(event.kind==='first-fare')celebrate(translate('flow.cheer.fare',{amount:host.money(event.amount)}));
+    else if(event.kind==='objective')celebrate(translate('flow.cheer.objective',{objective:objectiveName(event.objectiveId)}));
+    else {won={amount:event.amount,passengers:event.passengers};resumeSpeed=host.speed()===0?1:host.speed();host.setSpeed(0);success.hidden=false;renderSuccess();el('#first-ride-continue').focus();}
+  }
+  function renderRewards():void {
+    const now=rewardSnapshot(host.state());
+    if(session!==host.session()||!before){session=host.session();before=now;closeSuccess(false);cheers.length=0;customizeChosen=false;return;}
+    const events=rewardEvents(before,now);before=now;for(const event of events)handle(event);
+    if(!success.hidden&&openTool()!==null)closeSuccess(false);else renderSuccess();
+  }
+
+  // ---- one goal at a time --------------------------------------------------------------------------
+  const goals=el('.objective-card'),goalToggle=make('button',{id:'objective-toggle',type:'button','aria-expanded':'false','data-no-translate':''});goals.append(goalToggle);
+  goalToggle.onclick=()=>{const open=goals.classList.toggle('flow-expanded');goalToggle.setAttribute('aria-expanded',String(open));renderGoals();};
+  function renderGoals():void {
+    const goal=currentGoal(host.state(),host.objectives()),rows=[...goals.querySelectorAll<HTMLElement>('.objective-row')],open=goals.classList.contains('flow-expanded');
+    goals.classList.add('flow-goals');goals.classList.toggle('flow-all-done',goal===null);
+    rows.forEach((row,index)=>row.classList.toggle('flow-current',goal?index===goal.index:index===rows.length-1));
+    put(goalToggle,translate(open?'flow.goals.less':goal===null?'flow.goals.done':'flow.goals.all'));
+  }
+
+  // ---- menu copy -----------------------------------------------------------------------------------
+  setText(el('#new-game span'),'flow.menu.ride.title');setText(el('#new-game small'),'flow.menu.ride.copy');
+
+  function sync():void {renderCard();renderSuggest();renderQuick();renderRewards();renderGoals();}
+  const observer=new MutationObserver(()=>sync());for(const selector of ['#station-planner','#planner','#operations-panel'])observer.observe(el(selector),{attributes:true,attributeFilter:['hidden','data-phase','data-mode']});
+  return {sync,renderCard,openStationTool};
+}

@@ -56,7 +56,8 @@ import { evaluateCorridorAlternativesInSlices, evaluateCorridorAlternatives, typ
 import { captureTerrainWindow } from './rail/terrain-window.js';
 import { samePlanningIdentity, type CorridorPlanningIdentity, type CorridorWorkerRequest, type CorridorWorkerResponse } from './rail/corridor-worker-protocol.js';
 import { missingRouteLegs, previewConsist } from './ui/service-builder.js';
-import { createFirstRailwayLearning, tutorialPrompt } from './ui/tutorial.js';
+import { createFirstRailwayLearning } from './ui/tutorial.js';
+import { createStudioFlow } from './ui/studio-flow.js';
 
 const preferenceStorage = (() => {try {return window.localStorage;} catch {return null;}})(),initialPreferences = readPresentationPreferences(preferenceStorage, navigator.language);const requestedLanguage = new URLSearchParams(location.search).get('lang');if (requestedLanguage) initialPreferences.language = setLanguage(requestedLanguage);setLanguage(initialPreferences.language);applyPresentationPreferences(document.documentElement, initialPreferences);
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -606,10 +607,27 @@ if(selectedStation)element<HTMLSelectElement>('#station-class').value=selectedSt
   element('#show-advanced-tools').onclick = () => {const advanced = element<HTMLDetailsElement>('#advanced-operations');advanced.open = true;advanced.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });};
   element<HTMLFormElement>('#electrify-route').onsubmit = (event) => {event.preventDefault();const routeId = element<HTMLSelectElement>('#electrify-route-id').value as `route:${number}`;operationResult(game.dispatch({ sequence: state.operations.lastCommandSequence + 1, command: { type: 'electrifyRoute', routeId } }), 'Route electrified.');};
   let tutorialCompletionShown = false;
-  const renderTutorial = () => {const prompt = tutorialPrompt(state, Boolean(freeComplete && preview?.valid)),card = element('#tutorial-card');card.hidden = !prompt;if (!prompt) {if (state.learning?.status === 'complete' && !tutorialCompletionShown) {tutorialCompletionShown = true;toast('Introduction complete. Your railway is now a normal playable company. Save it when you are ready.');}return;}setText(element('#tutorial-step'), `STEP ${prompt.step} OF ${prompt.total}`);setText(element('#tutorial-title'), prompt.title);setText(element('#tutorial-instruction'), `${translateSource(prompt.instruction)}${game.speed === 0 ? ' ' + translateSource('The simulation is paused while you build.') : ''}`);setText(element('#tutorial-action'), prompt.action === 'station' ? 'Show station tool' : prompt.action === 'track' ? 'Show track tool' : prompt.action === 'operations' ? 'Open Railway Office' : 'Follow the service');const hint = element('#tutorial-hint-copy');setText(hint, prompt.stage.startsWith('station') ? 'A station creates its own level platform and two glowing rail ends. Build both stations before connecting them.' : prompt.stage.startsWith('track') ? 'Choose the starting station, draw your path by clicking or dragging, then finish on the destination station sign.' : 'Each successful action is real: purchases spend company cash and the first fare comes from an actual delivery.');};
-  element('#tutorial-action').onclick = () => {const prompt = tutorialPrompt(state, Boolean(freeComplete && preview?.valid));if (!prompt) return;if (prompt.action === 'station') {const index = prompt.stage === 'station-one' ? 0 : 1,town = state.towns[index];if (town) view.focus(town.position);toggleStation(true);} else if (prompt.action === 'track') {togglePlanner(true);const alignment = element<HTMLSelectElement>('#alignment');alignment.value = 'free';alignment.dispatchEvent(new Event('change'));} else if (prompt.action === 'operations') toggleOperations(true);else {const train = state.trains.find((candidate) => candidate.id === state.learning?.bound.trainId);if (train) {selectWorld({ kind: 'train', id: train.id }, true);view.followTrain(train.id);}setSpeed(1);}};
+  const renderTutorial = () => {if (state.learning?.status === 'complete' && !tutorialCompletionShown) tutorialCompletionShown = true;flow.sync();};
   element('#tutorial-hint').onclick = () => {const hint = element('#tutorial-hint-copy'),button = element<HTMLButtonElement>('#tutorial-hint'),open = hint.hidden;hint.hidden = !open;button.setAttribute('aria-expanded', String(open));};
   element('#dismiss-tutorial').onclick = () => {const result = game.dispatch({ sequence: state.operations.lastCommandSequence + 1, command: { type: 'dismissTutorial' } });state = game.snapshot();if (result.ok) {renderTutorial();toast('Introduction ended. Everything you built remains in this company.');}};
+  // Beginner flow (guided card, suggested route, one-click train, rewards) lives in ui/studio-flow.ts.
+  const flow = createStudioFlow({
+    state: () => state, session: () => game, speed: () => game.speed, setSpeed, toast, money,
+    dispatch: (command) => {const result = game.dispatch({ sequence: state.operations.lastCommandSequence + 1, command });state = game.snapshot();return result;},
+    objectives: () => sessionHost.content.campaign.objectives,
+    trackDraftReady: () => Boolean(freeComplete && preview?.valid), trackDraftComplete: () => freeComplete,
+    stationGhost: () => stationPosition, stationClassId: () => element<HTMLSelectElement>('#station-class').value,
+    placeStationGhost: (position, degrees) => {stationPosition = { x: position.x, z: position.z };if (degrees !== null && Number(element<HTMLInputElement>('#station-orientation').value) !== degrees) setStationDegrees(degrees);else updateStationSelection();view.focus({ x: position.x, y: sessionHost.terrain.sample(position.x, position.z).elevationM, z: position.z });},
+    openStation: () => toggleStation(true),
+    openPlanner: () => {togglePlanner(true);const alignment = element<HTMLSelectElement>('#alignment');if (alignment.value !== 'free') {alignment.value = 'free';alignment.dispatchEvent(new Event('change'));}},
+    openOffice: () => toggleOperations(true), closeOffice: () => toggleOperations(false), focusOffice: () => focusServiceStep(),
+    focus: (position) => view.focus(position),
+    followTrain: (id) => {selectWorld({ kind: 'train', id }, false);toggleContext(false);view.followTrain(id);},
+    suggest: (from, to) => {resetFreeDraft();routeInput.connect(from);routeInput.connect(to);frameDrawing([from, to]);},
+    serviceStarted: (trainId, routeId) => {serviceFlowTrainId = trainId;serviceFlowRouteId = routeId;routeDraft.length = 0;if (!element('#operations-panel').hidden) renderOperations();},
+    practiceScope: () => practiceServiceScope, startPractice: () => void startDrawingPractice('inlet')
+  });
+  element('#place-station').onclick = () => {if (element('#station-planner').hidden !== false) flow.openStationTool();else toggleStation(false);};
   let playerCompanyActive = !startsInMenu,lastSavedAt: string | null = null,menuResumeSpeed: Speed = 0;
   const gameDialog = element<HTMLDialogElement>('#game-dialog'),exitDialog = element<HTMLDialogElement>('#exit-dialog');let exiting = false;
   const resumeGame = () => {gameDialog.returnValue='';gameDialog.close();exitDialog.close();setSpeed(menuResumeSpeed);element<HTMLCanvasElement>('#world').focus();};
