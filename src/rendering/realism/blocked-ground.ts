@@ -45,10 +45,10 @@ export function stationGrounds(state:Readonly<Pick<GameState,'stations'|'railway
   return result;
 }
 
-export function collectBlockedGround(state:Readonly<Pick<GameState,'stations'|'railway'|'industries'>>,paths:Readonly<Pick<SettlementAccess,'paths'|'forecourts'>>,plots:readonly GroundPlot[]):BlockedGround {
+export function collectBlockedGround(state:Readonly<Pick<GameState,'stations'|'railway'|'industries'>>,paths:Readonly<Pick<SettlementAccess,'paths'|'forecourts'>>,plots:readonly GroundPlot[],roads=true):BlockedGround {
   const blocked=new BlockedGround();
   for(const track of compileGraph(structuredClone(state.railway) as GameState['railway']).values())for(let i=1;i<track.samples.length;i++){const a=track.samples[i-1]!.position,b=track.samples[i]!.position;blocked.add(a.x,a.z,b.x,b.z,TRACK_CLEARANCE_M);}
-  for(const path of paths.paths)for(let i=1;i<path.points.length;i++){const a=path.points[i-1]!,b=path.points[i]!;blocked.add(a.x,a.z,b.x,b.z,path.width/2+.25);}
+  if(roads)for(const path of paths.paths)for(let i=1;i<path.points.length;i++){const a=path.points[i-1]!,b=path.points[i]!;blocked.add(a.x,a.z,b.x,b.z,path.width/2+.25);}
   for(const plot of plots)blocked.add(plot.x,plot.z,plot.x,plot.z,plot.footprintRadiusM*plot.scale*.9);
   for(const industry of state.industries)blocked.add(industry.position.x,industry.position.z,industry.position.x,industry.position.z,16);
   for(const site of stationGrounds(state)){
@@ -57,6 +57,6 @@ export function collectBlockedGround(state:Readonly<Pick<GameState,'stations'|'r
     for(const x of [2,5,8])blocked.add(...at(x,-site.lengthM/2+1),...at(x,site.lengthM/2-1),2.6);
     blocked.add(...at(11,-7),...at(11,4),4.6);
   }
-  for(const court of paths.forecourts)if(court.valid)for(let i=1;i<court.rows.length;i++){const [a,b]=[court.rows[i-1]!,court.rows[i]!];blocked.add((a[0].x+a[1].x)/2,(a[0].z+a[1].z)/2,(b[0].x+b[1].x)/2,(b[0].z+b[1].z)/2,2.1);}
+  if(roads)for(const court of paths.forecourts)if(court.valid)for(let i=1;i<court.rows.length;i++){const [a,b]=[court.rows[i-1]!,court.rows[i]!];blocked.add((a[0].x+a[1].x)/2,(a[0].z+a[1].z)/2,(b[0].x+b[1].x)/2,(b[0].z+b[1].z)/2,2.1);}
   return blocked;
 }

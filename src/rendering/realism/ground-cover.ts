@@ -1,8 +1,10 @@
-// Owner D. Technique 4: instanced grass, flowers and stones near the camera.
+// Owner D. Technique 4: instanced grass, flowers and stones near the camera. The same quality
+// switch drives the people, animals and boats in staffage.ts.
 import * as THREE from 'three';
 import {tierLevel} from '../graphics-quality.js';
 import {collectBlockedGround,type BlockedGround,type GroundPlot} from './blocked-ground.js';
 import {GROUND_COVER_CELL_M as CELL_M,GROUND_COVER_STRIDE as STRIDE,fillGroundCover,groundCoverCandidates,groundCoverKinds,type GroundCoverKind,type GroundCoverRegion,type GroundCoverSite} from './ground-cover-placement.js';
+import {Staffage} from './staffage.js';
 import {markTranslucent} from './sun-receiver.js';
 import type {RealismContext,RealismShared,RealismTechnique,RealismUniforms} from './shared.js';
 
@@ -120,6 +122,7 @@ function groundColorReader(context:RealismContext):GroundCoverSite['groundColor'
 const regionOf=(id:string):GroundCoverRegion=>id==='southwest'||id==='rhine'||id==='tyne'?id:'norway';
 
 export function createGroundCover(context:RealismContext,shared:RealismShared):RealismTechnique {
+  const staffage=new Staffage(context);
   const {scene,camera,terrain,profile}=context,cells=new Map<string,Cell>(),group=new THREE.Group();group.name='ground-cover';group.userData.noReflection=true;
   let layers:Layer[]=[],allocatedTier=0,site:GroundCoverSite|null=null,blocked:BlockedGround|null=null,world:{state:Parameters<NonNullable<RealismTechnique['worldChanged']>>[0];paths:Parameters<NonNullable<RealismTechnique['worldChanged']>>[1]}|null=null,stale=true,pending=true;
   const lastPosition=new THREE.Vector3(Infinity,0,0),lastRotation=new THREE.Quaternion(),frustum=new THREE.Frustum(),box=new THREE.Box3(),matrix=new THREE.Matrix4();let lastAspect=0,instances=0,triangles=0;
@@ -187,19 +190,19 @@ export function createGroundCover(context:RealismContext,shared:RealismShared):R
   };
 
   return {
-    worldChanged(state,paths){world={state,paths};stale=true;},
+    worldChanged(state,paths){world={state,paths};stale=true;staffage.worldChanged(state,paths);},
     qualityChanged(){pending=true;},
     update(){
-      const tier=tierLevel(shared.quality.groundCover);if(tier<2){if(layers.length)release();return;}
+      const tier=tierLevel(shared.quality.groundCover);if(tier<2){if(layers.length){release();staffage.release();}return;}
       if(allocatedTier!==tier)allocate(tier>=3?3:2);
-      if(stale)refreshSite();if(!site)return;
+      if(stale)refreshSite();if(!site)return;staffage.update();
       group.visible=context.landscape().visible;if(!group.visible)return;
       const budget=budgets[tier>=3?3:2],height=camera.position.y-terrain.sample(Math.max(0,Math.min(terrain.widthM,camera.position.x)),Math.max(0,Math.min(terrain.depthM,camera.position.z))).elevationM;
       if(height>budget.rangeM*1.6&&instances===0&&!pending)return;
       if(!pending&&lastAspect===camera.aspect&&lastPosition.distanceToSquared(camera.position)<RESELECT_M*RESELECT_M&&lastRotation.angleTo(camera.quaternion)<RESELECT_RAD)return;
       lastPosition.copy(camera.position);lastRotation.copy(camera.quaternion);lastAspect=camera.aspect;select(budget);
     },
-    diagnostics:()=>({instances,triangles,cells:cells.size,calls:layers.filter(layer=>layer.mesh.visible).length,generating:pending}),
-    dispose(){release();blocked=null;site=null;world=null;}
+    diagnostics:()=>({instances,triangles,cells:cells.size,calls:layers.filter(layer=>layer.mesh.visible).length,generating:pending,...staffage.diagnostics()}),
+    dispose(){release();staffage.release();blocked=null;site=null;world=null;}
   };
 }
