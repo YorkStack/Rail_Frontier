@@ -12,10 +12,12 @@ import {quickServicePlan,runQuickService,type QuickServiceOffer,type QuickServic
 import {currentGoal,rewardEvents,rewardSnapshot,type RewardEvent,type RewardSnapshot} from './rewards.js';
 import {suggestRoute,type RouteSuggestion} from './suggest-route.js';
 import {nextLessonTown,tutorialPrompt} from './tutorial.js';
+import {createBankFlow,type BankFlowHost} from './bank-flow.js';
 import './studio-flow.css';
 
 /** Everything the beginner flow needs from the shell. The shell keeps owning state, tools and camera. */
-export interface StudioFlowHost {
+/** The bank's own interface lives in bank-flow.ts; the shell only supplies the plan in the open tool. */
+export interface StudioFlowHost extends Pick<BankFlowHost,'bankContext'|'trackPlan'|'groundRoute'|'chooseRoute'|'trackBuilt'|'stationName'> {
   state():Readonly<GameState>;
   /** Changes identity whenever another company is loaded or started. */
   session():object;
@@ -136,24 +138,29 @@ export function createStudioFlow(host:StudioFlowHost) {
     el('#quick-service-price').classList.toggle('invalid',offer.blocked!==null);
     put(quickAction,translate('flow.quick.action'));quickAction.disabled=offer.blocked!==null||quickBusy;quickAction.classList.add('gold');
   }
-  quickAction.onclick=()=>{
-    if(plan.kind==='need-stations'){openStationTool();return;}if(plan.kind==='need-track'){host.openPlanner();sync();return;}
-    const offer=offerOf(plan);if(!offer||offer.kind!=='ready'||quickBusy)return;quickBusy=true;
-    const guided=host.state().learning?.status==='active',from=stationLabel(offer.from),to=stationLabel(offer.to),result=runQuickService(offer,host.dispatch);quickBusy=false;
+  /** Buys (unless `dispatch` pays another way), routes and starts the offered train, and says what happened. */
+  function startOffer(offer:QuickServiceOffer,dispatch:StudioFlowHost['dispatch']):boolean {
+    if(quickBusy)return false;quickBusy=true;
+    const guided=host.state().learning?.status==='active',from=stationLabel(offer.from),to=stationLabel(offer.to),result=runQuickService(offer,dispatch);quickBusy=false;
     statusFor=`${offer.from}|${offer.to}`;
     if(!result.ok){
-      put(quickStatus,translate(`flow.quick.failed.${result.failed}`,{reason:friendlyReason(result.reason)}));quickStatus.classList.add('invalid');sync();quickStatus.focus();quickStatus.scrollIntoView({block:'nearest'});return;
+      put(quickStatus,translate(`flow.quick.failed.${result.failed}`,{reason:friendlyReason(result.reason)}));quickStatus.classList.add('invalid');sync();quickStatus.focus();quickStatus.scrollIntoView({block:'nearest'});return false;
     }
     host.serviceStarted(result.trainId,result.routeId);quickStatus.classList.remove('invalid');put(quickStatus,translate('flow.quick.started',{from,to}));
     if(guided){host.closeOffice();host.followTrain(result.trainId);}else host.toast(translate(host.speed()===0?'flow.quick.started.paused':'flow.quick.started',{from,to}));
-    sync();
+    sync();return true;
+  }
+  quickAction.onclick=()=>{
+    if(plan.kind==='need-stations'){openStationTool();return;}if(plan.kind==='need-track'){host.openPlanner();sync();return;}
+    const offer=offerOf(plan);if(offer&&offer.kind==='ready')startOffer(offer,host.dispatch);
   };
+  const bank=createBankFlow({...host,trainOffer:()=>!office.hidden&&office.dataset.mode!=='office'&&!quick.hidden?offerOf(plan):null,startService:startOffer});
 
   // ---- money: starter aid, overdraft, busy line -------------------------------------------------
   const helpBox=(tool:string)=>make('div',{class:'money-help','data-tool':tool,'data-no-translate':'',hidden:''});
   el('#commit-station').before(helpBox('station'));el('#commit-track').before(helpBox('track'));
   for(const box of document.querySelectorAll<HTMLElement>('.money-help')){box.dataset.noTranslate='';box.append(make('p',{role:'status'}),make('button',{type:'button',class:'money-help-action'}));
-    box.querySelector('button')!.onclick=()=>{const amount=moneyHelpNow(box.dataset.tool!);if(amount.kind!=='aid')return;const result=host.dispatch({type:'claimStarterAid'});host.toast(result.ok?translate('flow.aid.claimed',{amount:host.money(amount.amount)}):friendlyReason(result.reason));host.refreshTools();sync();};}
+    box.querySelector('button')!.onclick=()=>{const amount=moneyHelpNow(box.dataset.tool!);if(amount.kind!=='aid')return;const result=host.dispatch({type:'claimStarterAid'});host.toast(result.ok?translate(bank.open()?'bank.founder.claimed':'flow.aid.claimed',{amount:host.money(amount.amount)}):friendlyReason(result.reason));host.refreshTools();sync();};}
   const missingFor=(tool:string):number|null=>{const cash=host.state().company.cash,cost=tool==='station'?el('#station-planner').hidden?null:host.stationCost():tool==='track'?el('#planner').hidden?null:host.trackCost():null;
     if(tool==='office'){const offer=offerOf(plan);return !office.hidden&&offer?.blocked?.reason==='cash'?offer.blocked.missing:null;}
     return cost===null?null:cost-cash;};
@@ -164,12 +171,13 @@ export function createStudioFlow(host:StudioFlowHost) {
     const state=host.state(),now=financeStatus(state);
     if(financeSession!==host.session()){financeSession=host.session();finance=now;}
     const notice=financeTransition(finance,now);finance=now;
-    if(notice)host.toast(translate(`flow.finance.${notice}`,{amount:host.money(now.overdraft),limit:host.money(now.overdraftLimit)}));
+    if(notice)host.toast(translate(`${bank.open()?'bank.line.notice':'flow.finance'}.${notice}`,{amount:host.money(now.overdraft),limit:host.money(now.overdraftLimit)}));
     el('#cash').classList.toggle('overdrawn',now.overdrawn);
     for(const box of document.querySelectorAll<HTMLElement>('.money-help')){
-      const help=moneyHelpNow(box.dataset.tool!);show(box,help.kind!=='none');if(help.kind==='none')continue;
-      put(box.querySelector('p')!,help.kind==='aid'?translate('flow.aid.offer',{amount:host.money(help.amount)}):translate(help.kind==='aid-used'?'flow.aid.used':'flow.finance.purchase'));
-      const button=box.querySelector<HTMLButtonElement>('button')!;show(button,help.kind==='aid');put(button,translate('flow.aid.action'));
+      // While the bank would finance the open plan, the one-time founder loan stays in reserve.
+      const found=moneyHelpNow(box.dataset.tool!),help:MoneyHelp=found.kind==='aid'&&bank.prefersLoan(box.dataset.tool!)?{kind:'none'}:found;show(box,help.kind!=='none');if(help.kind==='none')continue;
+      put(box.querySelector('p')!,help.kind==='aid'?translate(bank.open()?'bank.founder.offer':'flow.aid.offer',{amount:host.money(help.amount)}):translate(help.kind==='aid-used'?bank.open()?'bank.founder.used':'flow.aid.used':'flow.finance.purchase'));
+      const button=box.querySelector<HTMLButtonElement>('button')!;show(button,help.kind==='aid');put(button,translate(bank.open()?'bank.founder.take':'flow.aid.action'));
     }
     const assignOpen=!office.hidden&&!el('#assign-route').hidden,busy=assignOpen&&lineBusy(state,(el<HTMLSelectElement>('#assign-route-select').value||null) as Id<'route'>|null,(el<HTMLSelectElement>('#assign-train').value||null) as Id<'train'>|null);
     show(busyNote,busy);if(busy)put(busyNote,translate('flow.line.busy'));
@@ -239,7 +247,7 @@ export function createStudioFlow(host:StudioFlowHost) {
   // ---- menu copy -----------------------------------------------------------------------------------
   setText(el('#new-game span'),'flow.menu.ride.title');setText(el('#new-game small'),'flow.menu.ride.copy');
 
-  function sync():void {host.refreshCash();renderCard();renderSuggest();renderQuick();renderMoney();renderRewards();renderGoals();}
+  function sync():void {host.refreshCash();renderCard();renderSuggest();renderQuick();bank.sync();renderMoney();renderRewards();renderGoals();}
   const observer=new MutationObserver(()=>sync());for(const selector of ['#station-planner','#planner','#operations-panel'])observer.observe(el(selector),{attributes:true,attributeFilter:['hidden','data-phase','data-mode']});
   /** True when the action that is about to be announced has just earned a milestone banner: the banner is then the only voice. */
   const speaking=()=>{const before=spoken;renderRewards();return spoken!==before;};
