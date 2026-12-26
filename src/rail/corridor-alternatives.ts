@@ -18,6 +18,9 @@ export interface CorridorAlternative {
   quotes:EngineeringQuote[];
   lengthM:number;
   cost:number;
+  /** Turnouts where the line meets an open line, and their price; both are part of `cost`. */
+  turnouts?:number;
+  turnoutCost?:number;
   maxGrade:number;
   minimumRadiusM:number;
   structureM:number;

@@ -12,7 +12,9 @@ interface Adapter {
   canvas: HTMLCanvasElement;overlay: HTMLElement;enabled: () => boolean;
   pick: (x: number, y: number) => Vec3 | null;surface: (x: number, z: number) => number;project: (p: Vec3) => {x: number;y: number;visible: boolean;};
   ports: () => RouteConnection[];proposal: () => {points: Vec3[];kind: string;}[];pan: (active: boolean) => void;lock: (value: boolean) => void;
-  connectionName: (point: Vec3) => string;changed: (draft: RouteDraft, busy: boolean) => void;notice: (message: string) => void;
+  connectionName: (point: Vec3) => string;
+  /** A place on an open line near `point` where a branch may start or end, or why not. Null away from track. */
+  lineSnap?: (point: Vec3, from: Vec3 | null) => {point: Vec3;ok: boolean;message: string;} | null;changed: (draft: RouteDraft, busy: boolean) => void;notice: (message: string) => void;
 }
 /** One gesture owner: clicking and drawing extend the same sketch, without camera movement. */
 export class RoutePlannerController {
@@ -22,7 +24,7 @@ export class RoutePlannerController {
   private gesture: {id: number;before: RouteDraft;index: number | null;lastX: number;lastY: number;} | null = null;
   private frame = 0;private space = false;private pendingBusy=false;
   private keyboardGesture:{before:RouteDraft;index:number;keys:Set<string>}|null=null;
-  private cursor: {x: number;y: number;point: Vec3 | null;port: RouteConnection | null;segment: number | null;} | null = null;
+  private cursor: {x: number;y: number;point: Vec3 | null;port: RouteConnection | null;segment: number | null;line: {point: Vec3;ok: boolean;message: string;} | null;} | null = null;
   constructor(private readonly a: Adapter) {
     window.addEventListener('pointerdown', this.down, true);window.addEventListener('pointermove', this.move, true);window.addEventListener('pointerup', this.up, true);window.addEventListener('pointercancel', this.cancelEvent, true);window.addEventListener('blur', this.blur);window.addEventListener('keydown', this.key, true);window.addEventListener('keyup', this.keyUp, true);window.addEventListener('focusout',this.focusOut,true);
     a.canvas.addEventListener('click', this.click, true);a.canvas.addEventListener('wheel', this.wheel, { capture: true, passive: false });this.frame = requestAnimationFrame(this.paint);
@@ -69,13 +71,20 @@ export class RoutePlannerController {
     const target = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-route-port]') : null;
     return target ? this.a.ports()[Number(target.dataset.routePort)] ?? null : this.snap(e.clientX, e.clientY);
   }
+  /** Open line under the pointer; not the line the sketch has just left. */
+  private lineAt(point: Vec3 | null) {
+    if (!point || this.draft.complete || !this.a.lineSnap) return null;
+    const line = this.a.lineSnap(point, this.draft.points.at(-1) ?? null);
+    return line && this.draft.points.length && horizontalDistance(line.point, this.draft.points[0]!) < 120 ? null : line;
+  }
   private stop(e: Event) {e.preventDefault();e.stopImmediatePropagation();}
   private down = (e: PointerEvent) => {
     if (!this.a.enabled() || e.button !== 0 || !this.onMap(e.target)) return;
     if (e.altKey || this.space) {this.a.pan(this.space);return;}
     this.stop(e);if(this.keyboardGesture)this.finishKeyboard();if (this.gesture) {this.cancel();return;}
     const target = e.target as Element,handle = target.closest<HTMLElement>('[data-route-handle]')?.dataset.routeHandle;
-    const point = this.a.pick(e.clientX, e.clientY),port = this.portTarget(e),before = structuredClone(this.draft);
+    const point = this.a.pick(e.clientX, e.clientY),before = structuredClone(this.draft);let port = this.portTarget(e);
+    if (!port && handle === undefined) {const line = this.lineAt(point);if (line?.ok) port = { point: line.point, label: 'Branch on the line' };else if (line && !this.draft.points.length) {this.a.notice(line.message);return;}}
     // The unfinished tip remains a drawing affordance. Interior handles reshape the sketch.
     let index = handle === undefined ? null : Number(handle);
     if (!this.draft.complete && index === this.draft.points.length - 1) index = null;
@@ -97,7 +106,8 @@ export class RoutePlannerController {
   private move = (e: PointerEvent) => {
     let picked:Vec3|null|undefined;
     if (this.a.enabled() && this.onMap(e.target) && !e.altKey && !this.space && (e.buttons === 0 || e.buttons === 1)) {
-      this.cursor = { x: e.clientX, y: e.clientY, point: picked=this.a.pick(e.clientX, e.clientY), port: this.portTarget(e), segment: this.draft.complete ? this.segmentAt(e.clientX, e.clientY) : null };
+      const port = this.portTarget(e);picked = this.a.pick(e.clientX, e.clientY);
+      this.cursor = { x: e.clientX, y: e.clientY, point: picked, port, segment: this.draft.complete ? this.segmentAt(e.clientX, e.clientY) : null, line: port ? null : this.lineAt(picked) };
     } else this.cursor = null;
     const g = this.gesture;if (!g || e.pointerId !== g.id) return;this.stop(e);
     if (Math.hypot(e.clientX - g.lastX, e.clientY - g.lastY) < 4) return;
@@ -111,7 +121,8 @@ export class RoutePlannerController {
     // Keep all accepted stroke samples; only coalesce the adapter/DOM work.
     this.pendingBusy=true;
   };
-  private up = (e: PointerEvent) => {const g = this.gesture;if (!g || e.pointerId !== g.id) return;this.stop(e);const port = this.snap(e.clientX, e.clientY);
+  private up = (e: PointerEvent) => {const g = this.gesture;if (!g || e.pointerId !== g.id) return;this.stop(e);let port = this.snap(e.clientX, e.clientY);
+    if (!port && g.index === null && this.draft.points.length > 1) {const line = this.lineAt(this.a.pick(e.clientX, e.clientY));if (line?.ok) port = { point: line.point, label: 'Branch on the line' };}
     if (g.index === null && port && horizontalDistance(port.point, this.draft.points[0]!) > 10) {if (this.draft.points.length > 1 && horizontalDistance(this.draft.points.at(-1)!, port.point) < 35) this.draft.points.pop();this.draft.points.push({ ...port.point });this.draft.complete = true;}
     if (g.index === null) this.draft.points = simplifyWishPath(this.draft.points, 8);this.editableMidpoint();
     if (this.draft.points.length > 64) {this.draft = g.before;this.a.notice('Too many bends. Draw a simpler route.');} else this.save(g.before);
@@ -151,7 +162,7 @@ export class RoutePlannerController {
     const root = this.a.overlay;root.hidden = !this.a.enabled();
     if (!root.hidden) {
       const screens = this.draft.points.map((p) => this.a.project(p));let svg = root.querySelector<SVGSVGElement>('svg');
-      if (!svg) {setHtml(root, '<svg aria-hidden="true"><path /><g class="route-proposal"></g><g class="route-cursor"><path /></g></svg><div class="route-grips"></div><div class="route-connections"></div><div class="route-start-badge"></div><div class="route-end-badge"></div><div class="route-cursor-hint"></div>');svg = root.querySelector('svg')!;}
+      if (!svg) {setHtml(root, '<svg aria-hidden="true"><path /><g class="route-proposal"></g><g class="route-cursor"><path /></g></svg><div class="route-grips"></div><div class="route-connections"></div><div class="route-start-badge"></div><div class="route-end-badge"></div><div class="route-line-snap" hidden></div><div class="route-cursor-hint"></div>');svg = root.querySelector('svg')!;}
       const pathData = (ps: typeof screens) => ps.map((p, i) => `${i && ps[i - 1]!.visible && p.visible ? 'L' : 'M'}${p.x},${p.y}`).join(' ');
       svg.setAttribute('viewBox', `0 0 ${innerWidth} ${innerHeight}`);svg.querySelector('path')!.setAttribute('d', pathData(screens));
       const proposal = svg.querySelector('.route-proposal')!,lines = this.a.proposal();while (proposal.children.length > lines.length) proposal.lastElementChild!.remove();while (proposal.children.length < lines.length) proposal.append(document.createElementNS('http://www.w3.org/2000/svg', 'path'));[...proposal.children].forEach((path, i) => {const line = lines[i]!;path.setAttribute('d', pathData(line.points.map((p) => this.a.project(p))));path.setAttribute('class', line.kind);});
@@ -169,8 +180,10 @@ export class RoutePlannerController {
       const start = root.querySelector<HTMLElement>('.route-start-badge')!;start.hidden = !screens[0]?.visible;setText(start, screens[0] ? `${'Start'} · ${translateSource(this.a.connectionName(this.draft.points[0]!))}` : '');if (screens[0]) start.style.transform = `translate(${screens[0].x}px,${screens[0].y}px)`;
       const end = root.querySelector<HTMLElement>('.route-end-badge')!,last = screens.at(-1);end.hidden = !this.draft.complete || !last?.visible;if (last && this.draft.complete) {setText(end, `${'To'} · ${translateSource(this.a.connectionName(this.draft.points.at(-1)!))}`);end.style.transform = `translate(${last.x}px,${last.y}px)`;}
       const c = this.cursor,tip = screens.at(-1),ghost = svg.querySelector('.route-cursor path')!,hint = root.querySelector<HTMLElement>('.route-cursor-hint')!;
-      ghost.setAttribute('d', c?.point && tip?.visible && !this.draft.complete && !this.gesture ? pathData([tip, this.a.project(c.port?.point ?? c.point)]) : '');
-      const text = c?.port && !this.draft.complete ? this.draft.points.length ? 'Release or click to connect' : 'Click or start drawing' : c?.segment !== null && this.draft.complete ? 'Drag here to reshape' : this.draft.points.length && !this.draft.complete ? 'Click or drag to continue' : '';
+      ghost.setAttribute('d', c?.point && tip?.visible && !this.draft.complete && !this.gesture ? pathData([tip, this.a.project(c.port?.point ?? (c.line?.ok ? c.line.point : c.point))]) : '');
+      const lineMark = root.querySelector<HTMLElement>('.route-line-snap')!,line = c?.line && !this.gesture?.index ? c.line : null,lineScreen = line ? this.a.project(line.point) : null;
+      lineMark.hidden = !lineScreen?.visible;lineMark.classList.toggle('invalid', Boolean(line && !line.ok));if (lineScreen) lineMark.style.transform = `translate(${lineScreen.x}px,${lineScreen.y}px)`;
+      const text = line ? line.message : c?.port && !this.draft.complete ? this.draft.points.length ? 'Release or click to connect' : 'Click or start drawing' : c?.segment !== null && this.draft.complete ? 'Drag here to reshape' : this.draft.points.length && !this.draft.complete ? 'Click or drag to continue' : '';
       hint.hidden = !c || !text || Boolean(this.gesture?.index !== null && this.gesture);setText(hint, text);
       if (c) hint.style.transform = `translate(${Math.min(c.x + 18, innerWidth - 290)}px,${Math.min(c.y + 26, innerHeight - 55)}px)`;
       this.a.canvas.style.cursor = this.gesture ? 'grabbing' : this.draft.complete ? c?.segment !== null && c ? 'grab' : 'default' : 'crosshair';
