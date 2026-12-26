@@ -13,7 +13,7 @@
    "lod0": 2780,
    "lod1": 580,
    "texture": [
-    512,
+    384,
     64
    ],
    "maxTriangles": [
@@ -66,9 +66,14 @@
     ],
     "bar": 0
    },
+   "rebakeNear": {
+    "voxel": 0.09,
+    "reach": 0.25
+   },
    "rebake": {
     "voxel": 0.13,
-    "reach": 0.35
+    "reach": 0.35,
+    "crumbs": 0.02
    },
    "nodes": {
     "ground_origin": [

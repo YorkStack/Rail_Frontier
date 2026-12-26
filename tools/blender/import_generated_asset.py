@@ -470,7 +470,7 @@ def opening_panes(obj, rgb, openings, far):
                     origin = Vector((0, 0, v)); origin[side] = u * flip; origin[axis] = (hi if sign > 0 else lo)[axis] + sign; hit = ray(origin, direction)
                     if hit and abs(hit[1][axis]) > .35: depths.append(hit[0][axis] * sign)
             if not depths: print('RF_NO_WALL', name, left, sill); continue
-            depth = (float(np.percentile(depths, 75)) + .035) * sign; bar = 0 if far else .035
+            depth = (float(np.percentile(depths, 85)) + .04) * sign; bar = 0 if far else .035
             if far: cols = rows = 1
             for c in range(cols):
                 for r in range(rows): a, b = sorted(flip * (left + (right - left) * (c + k) / cols) for k in (0, 1)); panes.append((axis, sign, a + bar, b - bar, sill + (head - sill) * r / rows + bar, sill + (head - sill) * (r + 1) / rows - bar, depth))
@@ -533,6 +533,7 @@ def build(out, lod):
     elif not lod and 'rebakeNear' in out: obj, rgb = rebake(obj, rgb, out['lod0'] - len(panes) * 2, out['texture'][0], out.get('smooth', 60), out['rebakeNear'])
     elif lod and 'rebake' in out: obj, rgb = rebake(obj, rgb, out['lod1'] - len(panes) * 2, out['texture'][1], out.get('smooth', 60), out['rebake'])
     else: decimate(obj, out['lod%d' % lod] - len(panes) * 2)
+    if 'openings' in out: panes = opening_panes(obj, rgb, out['openings'], lod)   # measured again: panes must sit on the reduced wall, not inside it
     if not lod and 'openRoof' in out: join(obj, open_roof(obj, rgb, out['openRoof'], lod))   # authored parts come on top of the lod0/lod1 targets
     if 'wheels' in out and (lod or out['wheels'].get('near')): join(obj, disc_wheels(obj, rgb, out['wheels']))
     if 'scaffold' in out: join(obj, scaffolding(obj, rgb, out['scaffold'], lod))
