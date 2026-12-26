@@ -202,9 +202,10 @@ export function evaluateLoan(plan:PlanSummary,applicant:BankApplicant,request:Lo
   if(plan.monthlyProfit<=0)return reject('income',weak);
   const best=limits.max[longest]!,safety=limits.bySafety[longest]!;
   if(safety<=Math.min(limits.byOwnShare,limits.byValue))return reject('income',weak);
-  if(limits.byValue<limits.byOwnShare)return reject('debts',{kind:'repay-first'});
-  const required=plan.cost+limits.reserve-best;
-  return reject('own-share',{kind:'own-money',required,missing:Math.max(0,required-applicant.cash)});
+  const required=plan.cost+limits.reserve-best,ownMoney:LoanHint={kind:'own-money',required,missing:Math.max(0,required-applicant.cash)};
+  // The collateral rule binds: with open loans repaying helps, otherwise only more of the player's own money does.
+  if(limits.byValue<limits.byOwnShare)return reject('debts',applicant.openDebt>0?{kind:'repay-first'}:ownMoney);
+  return reject('own-share',ownMoney);
 }
 
 export interface RouteAlternative {id:string;plan:PlanSummary;structure:'tunnel'|'bridge'|'mixed'|null}

@@ -89,7 +89,7 @@ test('every rule has its own plain rejection and a way out',()=>{
   assert.deepEqual(poor.hint,{kind:'own-money',required:70_433_112+2_435_582-52_800_000,missing:70_433_112+2_435_582-52_800_000-10_000_000});
   assert.equal(evaluateLoan(firstLine,who({cash:poor.hint.kind==='own-money'?poor.hint.required:0}),{amount:52_800_000,termMonths:36},terms).kind,'offer');
   // All loans together stay below 75 % of what the company owns.
-  const indebted=ask(firstLine,who({openDebt:20_000_000,grossValue:30_000_000}));assert.equal(indebted.reason,'debts');assert.equal(indebted.hint.kind,'repay-first');assert.equal(indebted.limits.byValue,10_000_000);
+  const indebted=ask(firstLine,who({openDebt:20_000_000,grossValue:30_000_000}));assert.equal(indebted.reason,'debts');assert.equal(indebted.hint.kind,'repay-first');assert.equal(ask(firstLine,who({cash:6_000_000,grossValue:11_000_000})).hint.kind,'own-money');assert.equal(indebted.limits.byValue,10_000_000);
   assert.equal(ask(firstLine,who({projectLoans:3})).reason,'too-many');
   assert.equal(ask(firstLine,who({blocked:'arrears'})).reason,'arrears');assert.equal(ask(firstLine,who({blocked:'rescue',grade:'D',rateBp:null})).reason,'rescue');
   assert.deepEqual([ask({...firstLine,hasService:false,towns:0,monthlyProfit:-80_000},who()).reason,ask({...firstLine,hasService:false,towns:0,monthlyProfit:-80_000},who()).hint.kind],['no-service','join-stations']);

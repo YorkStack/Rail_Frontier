@@ -86,7 +86,7 @@ export function createBankFlow(host:BankFlowHost) {
     if(!figures.forecast)return t('bank.forecast.none',{amount:money(figures.monthlyCost),per:per()});
     if(figures.monthlyProfit<=0)return t('bank.forecast.loss',{amount:money(-figures.monthlyProfit),per:per()});
     const payback=figures.paybackMonths!,amount=money(figures.monthlyProfit);
-    return payback>600?t('bank.forecast.slow',{amount,per:per()}):payback>36&&monthly()?t('bank.forecast.years',{amount,per:per(),years:Math.round(payback/12)}):t('bank.forecast',{amount,per:per(),term:monthly()?months(payback):t('bank.term.days',{count:payback*30})});
+    return payback>600?t('bank.forecast.slow',{amount,per:per()}):payback>36&&monthly()?t('bank.forecast.years',{amount,per:per(),years:Math.round(payback/12)}):t('bank.forecast',{amount,per:per(),term:monthly()?t('bank.payback',{count:payback}):t('bank.term.days',{count:payback*30})});
   };
   const forecastNote=(figures:PlanFigures)=>figures.consist?t('bank.forecast.note',{train:translateSource(vehicleDefinition(figures.consist.locomotiveId)?.name??''),count:figures.consist.vehicleIds.length}):'';
   const routeForecast=make('p',{id:'route-forecast','data-no-translate':'',hidden:''});el('#planner .route-purchase-bar .quote-grid').after(routeForecast);
