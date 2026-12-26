@@ -10,7 +10,7 @@ import {pavementAt,type DressedRoad} from './roads-mesh.js';
 export interface FurnitureRoad extends DressedRoad {readonly id:string;readonly era:RoadEra;readonly farm:boolean}
 export interface FurnitureHouse extends PathPoint {readonly radiusM:number}
 export interface LampPost extends PathPoint {readonly era:RoadEra;/** Direction toward the street. */readonly yaw:number}
-export interface FenceRun {readonly a:PathPoint;readonly b:PathPoint;readonly kind:'picket'|'hedge'|'wall'}
+export interface FenceRun {readonly a:PathPoint;readonly b:PathPoint;readonly kind:'picket'|'hedge'}
 export interface TownFurniture {readonly lamps:LampPost[];readonly fences:FenceRun[]}
 export const FURNITURE_LIMITS={lamps:26,fences:22} as const;
 
@@ -43,7 +43,7 @@ export function placeFurniture(roads:readonly FurnitureRoad[],houses:readonly Fu
   }
  }
  if(region==='arizona')return {lamps,fences};
- const kind=region==='norway'?'picket':region==='rhine'?'hedge':'wall';
+ const kind=region==='norway'?'picket':'hedge';
  for(const road of roads){
   if(road.role==='footpath'||road.role==='track'||road.role==='station')continue;
   for(const at of stations(road,3,6))for(const s of [-1,1]){
@@ -60,7 +60,7 @@ export function placeFurniture(roads:readonly FurnitureRoad[],houses:readonly Fu
  return {lamps,fences};
 }
 
-const colours={iron:'#26302c',wood:'#5b4a38',concrete:'#9a978c',steel:'#8d9596',white:'#d9d6cb',leaf:'#3c5428',leafLight:'#4c6a30',brick:'#7a4a3c',cap:'#8f897b'} as const;
+const colours={iron:'#26302c',wood:'#5b4a38',concrete:'#9a978c',steel:'#8d9596',white:'#d9d6cb',leaf:'#3c5428',leafLight:'#4c6a30'} as const;
 const heads={steam:'#e8c98c',interwar:'#f0e2bd',motor:'#e6ead8',modern:'#f2d7a0'} as const;
 function painted(geometry:THREE.BufferGeometry,colour:string):THREE.BufferGeometry {
  const plain=geometry.index?geometry.toNonIndexed():geometry;plain.deleteAttribute('uv');const c=new THREE.Color(colour),count=plain.getAttribute('position').count,data=new Float32Array(count*3);for(let i=0;i<count;i++)data.set([c.r,c.g,c.b],i*3);
@@ -91,9 +91,9 @@ function fence(run:FenceRun,terrain:Terrain):THREE.BufferGeometry[] {
   if(run.kind==='picket'){
    bay.push(box(.09,1.12,.09,-step/2,.50,0,colours.white),box(step,.07,.035,0,.36,0,colours.white),box(step,.07,.035,0,.82,0,colours.white));
    for(let p=.18;p<step-.06;p+=.21)bay.push(box(.085,.94+.03*((p*37)%1),.022,-step/2+p,.52,.03,colours.white));
-  }else if(run.kind==='hedge'){
+  }else{
    const height=.95+.35*wild,crown=new THREE.SphereGeometry(.62,6,4);crown.scale(step*.95,height*.8,.62);crown.translate(0,height*.52,0);bay.push(painted(crown,wild<.5?colours.leaf:colours.leafLight));
-  }else bay.push(box(step+.02,.85,.22,0,.2,0,colours.brick),box(step+.02,.08,.30,0,.66,0,colours.cap));
+  }
   for(const g of bay){g.rotateZ(tilt);g.rotateY(yaw);g.translate(x,(y0+y1)/2,z);parts.push(g);}
  }
  return parts;
