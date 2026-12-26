@@ -1,0 +1,181 @@
+{
+  "tier": "high",
+  "captured": "2026-12-26T00:40:32.673Z",
+  "norway-entry": {
+    "calls": {
+      "shadowAndMain": 102,
+      "main": 66,
+      "shadow": 36,
+      "reflection": 49,
+      "post": 8,
+      "ui": 0,
+      "total": 159
+    },
+    "triangles": 1125613,
+    "frameP50Ms": 16.699999999999818,
+    "frameP95Ms": 16.700000000000728,
+    "renderP95Ms": 6.5999999940395355,
+    "gpuMs": 6.589833
+  },
+  "norway-settlement": {
+    "calls": {
+      "shadowAndMain": 129,
+      "main": 99,
+      "shadow": 30,
+      "reflection": 54,
+      "post": 8,
+      "ui": 0,
+      "total": 191
+    },
+    "triangles": 1674128,
+    "frameP50Ms": 16.69999999999891,
+    "frameP95Ms": 16.700000000000728,
+    "renderP95Ms": 6.5999999940395355,
+    "gpuMs": 9.708708
+  },
+  "norway-landmark": {
+    "calls": {
+      "shadowAndMain": 54,
+      "main": 50,
+      "shadow": 4,
+      "reflection": 0,
+      "post": 8,
+      "ui": 0,
+      "total": 62
+    },
+    "triangles": 1083396,
+    "frameP50Ms": 16.69999999999891,
+    "frameP95Ms": 16.700000000000728,
+    "renderP95Ms": 4.200000002980232,
+    "gpuMs": 4.667999
+  },
+  "norway-regional": {
+    "calls": {
+      "shadowAndMain": 113,
+      "main": 113,
+      "shadow": 0,
+      "reflection": 0,
+      "post": 8,
+      "ui": 0,
+      "total": 121
+    },
+    "triangles": 1132982,
+    "frameP50Ms": 16.700000000000728,
+    "frameP95Ms": 16.700000000000728,
+    "renderP95Ms": 5.5999999940395355,
+    "gpuMs": 5.271666
+  },
+  "norway-train": {
+    "calls": {
+      "shadowAndMain": 95,
+      "main": 64,
+      "shadow": 31,
+      "reflection": 45,
+      "post": 8,
+      "ui": 0,
+      "total": 148
+    },
+    "triangles": 1180018,
+    "frameP50Ms": 16.69999999999709,
+    "frameP95Ms": 16.700000000000728,
+    "renderP95Ms": 6,
+    "gpuMs": 11.152708
+  },
+  "norway-shore": {
+    "calls": {
+      "shadowAndMain": 166,
+      "main": 127,
+      "shadow": 39,
+      "reflection": 51,
+      "post": 8,
+      "ui": 0,
+      "total": 225
+    },
+    "triangles": 1553171,
+    "frameP50Ms": 16.700000000000728,
+    "frameP95Ms": 16.700000000000728,
+    "renderP95Ms": 5.800000011920929,
+    "gpuMs": 16.842833
+  },
+  "arizona-entry": {
+    "calls": {
+      "shadowAndMain": 41,
+      "main": 33,
+      "shadow": 8,
+      "reflection": 0,
+      "post": 8,
+      "ui": 0,
+      "total": 49
+    },
+    "triangles": 1324428,
+    "frameP50Ms": 16.699999999999818,
+    "frameP95Ms": 16.700000000000728,
+    "renderP95Ms": 4,
+    "gpuMs": 7.907083
+  },
+  "arizona-settlement": {
+    "calls": {
+      "shadowAndMain": 45,
+      "main": 31,
+      "shadow": 14,
+      "reflection": 0,
+      "post": 8,
+      "ui": 0,
+      "total": 53
+    },
+    "triangles": 1308808,
+    "frameP50Ms": 16.69999999999891,
+    "frameP95Ms": 16.700000000000728,
+    "renderP95Ms": 3.5,
+    "gpuMs": 6.477999
+  },
+  "arizona-landmark": {
+    "calls": {
+      "shadowAndMain": 33,
+      "main": 24,
+      "shadow": 9,
+      "reflection": 0,
+      "post": 8,
+      "ui": 0,
+      "total": 41
+    },
+    "triangles": 1311879,
+    "frameP50Ms": 16.69999999999891,
+    "frameP95Ms": 16.799999999999272,
+    "renderP95Ms": 3.0999999940395355,
+    "gpuMs": 7.169125
+  },
+  "arizona-regional": {
+    "calls": {
+      "shadowAndMain": 25,
+      "main": 25,
+      "shadow": 0,
+      "reflection": 0,
+      "post": 8,
+      "ui": 0,
+      "total": 33
+    },
+    "triangles": 1291700,
+    "frameP50Ms": 16.700000000000728,
+    "frameP95Ms": 16.700000000000728,
+    "renderP95Ms": 3.2999999970197678,
+    "gpuMs": 7.192833
+  },
+  "arizona-train": {
+    "calls": {
+      "shadowAndMain": 30,
+      "main": 30,
+      "shadow": 0,
+      "reflection": 0,
+      "post": 8,
+      "ui": 0,
+      "total": 38
+    },
+    "triangles": 1269351,
+    "frameP50Ms": 16.700000000000728,
+    "frameP95Ms": 16.799999999999272,
+    "renderP95Ms": 3.0999999940395355,
+    "gpuMs": 6.282875
+  },
+  "errors": []
+}

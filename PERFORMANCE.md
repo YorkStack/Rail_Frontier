@@ -110,3 +110,25 @@ Earlier geometry/terrain microbenchmark: 1,000 curves / 257k samples ~64 ms, 100
 Build is static and fonts are bundled locally. The VEHICLE-002 production build reports app JavaScript 250.49 KB / 75.16 KB gzip, Three.js 640.71 KB / 160.48 KB gzip and CSS 23.28 KB / 6.10 KB gzip. The Norway campaign pack is loaded separately and contains 66 GLBs plus 12 PNGs (1.45 MiB downloaded; about 7.0 MiB decoded texture allocation including mipmaps). The 500 KB Three.js chunk advisory remains visible and is acceptable for this engine dependency; the complete initial payload is well below the 5 MB goal. Add menu/lazy campaign loading when content grows, not a warning suppression.
 
 Targets remain preferred 60 FPS / minimum 30 on an explicitly tested device profile, simulation ≤4 ms at 1×, initial app/core under 5 MB compressed, Norway pack under 25 MB. Future tests must cover long sessions, real 100-train service/occupancy, weak GPUs, full 16 km terrain, larger saves and graphics-heavy production assets. Use uniform world buckets for coverage/collision, direct cells for terrain and bounded per-revision graph caches. Cluster vegetation spatially if culling becomes limiting; avoid individual object overhead.
+
+## Quiet-machine check of the integrated build — 2026-12-26
+
+Captured with `tools/capture-realism.ts` against commit `9e6efe5` (test build, headless Chrome, 1440×900, Apple M2 Pro, no other agents running, load average below 3). Images and raw numbers: `docs/art/realism/final/`.
+
+| View (preset high) | Main calls | Shadow calls | Reflection calls | Main triangles | Frame p95 (ms) | Render submit p95 (ms) | GPU sample (ms) |
+|---|---|---|---|---|---|---|---|
+| Norway entry | 66 | 36 | 49 | 1.13 M | 16.7 | 6.6 | 6.6 |
+| Norway settlement | 99 | 30 | 54 | 1.67 M | 16.7 | 6.6 | 9.7 |
+| Norway landmark | 50 | 4 | 0 | 1.08 M | 16.7 | 4.2 | 4.7 |
+| Norway regional | 113 | 0 | 0 | 1.13 M | 16.7 | 5.6 | 5.3 |
+| Norway train | 64 | 31 | 45 | 1.18 M | 16.7 | 6.0 | 11.2 |
+| Norway shore | 127 | 39 | 51 | 1.55 M | 16.7 | 5.8 | 16.8 |
+| Arizona entry | 33 | 8 | 0 | 1.32 M | 16.7 | 4.0 | 7.9 |
+| Arizona settlement | 31 | 14 | 0 | 1.31 M | 16.7 | 3.5 | 6.5 |
+| Arizona landmark | 24 | 9 | 0 | 1.31 M | 16.8 | 3.1 | 7.2 |
+| Arizona regional | 25 | 0 | 0 | 1.29 M | 16.7 | 3.3 | 7.2 |
+| Arizona train | 30 | 0 | 0 | 1.27 M | 16.8 | 3.1 | 6.3 |
+
+Frame p95 is vsync-capped at 60 Hz, so it shows that no view drops frames but not how much headroom remains. The single GPU timer sample of 16.8 ms in the shore view means that view has no headroom at preset high; the reflection pass still redraws terrain and trees at full detail and has no triangle budget of its own. Preset low stays at 16.7–16.8 ms with 38–174 calls.
+
+Full browser suite on the same build: 92 of 95 passed in 23.0 min. `study.spec.ts:7` is a stale spec that needs a rewrite. Two `route-keyboard-gesture` tests missed a 5 s wait in the full run and all four passed when rerun alone.
