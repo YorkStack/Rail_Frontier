@@ -967,6 +967,23 @@
     "diag.stats": "{calls} draw calls · {triangles}k triangles\n{trees} trees · {buildings} buildings\n{trains} trains / proxies · LOD {lod}\n{geometries} geometries · {textures} textures\nTerrain error: {error} m\nTick {tick} · Three.js r186",
     "Scale test: 20,000 trees / 100 proxies": "Scale test: 20,000 trees / 100 proxies",
     "The scale test includes 2,000 buildings and 5,000 strategic rail segments. It measures rendering, not a complete economy.": "The scale test includes 2,000 buildings and 5,000 strategic rail segments. It measures rendering, not a complete economy.",
-    "Close diagnostics": "Close diagnostics"
+    "Close diagnostics": "Close diagnostics",
+    "route.basis.cutting": "cutting up to {depth} m",
+    "route.basis.embankment": "embankment up to {height} m",
+    "route.basis.level": "follows the ground",
+    "route.basis.tunnel": "{length} m tunnel",
+    "route.basis.bridge": "{length} m bridge",
+    "route.reason.ground-default": "On the ground · the cheapest way without a tunnel or bridge",
+    "route.reason.ground-alternative": "On the ground · another way without a tunnel or bridge",
+    "route.reason.structure-required": "No ground route fits here: the hill or water exceeds the limits for grade, cutting and embankment",
+    "route.reason.tunnel.shorter-dearer": "Tunnel · shorter, more expensive",
+    "route.reason.tunnel.longer-dearer": "Tunnel · more expensive",
+    "route.reason.tunnel.cheaper": "Tunnel · cheaper than the ground route",
+    "route.reason.bridge.shorter-dearer": "Bridge · shorter, more expensive",
+    "route.reason.bridge.longer-dearer": "Bridge · more expensive",
+    "route.reason.bridge.cheaper": "Bridge · cheaper than the ground route",
+    "route.reason.mixed.shorter-dearer": "Bridge and tunnel · shorter, more expensive",
+    "route.reason.mixed.longer-dearer": "Bridge and tunnel · more expensive",
+    "route.reason.mixed.cheaper": "Bridge and tunnel · cheaper than the ground route"
   }
 }

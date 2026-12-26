@@ -34,7 +34,10 @@ test('search follows a broad return bend in order and keeps exact endpoints',()=
   assert.ok(searched.paths.length);assert.ok(searched.expansions<=6000);
   for(const path of searched.paths){assert.deepEqual(path[0],anchors[0]);assert.deepEqual(path.at(-1),anchors.at(-1));assert.ok(path.some(p=>p.x>2000));}
   const candidates=generateWishCandidates(request);assert.ok(candidates.length);
-  assert.ok(candidates.every(c=>followsOrderedCorridor(c.curves,anchors,300)));
+  // Search and sketch-fitted routes stay inside the requested corridor; whole-route offset
+  // proposals keep their documented 60 m curve-fitting allowance beyond the offset.
+  assert.ok(candidates.every(c=>followsOrderedCorridor(c.curves,anchors,/^wish:(left|right):300:/.test(c.id)?360:300)));
+  assert.ok(candidates.some(c=>c.id.startsWith('wish:search:')));
 });
 
 test('alternating obstacles produce a certified affordable land route on opposite sides',()=>{

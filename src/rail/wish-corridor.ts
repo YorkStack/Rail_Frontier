@@ -9,14 +9,28 @@ import {fitWishPoints,horizontalDistance,distanceToSegment} from './wish-path.js
 import {followsOrderedCorridor,searchOrderedCorridor} from './ordered-corridor.js';
 import type {CorridorAlternativeRequest,CorridorCurveCandidate} from './corridor-alternatives.js';
 
+/** Longest stretch of a sketch leg without a point where the rail height may change. */
+export const PROFILE_POINT_SPACING_M=250;
+/** Widest corridor searched for a ground route when the drawn corridor needs a tunnel or bridge. */
+export const GROUND_DETOUR_WIDTH_M=300;
+
 /** Bounded first-pass proposals. Intermediate pointer Y never determines rail height.
  * This is candidate generation, not a guarantee of an optimal or feasible corridor.
  * Every emitted chain passes the production certificate and engineering quote.
  */
 export function generateWishCandidates(request:CorridorAlternativeRequest,allowRelaxation=true):CorridorCurveCandidate[] {
-  return generateCandidates(request,allowRelaxation,0);
+  const ground=new Set<string>(),result=generateCandidates(request,allowRelaxation,0,ground),width=request.maxOffsetM??60;
+  // A tunnel or bridge must not be the only thing on offer while a ground route runs
+  // nearby. When the drawn corridor yields structures only, look once in the widest
+  // corridor the planner ever offers and add its ground routes as explicit detours.
+  // Same intent check, same certificate, one more bounded search; nothing is relaxed.
+  if(allowRelaxation&&!request.endpointGrades&&result.length&&!ground.size&&width<GROUND_DETOUR_WIDTH_M) {
+    const wideGround=new Set<string>(),wide=generateCandidates({...request,maxOffsetM:GROUND_DETOUR_WIDTH_M},false,0,wideGround);
+    result.push(...wide.filter(candidate=>wideGround.has(candidate.id)).map(candidate=>({...candidate,id:`wish:ground-detour:${candidate.id}`})));
+  }
+  return result;
 }
-function generateCandidates(request:CorridorAlternativeRequest,allowRelaxation:boolean,approachSpacingM:number):CorridorCurveCandidate[] {
+function generateCandidates(request:CorridorAlternativeRequest,allowRelaxation:boolean,approachSpacingM:number,ground:Set<string>=new Set()):CorridorCurveCandidate[] {
   const {anchors,terrain,trackClass,tangents}=request;
   if(anchors.length<2||diagnoseSketch(anchors,terrain,trackClass.constraints.minRadiusM)?.blocking)return [];
   const result:CorridorCurveCandidate[]=[],signatures=new Set<string>(),baseSignatures=new Set<string>();
@@ -26,15 +40,20 @@ function generateCandidates(request:CorridorAlternativeRequest,allowRelaxation:b
     const horizontal=solveHorizontalAlignment(points,tangents),curves=solveVerticalProfile(horizontal,heights,trackClass.constraints,{...(tangents?.start?{startGrade:request.endpointGrades?.start??0}:{}),...(tangents?.end?{endGrade:request.endpointGrades?.end??0}:{})});
     if(request.endpointGrades){const first=derivative(curves[0]!,0),last=derivative(curves.at(-1)!,1);if(Math.abs(first.y/Math.hypot(first.x,first.z)-request.endpointGrades.start)>1e-7||Math.abs(last.y/Math.hypot(last.x,last.z)-request.endpointGrades.end)>1e-7)return;}
     if(!followsOrderedCorridor(curves,anchors,corridorWidth))return;
-    if(curves.some(c=>!quoteTrack(compileCurve(c),terrain,trackClass.constraints,trackClass.costMultiplier).valid))return;
+    const quotes=curves.map(c=>quoteTrack(compileCurve(c),terrain,trackClass.constraints,trackClass.costMultiplier));
+    if(quotes.some(quote=>!quote.valid))return;
     const signature=curves.map(c=>[c.p0,c.p1,c.p2,c.p3].map(p=>[p.x,p.y,p.z].map(v=>v.toFixed(1)).join(',')).join(';')).join('|');
     if(signatures.has(signature))return;
     signatures.add(signature);result.push({id,curves});
+    if(quotes.every(quote=>quote.intervals.every(interval=>interval.kind==='ground')))ground.add(id);
   };
   for(const tolerance of [8,22,45]){
-    let base:Vec3[];try{base=fitWishPoints(anchors,tolerance);}catch{continue;}
-    // Add interior freedom even for a single long stroke. Endpoints stay exact.
-    if(base.length===2){const [a,b]=base as [Vec3,Vec3],steps=Math.max(4,Math.min(16,Math.ceil(horizontalDistance(a,b)/250)));base=[a,...Array.from({length:steps-1},(_,i)=>(i+1)/steps).map(t=>({x:a.x+(b.x-a.x)*t,y:0,z:a.z+(b.z-a.z)*t})),b];}
+    let fitted:Vec3[];try{fitted=fitWishPoints(anchors,tolerance);}catch{continue;}
+    // Rail height can only change at fitting points. Give every long leg interior
+    // points (about 250 m apart) so the profile can ramp, cut and fill along the
+    // ground instead of running one straight grade through a hill. The sparse fit
+    // stays a second proposal: it rounds sharp sketch bends more widely.
+    for(let [variant,base] of fittingBases(fitted).entries()){
     // A fixed 250 m fitting grid can make a perfectly feasible station departure
     // too tight. Give endpoint tangents room to turn; the original ordered wish
     // corridor and exact curve certificate still decide whether this is allowed.
@@ -58,9 +77,10 @@ function generateCandidates(request:CorridorAlternativeRequest,allowRelaxation:b
           for(let i=heights.length-2;i>0;i--){const delta=horizontalDistance(points[i+1]!,points[i]!)*trackClass.constraints.maxGrade*.55;heights[i]=Math.max(heights[i+1]!-delta,Math.min(heights[i+1]!+delta,heights[i]!));}
           heights=heights.map((h,i)=>i===0||i===heights.length-1?h:(heights[i-1]!+2*h+heights[i+1]!)/4);
         }
-        addCandidate(points,heights,`wish:${offset===0?'near':offset<0?'left':'right'}:${Math.abs(offset)}:${follow}:${tolerance}:${smoothing}`,Math.abs(offset)+60);
+        addCandidate(points,heights,`wish:${offset===0?'near':offset<0?'left':'right'}:${Math.abs(offset)}:${follow}:${tolerance}:${smoothing}${variant?':sparse':''}`,Math.abs(offset)+60);
       }catch{/* Infeasible candidates are omitted; never relax engineering checks. */}
 
+    }
     }
   }
   // Search follows ordered cross-sections, allowing different lateral/vertical
@@ -76,17 +96,26 @@ function generateCandidates(request:CorridorAlternativeRequest,allowRelaxation:b
   }
 
   if(allowRelaxation&&anchors.length>2&&anchors.every(p=>distanceToSegment(p,anchors[0]!,anchors.at(-1)!)<=150)){
-    for(const candidate of generateWishCandidates({...request,anchors:[anchors[0]!,anchors.at(-1)!],maxOffsetM:0,searchExpansionBudget:0},false))if(followsOrderedCorridor(candidate.curves,anchors,150))result.push({...candidate,id:`wish:relaxed:${candidate.id}`});
+    const relaxedGround=new Set<string>();
+    for(const candidate of generateCandidates({...request,anchors:[anchors[0]!,anchors.at(-1)!],maxOffsetM:0,searchExpansionBudget:0},false,0,relaxedGround))if(followsOrderedCorridor(candidate.curves,anchors,150)){const id=`wish:relaxed:${candidate.id}`;result.push({...candidate,id});if(relaxedGround.has(candidate.id))ground.add(id);}
   }
   // Only a failed ordinary fit pays for these two bounded retries. Coarser
   // endpoint sections change fitting freedom, never the player's saved sketch.
   if(!result.length&&approachSpacingM===0&&(tangents?.start||tangents?.end)) {
     for(const factor of [4,7]) {
       const spacing=trackClass.constraints.minRadiusM*factor;
-      const retry=generateCandidates({...request,searchExpansionBudget:0},false,spacing);
-      result.push(...retry.map(candidate=>({...candidate,id:`wish:approach:${factor}:${candidate.id}`})));
+      const retryGround=new Set<string>(),retry=generateCandidates({...request,searchExpansionBudget:0},false,spacing,retryGround);
+      for(const candidate of retry){const id=`wish:approach:${factor}:${candidate.id}`;result.push({...candidate,id});if(retryGround.has(candidate.id))ground.add(id);}
       if(result.length)break;
     }
   }
   return result;
+}
+
+/** Fitting points for one simplified sketch: dense legs first, then the sparse sketch itself. Endpoints stay exact. */
+function fittingBases(fitted:Vec3[]):Vec3[][] {
+  if(fitted.length===2){const [a,b]=fitted as [Vec3,Vec3],steps=Math.max(4,Math.min(16,Math.ceil(horizontalDistance(a,b)/PROFILE_POINT_SPACING_M)));return [[a,...Array.from({length:steps-1},(_,i)=>(i+1)/steps).map(t=>({x:a.x+(b.x-a.x)*t,y:0,z:a.z+(b.z-a.z)*t})),b]];}
+  const dense:Vec3[]=[fitted[0]!];
+  for(let i=1;i<fitted.length;i++){const a=fitted[i-1]!,b=fitted[i]!,pieces=Math.max(1,Math.round(horizontalDistance(a,b)/PROFILE_POINT_SPACING_M));for(let j=1;j<pieces;j++){const t=j/pieces;dense.push({x:a.x+(b.x-a.x)*t,y:0,z:a.z+(b.z-a.z)*t});}dense.push(b);}
+  return dense.length>fitted.length&&dense.length<=64?[dense,fitted]:[fitted];
 }
