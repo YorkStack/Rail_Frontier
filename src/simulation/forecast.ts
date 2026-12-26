@@ -2,7 +2,8 @@ import {forecastRules} from '../content/bank.js';
 import {stationDefinition} from '../content/stations.js';
 import {unitFare} from '../content/tariffs.js';
 import {availableVehicles,vehicleDefinition} from '../content/vehicles.js';
-import type {GameState,Id,Money,Station,Town} from '../domain/model.js';
+import {industryDefinition} from '../content/industries.js';
+import type {CargoKind,GameState,Id,Industry,Money,Station,Town} from '../domain/model.js';
 import {dailyMailDemand} from '../domain/operations.js';
 import type {RailNetwork} from '../rail/graph.js';
 import {currentYear} from './calendar.js';
@@ -111,6 +112,29 @@ export function forecastShuttle(state:Readonly<GameState>,network:Pick<RailNetwo
   const sections=path.map(leg=>({lengthM:network.geometry.get(leg.edgeId)!.lengthM,speedLimitMps:state.railway.edges.find(edge=>edge.id===leg.edgeId)!.speedLimitMps})),seconds=runSeconds(sections,input.consist);
   const coverage=townCoverage(state),townsAt=(station:Station)=>state.towns.filter(town=>coverage.get(town.id)===station.id),taken=servedCapacity(state,from.id,to.id,seconds,except);
   return forecastRun(state,{origins:townsAt(from),destinations:townsAt(to),lengthM:sections.reduce((sum,section)=>sum+section.lengthM,0),seconds,consist:input.consist,upkeepPerDay:input.upkeepPerDay,takenSeats:taken.seats,takenMail:taken.mail});
+}
+
+export interface FreightInput {
+  kind:CargoKind;lengthM:number;
+  /** Seconds of one run; a wagon is loaded one way and returns empty. */
+  seconds:number;
+  /** Units the source makes and the buyer takes per day, and the space of the wagons for this cargo. */
+  sourcePerDay:number;sinkPerDay:number;wagonSpace:number;
+  /** Running cost per kilometre and daily upkeep the freight adds: its wagons, or a whole freight train. */
+  runningCostPerKm:Money;upkeepPerDay:Money;
+}
+export interface FreightForecast {unitsPerDay:number;income:Money;cost:Money;profit:Money}
+/** Expected result per 30 days of carrying one cargo from its source to its buyer, with the same fares, costs and caution as passengers. */
+export function forecastFreight(state:Pick<GameState,'campaignId'>,input:FreightInput):FreightForecast {
+  const loadedRunsPerDay=DAY_SECONDS/(2*input.seconds),unitsPerDay=Math.max(0,Math.min(input.sourcePerDay,input.sinkPerDay,input.wagonSpace*loadedRunsPerDay));
+  const income=Math.round(unitsPerDay*FORECAST_DAYS*unitFare(input.kind,input.lengthM,state.campaignId)),cost=Math.round(FORECAST_DAYS*DAY_SECONDS/input.seconds*input.lengthM/1000*input.runningCostPerKm)+FORECAST_DAYS*input.upkeepPerDay;
+  return {unitsPerDay,income,cost,profit:Math.round(forecastRules.incomeCaution*income)-cost};
+}
+/** Units a day an industry can sell: its recipe's output, or nothing while a needed input is missing. */
+export function industryOutputPerDay(industry:Pick<Industry,'definitionId'|'inventory'>,kind:CargoKind):number {
+  const recipe=industryDefinition(industry.definitionId);if(!recipe||!recipe.outputs[kind])return 0;
+  if(Object.entries(recipe.inputs).some(([input,units])=>(industry.inventory[input as CargoKind]??0)<(units??0)))return 0;
+  return recipe.outputs[kind]!*ECONOMY_INTERVAL_TICKS/recipe.cycleTicks;
 }
 
 /** Months until the cautious monthly result has earned back the price; null when it never does. */
