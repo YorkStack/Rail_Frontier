@@ -7,7 +7,8 @@ How towns are placed and drawn since the town-growth simulation (save schema 13)
 `townPlotPlan(terrain, state)` in `plots.ts` gives every town a fixed list of plots. The plan depends on world seed, towns and industries. Railway and stations do not enter it, and it reads the terrain as it was before any earthworks.
 
 - Slots 0 to `startingBuildings - 1` are the houses of day one, placed by the same rules and random streams as before. Their ids are unchanged.
-- The remaining slots are reserve plots from a separate random stream per town: gaps in the old rows first, then longer rows, then new rows, yards or grid rows. A town has 1.6 times its building cap in plots where the land allows it (Sundvik 86, Granli 75, Fjellhavn 96, Rhine and Tyne towns 144, Arizona 96).
+- The remaining slots are reserve plots from a separate random stream per town: gaps in the old rows first, then longer rows, then new rows, yards or grid rows. A town has 1.6 times its building cap in plots where the land allows it (Sundvik 96, Granli 90, Fjellhavn 96, Rhine and Tyne towns 144, Arizona 96).
+- In Norway the reserve begins with two rings of plots around the middle of the town, where a station usually goes. They are what fills first once the station stands there.
 - About a third of the reserve is marked `spare`. Spares are spread through the town and are not handed out to new ordinals.
 - A slot is `roomy` if no neighbour is closer than an 18 x 10 m building needs. Only roomy slots take models of that class.
 
@@ -93,3 +94,14 @@ Limits:
 - In towns where the road planner reaches less than two thirds of the day-one doors (St. Goar: 39 of 54 unconnected on day one), new buildings are built without a path and reported as unconnected.
 - Arizona's day-one models have no doors, so their successors get a lane only where one can be found.
 - The first layout after a railway change still runs the whole road planner: about 0.1 s in Norway and about 5 s on the Rhine, as before this work.
+
+## Images
+
+In `docs/art/realism/towns/`, from the preview company (railway through all three towns), drawn with the probe's fast-forward and full material supply:
+
+- `sundvik-day-1.jpg`, `sundvik-year-1.jpg`, `sundvik-year-10.jpg`: entry camera
+- `granli-day-1.jpg`, `granli-year-1.jpg`, `granli-year-10.jpg`: village camera
+- `site-close.jpg`: a site in Sundvik on day 44
+- `tyne-year-10.jpg`: Newcastle at its cap of 90 buildings
+
+`tools/town-capture.ts` takes them and `tools/town-measure.ts` reads calls and triangles of the fixed views.
