@@ -29,6 +29,9 @@ import { compileGraph } from '../rail/graph.js';
 import { motionPosition } from '../simulation/motion.js';
 import { terrainMesh } from './terrain-mesh.js';
 import { createElectrification,createTrack } from './track-mesh.js';
+import { turnoutLayout } from './turnout-layout.js';
+import { createSignals,createTurnouts } from './turnout-mesh.js';
+import { createDetailedTrackMaterials,createTrackMaterials,detailedTrack } from './realism/track-material.js';
 import { sampleDistance,type TrackGeometry } from '../rail/geometry.js';
 import { vehicleDefinition } from '../content/vehicles.js';
 import { stationDefinition } from '../content/stations.js';
@@ -66,6 +69,7 @@ export class FjordRenderer implements WorldRenderer {
   private railwayRevision:number;
   private terrainRevision:number;
   private railwaySignature:string;
+  private syncSignals:(state:Readonly<GameState>)=>void=()=>{};
   private electrificationSignature:string;
   private trackGroup=new THREE.Group();
   private assetLevels=new Map<string,THREE.Object3D[]>();
@@ -495,7 +499,11 @@ export class FjordRenderer implements WorldRenderer {
   private rebuildTracks(state:Readonly<GameState>):void {
     this.scene.remove(this.trackGroup);disposeObject(this.trackGroup);this.trackGroup=new THREE.Group();
     this.platformEra=settlementEra(currentYear(state));this.geometry=compileGraph(structuredClone(state.railway));this.railwayRevision=state.railway.revision;this.railwaySignature=railwayKey(state);this.electrificationSignature=this.electrificationKey(state);
-    for(const [edgeId,track] of this.geometry){this.trackGroup.add(createTrack(track,this.terrain,this.realism.shared));if(state.operations.infrastructure[edgeId]?.electrified)this.trackGroup.add(createElectrification(track,this.realism.shared));}
+    // Turnouts and loop signals: timbers, frog and check rails on top of the two plain tracks that meet there.
+    const turnouts=turnoutLayout(state,this.geometry),detailed=detailedTrack(this.realism.shared);
+    for(const [edgeId,track] of this.geometry){this.trackGroup.add(createTrack(track,this.terrain,this.realism.shared,turnouts.options.get(edgeId)));if(state.operations.infrastructure[edgeId]?.electrified)this.trackGroup.add(createElectrification(track,this.realism.shared));}
+    this.trackGroup.add(createTurnouts(turnouts.turnouts,{rail:createTrackMaterials(this.realism.shared).rail,sleeper:detailed?createDetailedTrackMaterials(this.realism.shared).sleeper:createTrackMaterials(this.realism.shared).sleeper},detailed));
+    const signals=createSignals(turnouts.signals,currentYear(state));this.trackGroup.add(signals.group);this.syncSignals=signals.sync;
     for(const station of state.stations){
       const node=state.railway.nodes.find(item=>item.id===station.nodeId);if(!node)continue;
       const edge=state.railway.edges.find(item=>item.from===node.id||item.to===node.id),other=edge?state.railway.nodes.find(item=>item.id===(edge.from===node.id?edge.to:edge.from)):undefined;
@@ -534,7 +542,7 @@ export class FjordRenderer implements WorldRenderer {
   resize():void {const {width,height}=this.canvas.getBoundingClientRect();this.renderer.setSize(width,height,false);this.camera.aspect=width/height;this.camera.updateProjectionMatrix();this.realism.resize(width,height,this.renderer.getPixelRatio());}
   nudgeCamera(zoom:number,turnRad:number):void {if(turnRad)this.controls.rotateLeft(turnRad);if(zoom!==1)this.controls.dollyIn(zoom);}
   update(previous:Readonly<GameState>,current:Readonly<GameState>,alpha:number):void {
-    this.modelState=current;this.syncLabels(current);if(current.operations.terrain.revision!==this.terrainRevision)this.rebuildTerrain(current);if(this.platformEra!==settlementEra(currentYear(current))||current.railway.revision!==this.railwayRevision||railwayKey(current)!==this.railwaySignature||this.electrificationKey(current)!==this.electrificationSignature)this.rebuildTracks(current);else if(this.buildings.userData.roadEra!==streetEra(currentYear(current))||this.buildings.userData.roadTerrainRevision!==current.operations.terrain.revision)this.addVillageRoads(this.buildings,current);this.updateTrainModels(current);this.syncStationModels(current);
+    this.modelState=current;this.syncLabels(current);if(current.operations.terrain.revision!==this.terrainRevision)this.rebuildTerrain(current);if(this.platformEra!==settlementEra(currentYear(current))||current.railway.revision!==this.railwayRevision||railwayKey(current)!==this.railwaySignature||this.electrificationKey(current)!==this.electrificationSignature)this.rebuildTracks(current);else if(this.buildings.userData.roadEra!==streetEra(currentYear(current))||this.buildings.userData.roadTerrainRevision!==current.operations.terrain.revision)this.addVillageRoads(this.buildings,current);this.updateTrainModels(current);this.syncSignals(current);this.syncStationModels(current);
     this.syncOverlay(current);this.syncSelectionMarker(current);
     if(this.follow){const lead=followTarget(current,this.followedTrainId);if(!lead)this.follow=false;else{const old=this.trainPosition.clone(),position=motionPosition(lead.motion,this.geometry);this.trainPosition.set(position.x,position.y,position.z);const delta=this.trainPosition.clone().sub(old);this.controls.target.add(delta);this.camera.position.add(delta);this.liftFollowCamera(delta);}}
     const shift=new THREE.Vector3((this.keys.has('KeyD')?1:0)-(this.keys.has('KeyA')?1:0),0,(this.keys.has('KeyS')?1:0)-(this.keys.has('KeyW')?1:0)).applyAxisAngle(this.camera.up,this.controls.getAzimuthalAngle());

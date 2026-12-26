@@ -4,17 +4,18 @@ import type { Terrain } from '../world/terrain.js';
 import {createDetailedTrackMaterials,createTrackMaterials,detailedTrack} from './realism/track-material.js';
 import {BED_REACH,BED_SHOULDER,bedCoordinate,bedSection,rightOf} from './realism/ballast-bed.js';
 import type {RealismShared} from './realism/shared.js';
+import type {TrackOptions} from './turnout-layout.js';
 
 /** Track of one railway edge. The look follows the terrain detail tier: when the player moves
  * between low and medium/high the group rebuilds its own meshes, because FjordRenderer only
  * rebuilds tracks when the railway changes. */
-export function createTrack(geometry:TrackGeometry,terrain:Terrain,realism?:RealismShared):THREE.Group {
+export function createTrack(geometry:TrackGeometry,terrain:Terrain,realism?:RealismShared,options?:TrackOptions):THREE.Group {
   const group=new THREE.Group();group.name='derived-rail-track';
-  if(!realism){addFlatTrack(group,geometry);addPiers(group,geometry,terrain,createTrackMaterials().bridge);return group;}
+  if(!realism){addFlatTrack(group,geometry,undefined,options);addPiers(group,geometry,terrain,createTrackMaterials().bridge);return group;}
   let detailed=false,swapping=false,unsubscribe=()=>{};
   const build=()=>{
     detailed=detailedTrack(realism);
-    if(detailed)addDetailedTrack(group,geometry,terrain,realism);else addFlatTrack(group,geometry,realism);
+    if(detailed)addDetailedTrack(group,geometry,terrain,realism,options);else addFlatTrack(group,geometry,realism,options);
     // The deck is .9 m deep below the railhead; detailed piers end under it.
     addPiers(group,geometry,terrain,createTrackMaterials(realism).bridge,detailed?.9:0);
     // The owner disposes the geometries of a discarded track group; stop listening then.
@@ -29,13 +30,14 @@ export function createTrack(geometry:TrackGeometry,terrain:Terrain,realism?:Real
   return group;
 }
 
-function addSleepers(group:THREE.Group,geometry:TrackGeometry,material:THREE.Material,box:THREE.BoxGeometry,offsetY:number):THREE.InstancedMesh {
-  const count=Math.floor(geometry.lengthM/.7),sleepers=new THREE.InstancedMesh(box,material,count),dummy=new THREE.Object3D();
-  for(let i=0;i<count;i++){const p=sampleDistance(geometry,i*.7),q=sampleDistance(geometry,i*.7+.1);dummy.position.set(p.x,p.y+offsetY,p.z);dummy.rotation.set(0,Math.atan2(q.x-p.x,q.z-p.z),0);dummy.updateMatrix();sleepers.setMatrixAt(i,dummy.matrix);}
+function addSleepers(group:THREE.Group,geometry:TrackGeometry,material:THREE.Material,box:THREE.BoxGeometry,offsetY:number,gaps:readonly (readonly [number,number])[]=[]):THREE.InstancedMesh {
+  // Turnout timbers replace the ordinary sleepers inside a gap.
+  const places=Array.from({length:Math.floor(geometry.lengthM/.7)},(_,i)=>i*.7).filter(s=>!gaps.some(([from,to])=>s>=from-.2&&s<=to+.2)),count=places.length,sleepers=new THREE.InstancedMesh(box,material,count),dummy=new THREE.Object3D();
+  places.forEach((s,i)=>{const p=sampleDistance(geometry,s),q=sampleDistance(geometry,s+.1);dummy.position.set(p.x,p.y+offsetY,p.z);dummy.rotation.set(0,Math.atan2(q.x-p.x,q.z-p.z),0);dummy.updateMatrix();sleepers.setMatrixAt(i,dummy.matrix);});
   sleepers.computeBoundingSphere();group.add(sleepers);return sleepers;
 }
 
-function addFlatTrack(group:THREE.Group,geometry:TrackGeometry,realism?:RealismShared):void {
+function addFlatTrack(group:THREE.Group,geometry:TrackGeometry,realism?:RealismShared,options?:TrackOptions):void {
   const materials=createTrackMaterials(realism);
   function ribbon(offset:number,width:number,height:number,material:THREE.Material):void {
     const positions:number[]=[],indices:number[]=[];
@@ -46,8 +48,8 @@ function addFlatTrack(group:THREE.Group,geometry:TrackGeometry,realism?:RealismS
     }
     const meshGeometry=new THREE.BufferGeometry();meshGeometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));meshGeometry.setIndex(indices);meshGeometry.computeVertexNormals();group.add(new THREE.Mesh(meshGeometry,material));
   }
-  ribbon(0,4.5,-.36,materials.ballast);ribbon(-.7175,.15,0,materials.rail);ribbon(.7175,.15,0,materials.rail);
-  addSleepers(group,geometry,materials.sleeper,new THREE.BoxGeometry(2.6,.16,.23),-.13);
+  ribbon(0,4.5,-.36-(options?.bedDropM??0),materials.ballast);ribbon(-.7175,.15,0,materials.rail);ribbon(.7175,.15,0,materials.rail);
+  addSleepers(group,geometry,materials.sleeper,new THREE.BoxGeometry(2.6,.16,.23),-.13,options?.sleeperGaps);
 }
 
 /** Rail cross section as [offset, height above railhead, coordinate for the shader], left to
@@ -79,7 +81,7 @@ function thinned(geometry:TrackGeometry):TrackGeometry['samples'] {
 }
 
 /** Ballast and both rails in one mesh, so an edge costs two draw calls instead of four. */
-function addDetailedTrack(group:THREE.Group,geometry:TrackGeometry,terrain:Terrain,realism:RealismShared):void {
+function addDetailedTrack(group:THREE.Group,geometry:TrackGeometry,terrain:Terrain,realism:RealismShared,options?:TrackOptions):void {
   const materials=createDetailedTrackMaterials(realism),samples=thinned(geometry),positions:number[]=[],normals:number[]=[],sides:number[]=[],bed:number[]=[],indices:number[]=[];
   const extrude=(profile:readonly (readonly [number,number,number])[],centre:number,rail:number):void=>{
     const segments=profile.length-1,start=positions.length/3,stride=segments*2;
@@ -107,7 +109,7 @@ function addDetailedTrack(group:THREE.Group,geometry:TrackGeometry,terrain:Terra
     const offsets=[...half(0).reverse().map(value=>-value),0,...half(1)],heights=offsets.map(offset=>section.height(offset)),start=positions.length/3;
     offsets.forEach((offset,column)=>{
       const a=Math.max(0,column-1),b=Math.min(offsets.length-1,column+1),run=offsets[b]!-offsets[a]!,slope=run>.01?(heights[b]!-heights[a]!)/run:0,length=Math.hypot(slope,1);
-      positions.push(section.x+section.rightX*offset,section.y+heights[column]!,section.z+section.rightZ*offset);normals.push(-section.rightX*slope/length,1/length,-section.rightZ*slope/length);
+      positions.push(section.x+section.rightX*offset,section.y+heights[column]!-(options?.bedDropM??0),section.z+section.rightZ*offset);normals.push(-section.rightX*slope/length,1/length,-section.rightZ*slope/length);
       sides.push(section.rightX,section.rightZ,offset,section.natural?0:-1);bed.push(bedCoordinate(section,offset),sample.distanceM,soil[column]!);
       if(previous>=0&&column>0){const c=previous+column-1,d=start+column-1;indices.push(c,d,c+1,c+1,d,d+1);}
     });
@@ -118,7 +120,7 @@ function addDetailedTrack(group:THREE.Group,geometry:TrackGeometry,terrain:Terra
   // The shader widens the ribbon at a distance, so culling needs some slack.
   mesh.computeBoundingSphere();mesh.boundingSphere!.radius+=40;
   const way=new THREE.Mesh(mesh,materials.way);way.name='track-permanent-way';way.receiveShadow=true;group.add(way);
-  addSleepers(group,geometry,materials.sleeper,sleeperBox(),-.17).receiveShadow=true;
+  addSleepers(group,geometry,materials.sleeper,sleeperBox(),-.17,options?.sleeperGaps).receiveShadow=true;
 }
 
 function addPiers(group:THREE.Group,geometry:TrackGeometry,terrain:Terrain,material:THREE.Material,below=0):void {

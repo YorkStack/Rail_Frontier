@@ -11,7 +11,9 @@ import {deserialize,serialize} from '../src/persistence/save.js';
 import {lineDelay,passingLoopProposal} from '../src/simulation/dispatch-stats.js';
 import {motionPosition} from '../src/simulation/motion.js';
 import {createSimulationSystems} from '../src/simulation/systems.js';
-import {builtOpening} from './net-fixture.js';
+import {builtOpening,planBranchLikeInterface} from './net-fixture.js';
+import {stationDefinition} from '../src/content/stations.js';
+import {suggestedStationOrientation,surveyStationSite} from '../src/rail/station-layout.js';
 
 type World=ReturnType<typeof builtOpening>;
 const DAY=1200;
@@ -173,4 +175,19 @@ test('schema 14 saves gain an empty network and keep running, two trains on one 
   const earned=revenue(loaded);run(loaded,10*DAY);assert.ok(revenue(loaded)>earned);assert.ok(Object.values(loaded.operations.trainServices).every(service=>service.revenue>0));
   assert.throws(()=>deserialize(json.replace('"schemaVersion":14','"schemaVersion":16')),/newer/);
   const broken=JSON.parse(serialize(state));broken.state.operations.network.turnouts['node:999999']={template:'T190',hand:'left',builtYear:1900,constructionCost:1};assert.throws(()=>deserialize(JSON.stringify(broken)));
+});
+
+test('the track tool joins a new halt to the middle of the line: planned by the real planner, built with one turnout',()=>{
+  const world=builtOpening(),halt=stationDefinition('rural-halt')!,sawmill=world.snapshot().industries.find(item=>item.definitionId==='sawmill')!.position,site={x:sawmill.x+120,z:sawmill.z+60};
+  const orientationRad=suggestedStationOrientation(world.game.terrain,site,halt.platformLengthM,world.snapshot().towns[1]!.position)??0,survey=surveyStationSite(world.game.terrain,site,orientationRad,halt.platformLengthM);
+  assert.equal(world.dispatch({type:'placeStation',position:site,orientationRad,classId:halt.id,expectedRevision:world.snapshot().railway.revision,quotedCost:halt.purchaseCost+survey.earthworkCost}).ok,true);
+  const state=world.snapshot(),station=state.stations[2]!;assert.ok(station.layout.kind==='single-platform');
+  const start=line(world,1500).point.position,ports=station.layout.ports.map(port=>state.railway.nodes.find(node=>node.id===port.nodeId)!.position).sort((a,b)=>Math.hypot(a.x-start.x,a.z-start.z)-Math.hypot(b.x-start.x,b.z-start.z)),port=ports[0]!;
+  const planned=planBranchLikeInterface(world,[start,{x:(start.x+port.x)/2,y:0,z:(start.z+port.z)/2},port]);
+  assert.equal(planned.choice.turnouts,1);assert.equal(planned.choice.turnoutCost,turnoutTemplates.T190.price);assert.ok(planned.ends.start&&!planned.ends.end);
+  const cash=state.company.cash,result=world.dispatch(planned.command);assert.equal(result.ok,true,JSON.stringify(result));
+  const after=world.snapshot();assert.equal(cash-after.company.cash,planned.choice.cost);assert.equal(Object.keys(after.operations.network.turnouts).length,1);
+  const network=new RailNetwork(after.railway),paths=after.stations.slice(0,2).map(item=>network.findPath(item.nodeId,station.nodeId));
+  assert.equal(paths.filter(path=>path!==null).length,1,'the new halt is reached from the side the turnout faces');
+  assert.deepEqual(deserialize(serialize(after as GameState)),after);
 });
