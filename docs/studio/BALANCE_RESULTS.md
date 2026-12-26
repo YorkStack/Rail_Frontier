@@ -74,3 +74,46 @@ The old rate of about 2,370 entries per day would have passed the 100,000-entry 
 Rhine and Tyne use the same fare table and opening demand, but I did not simulate their lines. No human has playtested the new balance.
 
 The runs used `artifacts/studio/sim/balance.ts`, which is ignored by Git.
+
+## Town growth and regional fares
+
+Measured with the finished rules in `simulation/town-development.ts` on the suggested first line of each region. The numbers replace the prototype figures in `TOWN_GROWTH_DESIGN.md`. A year here has 360 days.
+
+### Profit effect, Sundvik to Granli, one train
+
+| Train | Growth | Profit after 360 days | Profit after 720 days | Finished buildings after 720 days (Sundvik, Granli) |
+|---|---|---|---|---|
+| 3 coaches | Off (before this change) | 586,374 | not run | none |
+| 2 coaches | On, no material by rail | 484,713 | 996,546 | 19 and 19 |
+| 3 coaches | On, no material by rail | 620,621 | 1,349,055 | 19 and 21 |
+| 3 coaches, 1 freight wagon | On, with timber and lumber | 741,488 | 1,546,579 | 23 and 43 |
+| 2 coaches, 2 freight wagons | On, with timber and lumber | 594,336 | not run | not run |
+
+One freight wagon costs 24,000 and brings about 121,000 more in the first year. The third coach costs 30,000 and brings about 136,000 more. `extendTrain` adds either to a running train.
+
+### Pace
+
+| | One hour at 1x (60 days) | One hour at 8x (480 days) |
+|---|---|---|
+| Supplied town (Granli) | 2 finished, 1 site | 29 finished, 1 site |
+| Town with too little material (Sundvik) | 1 finished, 1 site | 15 finished, 1 site |
+| Town without material by rail | 0 finished, 2 sites | 12 or 13 finished, 2 sites |
+
+The first site opens on day 6 or 7 in Norway and on day 3 on the Rhine and Tyne, where the brickworks supplies its own town at once.
+
+Sundvik grows more slowly than Granli because the train takes most of the lumber from Sundvik's own sawmill. A second timber wagon supplies both towns.
+
+### Rhine and Tyne
+
+| Line | Cost | Profit per month before | Profit per month now | Payback now |
+|---|---|---|---|---|
+| Boppard to St. Goar | 5,721,595 | about 8,500 | about 102,700 | 4.6 years |
+| Newcastle to North Shields | 2,409,285 | about 19,700 | about 42,400 | 4.7 years |
+
+The fares rose, not the towns. On these lines the train is already full or limited by its few trips, so more residents would not have changed the result. Passengers pay 20 + 42 per km on the Rhine and 20 + 18 per km on the Tyne. Mail pays half of that. Freight pays 30 + 14 and 30 + 8 per km. The profit goals rose from 15,000 to 100,000 and from 20,000 to 50,000, because the old ones would be reached within weeks.
+
+`tests/region-first-line.test.ts` fails if the Rhine or Tyne payback leaves the range of three to five years, or Norway's the range of 1.4 to 2.2.
+
+### Performance
+
+The 720-day test with three trains now runs with growing towns in both calendars. It measured 0.18 ms per tick and at most 826 ledger entries in the 360-day year, and 0.19 ms and 550 entries in the 60-day year.

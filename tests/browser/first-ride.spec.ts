@@ -78,7 +78,7 @@ test(`first ride plays from the menu to the first fare through the real interfac
 
   // Hand-over to free play: time resumes, one goal is shown, the rest is one click away.
   await page.locator('#first-ride-continue').click();await expect(success).toBeHidden();await expect(page.locator('[data-speed="0"]')).toHaveAttribute('aria-pressed','false');
-  await expect(page.locator('.objective-row:visible')).toHaveCount(1);await page.locator('#objective-toggle').click();await expect(page.locator('.objective-row:visible')).toHaveCount(3);
+  await expect(page.locator('.objective-row:visible')).toHaveCount(1);await page.locator('#objective-toggle').click();await expect(page.locator('.objective-row:visible')).toHaveCount(5);
   await shot(page,`${tag}-8-free-play`);
   expect(errors).toEqual([]);
 });

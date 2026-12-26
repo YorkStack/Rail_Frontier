@@ -13,7 +13,7 @@ test('design choices, sketch edits and redo survive a detached save roundtrip wi
  saved.current.points[0]!.x=900;assert.equal(restored.current.points[0]!.x,100);
 });
 test('version nine saves migrate with no draft; malformed and excessive planning payloads are rejected',()=>{
- const state=createInitialState(),old={schemaVersion:9,gameVersion:'0.9.0',state};assert.equal(deserializeDocument(JSON.stringify(old)).planning,null);
+ const state=createInitialState(),{townDevelopment:_,...operations}=state.operations,{daysPerYear:__,...rest}=state,old={schemaVersion:9,gameVersion:'0.9.0',state:{...rest,operations}};assert.equal(deserializeDocument(JSON.stringify(old)).planning,null);
  const h=new RouteDraftHistory();h.current.points=[{x:100,y:1,z:100}];const valid=JSON.parse(serialize(state,h.snapshot()));
  for(const mutate of [(v:any)=>v.planning.current.points[0].x=-1,(v:any)=>v.planning.current.complete=true,(v:any)=>v.planning.current.trackClassId='fake',(v:any)=>v.planning.past=Array(31).fill(v.planning.current),(v:any)=>v.planning.current.points=Array(65).fill({x:1,y:1,z:1})]){const value=structuredClone(valid);mutate(value);assert.throws(()=>deserializeDocument(JSON.stringify(value)));}
 });

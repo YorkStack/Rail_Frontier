@@ -5,6 +5,7 @@ import {snapshotState} from '../src/application/snapshot.js';
 import {createNorwayGameState} from '../src/content/industries.js';
 import type {GameState,Transaction} from '../src/domain/model.js';
 import {deserialize,serialize} from '../src/persistence/save.js';
+import {chooseCalendar,currentYear} from '../src/simulation/calendar.js';
 import {companyReport,rebuildMonthlyAccounts} from '../src/simulation/accounting.js';
 import {postExpense,postIncome,reconcileCash} from '../src/simulation/finance.js';
 import {compactLedger,DETAILED_LEDGER_ENTRIES} from '../src/simulation/ledger-compaction.js';
@@ -29,8 +30,8 @@ function network():GameState {
   state.nextEntityId=next;return state;
 }
 
-test('720 days with three trains keep the ledger, tick and snapshot cost bounded',t=>{
-  const state=network(),step=createSimulationSystems(),opening=state.company.cash;let stepMs=0,snapshotMs=0,snapshots=0,longest=0;
+for(const daysPerYear of [360,60] as const)test(`720 days with three trains and growing towns stay bounded in a ${daysPerYear}-day year`,t=>{
+  const state=chooseCalendar(network(),daysPerYear),step=createSimulationSystems(),opening=state.company.cash;let stepMs=0,snapshotMs=0,snapshots=0,longest=0;
   for(let i=0;i<720*DAY;i++){
     let from=performance.now();state.tick++;step(state);stepMs+=performance.now()-from;
     if(i%100===0){from=performance.now();snapshotState(state);snapshotMs+=performance.now()-from;snapshots++;longest=Math.max(longest,state.company.ledger.length);}
@@ -40,6 +41,7 @@ test('720 days with three trains keep the ledger, tick and snapshot cost bounded
   assert.equal(reconcileCash(state),state.company.cash);assert.equal(state.company.openingCash,opening);
   const report=companyReport(state);assert.equal(report.trains.reduce((sum,train)=>sum+train.revenue,0),report.revenue);
   assert.equal(state.operations.monthlyAccounts.reduce((sum,month)=>sum+month.operatingCost,0),report.operatingCost);
+  assert.ok(Object.values(state.operations.townDevelopment).some(town=>town.buildings.length>=10),'towns grew during the run');assert.equal(currentYear(state),1900+720/daysPerYear);
   assert.deepEqual(deserialize(serialize(state)),state);
 });
 

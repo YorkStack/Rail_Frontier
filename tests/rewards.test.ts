@@ -35,8 +35,8 @@ test('finishing the guided ride replaces the fare toast with the success card da
 
 test('exactly one goal is current: the first that is not complete',()=>{
   const state=createInitialState(),objectives=norway.objectives;
-  assert.deepEqual(currentGoal(state,objectives),{id:'first-connection',index:0,total:3,type:'connectTowns',progress:0,target:2,complete:false});
+  assert.deepEqual(currentGoal(state,objectives),{id:'first-connection',index:0,total:5,type:'connectTowns',progress:0,target:2,complete:false});
   state.operations.completedObjectives.push('first-connection');state.objectiveProgress['first-passengers']=250;
   const next=currentGoal(state,objectives)!;assert.equal(next.id,'first-passengers');assert.equal(next.index,1);assert.equal(next.progress,200);
-  state.operations.completedObjectives.push('first-passengers','profitable-railway');assert.equal(currentGoal(state,objectives),null);
+  state.operations.completedObjectives.push('first-passengers','profitable-railway');assert.equal(currentGoal(state,objectives)!.id,'town-buildings');state.operations.completedObjectives.push('town-buildings','town-phase');assert.equal(currentGoal(state,objectives),null);
 });

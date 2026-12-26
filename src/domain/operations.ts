@@ -11,6 +11,17 @@ export interface TownEconomyState {
   lumberDemand:number;lumberDelivered:number;lumberReceivedToday:number;mailWaiting:number;
   economicActivity:number;connectedDays:number;growthRemainder:number;lastPopulationChange:number;
 }
+export type TownPhase=1|2|3|4;
+/** stage 0 foundation, 1 shell, 2 roof. An unsupplied stage 0 at 0 quarter-days is a staked plot. */
+export interface ConstructionSite {ordinal:number;slot:number;stage:0|1|2;quarterDays:number;supplied:boolean;year:number;replaces:boolean}
+/** `generation` counts replacements of one ordinal; 0 is the first building on the plot. */
+export interface TownBuilding {ordinal:number;slot:number;year:number;generation:number}
+export interface TownDevelopment {
+  growthPoints:number;materialStock:number;materialReceived:number;satisfaction:number;boardedToday:number;
+  phase:TownPhase;sites:ConstructionSite[];
+  /** Only buildings finished during the game; the starting town is implied by its region. */
+  buildings:TownBuilding[];
+}
 export type EarthworkKind='cut'|'fill'|'formation';
 export interface EarthworkSection {
   startM:number;endM:number;kind:EarthworkKind;maxDepthM:number;crossSectionAreaM2:number;volumeM3:number;
@@ -27,12 +38,18 @@ export interface OperationsState {
   terrain:TerrainEngineeringState;
   industryCycleTicks:Record<Id<'industry'>,number>;
   townEconomy:Record<Id<'town'>,TownEconomyState>;
+  townDevelopment:Record<Id<'town'>,TownDevelopment>;
   delivered:Record<'passengers'|'mail'|'timber'|'lumber',number>&Partial<Record<CargoKind,number|undefined>>;
   completedObjectives:string[];
   monthlyAccounts:{month:number;revenue:Money;operatingCost:Money;capitalCost:Money}[];
   lastCommandSequence:number;
 }
-export const dailyLumberDemand=(population:number):number=>Math.max(1,Math.floor(population/400));
+/** Building material a town can hold, in units. Its order (`lumberDemand`) is the free space. */
+export const TOWN_MATERIAL_STORE=120;
 export const dailyMailDemand=(population:number):number=>Math.max(1,Math.floor(population*.01));
-export const initialTownEconomy=(towns:readonly Pick<Town,'id'|'population'>[]):OperationsState['townEconomy']=>Object.fromEntries(towns.map(town=>[town.id,{lumberDemand:dailyLumberDemand(town.population)*7,lumberDelivered:0,lumberReceivedToday:0,mailWaiting:dailyMailDemand(town.population)*7,economicActivity:35,connectedDays:0,growthRemainder:0,lastPopulationChange:0}])) as OperationsState['townEconomy'];
-export const emptyOperations=(towns:readonly Pick<Town,'id'|'population'>[]=[]):OperationsState=>({demand:[],trainServices:{},reservations:[],infrastructure:{},terrain:{revision:0,patchGeneratorVersion:1,operations:[]},industryCycleTicks:{},townEconomy:initialTownEconomy(towns),delivered:{passengers:0,mail:0,timber:0,lumber:0},completedObjectives:[],monthlyAccounts:[],lastCommandSequence:0});
+export const initialTownEconomy=(towns:readonly Pick<Town,'id'|'population'>[]):OperationsState['townEconomy']=>Object.fromEntries(towns.map(town=>[town.id,{lumberDemand:TOWN_MATERIAL_STORE,lumberDelivered:0,lumberReceivedToday:0,mailWaiting:dailyMailDemand(town.population)*7,economicActivity:35,connectedDays:0,growthRemainder:0,lastPopulationChange:0}])) as OperationsState['townEconomy'];
+/** Residents needed for phases 2 (village), 3 (small town) and 4 (town). */
+export const TOWN_PHASE_RESIDENTS=Object.freeze([1_500,3_000,6_000] as const);
+export const townPhaseFor=(population:number):TownPhase=>(1+TOWN_PHASE_RESIDENTS.filter(residents=>population>=residents).length) as TownPhase;
+export const initialTownDevelopment=(towns:readonly Pick<Town,'id'|'population'>[]):OperationsState['townDevelopment']=>Object.fromEntries(towns.map(town=>[town.id,{growthPoints:0,materialStock:0,materialReceived:0,satisfaction:0,boardedToday:0,phase:townPhaseFor(town.population),sites:[],buildings:[]}])) as OperationsState['townDevelopment'];
+export const emptyOperations=(towns:readonly Pick<Town,'id'|'population'>[]=[]):OperationsState=>({demand:[],trainServices:{},reservations:[],infrastructure:{},terrain:{revision:0,patchGeneratorVersion:1,operations:[]},industryCycleTicks:{},townEconomy:initialTownEconomy(towns),townDevelopment:initialTownDevelopment(towns),delivered:{passengers:0,mail:0,timber:0,lumber:0},completedObjectives:[],monthlyAccounts:[],lastCommandSequence:0});

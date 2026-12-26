@@ -15,12 +15,13 @@ Code authority: `src/domain/model.ts`; runtime save schema: `src/persistence/sav
 | MotionState | ordered edge traversal IDs | Current leg, distance along traversal, arrival |
 | CargoLot | origin/destination station IDs | Integer passenger, mail, timber or lumber quantity and carried distance |
 | Town | town:N | Position, name, population |
+| TownDevelopment | operations.townDevelopment[town:N] | Growth points, material store, satisfaction, phase, up to four sites, buildings finished during the game |
 | TownEconomyState | keyed by town:N | Lumber demand/supply, mail, activity, service days and growth carry |
 | Industry | industry:N, definitionId | Typed inventory |
 | Company | company:N | Opening/current cash and ledger |
 | Transaction | transaction:N | Tick, signed integer amount, category, audit association |
 | CampaignDefinition | string ID + content version | World, settlements, initial finances, objectives |
-| GameState calendar | startingYear + tick | Deterministic 360-day vehicle era and HUD date |
+| GameState calendar | startingYear + daysPerYear + tick | Vehicle and building eras, reports and HUD date; a year has 360 or 60 economic days |
 
 IDs use a global monotonically increasing safe-integer counter with a kind prefix; never reuse deleted IDs. The initial company is company:1; initial Norway towns are town:2–4. Campaign initialization advances beyond the highest town number. Content IDs are stable strings and distinct from allocated entity IDs. Reject duplicate or stale IDs on load. Historical transaction association is a descriptive string and may refer to a demolished entity.
 

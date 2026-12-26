@@ -14,6 +14,7 @@ export type GameCommand =
   | { type:'createRoute'; stops:Id<'station'>[]; mode:'shuttle'|'loop' }
   | { type:'electrifyRoute'; routeId:Id<'route'> }
   | { type:'assignRoute'; trainId:Id<'train'>; routeId:Id<'route'> }
+  | { type:'extendTrain'; trainId:Id<'train'>; vehicleIds:string[] }
   | { type:'claimStarterAid' }
   | { type:'dismissTutorial' };
 export interface CommandEnvelope {sequence:number;command:GameCommand}

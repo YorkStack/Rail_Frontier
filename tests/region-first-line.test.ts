@@ -10,7 +10,9 @@ import {ENGINEERING_RULES_VERSION} from '../src/content/engineering-rules.js';
 import {starterLineTarget} from '../src/content/starter-aid.js';
 import {stationDefinition} from '../src/content/stations.js';
 import {trackClasses} from '../src/content/track-classes.js';
-import type {CampaignDefinition} from '../src/domain/model.js';
+import type {CampaignDefinition,GameState} from '../src/domain/model.js';
+import {companyReport} from '../src/simulation/accounting.js';
+import {createSimulationSystems} from '../src/simulation/systems.js';
 import {evaluateCorridorAlternatives} from '../src/rail/corridor-alternatives.js';
 import {suggestedStationOrientation,surveyStationSite} from '../src/rail/station-layout.js';
 import {generateWishCandidates} from '../src/rail/wish-corridor.js';
@@ -76,4 +78,13 @@ test('Middle Rhine: the suggestion follows the river bank instead of tunnelling 
   assert.ok(straight.basis!.tunnelM>6_000);assert.ok(result.line<straight.cost*.4,`riverside ${result.line/100} against straight ${straight.cost/100}`);
   // Start cash and starter aid follow the opening: 20 and 15 million.
   assert.equal(europeCampaigns.rhine.startingCash,2_000_000_000);assert.equal(starterLineTarget(europeCampaigns.rhine.id),1_500_000_000);assert.ok(result.spent<1_000_000_000);
+});
+
+test('the suggested openings pay for themselves: Norway in about two game years, Rhine and Tyne in three to five',()=>{
+  for(const [name,campaign,norwegian,least,most] of [['Norway',norway,true,1.4,2.2],['Middle Rhine',europeCampaigns.rhine,false,3,5],['Tyne & Wear',europeCampaigns.tyne,false,3,5]] as const){
+    const result=opening(campaign,norwegian),state=structuredClone(result.state) as GameState,step=createSimulationSystems(),run=(days:number)=>{for(let i=0;i<days*1200;i++){state.tick++;step(state);}return companyReport(state).operatingProfit;};
+    // The first month contains the empty approach, so measure the four months after it.
+    const start=run(30),years=result.spent/((run(120)-start)/120)/360;console.log(`${name}: payback ${years.toFixed(2)} years of 360 days`);
+    assert.ok(years>=least&&years<=most,`${name}: ${years}`);
+  }
 });

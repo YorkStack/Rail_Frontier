@@ -2,7 +2,7 @@
 
 **Construction extension, 2026-09-15:** CON-01 implements the first [station-first construction migration](docs/construction/STATION_TRACK_DESIGN.md). Later alignment schemas remain staged behind their implementation slices.
 
-Current experimental format: `{ "schemaVersion": 11, "gameVersion": "0.11.0", "state": GameState, "planning": PlanningDraft | null }`. Schema 7 records station layout, orientation, platform pad, stable connection ports, station-owned internal edges and historical station construction cost. See src/persistence/save.ts for exact runtime validation and src/domain/model.ts + operations.ts for records.
+Current experimental format: `{ "schemaVersion": 13, "gameVersion": "0.13.0", "state": GameState, "planning": PlanningDraft | null }`. Schema 7 records station layout, orientation, platform pad, stable connection ports, station-owned internal edges and historical station construction cost. See src/persistence/save.ts for exact runtime validation and src/domain/model.ts + operations.ts for records.
 
 Authoritative state includes tick/start year/ID counter/RNG, campaign/content/generator versions, rail graph, stations, trains/cargo/route state, towns, industries, finance ledger, objectives and **operations**. Operations holds OD demand, service direction/stop cursor/condition/cost remainder, exclusive reservations, built engineering spans/base costs/upkeep, edge electrification status/historical cost/upkeep, industry cycles, per-town economy state, delivered totals, completed objectives, monthly accounts and command sequence.
 
@@ -48,3 +48,9 @@ Saves with one running-cost entry per tick load unchanged. The next day boundary
 New track stores its `alignment` terrain operation with `version: 2`. Version 2 grades real slopes that run out on natural ground: cuttings 1:1, embankments 1:1.5, both steeper farther out. The formula is in `src/world/earthwork-surface.ts`. Operations with `version: 1` in existing saves keep their own formula, so their terrain heights do not change. Both versions may occur in one save. The schema version and `patchGeneratorVersion` stay as they are, because a reader of schema 11 accepts both; builds older than this change reject a save that contains version 2.
 
 Version 1 earthworks could end in a vertical step at the patch border, which showed the sky. The renderer now closes such a step with a rock face. This is drawing only and is not stored.
+
+### Schema 12 to 13: town growth and calendar
+
+Schema 13 adds `operations.townDevelopment`, one record per town: growth points, building material in store and received in total, passenger satisfaction, passengers boarded today, town phase, up to four construction sites, and the buildings finished during the game. The starting town is not stored; its size follows from the region. The cargo kind `materials` is new. `daysPerYear` (360 or 60) fixes the company's calendar.
+
+The migration keeps population, cash, cargo and `townEconomy`. Existing companies receive the 360-day year. The phase follows from the population, and there are no sites or finished buildings yet. Towns that are served in the old save receive 500 growth points, so their first site opens within days. Loading rejects missing towns, duplicate building ordinals, more than four sites and more than 1,000 buildings per town. Older formats pass through the same chain.

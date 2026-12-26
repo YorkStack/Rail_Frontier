@@ -1,13 +1,14 @@
 import { vehicleDefinition } from '../content/vehicles.js';
 import { industryDefinition } from '../content/industries.js';
 import { unitFare } from '../content/tariffs.js';
+import { MATERIAL_BONUS_PER_UNIT,townPlan } from '../content/town-growth.js';
 import type { CargoKind, GameState, Id, Industry, Money, Train } from '../domain/model.js';
 import { industryCoverage, townCoverage } from './coverage.js';
 import { postIncome } from './finance.js';
 
 const passengerCapacity=(train:Train)=>train.vehicleIds.reduce((sum,id)=>sum+(vehicleDefinition(id)?.capacity.passengers??0),0);
 const mailCapacity=(train:Train)=>train.vehicleIds.reduce((sum,id)=>sum+(vehicleDefinition(id)?.capacity.mail??0),0);
-const freightKinds=['timber','lumber','coal','ore','steel','oil'] as const;
+const freightKinds=['timber','lumber','coal','ore','steel','oil','materials'] as const;
 type FreightKind=typeof freightKinds[number];
 const isFreight=(kind:CargoKind):kind is FreightKind=>freightKinds.includes(kind as FreightKind);
 /** Reserve occupied wagon space before finding room for a compatible new shipment. */
@@ -28,7 +29,7 @@ export function servicePassengers(state:GameState,train:Train,stationId:Id<'stat
   const delivered=train.cargo.filter(lot=>lot.kind==='passengers'&&lot.destinationId===stationId);
   let fare:Money=0,quantity=0;
   for(const lot of delivered) {
-    const unit=unitFare('passengers',lot.distanceM),amount=lot.quantity*unit;
+    const unit=unitFare('passengers',lot.distanceM,state.campaignId),amount=lot.quantity*unit;
     if(!Number.isSafeInteger(amount)||!Number.isSafeInteger(fare+amount))throw new Error('Passenger fare exceeds finance range');
     fare+=amount;quantity+=lot.quantity;
   }
@@ -45,7 +46,7 @@ export function servicePassengers(state:GameState,train:Train,stationId:Id<'stat
   for(const {queue,destination} of queues) {
     const boarded=Math.min(free,queue.quantity);if(boarded<=0)continue;
     train.cargo.push({kind:'passengers',quantity:boarded,destinationId:destination,originId:stationId,loadedTick:state.tick,distanceM:0});
-    queue.quantity-=boarded;free-=boarded;if(free===0)break;
+    state.operations.townDevelopment[queue.originTownId]!.boardedToday+=boarded;queue.quantity-=boarded;free-=boarded;if(free===0)break;
   }
   state.operations.demand=state.operations.demand.filter(queue=>queue.quantity>0);
 }
@@ -63,7 +64,7 @@ export function serviceMail(state:GameState,train:Train,stationId:Id<'station'>)
   const delivered=train.cargo.filter(lot=>lot.kind==='mail'&&lot.destinationId===stationId);
   let fare:Money=0,quantity=0;
   for(const lot of delivered) {
-    const unit=unitFare('mail',lot.distanceM),amount=lot.quantity*unit;
+    const unit=unitFare('mail',lot.distanceM,state.campaignId),amount=lot.quantity*unit;
     if(!Number.isSafeInteger(amount)||!Number.isSafeInteger(fare+amount))throw new Error('Mail fare exceeds finance range');
     fare+=amount;quantity+=lot.quantity;
   }
@@ -98,14 +99,14 @@ function freightDestination(state:GameState,routeStops:Id<'station'>[],current:I
   for(const stationId of routeStops) {
     if(stationId===current)continue;
     if(state.industries.some(industry=>(industryDefinition(industry.definitionId)?.inputs[kind]??0)>0&&coverage.get(industry.id)===stationId))return stationId;
-    const station=state.stations.find(candidate=>candidate.id===stationId);if(kind==='lumber'&&station?.townId!=null&&(state.operations.townEconomy[station.townId]?.lumberDemand??0)>0)return stationId;
+    const station=state.stations.find(candidate=>candidate.id===stationId);if(kind===townPlan(state.world.biomeId).material&&station?.townId!=null&&(state.operations.townEconomy[station.townId]?.lumberDemand??0)>0)return stationId;
   }
   return undefined;
 }
 
-function postFreightDelivery(state:GameState,train:Train,stationId:Id<'station'>,kind:FreightKind,quantity:number,distanceM:number):void {
+function postFreightDelivery(state:GameState,train:Train,stationId:Id<'station'>,kind:FreightKind,quantity:number,distanceM:number,bonusPerUnit:Money=0):void {
   if(quantity<=0)return;
-  const fare=quantity*unitFare(kind,distanceM),service=state.operations.trainServices[train.id];
+  const fare=quantity*(unitFare(kind,distanceM,state.campaignId)+bonusPerUnit),service=state.operations.trainServices[train.id];
   if(!Number.isSafeInteger(fare)||!service||!Number.isSafeInteger(service.revenue+fare)||!Number.isSafeInteger((state.operations.delivered[kind]??0)+quantity))throw new Error('Freight totals exceed range');
   postIncome(state,'freight',fare,train.id,`${kind} freight at ${stationId}`);
   service.revenue+=fare;state.operations.delivered[kind]=(state.operations.delivered[kind]??0)+quantity;
@@ -119,17 +120,18 @@ export function serviceFreight(state:GameState,train:Train,stationId:Id<'station
   const retained=[] as Train['cargo'];
   for(const lot of train.cargo) {
     if(lot.destinationId!==stationId||!isFreight(lot.kind)){retained.push(lot);continue;}
-    let delivered=0;
+    let delivered=0,bonus=0;
     const receiver=local.find(i=>(industryDefinition(i.definitionId)?.inputs[lot.kind]??0)>0);
     if(receiver) {
       const recipe=industryDefinition(receiver.definitionId)!;
       delivered=Math.min(lot.quantity,Math.max(0,recipe.storageCapacity-inventoryTotal(receiver)));
       if(delivered>0)receiver.inventory[lot.kind]=(receiver.inventory[lot.kind]??0)+delivered;
-    } else if(lot.kind==='lumber'&&station.townId!==null) {
+    } else if(lot.kind===townPlan(state.world.biomeId).material&&station.townId!==null) {
       const economy=state.operations.townEconomy[station.townId];if(!economy)throw new Error('Town economy is missing');
-      delivered=Math.min(lot.quantity,economy.lumberDemand);if(!Number.isSafeInteger(economy.lumberDelivered+delivered)||!Number.isSafeInteger(economy.lumberReceivedToday+delivered))throw new Error('Town delivery exceeds range');economy.lumberDemand-=delivered;economy.lumberDelivered+=delivered;economy.lumberReceivedToday+=delivered;
+      delivered=Math.min(lot.quantity,economy.lumberDemand);if(!Number.isSafeInteger(economy.lumberDelivered+delivered)||!Number.isSafeInteger(economy.lumberReceivedToday+delivered))throw new Error('Town delivery exceeds range');economy.lumberDemand-=delivered;economy.lumberDelivered+=delivered;economy.lumberReceivedToday+=delivered;bonus=MATERIAL_BONUS_PER_UNIT;
+      const development=state.operations.townDevelopment[station.townId]!;development.materialStock+=delivered;development.materialReceived+=delivered;
     }
-    if(delivered>0)postFreightDelivery(state,train,stationId,lot.kind,delivered,lot.distanceM);
+    if(delivered>0)postFreightDelivery(state,train,stationId,lot.kind,delivered,lot.distanceM,bonus);
     if(delivered<lot.quantity)retained.push({...lot,quantity:lot.quantity-delivered});
   }
   train.cargo=retained;

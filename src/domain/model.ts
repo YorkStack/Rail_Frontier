@@ -20,7 +20,7 @@ export interface Train {
   phase: 'idle' | 'running' | 'dwelling' | 'blocked'; dwellTicks: number;
   cargo: CargoLot[];
 }
-export type CargoKind = 'passengers' | 'mail' | 'timber' | 'lumber' | 'coal' | 'ore' | 'steel' | 'oil';
+export type CargoKind = 'passengers' | 'mail' | 'timber' | 'lumber' | 'coal' | 'ore' | 'steel' | 'oil' | 'materials';
 export interface CargoLot { kind: CargoKind; quantity: number; destinationId: Id<'station'>; originId: Id<'station'>; loadedTick: number; distanceM: number }
 export interface StationPort {
   key:'a'|'b';nodeId:Id<'node'>;outward:{x:number;z:number};trackClassId:'local';gaugeM:1.435;attachmentCapacity:1;
@@ -37,7 +37,7 @@ export interface WorldDefinition { seed: number; widthM: number; depthM: number;
 export interface CampaignDefinition {
   id: string; version: number; title: string; startingYear: number; startingCash: Money;
   world: WorldDefinition; towns: Town[];
-  objectives: { id: string; type: 'connectTowns' | 'deliverPassengers' | 'deliverFreight' | 'operatingProfit'; target: number }[];
+  objectives: { id: string; type: 'connectTowns' | 'deliverPassengers' | 'deliverFreight' | 'operatingProfit' | 'completeBuildings' | 'townPhase'; target: number }[];
 }
 export type TutorialStage='station-one'|'station-two'|'track-planned'|'track-built'|'train-bought'|'service-started'|'first-revenue';
 export interface LearningState {
@@ -47,7 +47,7 @@ export interface LearningState {
 }
 export interface GameState {
   operations:OperationsState;
-  tick: number; startingYear:number; nextEntityId: number; rngState: number; campaignId: string; campaignVersion: number;
+  tick: number; startingYear:number;/** Length of this company's year in economic days, fixed when it is founded. */daysPerYear:360|60; nextEntityId: number; rngState: number; campaignId: string; campaignVersion: number;
   world: WorldDefinition; railway: RailGraph; stations: Station[]; trains: Train[];
   routes: Route[]; towns: Town[]; industries: Industry[];
   company: { id: Id<'company'>; cash: Money; openingCash: Money; ledger: Transaction[] };

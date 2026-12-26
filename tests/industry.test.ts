@@ -53,8 +53,8 @@ test('freight chain conserves stock, pays each delivery once, and survives reloa
   const loaded=deserialize(serialize(state)),loadedTrain=loaded.trains[0]!;assert.deepEqual(loaded,state);
   loadedTrain.cargo[0]!.distanceM=2000;serviceFreight(loaded,loadedTrain,'station:8');
   assert.equal(loaded.operations.delivered.lumber,7);assert.equal(loaded.company.ledger.filter(entry=>entry.category==='freight').length,2);
-  assert.equal(loaded.operations.townEconomy['town:2']!.lumberDelivered,7);assert.equal(loaded.operations.townEconomy['town:2']!.lumberDemand,21);
-  assert.equal(loaded.company.ledger[1]!.amount,26_600);assert.equal(loaded.company.cash,loaded.company.openingCash+178_600);
+  assert.equal(loaded.operations.townEconomy['town:2']!.lumberDelivered,7);assert.equal(loaded.operations.townEconomy['town:2']!.lumberDemand,113);assert.equal(loaded.operations.townDevelopment['town:2']!.materialStock,7);
+  assert.equal(loaded.company.ledger[1]!.amount,40_600);assert.equal(loaded.company.cash,loaded.company.openingCash+192_600);
   const cash=loaded.company.cash;serviceFreight(loaded,loadedTrain,'station:8');assert.equal(loaded.company.cash,cash);
 });
 

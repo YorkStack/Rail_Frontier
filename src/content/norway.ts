@@ -4,7 +4,7 @@ import {norwayV2WorldProfile} from '../world/norway-v2.js';
 import {norwayV3WorldProfile} from '../world/norway-v3.js';
 import {norwayV2WorldGenerator,norwayV3WorldGenerator} from '../world/norway-generators.js';
 const seed=140919;
-const objectives:CampaignDefinition['objectives']=[{id:'first-connection',type:'connectTowns',target:2},{id:'first-passengers',type:'deliverPassengers',target:200},{id:'profitable-railway',type:'operatingProfit',target:1000000}];
+const objectives:CampaignDefinition['objectives']=[{id:'first-connection',type:'connectTowns',target:2},{id:'first-passengers',type:'deliverPassengers',target:200},{id:'profitable-railway',type:'operatingProfit',target:1000000},{id:'town-buildings',type:'completeBuildings',target:5},{id:'town-phase',type:'townPhase',target:1}];
 export const norwayV2:CampaignDefinition={
   id:'norwegian-fjords',version:2,title:'Norwegian Fjords',startingYear:1900,startingCash:250_000_000,
   world:{seed,widthM:norwayV2WorldProfile.widthM,depthM:norwayV2WorldProfile.depthM,cellM:norwayV2WorldProfile.cellM,generatorVersion:2,biomeId:norwayV2WorldProfile.biomeId},
@@ -26,5 +26,5 @@ export const norwayV3:CampaignDefinition={
 export const norway=norwayV3;
 export function createInitialState(campaign:CampaignDefinition=norway):GameState {
   const nextEntityId=Math.max(1,...campaign.towns.map(town=>Number(town.id.split(':')[1])))+1;
-  return {operations:emptyOperations(campaign.towns),tick:0,startingYear:campaign.startingYear,nextEntityId,rngState:campaign.world.seed>>>0,campaignId:campaign.id,campaignVersion:campaign.version,world:structuredClone(campaign.world),railway:{nodes:[],edges:[],revision:0},stations:[],trains:[],routes:[],towns:structuredClone(campaign.towns),industries:[],company:{id:'company:1',cash:campaign.startingCash,openingCash:campaign.startingCash,ledger:[]},objectiveProgress:{},learning:null};
+  return {operations:emptyOperations(campaign.towns),tick:0,startingYear:campaign.startingYear,daysPerYear:360,nextEntityId,rngState:campaign.world.seed>>>0,campaignId:campaign.id,campaignVersion:campaign.version,world:structuredClone(campaign.world),railway:{nodes:[],edges:[],revision:0},stations:[],trains:[],routes:[],towns:structuredClone(campaign.towns),industries:[],company:{id:'company:1',cash:campaign.startingCash,openingCash:campaign.startingCash,ledger:[]},objectiveProgress:{},learning:null};
 }
