@@ -126,6 +126,8 @@ function addPiers(group:THREE.Group,geometry:TrackGeometry,terrain:Terrain,mater
   for(let s=12;s<geometry.lengthM;s+=18){const p=sampleDistance(geometry,s),ground=terrain.sample(p.x,p.z).elevationM;
     if(p.y-ground>7){dummy.position.set(p.x,(p.y-below+ground)/2,p.z);dummy.rotation.set(0,0,0);dummy.scale.set(2.4,p.y-below-ground,2.4);dummy.updateMatrix();supports.push(dummy.matrix.clone());}
   }
+  // Most track stands on the ground; an empty mesh would still hold a geometry per edge.
+  if(!supports.length){box.dispose();return;}
   const piers=new THREE.InstancedMesh(box,material,supports.length);supports.forEach((matrix,i)=>piers.setMatrixAt(i,matrix));piers.computeBoundingSphere();group.add(piers);
 }
 
