@@ -52,8 +52,11 @@ export function buildingCandidates(region:TownRegion,era:BuildingEra,role:Buildi
   out.push(pick(classic,townIndex*3),classic[0]!);
   return [...new Set(out)];
 }
-export function buildingAsset(region:TownRegion,era:BuildingEra,role:BuildingRole,variant:number,available:AssetAvailable,townIndex=0):string {
-  const candidates=buildingCandidates(region,era,role,variant,townIndex);
+/** Models of the 18 x 10 m class. They only go on large plots (Tyne's terraces): on a 9 x 12 m
+ * plot they would reach into the neighbours. */
+export const largeModel=(id:string):boolean=>id!=='rhine-shop-1960'&&(/-shop-(1930|1960|1990)$/.test(id)||id==='norway-house-1960-b'||/-terrace$/.test(id));
+export function buildingAsset(region:TownRegion,era:BuildingEra,role:BuildingRole,variant:number,available:AssetAvailable,townIndex=0,largePlot=false):string {
+  const candidates=buildingCandidates(region,era,role,variant,townIndex).filter(id=>largePlot||!largeModel(id));
   return candidates.find(available)??candidates.at(-1)!;
 }
 

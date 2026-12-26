@@ -38,7 +38,7 @@ import {compileGraph} from '../../rail/graph.js';
 import {currentYear} from '../../simulation/calendar.js';
 import {settlementEra} from '../../world/settlement-era.js';
 import {townPlan as growthRules} from '../../content/town-growth.js';
-import {baselineAvailable,buildingAsset,type AssetAvailable,type BuildingEra,type BuildingRole,type TownRegion} from './catalogue.js';
+import {baselineAvailable,buildingAsset,largeModel,type AssetAvailable,type BuildingEra,type BuildingRole,type TownRegion} from './catalogue.js';
 import type {TownSiteView,TownView} from './town-state.js';
 
 export type FootprintClass='small'|'large';
@@ -57,6 +57,8 @@ export interface PlanSlot {
   readonly initialId:string|null;
   /** Reserve plot kept free for buildings that lose their own. */
   readonly spare:boolean;
+  /** Far enough from every neighbour for a building of the 18 x 10 m class. */
+  readonly roomy:boolean;
 }
 export interface PlanFixture {
   readonly id:string;readonly assetId:string;readonly townId:string|null;readonly composition:string;
@@ -95,11 +97,13 @@ const inside=(terrain:GridTerrain,x:number,z:number,margin:number)=>x>=margin&&z
 const slopeAt=(terrain:GridTerrain,x:number,z:number)=>{const plane=terrain.planeAt(x,z);return Math.hypot(plane.dx,plane.dz);};
 interface Disc {x:number;z:number;footprintRadiusM:number}
 const overlaps=(x:number,z:number,radius:number,records:readonly Disc[])=>records.some(item=>Math.hypot(x-item.x,z-item.z)<radius+item.footprintRadiusM+PLOT_GAP_M);
-type Draft=Omit<PlanSlot,'spare'>;
+type Draft=Omit<PlanSlot,'spare'|'roomy'>;
+/** Disc that holds an 18 x 10 m building. */
+export const LARGE_RADIUS_M=10.5;
 /** Marks spares evenly through the reserve, keeping enough growth plots to reach the cap. */
 function withSpares(slots:readonly Draft[],initialCount:number,cap:number):PlanSlot[] {
   const reserve=slots.length-initialCount,spares=Math.max(0,reserve-Math.max(0,cap-initialCount));
-  return slots.map((slot,index)=>{const i=index-initialCount;return {...slot,spare:i>=0&&reserve>0&&Math.floor((i+1)*spares/reserve)>Math.floor(i*spares/reserve)};});
+  return slots.map((slot,index)=>{const i=index-initialCount,roomy=slot.footprint==='large'||slots.every(other=>other===slot||Math.hypot(other.x-slot.x,other.z-slot.z)>=LARGE_RADIUS_M+other.footprintRadiusM+PLOT_GAP_M);return {...slot,roomy,spare:i>=0&&reserve>0&&Math.floor((i+1)*spares/reserve)>Math.floor(i*spares/reserve)};});
 }
 
 type NorwayComposition='harbour-row'|'farm-courts'|'mountain-terraces';
@@ -307,6 +311,7 @@ export interface ResolvedTown {
 }
 export interface ResolvedPlots {readonly plan:TownPlotPlan;readonly towns:ResolvedTown[];readonly fixtures:TownPlot[];readonly mask:RailMask;readonly year:number}
 
+const classicNorwayHouse=/^norway-house-(red|ochre|charcoal|white)-/;
 export const plotKey=(townId:string,slot:number)=>`plot:${townId}:${slot}`;
 export const buildingId=(town:PlanTown,ordinal:number)=>ordinal<town.initialCount&&town.slots[ordinal]?.initialId?town.slots[ordinal]!.initialId!:`building:${town.townId}:${ordinal}`;
 /** Every sixth new building is a shop (design 3.7); day-one shops are the shop models. */
@@ -326,11 +331,13 @@ export function growthSlots(town:PlanTown,anchor:{x:number;z:number}|null):PlanS
 /** The record of one building on one plot. `y` comes from the terrain as it is now. */
 export function plotRecord(terrain:GridTerrain,plan:TownPlotPlan,town:PlanTown,slot:PlanSlot,building:BuildingRef,seed:number,available:AssetAvailable,flags:{relocated?:boolean;underConstruction?:boolean}={}):TownPlot {
   const initial=building.ordinal<town.initialCount&&building.generation===0,era:BuildingEra=initial?'steam':settlementEra(building.year),role:BuildingRole=isShopOrdinal(town,building.ordinal)?'shop':'house';
-  const own=town.slots[building.ordinal],assetId=initial&&own?.initialAssetId?own.initialAssetId:buildingAsset(plan.region,era,role,hash(`${town.townId}:${building.ordinal}:${building.generation}`,seed),available,town.index);
+  const own=town.slots[building.ordinal],assetId=initial&&own?.initialAssetId?own.initialAssetId:buildingAsset(plan.region,era,role,hash(`${town.townId}:${building.ordinal}:${building.generation}`,seed),available,town.index,slot.roomy);
   // A day-one house keeps its size when a track moves it; the plot gives position and facing.
-  const scale=initial&&own?own.scale:slot.scale,radius=initial&&own?own.footprintRadiusM:slot.footprintRadiusM,doorSide=plan.region==='norway'?-1:1;
-  return {id:buildingId(town,building.ordinal),assetId,townId:town.townId,composition:slot.composition,x:slot.x,y:terrain.sample(slot.x,slot.z).elevationM,z:slot.z,rotationY:slot.rotationY,scale,footprintRadiusM:radius,
-    plotId:plotKey(town.townId,slot.slot),slot:slot.slot,ordinal:building.ordinal,generation:building.generation,era,role,frontage:{x:Math.sin(slot.rotationY)*doorSide,z:Math.cos(slot.rotationY)*doorSide},footprint:slot.footprint,...(flags.relocated?{relocated:true}:{}),...(flags.underConstruction?{underConstruction:true}:{})};
+  const big=!initial&&largeModel(assetId),scale=initial&&own?own.scale:big?1:slot.scale,radius=initial&&own?own.footprintRadiusM:big?Math.max(LARGE_RADIUS_M,slot.footprintRadiusM):slot.footprintRadiusM,doorSide=plan.region==='norway'?-1:1;
+  // Norway's 1900 houses have their door on local -z and its plots are turned for that; every later model has it on +z.
+  const rotationY=plan.region==='norway'&&!classicNorwayHouse.test(assetId)?slot.rotationY+Math.PI:slot.rotationY;
+  return {id:buildingId(town,building.ordinal),assetId,townId:town.townId,composition:slot.composition,x:slot.x,y:terrain.sample(slot.x,slot.z).elevationM,z:slot.z,rotationY,scale,footprintRadiusM:radius,
+    plotId:plotKey(town.townId,slot.slot),slot:slot.slot,ordinal:building.ordinal,generation:building.generation,era,role,frontage:{x:Math.sin(slot.rotationY)*doorSide,z:Math.cos(slot.rotationY)*doorSide},footprint:big?'large':slot.footprint,...(flags.relocated?{relocated:true}:{}),...(flags.underConstruction?{underConstruction:true}:{})};
 }
 
 /** Puts every building and site on its own plot where that plot can be used, and lists the
