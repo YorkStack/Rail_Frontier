@@ -6,8 +6,8 @@ import {bankTerms} from '../content/bank.js';
 import {vehicleDefinition} from '../content/vehicles.js';
 import type {GameState,Id,Loan} from '../domain/model.js';
 import {number,translate,translateSource} from '../i18n/index.js';
-import {bankApplicant,creditLineRateBp,creditRating,defaultLoanRequest,evaluateLoan,loanMonthsLeft,loanOwed,nextInstalment,repaymentSchedule,withRouteHint,yearlyRatePercent,type LoanDecision,type LoanOffer,type LoanRequest} from '../simulation/bank.js';
-import {bankCalendar} from '../simulation/bank-credit-line.js';
+import {bankApplicant,creditLineRateBp,creditRating,defaultLoanRequest,evaluateLoan,loanMonthsLeft,loanOwed,nextInstalment,repaymentSchedule,withRouteHint,type LoanDecision,type LoanOffer,type LoanRequest} from '../simulation/bank.js';
+import {PERIOD_TICKS,bankPeriod} from '../simulation/bank-credit-line.js';
 import {ECONOMY_INTERVAL_TICKS} from '../simulation/clock.js';
 import {financeStatus} from '../simulation/finance.js';
 import {starterAidStatus} from '../simulation/starter-aid.js';
@@ -48,8 +48,10 @@ export function createBankFlow(host:BankFlowHost) {
   const t=translate,money=(amount:number)=>host.money(amount);
   /** The bank stays out of the guided introduction entirely. */
   const open=()=>host.state().learning?.status!=='active';
-  const percent=(rateBp:number)=>`${number(yearlyRatePercent(host.state(),rateBp),{maximumFractionDigits:2})} %`;
-  const months=(count:number)=>count>=24&&count%12===0?t('bank.term.years',{months:count,years:count/12}):t('bank.term.months',{count});
+  // With the 360-day year an instalment period is a calendar month; with the short year the texts say "every 30 days".
+  const monthly=()=>host.state().daysPerYear===360,per=()=>t(monthly()?'bank.per.month':'bank.per.days');
+  const rateText=(rateBp:number)=>monthly()?t('bank.fact.rate.value',{rate:`${number(rateBp/100,{maximumFractionDigits:2})} %`}):t('bank.fact.rate.days',{rate:`${number(rateBp/1200,{maximumFractionDigits:2})} %`});
+  const months=(count:number)=>t(monthly()?'bank.term.months':'bank.term.periods',{count});
   const lineName=(ids:readonly Id<'station'>[])=>ids.length>=2?ids.map(id=>host.stationName(id)).join(' ↔ '):'';
 
   // ---- pricing a plan, once per plan ------------------------------------------------------------
@@ -81,10 +83,10 @@ export function createBankFlow(host:BankFlowHost) {
 
   // ---- forecast beside the price ------------------------------------------------------------------
   const forecastText=(figures:PlanFigures):string=>{
-    if(!figures.forecast)return t('bank.forecast.none',{amount:money(figures.monthlyCost)});
-    if(figures.monthlyProfit<=0)return t('bank.forecast.loss',{amount:money(-figures.monthlyProfit)});
-    const payback=figures.paybackMonths!,perYear=12;
-    return payback>600?t('bank.forecast.slow',{amount:money(figures.monthlyProfit)}):payback>36?t('bank.forecast.years',{amount:money(figures.monthlyProfit),years:Math.round(payback/perYear)}):t('bank.forecast',{amount:money(figures.monthlyProfit),count:payback});
+    if(!figures.forecast)return t('bank.forecast.none',{amount:money(figures.monthlyCost),per:per()});
+    if(figures.monthlyProfit<=0)return t('bank.forecast.loss',{amount:money(-figures.monthlyProfit),per:per()});
+    const payback=figures.paybackMonths!,amount=money(figures.monthlyProfit);
+    return payback>600?t('bank.forecast.slow',{amount,per:per()}):payback>36&&monthly()?t('bank.forecast.years',{amount,per:per(),years:Math.round(payback/12)}):t('bank.forecast',{amount,per:per(),term:monthly()?months(payback):t('bank.term.days',{count:payback*30})});
   };
   const forecastNote=(figures:PlanFigures)=>figures.consist?t('bank.forecast.note',{train:translateSource(vehicleDefinition(figures.consist.locomotiveId)?.name??''),count:figures.consist.vehicleIds.length}):'';
   const routeForecast=make('p',{id:'route-forecast','data-no-translate':'',hidden:''});el('#planner .route-purchase-bar .quote-grid').after(routeForecast);
@@ -122,13 +124,13 @@ export function createBankFlow(host:BankFlowHost) {
   let application:Application|null=null,shown:LoanDecision|null=null;
   const fact=(label:string,value:string)=>{const row=make('div');row.append(make('dt',{},label),make('dd',{},value));return row;};
   const facts=(offer:LoanOffer,application:Application)=>{const own=application.figures.projectCost-offer.amount;
-    return [fact(t('bank.fact.amount'),money(offer.amount)),fact(t('bank.fact.instalment'),money(offer.instalment)),fact(t('bank.fact.term'),months(offer.termMonths)),fact(t('bank.fact.rate'),t('bank.fact.rate.value',{rate:percent(offer.rateBp)})),fact(t('bank.fact.interest'),money(offer.totalInterest)),fact(t('bank.fact.own'),money(Math.max(0,own)))];};
+    return [fact(t('bank.fact.amount'),money(offer.amount)),fact(t(monthly()?'bank.fact.instalment.month':'bank.fact.instalment.days'),money(offer.instalment)),fact(t('bank.fact.term'),months(offer.termMonths)),fact(t('bank.fact.rate'),rateText(offer.rateBp)),fact(t('bank.fact.interest'),money(offer.totalInterest)),fact(t('bank.fact.own'),money(Math.max(0,own)))];};
   const hintText=(decision:Extract<LoanDecision,{kind:'rejected'}>):string=>{const hint=decision.hint;
     if(hint.kind==='route')return t(`bank.hint.route.${hint.structure??'mixed'}.${hint.affordable?'own':'loan'}`,{cost:money(hint.cost)});
     if(hint.kind==='own-money')return t('bank.hint.own-money',{amount:money(hint.required),missing:money(hint.missing)});
     return t(`bank.hint.${hint.kind}`);};
   const reasonText=(decision:Extract<LoanDecision,{kind:'rejected'}>,figures:PlanFigures):string=>{
-    const most=Math.max(...Object.values(decision.limits.max)),values={cost:money(figures.projectCost),income:money(Math.max(0,figures.monthlyProfit)),most:money(most),loss:money(Math.max(0,-figures.monthlyProfit)),upkeep:money(figures.monthlyCost)};
+    const most=Math.max(...Object.values(decision.limits.max)),values={cost:money(figures.projectCost),income:money(Math.max(0,figures.monthlyProfit)),most:money(most),loss:money(Math.max(0,-figures.monthlyProfit)),upkeep:money(figures.monthlyCost),per:per()};
     return t(decision.reason==='income'?figures.monthlyProfit<=0?'bank.reject.income.loss':most>0?'bank.reject.income.some':'bank.reject.income':`bank.reject.${decision.reason}`,values);};
   function renderCard():void {
     if(!card.open||!application)return;
@@ -143,12 +145,12 @@ export function createBankFlow(host:BankFlowHost) {
     const lending=decision.kind!=='rejected';show(el('#bank-facts'),lending);show(el('#bank-controls'),lending);show(el('#bank-safety'),lending);show(el('#bank-why'),true);
     const rules=el('#bank-rules'),limits=decision.limits,longest=limits.terms.at(-1)!;put(el('#bank-why summary'),t('bank.why'));
     rules.replaceChildren(...[
-      t('bank.rule.forecast',{income:money(figures.monthlyProfit),note:forecastNote(figures)}),
-      t('bank.rule.coverage',{income:money(Math.max(0,limits.income)),instalment:money(limits.maxInstalment)}),
+      t('bank.rule.forecast',{income:money(figures.monthlyProfit),per:per(),note:forecastNote(figures)}),
+      t('bank.rule.coverage',{income:money(Math.max(0,limits.income)),per:per(),instalment:money(limits.maxInstalment)}),
       t('bank.rule.own',{share:Math.round(terms.ownShare*100),most:money(limits.byOwnShare),cost:money(figures.projectCost)}),
       t('bank.rule.reserve',{reserve:money(limits.reserve)}),
       t('bank.rule.value',{most:money(limits.byValue)}),
-      t('bank.rule.longest',{months:months(longest),most:money(limits.max[longest]!)}),
+      t('bank.rule.longest',{term:months(longest),most:money(limits.max[longest]!)}),
       t('bank.rule.growth')
     ].map(text=>make('li',{},text)));
     const schedule=el('#bank-schedule');show(schedule,lending);
@@ -160,12 +162,12 @@ export function createBankFlow(host:BankFlowHost) {
       else if(aid.available){put(accept,t('bank.founder.action',{amount:money(aid.amount)}));accept.dataset.action='founder';show(second,false);}
       put(close,t('bank.action.close'));put(el('#bank-status'),aid.available&&!route?t('bank.founder.offer',{amount:money(aid.amount)}):'');return;
     }
-    const offer=decision.offer,daysPerMonth=bankCalendar(state).daysPerMonth;
-    put(el('#bank-verdict'),decision.kind==='offer'?t('bank.verdict.offer',{amount:money(offer.amount),months:offer.months,instalment:money(offer.instalment)}):
-      decision.change==='term'?t('bank.verdict.counter.term',{months:decision.requested.termMonths,longer:offer.termMonths,instalment:money(offer.instalment)}):
-      offer.amount>decision.requested.amount?t('bank.verdict.counter.raised',{amount:money(offer.amount)}):t('bank.verdict.counter.amount',{amount:money(offer.amount),months:offer.termMonths}));
+    const offer=decision.offer;
+    put(el('#bank-verdict'),decision.kind==='offer'?t('bank.verdict.offer',{amount:money(offer.amount),count:offer.months,instalment:money(offer.instalment),per:per()}):
+      decision.change==='term'?t('bank.verdict.counter.term',{count:decision.requested.termMonths,longer:offer.termMonths,instalment:money(offer.instalment),per:per()}):
+      offer.amount>decision.requested.amount?t('bank.verdict.counter.raised',{amount:money(offer.amount)}):t('bank.verdict.counter.amount',{amount:money(offer.amount),count:offer.termMonths}));
     el('#bank-facts').replaceChildren(...facts(offer,application));
-    put(el('#bank-safety'),t('bank.safety',{income:money(offer.income),rest:money(offer.rest)})+(application.kind==='track'&&figures.trainCost>0?' '+t('bank.safety.train',{amount:money(figures.trainCost)}):''));
+    put(el('#bank-safety'),t('bank.safety',{income:money(offer.income),per:per(),rest:money(offer.rest)})+(application.kind==='track'&&figures.trainCost>0?' '+t('bank.safety.train',{amount:money(figures.trainCost)}):''));
     const termBox=el('#bank-terms');termBox.setAttribute('aria-label',t('bank.fact.term'));
     termBox.replaceChildren(...limits.terms.map(term=>{const button=make('button',{type:'button','aria-pressed':String(term===offer.termMonths)},months(term));button.disabled=limits.max[term]!<Math.max(limits.needed,terms.minLoan);button.onclick=()=>{application!.request={amount:offer.amount,termMonths:term};renderCard();el('#bank-terms button[aria-pressed=true]')?.focus();};return button;}));
     const step=10*terms.loanStep,least=Math.max(limits.needed,terms.minLoan),most=limits.max[offer.termMonths]!;
@@ -174,10 +176,10 @@ export function createBankFlow(host:BankFlowHost) {
     put(el('#bank-amount-value'),money(offer.amount));
     less.onclick=()=>{application!.request={amount:Math.max(least,offer.amount-step),termMonths:offer.termMonths};renderCard();};
     more.onclick=()=>{application!.request={amount:Math.min(most,offer.amount+step),termMonths:offer.termMonths};renderCard();};
-    const rows=repaymentSchedule(offer.amount,offer.rateBp,offer.instalment,0,daysPerMonth),picked=rows.length>5?[...rows.slice(0,3),null,rows.at(-1)!]:rows;
+    const rows=repaymentSchedule(offer.amount,offer.rateBp,offer.instalment),picked=rows.length>5?[...rows.slice(0,3),null,rows.at(-1)!]:rows;
     schedule.replaceChildren(make('caption',{},t('bank.schedule')),make('thead',{},make('tr',{},...['bank.schedule.month','bank.schedule.payment','bank.schedule.interest','bank.schedule.rest'].map(key=>make('th',{scope:'col'},t(key))))),
       make('tbody',{},...picked.map(row=>row?make('tr',{},make('th',{scope:'row'},String(row.month)),make('td',{},money(row.payment)),make('td',{},money(row.interest)),make('td',{},money(row.balance))):make('tr',{class:'gap'},make('td',{colspan:'4'},'…')))));
-    show(accept,true);accept.dataset.action='accept';put(accept,t(decision.kind==='counter'?'bank.action.counter':application.kind==='track'?'bank.action.accept':'bank.action.accept.train'));show(second,false);put(close,t('bank.action.cancel'));
+    show(accept,true);accept.dataset.action='accept';put(accept,t(`bank.action.${decision.kind==='counter'?'counter':'accept'}${application.kind==='track'?'':'.train'}`));show(second,false);put(close,t('bank.action.cancel'));
   }
   function closeCard():void {application=null;shown=null;if(card.open)card.close();}
   function ask(next:Application|null):void {
@@ -193,7 +195,7 @@ export function createBankFlow(host:BankFlowHost) {
     if(action==='founder'){const amount=starterAidStatus(host.state()).amount,result=host.dispatch({type:'claimStarterAid'});closeCard();host.toast(result.ok?t('bank.founder.claimed',{amount:money(amount)}):translateSource(result.reason));host.refreshTools();sync();return;}
     if(decision.kind==='rejected')return;
     const offer=decision.offer,command:GameCommand={type:'acceptLoan',plan:current.plan,amount:offer.amount,termMonths:offer.termMonths,expectedInstalment:offer.instalment};
-    const said=t('bank.signed',{amount:money(offer.amount),months:offer.months,instalment:money(offer.instalment)});
+    const said=t('bank.signed',{amount:money(offer.amount),count:offer.months,instalment:money(offer.instalment),per:per()});
     if(current.kind==='train'&&current.offer) {
       // The office starts the service as usual; only its purchase step is paid by the loan.
       let failure='';const started=host.startService({...current.offer,kind:'ready',blocked:null},step=>{if(step.type!=='purchaseTrain')return host.dispatch(step);const result=host.dispatch(command);if(!result.ok)failure=result.reason;return result;});
@@ -214,17 +216,17 @@ export function createBankFlow(host:BankFlowHost) {
   function renderOffice():void {
     if(el('#operations-panel').hidden)return;
     const state=host.state(),bank=state.company.bank,terms=bankTerms(state.campaignId);show(office,open());if(!open())return;
-    const rating=creditRating(state),finance=financeStatus(state),calendar=bankCalendar(state),monthStart=Math.floor(state.tick/calendar.monthTicks),daysTo=(month:number)=>Math.max(1,Math.ceil((month*calendar.monthTicks-state.tick)/ECONOMY_INTERVAL_TICKS));
+    const rating=creditRating(state),finance=financeStatus(state),monthStart=bankPeriod(state.tick),daysTo=(month:number)=>Math.max(1,Math.ceil((month*PERIOD_TICKS-state.tick)/ECONOMY_INTERVAL_TICKS));
     const key=JSON.stringify([bank,state.company.cash,finance.overdraftLimit,monthStart,repayFor,document.documentElement.lang,Math.floor(state.tick/ECONOMY_INTERVAL_TICKS)]);if(key===officeKey)return;officeKey=key;
     put(office.querySelector('.office-heading')!,t('bank.office.heading'));
     put(el('#bank-rating'),t('bank.rating',{grade:t(`bank.grade.${rating.grade}`),reason:t(`bank.rating.${rating.reason}`)}));
-    put(el('#bank-line'),finance.overdrawn?t('bank.line.used',{used:money(finance.overdraft),limit:money(finance.overdraftLimit),rate:percent(creditLineRateBp(state))}):t('bank.line.free',{limit:money(finance.overdraftLimit),rate:percent(creditLineRateBp(state))}));
+    put(el('#bank-line'),finance.overdrawn?t('bank.line.used',{used:money(finance.overdraft),limit:money(finance.overdraftLimit),rate:rateText(creditLineRateBp(state)).replace(/,[^,]*$/,'')}):t('bank.line.free',{limit:money(finance.overdraftLimit),rate:rateText(creditLineRateBp(state)).replace(/,[^,]*$/,'')}));
     el('#bank-line').classList.toggle('used',finance.overdrawn);
     const list=el('#bank-loans');
     list.replaceChildren(...(bank.loans.length?bank.loans.map(loan=>{
       const owed=loanOwed(loan),waiting=monthStart<loan.firstDueMonth-1,nextMonth=Math.max(monthStart+1,loan.firstDueMonth),stage=loan.rescue?'rescue':loan.arrears>0?'late':waiting?'grace':'ok';
       const row=make('article',{class:'bank-loan','data-loan':loan.id,'data-stage':stage},make('h4',{},loanTitle(loan)),
-        make('dl',{},fact(t('bank.loan.owed'),money(owed)),fact(t('bank.loan.next'),loan.rescue?t('bank.loan.next.rescue'):t('bank.loan.next.value',{amount:money(nextInstalment(state,loan)),count:daysTo(nextMonth)})),fact(t('bank.loan.left'),months(loanMonthsLeft(state,loan))),fact(t('bank.fact.rate'),percent(loan.rateBp))),
+        make('dl',{},fact(t('bank.loan.owed'),money(owed)),fact(t('bank.loan.next'),loan.rescue?t('bank.loan.next.rescue'):t('bank.loan.next.value',{amount:money(nextInstalment(loan)),count:daysTo(nextMonth)})),fact(t('bank.loan.left'),t('bank.loan.left.value',{count:loanMonthsLeft(loan)})),fact(t('bank.fact.rate'),rateText(loan.rateBp).replace(/,[^,]*$/,''))),
         make('p',{class:'bank-loan-stage'},t(`bank.loan.stage.${stage}`,{amount:money(loan.arrears)})));
       const cash=state.company.cash,part=terms.minEarlyRepayment,canAll=cash>=owed,canPart=owed>part&&cash>=part;
       if(repayFor===loan.id) {
@@ -239,7 +241,7 @@ export function createBankFlow(host:BankFlowHost) {
     const month=accountOfMonth(state);put(el('#bank-month'),bank.loans.length||month.interest>0?t('bank.office.month',{interest:money(month.interest),principal:money(month.principal),debt:money(bank.loans.reduce((sum,loan)=>sum+loanOwed(loan),0))}):'');
     put(office.querySelector('#bank-help summary')!,t('bank.help.title'));put(office.querySelector('#bank-help p')!,t('bank.help.copy',{share:Math.round(terms.ownShare*100),loans:terms.maxProjectLoans}));
   }
-  const accountOfMonth=(state:Readonly<GameState>)=>{const start=Math.floor(state.tick/bankCalendar(state).monthTicks)*bankCalendar(state).monthTicks;let interest=0,principal=0;
+  const accountOfMonth=(state:Readonly<GameState>)=>{const start=state.tick-PERIOD_TICKS;let interest=0,principal=0;
     for(let index=state.company.ledger.length-1;index>=0;index--){const entry=state.company.ledger[index]!;if(entry.tick<start)break;if(entry.category==='interest')interest-=entry.amount;else if(entry.category==='loan-repayment')principal-=entry.amount;}
     return {interest,principal};};
 

@@ -10,9 +10,9 @@ for(const region of ['rhine','tyne']){
   {id:'coach',name:region==='rhine'?'Prussian compartment coach':'NER compartment coach',year:1880,length:12.4,capacity:{passengers:40,mail:12}},
   {id:'modern-coach',name:region==='rhine'?'Intercity coach':'BR intercity coach',year:1965,length:22,capacity:{passengers:64,mail:12}},
   {id:'mail',name:'Postal van',year:1880,length:11,capacity:{mail:72}},
-  {id:'coal',name:'Open mineral wagon',year:1880,length:8.5,capacity:{coal:25,ore:25}},
-  {id:'hopper',name:'Mineral hopper',year:1935,length:11,capacity:{coal:45,ore:45}},
-  {id:'goods',name:'Covered goods van',year:1880,length:10,capacity:{lumber:28,steel:28}},
+  {id:'coal',name:'Open mineral wagon',year:1880,length:8.5,capacity:{coal:25,ore:25,materials:25}},
+  {id:'hopper',name:'Mineral hopper',year:1935,length:11,capacity:{coal:45,ore:45,materials:45}},
+  {id:'goods',name:'Covered goods van',year:1880,length:10,capacity:{lumber:28,steel:28,materials:28}},
   {id:'flat',name:'Stake wagon',year:1880,length:12,capacity:{timber:35,steel:35}},
   {id:'tank',name:'Oil tank wagon',year:1900,length:11,capacity:{oil:28}}
  ];

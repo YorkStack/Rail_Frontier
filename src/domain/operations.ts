@@ -44,11 +44,10 @@ export interface OperationsState {
   monthlyAccounts:{month:number;revenue:Money;operatingCost:Money;capitalCost:Money}[];
   lastCommandSequence:number;
 }
-export const dailyLumberDemand=(population:number):number=>Math.max(1,Math.floor(population/400));
-export const dailyMailDemand=(population:number):number=>Math.max(1,Math.floor(population*.01));
-export const initialTownEconomy=(towns:readonly Pick<Town,'id'|'population'>[]):OperationsState['townEconomy']=>Object.fromEntries(towns.map(town=>[town.id,{lumberDemand:dailyLumberDemand(town.population)*7,lumberDelivered:0,lumberReceivedToday:0,mailWaiting:dailyMailDemand(town.population)*7,economicActivity:35,connectedDays:0,growthRemainder:0,lastPopulationChange:0}])) as OperationsState['townEconomy'];
-/** Building material a town can hold, in units. */
+/** Building material a town can hold, in units. Its order (`lumberDemand`) is the free space. */
 export const TOWN_MATERIAL_STORE=120;
+export const dailyMailDemand=(population:number):number=>Math.max(1,Math.floor(population*.01));
+export const initialTownEconomy=(towns:readonly Pick<Town,'id'|'population'>[]):OperationsState['townEconomy']=>Object.fromEntries(towns.map(town=>[town.id,{lumberDemand:TOWN_MATERIAL_STORE,lumberDelivered:0,lumberReceivedToday:0,mailWaiting:dailyMailDemand(town.population)*7,economicActivity:35,connectedDays:0,growthRemainder:0,lastPopulationChange:0}])) as OperationsState['townEconomy'];
 /** Residents needed for phases 2 (village), 3 (small town) and 4 (town). */
 export const TOWN_PHASE_RESIDENTS=Object.freeze([1_500,3_000,6_000] as const);
 export const townPhaseFor=(population:number):TownPhase=>(1+TOWN_PHASE_RESIDENTS.filter(residents=>population>=residents).length) as TownPhase;

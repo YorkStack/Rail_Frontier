@@ -1,0 +1,51 @@
+/* The bank: forecast line, offer card and loans list. Calm field-instrument style on the shell's tokens. */
+#route-forecast[hidden],#quick-service-forecast[hidden],.bank-ask[hidden],#bank-card [hidden],#bank-office[hidden],#bank-office [hidden]{display:none!important}
+#planner .route-purchase-bar #route-forecast{margin:8px 0 2px;padding:7px 10px;border-left:2px solid var(--gold);background:#dce4ce12;color:#e6ecd9;font-size:.8125rem;line-height:1.4;font-variant-numeric:tabular-nums}
+#planner .route-purchase-bar #route-forecast.weak,.quick-service #quick-service-forecast.weak{border-left-color:var(--bad);color:#ffd2c0}
+.quick-service #quick-service-forecast{margin:6px 0 0!important;padding-left:9px;border-left:2px solid #e0c58d;color:#e6ecd9!important;font-variant-numeric:tabular-nums}
+.bank-ask{width:100%;min-height:44px;margin:0 0 10px;padding:0 14px;border:1px solid var(--gold);border-radius:var(--r-s);background:none;color:#f0dfae;font-size:var(--t-body);font-weight:600}
+.bank-ask:hover{background:#dce4ce1a}.bank-ask.gold{background:var(--gold);color:var(--on-gold)}.bank-ask.gold:hover{background:#ebd79f}
+.bank-ask:focus-visible,#bank-card button:focus-visible,#bank-office button:focus-visible,#bank-card summary:focus-visible,#bank-office summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#quick-service .bank-ask{margin:8px 0 0}
+#planner .route-purchase-bar #commit-track{margin-bottom:8px}
+
+#bank-card{width:min(520px,calc(100vw - 32px));max-height:calc(100vh - 48px);overflow:auto;padding:24px 26px 22px;border:1px solid #e0c58d99;border-radius:var(--r-m);background:#243e33;color:var(--ink);box-shadow:0 28px 90px #10251ec0;font-size:var(--t-body)}
+#bank-card .bank-eyebrow{margin:0;color:var(--gold);font-size:var(--t-meta);letter-spacing:.08em}
+#bank-card h2{margin:8px 0 10px;font-family:'Libre Caslon Display',Georgia,serif;font-size:calc(28px*var(--ui-scale));font-weight:400;line-height:1.1}
+#bank-card p{margin:0;color:#d4dfcf;font-size:var(--t-body);line-height:1.5}
+#bank-card #bank-verdict{color:#f1eedc}
+#bank-card[data-kind=rejected] #bank-verdict{padding:12px 14px;border-left:3px solid var(--bad);background:#1d342b}
+#bank-facts{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin:14px 0 0;background:#d8dfcb1f;border:1px solid #d8dfcb24;border-radius:var(--r-s);overflow:hidden}
+#bank-facts div{padding:9px 12px;background:#2a4036}#bank-facts dt,.bank-loan dt{color:var(--muted);font-size:var(--t-meta)}
+#bank-facts dd,.bank-loan dd{margin:2px 0 0;color:#f1eedc;font-size:var(--t-body);font-weight:600;font-variant-numeric:tabular-nums}
+#bank-controls{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:12px 0}
+#bank-terms{display:flex;flex-wrap:wrap;gap:6px}
+#bank-terms button,#bank-amount button{min-height:44px;padding:0 12px;border:1px solid var(--line-strong);border-radius:var(--r-s);background:none;color:var(--ink);font-size:var(--t-small);font-variant-numeric:tabular-nums}
+#bank-terms button[aria-pressed=true]{border-color:var(--gold);background:#dce4ce1f;color:#f0dfae;font-weight:700}
+#bank-terms button:disabled,#bank-amount button:disabled{opacity:.4;cursor:not-allowed}
+#bank-amount{display:flex;align-items:center;gap:8px;margin-left:auto}#bank-amount button{min-width:44px;font-size:1.25rem;line-height:1}
+#bank-amount output{min-width:7.5em;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+#bank-why{margin:12px 0 0;border-top:1px solid var(--line);padding-top:10px}#bank-why summary,#bank-help summary{min-height:32px;cursor:pointer;color:#f0dfae;font-size:var(--t-small)}
+#bank-rules{margin:8px 0 0;padding-left:18px;color:#d4dfcf;font-size:var(--t-small);line-height:1.5}#bank-rules li+li{margin-top:4px}
+#bank-schedule{width:100%;margin-top:12px;border-collapse:collapse;font-size:var(--t-small);font-variant-numeric:tabular-nums}
+#bank-schedule caption{padding-bottom:4px;text-align:left;color:var(--gold);font-size:var(--t-meta);letter-spacing:.03em}
+#bank-schedule th,#bank-schedule td{padding:4px 6px;border-bottom:1px solid #d8dfcb1f;text-align:right;font-weight:400}#bank-schedule th:first-child{text-align:left}#bank-schedule thead th{color:var(--muted);font-size:var(--t-meta)}
+#bank-schedule .gap td{text-align:center;color:var(--muted)}
+#bank-card #bank-status{margin-top:10px;color:#f1e7c8}#bank-card #bank-status:empty{display:none}
+.bank-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.bank-actions button{flex:1 1 180px;min-height:48px;padding:0 14px;border:1px solid var(--line-strong);border-radius:var(--r-s);background:none;color:var(--ink);font-size:var(--t-body);font-weight:600}
+.bank-actions button.gold,#bank-office button.gold{border-color:#e0c58d;background:#e0c58d;color:#294238}.bank-actions button.gold:hover,#bank-office button.gold:hover:not(:disabled){background:#ebd79f}
+.bank-actions button:not(.gold):hover,#bank-office button:not(.gold):hover:not(:disabled){background:#dce4ce1a}
+
+#bank-office p{margin:0 0 8px!important;color:#d4dfcf;font-size:var(--t-small)!important;line-height:1.45!important}
+#bank-office p.office-heading{color:var(--gold)!important}
+#bank-office #bank-line.used{color:#ffd2c0}#bank-office #bank-month:empty{display:none}
+.bank-loan{margin:0 0 10px;padding:12px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--panel-sunk)}
+.bank-loan[data-stage=late]{border-color:#e0c58d}.bank-loan[data-stage=rescue]{border-color:var(--bad)}
+.bank-loan h4{margin:0 0 8px;color:#f1eedc;font-family:'Libre Caslon Display',Georgia,serif;font-size:calc(1.2rem*var(--ui-scale));font-weight:400}
+.bank-loan dl{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin:0 0 8px}
+.bank-loan .bank-loan-stage{color:var(--good)!important}.bank-loan:is([data-stage=late],[data-stage=rescue]) .bank-loan-stage{color:#ffd2c0!important}
+#bank-office button{min-height:44px;padding:0 12px;border:1px solid var(--line-strong);border-radius:var(--r-s);background:none;color:var(--ink);font-size:var(--t-small);font-weight:600}
+#bank-office button:disabled{opacity:.45;cursor:not-allowed}
+.bank-repay-actions{display:flex;flex-wrap:wrap;gap:8px}.bank-repay-actions button{flex:1 1 140px}
+#bank-help p{margin-top:6px!important}

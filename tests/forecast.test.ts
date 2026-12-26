@@ -7,7 +7,7 @@ import {quickServicePlan,runQuickService,type QuickServiceOffer} from '../src/ui
 import {monthlyOperatingProfit,plannedOpening,runDays,type Region} from './bank-fixture.js';
 
 // Long lines run one or two trips a month, so their months differ; the window averages that out.
-for(const [region,lastMonth,expected] of [['norway',3,34_500],['tyne',4,11_000],['rhine',4,4_100]] as [Region,number,number][])
+for(const [region,lastMonth,expected] of [['norway',3,34_500],['tyne',4,35_600],['rhine',4,82_000]] as [Region,number,number][])
 test(`${region}: the forecast of the opening line stays cautious but close to the simulated monthly profit`,t=>{
   const world=plannedOpening(region),figures=world.figures(),forecast=figures.forecast!;
   assert.ok(forecast,'the planned line joins two stations');assert.equal(forecast.towns,2);assert.equal(figures.stationIds.length,2);
@@ -25,8 +25,7 @@ test(`${region}: the forecast of the opening line stays cautious but close to th
   const state=runDays(structuredClone(world.game.snapshot()) as GameState,(lastMonth+1)*30),months=monthlyOperatingProfit(state);
   let simulated=0;for(let month=1;month<=lastMonth;month++)simulated+=months.get(month)??0;simulated/=lastMonth;
   const ratio=figures.monthlyProfit/simulated;t.diagnostic(`${region}: forecast ${Math.round(figures.monthlyProfit/100)}, simulated ${Math.round(simulated/100)} a month, ratio ${ratio.toFixed(2)}, payback ${figures.paybackMonths} months`);
-  // On the 15 km Rhine line the run-time rule is slow by a few percent, which costs a whole trip in the forecast month.
-  assert.ok(ratio>=.45&&ratio<=1.1,`ratio ${ratio}`);
+  assert.ok(ratio>=.5&&ratio<=1.1,`ratio ${ratio}`);
   // With the first train running, a second one on the same pair is forecast from what the first leaves behind.
   const after=world.game.snapshot(),second=forecastShuttle(after,new RailNetwork(after.railway),{from:figures.stationIds[0]!,to:figures.stationIds[1]!,consist:figures.consist!,upkeepPerDay:consistFigures(figures.consist!).maintenancePerDay})!;
   assert.ok(region==='norway'?second.income<forecast.income:second.income<=forecast.income,'a second train never earns more than the first');

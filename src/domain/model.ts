@@ -33,12 +33,12 @@ export interface Route { id: Id<'route'>; stops: Id<'station'>[]; mode: 'shuttle
 export interface Town { id: Id<'town'>; name: string; position: Vec3; population: number }
 export interface Industry { id: Id<'industry'>; definitionId: string; position: Vec3; inventory: Partial<Record<CargoKind, number>> }
 export interface Transaction { id: Id<'transaction'>; tick: number; category: 'construction' | 'vehicle' | 'passenger' | 'mail' | 'freight' | 'maintenance' | 'grant' | 'loan-draw' | 'loan-repayment' | 'interest'; amount: Money; entityId: string; description: string }
-/** A running bank loan. Money is in minor units; instalments fall due on the first day of a calendar month. */
+/** A running bank loan. Money is in minor units; instalments fall due every 30 economic days, in every calendar. */
 export interface Loan {
   id: Id<'loan'>; kind: 'project' | 'founder';
   /** Amount paid out, remaining principal, interest charged but not yet paid, and the overdue part of what is owed. */
   principal: Money; balance: Money; interestDue: Money; arrears: Money;
-  /** Rate in basis points per 360 days, fixed for the whole term. Term and instalment count calendar months. */
+  /** Yearly rate in basis points, fixed for the whole term; a period costs a twelfth of it. The term counts 30-day periods. */
   rateBp: number; termMonths: number; instalment: Money;
   startTick: number; firstDueMonth: number; monthsPaid: number; missedInRow: number; rescue: boolean;
   /** The financed line, for display. */

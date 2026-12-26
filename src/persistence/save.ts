@@ -3,7 +3,6 @@ import type {PlanningDraft} from '../rail/planning-draft.js';
 import {trackClasses} from '../content/track-classes.js';
 import { emptyBank, type GameState } from '../domain/model.js';
 import { bankTerms } from '../content/bank.js';
-import { monthAt } from '../simulation/calendar.js';
 import { compileGraph } from '../rail/graph.js';
 import { emptyOperations,initialTownDevelopment,initialTownEconomy } from '../domain/operations.js';
 import { FIRST_SERVICE_POINTS,MAX_ACTIVE_SITES } from '../content/town-growth.js';
@@ -243,7 +242,7 @@ export function validateState(value: unknown): GameState {
   for(const transaction of state.company.ledger) {cash+=transaction.amount;if(!Number.isSafeInteger(cash)||transaction.tick>state.tick) throw new Error('Invalid ledger');}
   if(cash!==state.company.cash) throw new Error('Ledger does not reconcile');
   const {bank}=state.company;
-  if(bank.lastMissedMonth!==null&&bank.lastMissedMonth>monthAt(state,state.tick))throw new Error('Invalid bank record');
+  if(bank.lastMissedMonth!==null&&bank.lastMissedMonth>Math.floor(state.tick/36_000))throw new Error('Invalid bank record');
   if(bank.loans.filter(loan=>loan.kind==='founder').length>(bank.founderLoanUsed?1:0))throw new Error('Invalid founder loan');
   for(const loan of bank.loans) {
     loan.stationIds.forEach(requireRef);

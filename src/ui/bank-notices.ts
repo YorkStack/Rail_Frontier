@@ -1,7 +1,6 @@
 import {bankTerms} from '../content/bank.js';
 import type {GameState,Id,Money} from '../domain/model.js';
 import {loanOwed} from '../simulation/bank.js';
-import {bankCalendar} from '../simulation/bank-credit-line.js';
 
 export interface BankSnapshot {
   loans:{id:Id<'loan'>;missedInRow:number;rescue:boolean;monthsPaid:number;owed:Money;arrears:Money;instalment:Money}[];
@@ -9,9 +8,9 @@ export interface BankSnapshot {
   /** Missed instalments in a row from which the overdue amount costs penalty interest. */
   penaltyAt:number;
 }
-export const bankSnapshot=(state:Pick<GameState,'company'|'campaignId'|'daysPerYear'>):BankSnapshot=>({
+export const bankSnapshot=(state:Pick<GameState,'company'|'campaignId'>):BankSnapshot=>({
   loans:state.company.bank.loans.map(loan=>({id:loan.id,missedInRow:loan.missedInRow,rescue:loan.rescue,monthsPaid:loan.monthsPaid,owed:loanOwed(loan),arrears:loan.arrears,instalment:loan.instalment})),
-  repaid:state.company.bank.loansRepaid,penaltyAt:bankCalendar(state).periods(bankTerms(state.campaignId).rescueAfterMissed-1)
+  repaid:state.company.bank.loansRepaid,penaltyAt:bankTerms(state.campaignId).rescueAfterMissed-1
 });
 
 export type BankNoticeKind='paid'|'missed'|'penalty'|'rescue'|'recovered'|'repaid';

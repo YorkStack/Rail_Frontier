@@ -1,5 +1,6 @@
 import {starterLineTarget} from '../content/starter-aid.js';
 import {industryDefinition} from '../content/industries.js';
+import {townPlan} from '../content/town-growth.js';
 import {stationDefinitions} from '../content/stations.js';
 import {availableVehicles,vehicleDefinition} from '../content/vehicles.js';
 import type {CargoKind,GameState,Id,Money,Train} from '../domain/model.js';
@@ -42,7 +43,7 @@ export function starterAidStatus(state:Readonly<GameState>):StarterAidStatus {
   const freightLine=(label:number|undefined,carries:(kind:CargoKind)=>boolean):boolean=>{
     if(label===undefined)return false;
     const served=[...industryCoverage(state)].filter(([,stationId])=>component.get(stationNode.get(stationId)!)===label).map(([industryId,stationId])=>({stationId,recipe:industryDefinition(state.industries.find(industry=>industry.id===industryId)!.definitionId)}));
-    return served.some(source=>Object.keys(source.recipe?.outputs??{}).some(kind=>carries(kind as CargoKind)&&(served.some(target=>target.stationId!==source.stationId&&(target.recipe?.inputs[kind as CargoKind]??0)>0)||kind==='lumber'&&[...(townsIn.get(label)??[])].some(stationId=>stationId!==source.stationId))));
+    return served.some(source=>Object.keys(source.recipe?.outputs??{}).some(kind=>carries(kind as CargoKind)&&(served.some(target=>target.stationId!==source.stationId&&(target.recipe?.inputs[kind as CargoKind]??0)>0)||kind===townPlan(state.world.biomeId).material&&[...(townsIn.get(label)??[])].some(stationId=>stationId!==source.stationId))));
   };
   const canEarn=(train:Train):boolean=>{
     if((state.operations.trainServices[train.id]?.revenue??0)>0)return true;

@@ -20,7 +20,7 @@ import {DAY,MONTH,gameWithCash,plannedOpening,runDays} from './bank-fixture.js';
 import {planLikeInterface,shiftedSketch} from './opening-fixture.js';
 
 const terms=bankTerms('norwegian-fjords');
-const who=(over:Partial<BankApplicant>={}):BankApplicant=>({cash:25_000_000,grossValue:30_000_000,openDebt:0,debtService:0,monthlyProfit:0,monthlyOperatingCost:0,projectLoans:0,grade:'B',rateBp:600,blocked:null,daysPerMonth:30,...over});
+const who=(over:Partial<BankApplicant>={}):BankApplicant=>({cash:25_000_000,grossValue:30_000_000,openDebt:0,debtService:0,monthlyProfit:0,monthlyOperatingCost:0,projectLoans:0,grade:'B',rateBp:600,blocked:null,...over});
 /** The design's first Norwegian line: 754,331 in all, of which two halts (50,000) are paid; forecast 34,541 a month. */
 const firstLine:PlanSummary={cost:70_433_112,paidShare:5_000_000,monthlyProfit:3_454_113,monthlyCost:1_217_791,hasService:true,towns:2};
 const offerOf=(decision:LoanDecision)=>{assert.notEqual(decision.kind,'rejected',JSON.stringify(decision));return (decision as Extract<LoanDecision,{kind:'offer'|'counter'}>).offer;};
@@ -136,7 +136,7 @@ test('the low-cash start: the first line is financed, built in the same command 
   assert.equal(paid.monthsPaid,2);assert.equal(-sumLedger(state,'interest')-sumLedger(state,'loan-repayment'),2*offer.instalment);
   assert.equal(paid.balance,offer.amount+sumLedger(state,'loan-repayment'));assert.equal(-sumLedger(state,'interest'),monthlyInterest(offer.amount,600)+monthlyInterest(offer.amount-(offer.instalment-monthlyInterest(offer.amount,600)),600));
   assert.equal(reconcileCash(state),state.company.cash);assert.equal(companyReport(state).interestCost,-sumLedger(state,'interest'));
-  assert.equal(loanMonthsLeft(state,paid),34);assert.equal(nextInstalment(state,paid),offer.instalment);
+  assert.equal(loanMonthsLeft(paid),34);assert.equal(nextInstalment(paid),offer.instalment);
   // Operating profit and the monthly accounts know nothing of the loan.
   assert.equal(companyReport(state).operatingProfit,sumLedger(state,'passenger')+sumLedger(state,'mail')+sumLedger(state,'freight')+sumLedger(state,'maintenance'));
   assert.equal(state.operations.monthlyAccounts.reduce((sum,month)=>sum+month.capitalCost,0),-sumLedger(state,'construction')-sumLedger(state,'vehicle'));
@@ -211,13 +211,13 @@ test('a missed month with enough for the regular instalment keeps the contract o
 
 test('early repayment: exact payoff amount, a minimum for parts, the instalment stays and the term shortens',()=>{
   const state=idleDebtor(30_000_000,40_000_000),loan=state.company.bank.loans[0]!,game=gameWithCash(state,state.company.cash);
-  assert.equal(loanMonthsLeft(state,loan),36);
+  assert.equal(loanMonthsLeft(loan),36);
   assert.deepEqual(game.dispatch({type:'repayLoan',loanId:loan.id,amount:500_000}),{ok:false,reason:'Repayment is below the minimum'});
   assert.deepEqual(game.dispatch({type:'repayLoan',loanId:loan.id,amount:30_000_001}),{ok:false,reason:'Invalid repayment amount'});
   assert.deepEqual(game.dispatch({type:'repayLoan',loanId:'loan:999',amount:1_000_000}),{ok:false,reason:'Unknown loan: loan:999'});
   const sequence=game.game.snapshot().operations.lastCommandSequence+1,part={type:'repayLoan' as const,loanId:loan.id,amount:10_000_000};
   assert.equal(game.game.dispatch({sequence,command:part}).ok,true);assert.equal(game.game.dispatch({sequence,command:part}).ok,false,'a replay pays once');
-  const partly=game.game.snapshot().company.bank.loans[0]!;assert.deepEqual([partly.balance,partly.instalment],[20_000_000,loan.instalment]);assert.equal(loanMonthsLeft(game.game.snapshot(),partly),24);
+  const partly=game.game.snapshot().company.bank.loans[0]!;assert.deepEqual([partly.balance,partly.instalment],[20_000_000,loan.instalment]);assert.equal(loanMonthsLeft(partly),24);
   assert.equal(game.game.snapshot().company.cash,30_000_000);
   assert.equal(game.dispatch({type:'repayLoan',loanId:loan.id,amount:loanOwed(partly)}).ok,true);
   const done=game.game.snapshot();assert.equal(done.company.bank.loans.length,0);assert.equal(done.company.bank.loansRepaid,1);assert.equal(done.company.cash,10_000_000);assert.equal(reconcileCash(done),done.company.cash);
@@ -273,31 +273,30 @@ test('the founder loan is soft: a year without instalments, 2 %, five years',()=
   month(state);assert.equal(state.company.bank.loans[0]!.monthsPaid,1);assert.equal(bankApplicant(state).projectLoans,0,'it does not use up a project loan');
 });
 
-test('with the 60-day year a loan costs the same per day: six times the months, a sixth of the instalment',()=>{
-  const short=chooseCalendar(createNorwayGameState(),60),applicant={...bankApplicant(short),cash:25_000_000,grossValue:30_000_000};
-  assert.equal(applicant.daysPerMonth,5);
-  const plan:PlanSummary={...firstLine,monthlyProfit:Math.round(firstLine.monthlyProfit/6),monthlyCost:Math.round(firstLine.monthlyCost/6)},limits=loanLimits(plan,applicant,terms);
-  assert.deepEqual(limits.terms,[72,144,216,360]);assert.equal(limits.needed,47_900_000);assert.equal(limits.byOwnShare,52_800_000);
-  const offer=offerOf(evaluateLoan(plan,applicant,{amount:52_800_000,termMonths:216},terms)),long=loanOffer(52_800_000,36,600,firstLine.monthlyProfit,terms);
-  assert.ok(Math.abs(offer.instalment*6-long.instalment)<long.instalment*.03,`${offer.instalment*6} against ${long.instalment}`);assert.ok(Math.abs(offer.totalInterest-long.totalInterest)<long.totalInterest*.03);
-  assert.equal(monthlyInterest(52_800_000,600,5)*6,monthlyInterest(52_800_000,600));
-  // The first instalment still comes after a full 30 days, and patience lasts as long in days.
-  drawLoan(short,{kind:'project',amount:offer.amount,rateBp:offer.rateBp,termMonths:offer.termMonths,instalment:offer.instalment,graceMonths:1,stationIds:[]});assert.equal(short.company.bank.loans[0]!.firstDueMonth,6);
-  postOperatingCost(short,short.company.cash,'company:1','Spent');
-  const step=()=>{short.tick+=5*DAY;advanceBank(short);return short.company.bank.loans[0]!;};
-  for(let i=0;i<5;i++)assert.equal(step().missedInRow,0);
-  for(let i=1;i<18;i++)assert.deepEqual([step().missedInRow,short.company.bank.loans[0]!.rescue],[i,false]);
-  assert.equal(step().rescue,true);assert.doesNotThrow(()=>deserialize(serialize(short)));
+test('with the 60-day year the bank still counts in 30-day periods: same terms, same instalment, same dates',()=>{
+  const short=chooseCalendar(createNorwayGameState(),60),long=createNorwayGameState();
+  for(const state of [short,long]){state.company.cash=25_000_000;state.company.openingCash=25_000_000;}
+  assert.deepEqual(bankApplicant(short),bankApplicant(long));assert.deepEqual(evaluateLoan(firstLine,bankApplicant(short),{amount:52_800_000,termMonths:36},terms),evaluateLoan(firstLine,bankApplicant(long),{amount:52_800_000,termMonths:36},terms));
+  // 90 days of the same daily business give the same profit per period in both calendars.
+  for(const [state,days] of [[short,5],[long,30]] as const){state.tick=120*DAY;state.operations.monthlyAccounts=Array.from({length:120/days},(_,month)=>({month,revenue:days*100_000,operatingCost:days*20_000,capitalCost:0}));}
+  assert.equal(bankApplicant(short).monthlyProfit,2_400_000);assert.equal(bankApplicant(long).monthlyProfit,2_400_000);assert.equal(creditLineLimit(short),creditLineLimit(long));
+  for(const state of [short,long]){state.tick=5*DAY;drawLoan(state,{kind:'project',amount:30_000_000,rateBp:600,termMonths:36,instalment:912_700,graceMonths:1,stationIds:[]});}
+  assert.equal(short.company.bank.loans[0]!.firstDueMonth,2);
+  // No instalment at the short calendar's month ends, one every 30 days.
+  for(let day=10;day<=120;day+=5){short.tick=day*DAY;advanceBank(short);assert.equal(short.company.bank.loans[0]!.monthsPaid,day>=120?3:day>=90?2:day>=60?1:0,`day ${day}`);}
+  for(let day=30;day<=120;day+=30){long.tick=day*DAY;advanceBank(long);}
+  assert.deepEqual(short.company.bank,long.company.bank);assert.equal(short.company.cash,long.company.cash);assert.doesNotThrow(()=>deserialize(serialize(short)));
 });
 
-test('Rhine and Tyne: the same rules in their currency; the Rhine opening is honestly refused, Tyne is too slow to carry a loan',t=>{
+test('Rhine and Tyne: the same rules with their own fares; both openings can be financed in part',t=>{
   for(const region of ['rhine','tyne'] as const){
     const world=plannedOpening(region),state=world.game.snapshot(),figures=world.figures(),summary=planSummary(figures),applicant=bankApplicant(state),regional=bankTerms(state.campaignId);
     const request=defaultLoanRequest(summary,applicant,regional),decision=evaluateLoan(summary,applicant,request,regional);
-    t.diagnostic(`${region}: cost ${figures.projectCost/100}, forecast ${figures.monthlyProfit/100}, asked ${request.amount/100}, ${decision.kind}${decision.kind==='rejected'?` (${decision.reason}), at most ${decision.limits.max[60]!/100}`:''}`);
-    assert.equal(decision.limits.needed,0,'the normal start pays the opening from cash');assert.equal(decision.kind,'rejected');assert.ok(decision.kind==='rejected'&&decision.reason==='income');
-    if(region==='rhine')assert.equal(decision.limits.max[60],16_300_000);
-    assert.equal(regional.bankStartCash,null);
+    t.diagnostic(`${region}: cost ${figures.projectCost/100}, forecast ${figures.monthlyProfit/100}, payback ${figures.paybackMonths}, asked ${request.amount/100}, ${decision.kind}${decision.kind==='rejected'?` (${decision.reason})`:` ${decision.offer.amount/100} over ${decision.offer.termMonths} at ${decision.offer.instalment/100}`}, at most ${decision.limits.max[60]!/100}`);
+    assert.equal(decision.limits.needed,0,'the normal start pays the opening from cash');assert.equal(request.amount,decision.limits.byOwnShare);
+    // The bank's usual 70 % is more than these lines carry: it answers with the amount their income covers.
+    assert.equal(decision.kind,'counter');assert.ok(decision.kind==='counter'&&decision.change==='amount'&&decision.offer.amount===decision.limits.max[decision.offer.termMonths]);
+    assert.ok(decision.kind==='counter'&&decision.offer.coverage>=regional.coverage);assert.equal(regional.bankStartCash,null);
   }
   assert.equal(bankTerms(europeCampaigns.rhine.id).creditLine.floor,2_500_000);assert.equal(bankApplicant(createInitialState(europeCampaigns.tyne)).rateBp,600);
 });

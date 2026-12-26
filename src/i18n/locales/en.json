@@ -1009,12 +1009,18 @@
     "route.reason.required.mixed": "Only a bridge and a tunnel work here: too steep for {grade} % and too deep for a {height} m embankment",
     "route.hint.ground": "A way over land exists: {price}.",
     "route.hint.ground.action": "Choose over land",
+    "Loan paid out": "Loan paid out",
+    "Founder loan paid out": "Founder loan paid out",
+    "Loan interest": "Loan interest",
+    "Loan repayment": "Loan repayment",
+    "Credit line interest": "Credit line interest",
     "bank.per.month": "a month",
     "bank.per.days": "every 30 days",
     "bank.term.months.one": "{count} month",
     "bank.term.months.other": "{count} months",
     "bank.term.periods.one": "{count} instalment, one every 30 days",
     "bank.term.periods.other": "{count} instalments, one every 30 days",
+    "bank.term.days": "{count} days",
     "bank.forecast": "Earns about {amount} {per} · pays for itself in {term}",
     "bank.forecast.years": "Earns about {amount} {per} · pays for itself in about {years} years",
     "bank.forecast.slow": "Earns about {amount} {per}. That will hardly ever pay for the line.",
@@ -1145,11 +1151,6 @@
     "bank.notice.recovered": "You have caught up ({amount} overdue). The normal instalments continue; you owe {rest}.",
     "bank.notice.repaid": "Loan repaid ({amount})! The next one will be cheaper. You still owe {rest}.",
     "bank.start.title": "Start with a bank loan",
-    "bank.start.copy": "Little money of your own, but a loan for your first line. For players who know the basics.",
-    "Loan paid out": "Loan paid out",
-    "Founder loan paid out": "Founder loan paid out",
-    "Loan interest": "Loan interest",
-    "Loan repayment": "Loan repayment",
-    "Credit line interest": "Credit line interest"
+    "bank.start.copy": "Little money of your own, but a loan for your first line. For players who know the basics."
   }
 }

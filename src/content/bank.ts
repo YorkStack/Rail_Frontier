@@ -16,7 +16,7 @@ export const forecastRules=Object.freeze({
 export type CreditGrade='A'|'B'|'C'|'D';
 
 export interface BankTerms {
-  /** Terms a player can choose, in months. */
+  /** Terms a player can choose: numbers of instalments, one every 30 days. */
   termsMonths:readonly number[];
   defaultTermMonths:number;
   /** The player pays at least this share of a project from their own money. */

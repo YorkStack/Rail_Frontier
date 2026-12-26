@@ -4,7 +4,7 @@ These are the implemented initial economic rules. Values are data-driven balance
 
 ## Calendar and demand
 
-1 economic day = 1,200 ticks. 30-day month / 360-day year. Generate destination-specific passenger queues once at each day boundary. A new company also starts with one ordinary daily batch dated tick 0, so its first train does not leave empty; loading a save never adds a batch. A town produces floor(population×0.025) passengers per day. Destination weights: sqrt(destinationPopulation)/(1+straightLineDistanceKm/10), excluding origin. Allocate integer totals by largest remainder, ties by town ID. Cap each OD queue at seven days of its current generation; no stochastic hidden arrivals required. Town attractiveness/service multipliers can later modify weights using the same queues.
+1 economic day = 1,200 ticks. A company's year has 360 days (default) or 60 days, chosen when it is founded; a month is a twelfth of it, so 30 or 5 days. `calendarOf(state)` in `src/simulation/calendar.ts` is the only source of these lengths. Fares, demand, running costs, upkeep, growth points, construction time and factory output count economic days and are the same in both calendars. Years, building and street eras, vehicle dates, monthly reports, ledger compaction windows, building age and the yearly renewal limit follow the calendar. Generate destination-specific passenger queues once at each day boundary. A new company also starts with one ordinary daily batch dated tick 0, so its first train does not leave empty; loading a save never adds a batch. A town produces floor(population×0.025) passengers per day. Destination weights: sqrt(destinationPopulation)/(1+straightLineDistanceKm/10), excluding origin. Allocate integer totals by largest remainder, ties by town ID. Cap each OD queue at seven days of its current generation; no stochastic hidden arrivals required. Town attractiveness/service multipliers can later modify weights using the same queues.
 
 Coverage assigns a town to the closest eligible station within StationDefinition.coverageRadiusM, ties by station ID. A town's demand belongs to one station at a time; coverage changes never duplicate queues. Passengers board only when their destination station lies on the planned service and free coach capacity exists. Board oldest queues first with stable destination ordering. Unserved passengers remain queued up to the cap.
 
@@ -12,9 +12,23 @@ Coverage assigns a town to the closest eligible station within StationDefinition
 
 CargoLot quantities are integers. Every transfer debits the source and credits the destination atomically; capacity and destination are validated first. Track actual loaded travel distance, so reverse/extra edges do not teleport cargo or use screen distances. Passenger fare at destination = quantity × (2,000 + round(distanceKm×800)) minor units. A delivered lot is removed in the same commit that posts its fare and delivery total. No payment on boarding or intermediate stop. Midnight/autosave/dwell reload must not pay twice.
 
-Freight starts only after the passenger gate. Forest produces timber into capped storage, sawmill atomically consumes timber and creates lumber, town consumes delivered lumber. IndustryRecipe governs quantities/cycle ticks and storage limits. Pause freezes cycle progress. Production does not invent missing inputs or discard overflow silently. Freight payment = quantity × (3,000 + round(distanceKm×400)) minor units. All regions read the same table in `src/content/tariffs.ts`; `docs/studio/BALANCE_RESULTS.md` records the measured balance.
+Freight starts only after the passenger gate. Forest produces timber into capped storage, sawmill atomically consumes timber and creates lumber, town consumes delivered lumber. IndustryRecipe governs quantities/cycle ticks and storage limits. Pause freezes cycle progress. Production does not invent missing inputs or discard overflow silently. Freight payment = quantity × (3,000 + round(distanceKm×400)) minor units. These are Norway's fares. Rhine and Tyne have their own tables in `src/content/tariffs.ts`, chosen by campaign ID; `docs/studio/BALANCE_RESULTS.md` records the measured balance.
 
 Waiting mail is an outbound town stock capped at seven current daily batches. Each passenger coach has a separate 24-unit mail compartment, so occupied seats do not displace mail and mail does not displace passengers. At a covered route stop, the train loads local mail for the farthest other covered settlement on that route; equal distances resolve by town ID and then station ID. Mail remains addressed to that station through intermediate stops. Destination payment = quantity × (1,000 + round(distanceKm×400)) minor units. Delivery removes the lot, increments the global mail total and posts one `mail` transaction atomically; the same halt may then load new outbound mail.
+
+## Town growth
+
+`src/content/town-growth.ts` holds every constant and `src/simulation/town-development.ts` the rules. Once a day, in town ID order: local carts, building sites, activity, growth points, a new site, residents, mail. Passenger demand follows.
+
+Activity is 35, plus while a train serves the town 25, up to 15 for the share of passengers who boarded (a 14-day average), 5 while at most three days of mail wait, and 20 once material has arrived and no site is waiting. Each point above 45 is one growth point. At 600 points a site opens, up to four at a time. The first service grants 500 points once. Served towns also gain 0.015% residents a day without construction.
+
+A site has three stages that take 10, 20 and 10 units from the town store. A supplied stage lasts 6 days, an unsupplied one 24. A finished building brings 20 residents. A town with no free plot, or every third site, renews the oldest unprotected building of an earlier era that is at least 40 years old; this starts with 3 days of demolition, brings 10 residents and is limited to 5% of the buildings per calendar year.
+
+The store holds 120 units; `townEconomy.lumberDemand` is its free space. Norway uses lumber, Rhine and Tyne use `materials` from a brickworks near the second town. A delivery pays the freight fare plus 2,000 minor units per unit. If the same station covers the town and a producer, carts move up to 4 units a day without income, but always leave 14 units for the railway. Without a delivery, sites and growth slow down but never stop.
+
+`extendTrain` couples wagons to a train standing at a station. It checks platforms, availability and cash and posts one vehicle expense.
+
+`townNeeds(state)` in `src/simulation/town-needs.ts` lists each town's open demand, material balance and growth limit. It only reads the state.
 
 ## Finance
 

@@ -6,6 +6,7 @@ import { routeCommandHandlers } from './routes.js';
 import { electrificationCommandHandlers } from './electrification.js';
 import { starterAidCommandHandlers } from './starter-aid.js';
 import { bankCommandHandlers } from './bank.js';
+import { extendTrainCommandHandlers } from './extend-train.js';
 import type { CommandEnvelope, CommandResult, GameApplication, WorldRenderer } from './ports.js';
 import { freezeCommittedState,snapshotState } from './snapshot.js';
 import type { GameState, Speed } from '../domain/model.js';
@@ -50,7 +51,7 @@ export class RailFrontierGame implements GameApplication {
     this.terrain=new EngineeredTerrain(baseTerrain,this.state.operations.terrain);
     this.published=snapshotState(this.state);
     this.previousPublished=this.published;
-    this.handlers={...baseCommandHandlers,...constructionCommandHandlers,...stationCommandHandlers,...trainCommandHandlers,...routeCommandHandlers,...electrificationCommandHandlers,...starterAidCommandHandlers,...bankCommandHandlers,...options.handlers};
+    this.handlers={...baseCommandHandlers,...constructionCommandHandlers,...stationCommandHandlers,...trainCommandHandlers,...routeCommandHandlers,...electrificationCommandHandlers,...starterAidCommandHandlers,...bankCommandHandlers,...extendTrainCommandHandlers,...options.handlers};
     this.stepSystems=options.stepSystems??createSimulationSystems();
     this.runtimeSpeed=options.initialSpeed??1;
     this.clock=new SimulationClock(()=>this.step());

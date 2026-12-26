@@ -2,8 +2,7 @@ import {stationDefinition} from '../content/stations.js';
 import type {GameState,Id,Money,Station} from '../domain/model.js';
 import {RailNetwork} from '../rail/graph.js';
 import {stationHasExternalConnection} from '../rail/station-layout.js';
-import {calendarOf} from '../simulation/calendar.js';
-import {consistFigures,forecastShuttle,paybackMonths,recommendedConsist,shortestPlatformM,type Consist,type ShuttleForecast} from '../simulation/forecast.js';
+import {consistFigures,FORECAST_DAYS,forecastShuttle,paybackMonths,recommendedConsist,shortestPlatformM,type Consist,type ShuttleForecast} from '../simulation/forecast.js';
 import {validateCommand,type CommandContext} from './commands.js';
 import {constructionCommandHandlers} from './construction.js';
 import type {GameCommand} from './ports.js';
@@ -31,7 +30,7 @@ export interface PlanFigures {
   forecast:ShuttleForecast|null;
   /** Daily upkeep the plan adds. */
   upkeepPerDay:Money;
-  /** Cautious result of the plan per calendar month; negative when it only costs upkeep. */
+  /** Cautious result of the plan per 30 days; negative when it only costs upkeep. */
   monthlyProfit:Money;
   /** Monthly running cost and upkeep of the plan. */
   monthlyCost:Money;
@@ -79,6 +78,6 @@ export function planFigures(state:Readonly<GameState>,plan:PurchasePlan,context:
     if(consist)trainCost=consistFigures(consist).purchaseCost;
   }
   const cost=buildCost+trainCost,paidShare=stops.filter(fresh).reduce((sum,item)=>sum+item.constructionCost,0),projectCost=cost+paidShare;
-  const monthlyCost=forecast?.cost??calendarOf(state).daysPerMonth*upkeepPerDay,monthlyProfit=forecast?.profit??-monthlyCost;
+  const monthlyCost=forecast?.cost??FORECAST_DAYS*upkeepPerDay,monthlyProfit=forecast?.profit??-monthlyCost;
   return {buildCost,trainCost,cost,paidShare,projectCost,stationIds:stops.map(item=>item.id),consist,forecast,upkeepPerDay,monthlyProfit,monthlyCost,paybackMonths:paybackMonths(projectCost,monthlyProfit)};
 }
