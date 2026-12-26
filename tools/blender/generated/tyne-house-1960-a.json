@@ -1,0 +1,115 @@
+{
+ "source": "tyne-house-1960-a",
+ "job": "65ed5928-8005-4665-9f52-2b76c33a49bc",
+ "model": "tripo_3d",
+ "prompt": "A pair of plain English council houses from 1960, two storeys, compact rectangular block, light buff-brown brick walls with pale grey render panels between wide white framed windows, two simple front doors with flat concrete canopies, low pitched gable roof with dark grey concrete tiles, one low chimney, windows on front and rear, realistic, no signs, neutral even lighting, clean game asset, isolated building",
+ "negative_prompt": "text, sign, lettering, people, ground, trees, vehicles",
+ "outputs": [
+  {
+   "region": "tyne",
+   "id": "tyne-house-1960-a",
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 2780,
+   "lod1": 580,
+   "texture": [
+    512,
+    64
+   ],
+   "maxTriangles": [
+    2800,
+    600
+   ],
+   "maxBytes": [
+    400000,
+    60000
+   ],
+   "rotate": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    11.8,
+    9.4,
+    8.6
+   ],
+   "mesh": "RF_Body",
+   "material": "RF_HF_tyne_house_1960_a",
+   "glassMesh": "RF_Window",
+   "glassMaterial": "RF_Glass_tyne",
+   "gamma": 0.85,
+   "glass": {
+    "mode": "light",
+    "minValue": 0.42,
+    "maxChroma": 0.13,
+    "grid": [
+     2,
+     2
+    ],
+    "bar": 0.03,
+    "minW": 0.5,
+    "maxW": 2.4,
+    "minH": 0.6,
+    "maxH": 2.4,
+    "minZ": 0.8,
+    "maxZ": 14,
+    "inset": 0.12,
+    "fill": 0.5,
+    "diagonal": true,
+    "step": 0.06
+   },
+   "glassLod1": {
+    "grid": [
+     1,
+     1
+    ],
+    "bar": 0
+   },
+   "rebake": {
+    "voxel": 0.13,
+    "reach": 0.35
+   },
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "footprint_nw": [
+     -5.5,
+     -4.25,
+     0
+    ],
+    "footprint_se": [
+     5.5,
+     4.25,
+     0
+    ],
+    "entrance": [
+     -3.9,
+     -4.25,
+     0
+    ],
+    "entrance_outward": [
+     -3.9,
+     -5.25,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "footprint_nw",
+    "footprint_se",
+    "entrance",
+    "entrance_outward"
+   ],
+   "maxDimensionsM": [
+    21,
+    15,
+    15
+   ],
+   "beside": "assets/runtime/models/tyne/tyne-brick-house_lod0.glb"
+  }
+ ]
+}

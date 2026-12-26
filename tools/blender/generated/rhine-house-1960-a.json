@@ -1,0 +1,115 @@
+{
+ "source": "rhine-house-1960-a",
+ "job": "1c1a4f72-30d0-4a0e-b8a9-58645a0f5da0",
+ "model": "tripo_3d",
+ "prompt": "A plain West German post-war apartment house from 1960, three storeys, compact block, smooth pale mint and cream plaster walls, regular plain wide windows with thin white frames on all four sides, small balconies with metal railings on one side, glazed front door with thin concrete canopy in the middle of the front, low pitched red-brown tiled gable roof, realistic, no signs, neutral even lighting, clean game asset, isolated building",
+ "negative_prompt": "text, sign, lettering, people, ground, trees, vehicles",
+ "outputs": [
+  {
+   "region": "rhine",
+   "id": "rhine-house-1960-a",
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 2780,
+   "lod1": 580,
+   "texture": [
+    512,
+    64
+   ],
+   "maxTriangles": [
+    2800,
+    600
+   ],
+   "maxBytes": [
+    400000,
+    60000
+   ],
+   "rotate": [
+    0,
+    0,
+    -90
+   ],
+   "size": [
+    12.0,
+    9.6,
+    10.0
+   ],
+   "mesh": "RF_Body",
+   "material": "RF_HF_rhine_house_1960_a",
+   "glassMesh": "RF_Window",
+   "glassMaterial": "RF_Glass_rhine",
+   "gamma": 0.85,
+   "glass": {
+    "mode": "light",
+    "minValue": 0.42,
+    "maxChroma": 0.13,
+    "grid": [
+     2,
+     2
+    ],
+    "bar": 0.03,
+    "minW": 0.5,
+    "maxW": 2.4,
+    "minH": 0.6,
+    "maxH": 2.4,
+    "minZ": 0.8,
+    "maxZ": 14,
+    "inset": 0.12,
+    "fill": 0.5,
+    "diagonal": true,
+    "step": 0.06
+   },
+   "glassLod1": {
+    "grid": [
+     1,
+     1
+    ],
+    "bar": 0
+   },
+   "rebake": {
+    "voxel": 0.13,
+    "reach": 0.35
+   },
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "footprint_nw": [
+     -5.5,
+     -4.25,
+     0
+    ],
+    "footprint_se": [
+     5.5,
+     4.25,
+     0
+    ],
+    "entrance": [
+     0,
+     -4.25,
+     0
+    ],
+    "entrance_outward": [
+     0,
+     -5.25,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "footprint_nw",
+    "footprint_se",
+    "entrance",
+    "entrance_outward"
+   ],
+   "maxDimensionsM": [
+    21,
+    15,
+    15
+   ],
+   "beside": "assets/runtime/models/rhine/rhine-half-timber_lod0.glb"
+  }
+ ]
+}

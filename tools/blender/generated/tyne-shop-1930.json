@@ -1,0 +1,115 @@
+{
+ "source": "tyne-shop-1930",
+ "job": "964d6ad2-d3ed-4fc2-8f37-e73a84cf016b",
+ "model": "tripo_3d",
+ "prompt": "An English parade of three small shops from the 1930s, long two-storey dark red brick building almost twice as long as deep, ground floor with three wide shop windows with green and cream tiled frames and three recessed doors on the long front, upper floor with white framed metal windows, small stepped brick parapet over the middle, slate roof behind, realistic, no signs, no lettering, neutral even lighting, clean game asset, isolated building",
+ "negative_prompt": "text, sign, lettering, logo, people, ground, trees, vehicles",
+ "outputs": [
+  {
+   "region": "tyne",
+   "id": "tyne-shop-1930",
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 2780,
+   "lod1": 580,
+   "texture": [
+    512,
+    64
+   ],
+   "maxTriangles": [
+    2800,
+    600
+   ],
+   "maxBytes": [
+    400000,
+    60000
+   ],
+   "rotate": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    18.6,
+    8.8,
+    10.4
+   ],
+   "mesh": "RF_Body",
+   "material": "RF_HF_tyne_shop_1930",
+   "glassMesh": "RF_Window",
+   "glassMaterial": "RF_Glass_tyne",
+   "gamma": 0.85,
+   "glass": {
+    "mode": "light",
+    "minValue": 0.42,
+    "maxChroma": 0.13,
+    "grid": [
+     2,
+     2
+    ],
+    "bar": 0.03,
+    "minW": 0.5,
+    "maxW": 2.4,
+    "minH": 0.6,
+    "maxH": 2.4,
+    "minZ": 0.8,
+    "maxZ": 14,
+    "inset": 0.12,
+    "fill": 0.5,
+    "diagonal": true,
+    "step": 0.06
+   },
+   "glassLod1": {
+    "grid": [
+     1,
+     1
+    ],
+    "bar": 0
+   },
+   "rebake": {
+    "voxel": 0.13,
+    "reach": 0.35
+   },
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "footprint_nw": [
+     -9.0,
+     -5.0,
+     0
+    ],
+    "footprint_se": [
+     9.0,
+     5.0,
+     0
+    ],
+    "entrance": [
+     0,
+     -5.0,
+     0
+    ],
+    "entrance_outward": [
+     0,
+     -6.0,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "footprint_nw",
+    "footprint_se",
+    "entrance",
+    "entrance_outward"
+   ],
+   "maxDimensionsM": [
+    21,
+    15,
+    15
+   ],
+   "beside": "assets/runtime/models/tyne/tyne-brick-house_lod0.glb"
+  }
+ ]
+}

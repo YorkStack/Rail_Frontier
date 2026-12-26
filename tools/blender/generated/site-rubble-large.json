@@ -1,0 +1,146 @@
+{
+ "source": "site-rubble-large",
+ "job": "5dbb768a-da5c-4c48-8d37-b69e70e1bd61",
+ "model": "tripo_3d",
+ "prompt": "Rubble of a long demolished building, low flat heap almost twice as long as deep of broken bricks, plaster lumps, splintered roof beams and roof tiles, two broken low wall stumps with half a window opening still standing, realistic, neutral even lighting, clean game asset, isolated object",
+ "negative_prompt": "text, people, vehicles, grass, trees, fire",
+ "outputs": [
+  {
+   "region": "norway",
+   "folder": "site",
+   "id": "site-rubble-large",
+   "kind": "infrastructure",
+   "smooth": 30,
+   "lod0": 790,
+   "lod1": 150,
+   "texture": [
+    256,
+    64
+   ],
+   "maxTriangles": [
+    800,
+    150
+   ],
+   "maxBytes": [
+    90000,
+    25000
+   ],
+   "rotate": [
+    0,
+    0,
+    -90
+   ],
+   "size": [
+    18.5,
+    10.6,
+    3.0
+   ],
+   "mesh": "RF_Site_Prop",
+   "material": "RF_Site_rubble_large",
+   "gamma": 0.85,
+   "saturation": 0.8,
+   "rebake": {
+    "voxel": 0.2,
+    "reach": 0.45
+   },
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "forward_probe": [
+     0,
+     1,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "forward_probe"
+   ],
+   "maxDimensionsM": [
+    20,
+    4,
+    12
+   ],
+   "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
+   "rebakeNear": {
+    "voxel": 0.13,
+    "reach": 0.35
+   }
+  },
+  {
+   "region": "norway",
+   "folder": "site",
+   "id": "site-rubble-small",
+   "kind": "infrastructure",
+   "smooth": 30,
+   "lod0": 790,
+   "lod1": 150,
+   "texture": [
+    256,
+    64
+   ],
+   "maxTriangles": [
+    800,
+    150
+   ],
+   "maxBytes": [
+    90000,
+    25000
+   ],
+   "rotate": [
+    0,
+    0,
+    -90
+   ],
+   "size": [
+    9.0,
+    11.0,
+    2.8
+   ],
+   "mesh": "RF_Site_Prop",
+   "material": "RF_Site_rubble_small",
+   "gamma": 0.85,
+   "saturation": 0.8,
+   "rebake": {
+    "voxel": 0.2,
+    "reach": 0.45
+   },
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "forward_probe": [
+     0,
+     1,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "forward_probe"
+   ],
+   "maxDimensionsM": [
+    10,
+    4,
+    12
+   ],
+   "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
+   "rebakeNear": {
+    "voxel": 0.13,
+    "reach": 0.35
+   },
+   "trim": [
+    [
+     1,
+     0.5,
+     null
+    ]
+   ]
+  }
+ ]
+}

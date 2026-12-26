@@ -1,0 +1,115 @@
+{
+ "source": "arizona-house-1930-a",
+ "job": "c6261a5c-8a58-4675-a667-b54b87d8ff51",
+ "model": "tripo_3d",
+ "prompt": "An American craftsman bungalow from the 1930s in Arizona, single storey, tan wooden shingle and stucco walls, wide covered front porch with two tapered stone columns, low pitched brown shingle gable roof with deep eaves, wooden front door in the middle, white framed windows on all four sides, stone chimney, realistic, no signs, neutral even lighting, clean game asset, isolated building",
+ "negative_prompt": "text, sign, lettering, people, ground, cactus, vehicles",
+ "outputs": [
+  {
+   "region": "arizona",
+   "id": "arizona-house-1930-a",
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 2780,
+   "lod1": 580,
+   "texture": [
+    512,
+    64
+   ],
+   "maxTriangles": [
+    2800,
+    600
+   ],
+   "maxBytes": [
+    400000,
+    60000
+   ],
+   "rotate": [
+    0,
+    0,
+    -90
+   ],
+   "size": [
+    11.8,
+    11.6,
+    6.4
+   ],
+   "mesh": "RF_Body",
+   "material": "RF_HF_arizona_house_1930_a",
+   "glassMesh": "RF_Window",
+   "glassMaterial": "RF_Glass_AZ",
+   "gamma": 0.85,
+   "glass": {
+    "mode": "light",
+    "minValue": 0.42,
+    "maxChroma": 0.13,
+    "grid": [
+     2,
+     2
+    ],
+    "bar": 0.03,
+    "minW": 0.5,
+    "maxW": 2.4,
+    "minH": 0.6,
+    "maxH": 2.4,
+    "minZ": 0.8,
+    "maxZ": 14,
+    "inset": 0.12,
+    "fill": 0.5,
+    "diagonal": true,
+    "step": 0.06
+   },
+   "glassLod1": {
+    "grid": [
+     1,
+     1
+    ],
+    "bar": 0
+   },
+   "rebake": {
+    "voxel": 0.13,
+    "reach": 0.35
+   },
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "footprint_nw": [
+     -5.5,
+     -5.5,
+     0
+    ],
+    "footprint_se": [
+     5.5,
+     5.5,
+     0
+    ],
+    "entrance": [
+     0,
+     -5.5,
+     0
+    ],
+    "entrance_outward": [
+     0,
+     -6.5,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "footprint_nw",
+    "footprint_se",
+    "entrance",
+    "entrance_outward"
+   ],
+   "maxDimensionsM": [
+    21,
+    15,
+    15
+   ],
+   "beside": "assets/runtime/models/arizona/arizona-timber-house-gable_lod0.glb"
+  }
+ ]
+}

@@ -1,0 +1,306 @@
+{
+ "source": "norway-house-1990-b",
+ "job": "20ae73f8-3086-43df-8789-ee86ac9f97e1",
+ "model": "tripo_3d",
+ "prompt": "A modern Norwegian timber house from 1990, one and a half storeys, vertical timber cladding stained dark moss green with white trim, asymmetrical steep gable roof with dark red tiles and two dormers, large triangular gable window, glazed entrance porch at the front, white framed windows on all four sides, realistic, no signs, neutral even lighting, clean game asset, isolated building",
+ "negative_prompt": "text, sign, lettering, people, ground, trees, vehicles",
+ "outputs": [
+  {
+   "region": "norway",
+   "id": "norway-house-1990-b",
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 2780,
+   "lod1": 580,
+   "texture": [
+    512,
+    64
+   ],
+   "maxTriangles": [
+    2800,
+    600
+   ],
+   "maxBytes": [
+    400000,
+    60000
+   ],
+   "rotate": [
+    0,
+    0,
+    -90
+   ],
+   "size": [
+    9.4,
+    12.8,
+    9.9
+   ],
+   "mesh": "RF_Body",
+   "material": "RF_HF_norway_house_1990_b",
+   "glassMesh": "RF_Window",
+   "glassMaterial": "RF_Glass",
+   "gamma": 0.85,
+   "rebake": {
+    "voxel": 0.13,
+    "reach": 0.35
+   },
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "footprint_nw": [
+     -4.5,
+     -6.0,
+     0
+    ],
+    "footprint_se": [
+     4.5,
+     6.0,
+     0
+    ],
+    "entrance": [
+     0,
+     -6.0,
+     0
+    ],
+    "entrance_outward": [
+     0,
+     -7.0,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "footprint_nw",
+    "footprint_se",
+    "entrance",
+    "entrance_outward"
+   ],
+   "maxDimensionsM": [
+    21,
+    15,
+    15
+   ],
+   "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
+   "openings": {
+    "front": [
+     [
+      -0.65,
+      0.65,
+      6.4,
+      7.7,
+      2,
+      2
+     ],
+     [
+      -0.52,
+      0.62,
+      4.23,
+      5.29,
+      2,
+      2
+     ],
+     [
+      -1.15,
+      1.0,
+      0.55,
+      2.7,
+      4,
+      2
+     ]
+    ],
+    "right": [
+     [
+      -1.83,
+      -0.98,
+      6.73,
+      7.67,
+      2,
+      2
+     ],
+     [
+      1.82,
+      2.67,
+      6.73,
+      7.67,
+      2,
+      2
+     ],
+     [
+      -3.58,
+      -2.62,
+      4.25,
+      5.35,
+      2,
+      2
+     ],
+     [
+      -3.58,
+      -2.62,
+      1.55,
+      2.65,
+      2,
+      2
+     ],
+     [
+      -1.42,
+      -0.47,
+      4.25,
+      5.35,
+      2,
+      2
+     ],
+     [
+      -1.42,
+      -0.47,
+      1.55,
+      2.65,
+      2,
+      2
+     ],
+     [
+      1.69,
+      2.65,
+      4.25,
+      5.35,
+      2,
+      2
+     ],
+     [
+      1.69,
+      2.65,
+      1.55,
+      2.65,
+      2,
+      2
+     ],
+     [
+      3.82,
+      4.77,
+      4.25,
+      5.35,
+      2,
+      2
+     ],
+     [
+      3.82,
+      4.77,
+      1.55,
+      2.65,
+      2,
+      2
+     ]
+    ],
+    "back": [
+     [
+      -0.57,
+      0.57,
+      6.5,
+      7.7,
+      2,
+      2
+     ],
+     [
+      -0.6,
+      0.6,
+      4.21,
+      5.31,
+      2,
+      2
+     ],
+     [
+      -0.6,
+      0.6,
+      1.55,
+      2.65,
+      2,
+      2
+     ]
+    ],
+    "left": [
+     [
+      -2.67,
+      -1.82,
+      6.73,
+      7.67,
+      2,
+      2
+     ],
+     [
+      0.98,
+      1.83,
+      6.73,
+      7.67,
+      2,
+      2
+     ],
+     [
+      -4.77,
+      -3.82,
+      4.25,
+      5.35,
+      2,
+      2
+     ],
+     [
+      -4.77,
+      -3.82,
+      1.55,
+      2.65,
+      2,
+      2
+     ],
+     [
+      -2.68,
+      -1.73,
+      4.25,
+      5.35,
+      2,
+      2
+     ],
+     [
+      -2.68,
+      -1.73,
+      1.55,
+      2.65,
+      2,
+      2
+     ],
+     [
+      0.47,
+      1.42,
+      4.25,
+      5.35,
+      2,
+      2
+     ],
+     [
+      0.47,
+      1.42,
+      1.55,
+      2.65,
+      2,
+      2
+     ],
+     [
+      2.57,
+      3.52,
+      4.25,
+      5.35,
+      2,
+      2
+     ],
+     [
+      2.57,
+      3.52,
+      1.55,
+      2.65,
+      2,
+      2
+     ]
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,226 @@
+{
+ "source": "norway-house-1960-a",
+ "job": "880a735a-6a58-47f0-ba47-9ae4f5df8e91",
+ "model": "tripo_3d",
+ "prompt": "A plain Norwegian post-war family house from 1960, two storeys, compact rectangular, vertical timber cladding painted dark red-brown on the upper floor and white painted concrete lower floor, wide plain windows without glazing bars on all four sides, low pitched gable roof with grey tiles, front door with small concrete steps in the middle of the front, small balcony, one chimney, realistic, no signs, neutral even lighting, clean game asset, isolated building",
+ "negative_prompt": "text, sign, lettering, people, ground, trees, vehicles",
+ "outputs": [
+  {
+   "region": "norway",
+   "id": "norway-house-1960-a",
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 2780,
+   "lod1": 580,
+   "texture": [
+    512,
+    64
+   ],
+   "maxTriangles": [
+    2800,
+    600
+   ],
+   "maxBytes": [
+    400000,
+    60000
+   ],
+   "rotate": [
+    0,
+    0,
+    -90
+   ],
+   "size": [
+    11.4,
+    10.8,
+    7.0
+   ],
+   "mesh": "RF_Body",
+   "material": "RF_HF_norway_house_1960_a",
+   "glassMesh": "RF_Window",
+   "glassMaterial": "RF_Glass",
+   "gamma": 0.85,
+   "rebake": {
+    "voxel": 0.13,
+    "reach": 0.35
+   },
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "footprint_nw": [
+     -5.5,
+     -5.0,
+     0
+    ],
+    "footprint_se": [
+     5.5,
+     5.0,
+     0
+    ],
+    "entrance": [
+     -0.75,
+     -5.0,
+     0
+    ],
+    "entrance_outward": [
+     -0.75,
+     -6.0,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "footprint_nw",
+    "footprint_se",
+    "entrance",
+    "entrance_outward"
+   ],
+   "maxDimensionsM": [
+    21,
+    15,
+    15
+   ],
+   "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
+   "openings": {
+    "front": [
+     [
+      -3.76,
+      -2.96,
+      3.52,
+      4.47,
+      2,
+      2
+     ],
+     [
+      -1.07,
+      -0.27,
+      3.52,
+      4.47,
+      2,
+      2
+     ],
+     [
+      1.15,
+      1.95,
+      3.52,
+      4.47,
+      2,
+      2
+     ],
+     [
+      3.23,
+      4.03,
+      3.52,
+      4.47,
+      2,
+      2
+     ],
+     [
+      -3.62,
+      -2.38,
+      1.2,
+      2.1,
+      3,
+      2
+     ],
+     [
+      3.27,
+      4.07,
+      1.2,
+      2.1,
+      2,
+      2
+     ]
+    ],
+    "right": [
+     [
+      3.15,
+      3.95,
+      3.48,
+      4.42,
+      2,
+      2
+     ],
+     [
+      3.15,
+      3.95,
+      1.12,
+      2.08,
+      2,
+      2
+     ]
+    ],
+    "back": [
+     [
+      -4.0,
+      -3.2,
+      3.52,
+      4.47,
+      2,
+      2
+     ],
+     [
+      -1.92,
+      -1.12,
+      3.52,
+      4.47,
+      2,
+      2
+     ],
+     [
+      0.8,
+      1.6,
+      3.52,
+      4.47,
+      2,
+      2
+     ],
+     [
+      3.03,
+      3.83,
+      3.52,
+      4.47,
+      2,
+      2
+     ],
+     [
+      -4.0,
+      -3.2,
+      1.17,
+      2.12,
+      2,
+      2
+     ],
+     [
+      3.03,
+      3.83,
+      1.17,
+      2.12,
+      2,
+      2
+     ]
+    ],
+    "left": [
+     [
+      -4.0,
+      -3.2,
+      3.48,
+      4.42,
+      2,
+      2
+     ],
+     [
+      -4.0,
+      -3.2,
+      1.12,
+      2.08,
+      2,
+      2
+     ]
+    ]
+   }
+  }
+ ]
+}

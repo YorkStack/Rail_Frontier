@@ -1,0 +1,116 @@
+{
+ "source": "tyne-house-1990-a",
+ "job": "33b61bd2-1025-4226-a907-9a640fde4ab9",
+ "model": "tripo_3d",
+ "prompt": "An English brick estate house from 1990, detached, two storeys, bright orange-red brick walls with a band of yellow brick, white plastic framed windows on all four sides, small tiled porch canopy over the front door in the middle of the front, one gabled front projection, steep gable roof with brown concrete tiles, realistic, no signs, neutral even lighting, clean game asset, isolated building",
+ "negative_prompt": "text, sign, lettering, people, ground, trees, vehicles",
+ "outputs": [
+  {
+   "region": "tyne",
+   "id": "tyne-house-1990-a",
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 2780,
+   "lod1": 580,
+   "texture": [
+    512,
+    64
+   ],
+   "maxTriangles": [
+    2800,
+    600
+   ],
+   "maxBytes": [
+    400000,
+    60000
+   ],
+   "rotate": [
+    0,
+    0,
+    -90
+   ],
+   "size": [
+    11.6,
+    10.2,
+    9.8
+   ],
+   "mesh": "RF_Body",
+   "material": "RF_HF_tyne_house_1990_a",
+   "glassMesh": "RF_Window",
+   "glassMaterial": "RF_Glass_tyne",
+   "gamma": 0.85,
+   "glass": {
+    "mode": "light",
+    "minValue": 0.42,
+    "maxChroma": 0.13,
+    "grid": [
+     2,
+     2
+    ],
+    "bar": 0.03,
+    "minW": 0.5,
+    "maxW": 2.4,
+    "minH": 0.6,
+    "maxH": 2.4,
+    "minZ": 0.8,
+    "maxZ": 14,
+    "inset": 0.12,
+    "fill": 0.5,
+    "diagonal": true,
+    "step": 0.06
+   },
+   "glassLod1": {
+    "grid": [
+     1,
+     1
+    ],
+    "bar": 0
+   },
+   "rebake": {
+    "voxel": 0.13,
+    "reach": 0.35
+   },
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "footprint_nw": [
+     -5.5,
+     -4.5,
+     0
+    ],
+    "footprint_se": [
+     5.5,
+     4.5,
+     0
+    ],
+    "entrance": [
+     0,
+     -4.5,
+     0
+    ],
+    "entrance_outward": [
+     0,
+     -5.5,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "footprint_nw",
+    "footprint_se",
+    "entrance",
+    "entrance_outward"
+   ],
+   "maxDimensionsM": [
+    21,
+    15,
+    15
+   ],
+   "beside": "assets/runtime/models/tyne/tyne-brick-house_lod0.glb",
+   "saturation": 0.7
+  }
+ ]
+}
