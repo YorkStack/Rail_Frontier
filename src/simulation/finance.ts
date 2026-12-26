@@ -1,17 +1,18 @@
 import { ECONOMY_INTERVAL_TICKS } from './clock.js';
 import { allocateId, type GameState, type Id, type Money, type Transaction } from '../domain/model.js';
+import { creditLineLimit } from './bank-credit-line.js';
 
 export const RUNNING_COST_DESCRIPTION='Train running cost';
 export type TransactionCategory=Transaction['category'];
 
-/** Upkeep and running costs may take cash this far below zero; purchases never may. */
+/** The smallest working-capital line: upkeep and running costs may take cash at least this far below zero; purchases never may. */
 export const OVERDRAFT_LIMIT:Money=2_500_000;
 
 export interface FinanceStatus {overdrawn:boolean;overdraft:Money;overdraftLimit:Money;limitReached:boolean}
 /** Derived from cash, so it needs no saved field. */
-export function financeStatus(state:Pick<GameState,'company'>):FinanceStatus {
-  const overdraft=Math.max(0,-state.company.cash);
-  return {overdrawn:overdraft>0,overdraft,overdraftLimit:OVERDRAFT_LIMIT,limitReached:overdraft>=OVERDRAFT_LIMIT};
+export function financeStatus(state:Pick<GameState,'company'|'campaignId'|'tick'|'operations'|'daysPerYear'>):FinanceStatus {
+  const overdraft=Math.max(0,-state.company.cash),overdraftLimit=creditLineLimit(state);
+  return {overdrawn:overdraft>0,overdraft,overdraftLimit,limitReached:overdraft>=overdraftLimit};
 }
 
 export interface TransactionPost {
@@ -33,12 +34,13 @@ function requirePositiveMoney(value:number,label:string):void {
 export function postTransaction(state:GameState,post:TransactionPost):Id<'transaction'> {
   requireMoney(post.amount,'Transaction amount');
   if(post.entityId.length===0||post.description.length===0)throw new Error('Transaction metadata is required');
-  const income=post.category==='passenger'||post.category==='mail'||post.category==='freight'||post.category==='grant';
+  const income=post.category==='passenger'||post.category==='mail'||post.category==='freight'||post.category==='grant'||post.category==='loan-draw';
   if(income!==post.amount>0)throw new Error('Transaction amount has the wrong sign for its category');
   if(reconcileCash(state)!==state.company.cash)throw new Error('Ledger does not reconcile');
   const cash=state.company.cash+post.amount;
   if(!Number.isSafeInteger(cash))throw new Error('Transaction exceeds finance range');
-  if(post.amount<0&&cash<(post.category==='maintenance'?-OVERDRAFT_LIMIT:0))throw new Error('Insufficient funds');
+  // Only running costs and interest on the credit line itself may use the line.
+  if(post.amount<0&&cash<(post.category==='maintenance'||post.category==='interest'?-creditLineLimit(state):0))throw new Error('Insufficient funds');
   const id=allocateId(state,'transaction');
   state.company.ledger.push(Object.freeze({id,tick:state.tick,...post}));
   state.company.cash=cash;
@@ -53,7 +55,7 @@ export function postExpense(state:GameState,category:'construction'|'vehicle'|'m
 /** Post as much of an operating cost as the overdraft allows. The rest is waived, so trains can keep earning. */
 export function postOperatingCost(state:GameState,amount:Money,entityId:string,description:string):Money {
   requirePositiveMoney(amount,'Expense');
-  const payable=Math.min(amount,Math.max(0,state.company.cash+OVERDRAFT_LIMIT));
+  const payable=Math.min(amount,Math.max(0,state.company.cash+creditLineLimit(state)));
   if(payable>0)postExpense(state,'maintenance',payable,entityId,description);
   return payable;
 }
@@ -86,7 +88,7 @@ function postRunningCost(state:GameState,trainId:Id<'train'>,amount:Money):Money
     const entry=company.ledger[index]!;if(Math.floor(entry.tick/ECONOMY_INTERVAL_TICKS)<day)break;
     if(entry.entityId!==trainId||entry.description!==RUNNING_COST_DESCRIPTION)continue;
     if(reconcileCash(state)!==company.cash)throw new Error('Ledger does not reconcile');
-    const payable=Math.min(amount,Math.max(0,company.cash+OVERDRAFT_LIMIT)),total=entry.amount-payable,cash=company.cash-payable;
+    const payable=Math.min(amount,Math.max(0,company.cash+creditLineLimit(state))),total=entry.amount-payable,cash=company.cash-payable;
     if(!Number.isSafeInteger(total)||!Number.isSafeInteger(cash))throw new Error('Transaction exceeds finance range');
     // Replace rather than edit the entry: published snapshots share it.
     if(payable>0){company.ledger[index]=Object.freeze({...entry,amount:total});company.cash=cash;}

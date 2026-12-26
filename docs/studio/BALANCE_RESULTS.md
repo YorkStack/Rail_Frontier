@@ -117,3 +117,33 @@ The fares rose, not the towns. On these lines the train is already full or limit
 ### Performance
 
 The 720-day test with three trains now runs with growing towns in both calendars. It measured 0.18 ms per tick and at most 826 ledger entries in the 360-day year, and 0.19 ms and 550 entries in the 60-day year.
+
+## Forecast, bank and adviser
+
+Measured with `tests/forecast.test.ts`, `tests/bank.test.ts` and `tests/advisor.test.ts` on the fares of this document. Amounts are whole units per 30 days.
+
+| Opening line | Project cost | Forecast | Simulated | Ratio | Payback |
+|---|---|---|---|---|---|
+| Norway, Sundvik to Granli | 754,331 | 34,541 | 39,897 (months 2 to 4) | 0.87 | 22 months |
+| Tyne & Wear, Newcastle to North Shields | 2,409,285 | 35,595 | 42,362 (months 2 to 5) | 0.84 | 68 months |
+| Middle Rhine, Boppard to St. Goar | 5,721,595 | 82,039 | 102,679 (months 2 to 5) | 0.80 | 70 months |
+
+The test fails outside 0.5 to 1.1. With the regional fares the Rhine and Tyne openings now carry a loan; under the earlier fares the bank had to refuse the Rhine opening.
+
+| Case | Request | Answer |
+|---|---|---|
+| Norway first line, 300,000 start (250,000 after two halts) | 479,000 over 36 (what is missing plus the reserve of 24,356) | Offer: 14,573 a month at 6 %, 45,593 interest, income covers it 2.37 times |
+| Same, 528,000 (the 70 % limit) over 36 | | Offer: 16,063 a month, 50,259 interest, cover 2.15 |
+| Same, 528,000 over 12 | | Counter-offer: 24 instalments of 23,402. Twelve carry 308,000 at most |
+| Second line to Fjellhavn, 3,784,274, forecast 27,633, first line earning 37,600, grade A (5.5 %) | 2,600,000 over 36 | Counter-offer: 60 instalments of 49,664. Limits 1,661,000 over 36 and 2,627,000 over 60 |
+| Same without the first line, grade B | | At most about 1,098,000 over 60 |
+| Tunnel plan, 9,230,000, forecast 21,900 | 6,461,000 | Rejected (income): 871,000 at most. With the 754,331 ground route in the list: "Ohne den Tunnel kostet die Strecke nur 754.331. Dafür bekommst du Kredit." |
+| Rhine opening with the normal 20 million start | 4,005,000 (70 %) | Counter-offer: 2,074,000 over 36 at 63,096; 3,264,000 at most over 60 |
+| Tyne opening with the normal 10 million start | 1,686,000 (70 %) | Counter-offer: 900,000 over 36 at 27,380; 1,416,000 at most over 60 |
+| Low-cash company with 60,000 | | Rejected (collateral): 330,000 at most; needs about 435,000 of its own. The founder loan is offered instead |
+
+The low-cash start played headless: loan 479,000 over 24 instalments (the counter-offer to a 12-instalment request), line built and train bought, lowest cash 23,851 right after the purchase, loan repaid after 24 periods with 482,160 in cash; the ledger never exceeded 1,117 entries.
+
+Adviser, fresh Norway company: Sundvik–Granli (about 827,000 estimated, 24 months), Granli–Fjellhavn (about 3.53 million, 130 months), Sundvik–Fjellhavn (about 4.16 million, 188 months). The map estimate gives 597,000 for the first line (certified 524,331) and 3.30 million for Granli–Fjellhavn (certified about 3.6 million). Norway preview company: "Wagen anhängen Sundvik–Fjellhavn: der Zug ist zu 100 % voll, 111 Fahrgäste bleiben täglich zurück · +11.100 im Monat".
+
+Not measured: freight in the forecast (passengers and mail only), lines with more than two stops in the plan forecast, and how players feel about 36 instalments at 1x (18 hours).

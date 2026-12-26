@@ -31,7 +31,7 @@ export function starterConsistCost(state:Readonly<GameState>):Money {
 }
 
 export function starterAidStatus(state:Readonly<GameState>):StarterAidStatus {
-  if(state.company.ledger.some(entry=>entry.category==='grant'))return {available:false,amount:0,used:true};
+  if(state.company.bank.founderLoanUsed||state.company.ledger.some(entry=>entry.category==='grant'))return {available:false,amount:0,used:true};
   const none:StarterAidStatus={available:false,amount:0,used:false},lineTarget=starterLineTarget(state.campaignId);
   if(state.company.cash>=lineTarget)return none;
   const component=railComponents(state),stationNode=new Map(state.stations.map(station=>[station.id,station.nodeId])),townsIn=new Map<number,Set<Id<'station'>>>();

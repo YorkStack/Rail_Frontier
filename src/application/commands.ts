@@ -63,6 +63,14 @@ export function validateCommand(state:GameState,command:GameCommand):void {
       if(!state.trains.some(train=>train.id===command.trainId))throw new Error(`Unknown train: ${command.trainId}`);
       if(!state.routes.some(route=>route.id===command.routeId))throw new Error(`Unknown route: ${command.routeId}`);
       return;
+    case 'acceptLoan':
+      if(!Number.isSafeInteger(command.amount)||command.amount<=0||!Number.isSafeInteger(command.expectedInstalment)||command.expectedInstalment<=0||!Number.isInteger(command.termMonths))throw new Error('Invalid loan request');
+      if(!command.plan.build&&!command.plan.train)throw new Error('A loan needs a plan');
+      return;
+    case 'repayLoan':
+      if(!state.company.bank.loans.some(loan=>loan.id===command.loanId))throw new Error(`Unknown loan: ${command.loanId}`);
+      if(!Number.isSafeInteger(command.amount)||command.amount<=0)throw new Error('Invalid repayment amount');
+      return;
     case 'dismissTutorial':
       if(state.learning?.status!=='active')throw new Error('No active introduction');
   }

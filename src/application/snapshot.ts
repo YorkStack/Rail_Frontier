@@ -20,5 +20,5 @@ export function freezeCommittedState<T extends GameState>(state:T):T {
 export function snapshotState(state:GameState):Readonly<GameState> {
   const {company,operations}=state,fields=(value:object)=>Object.freeze(Object.fromEntries(Object.entries(value).map(([key,item])=>[key,detach(item)])));
   const ledger=Object.freeze(company.ledger.map(entry=>detach<Transaction>(entry)));
-  return Object.freeze({...fields({...state,company:null,operations:null}),company:Object.freeze({...company,ledger}),operations:fields(operations)}) as unknown as Readonly<GameState>;
+  return Object.freeze({...fields({...state,company:null,operations:null}),company:Object.freeze({...company,ledger,bank:detach(company.bank)}),operations:fields(operations)}) as unknown as Readonly<GameState>;
 }

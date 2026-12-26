@@ -1,7 +1,7 @@
 import type { OperationsState } from './operations.js';
 /** Canonical simulation coordinates: metres, right handed, X east, Y up, Z south. */
 export interface Vec3 { x: number; y: number; z: number }
-export type EntityKind = 'node' | 'edge' | 'station' | 'train' | 'route' | 'town' | 'industry' | 'company' | 'transaction';
+export type EntityKind = 'node' | 'edge' | 'station' | 'train' | 'route' | 'town' | 'industry' | 'company' | 'transaction' | 'loan';
 export type Id<K extends EntityKind> = `${K}:${number}`;
 export type Money = number; // Integer minor currency units; validate at boundaries.
 export type Speed = 0 | 1 | 2 | 4 | 8;
@@ -32,7 +32,20 @@ export interface Station { id: Id<'station'>; nodeId: Id<'node'>; townId: Id<'to
 export interface Route { id: Id<'route'>; stops: Id<'station'>[]; mode: 'shuttle' | 'loop' }
 export interface Town { id: Id<'town'>; name: string; position: Vec3; population: number }
 export interface Industry { id: Id<'industry'>; definitionId: string; position: Vec3; inventory: Partial<Record<CargoKind, number>> }
-export interface Transaction { id: Id<'transaction'>; tick: number; category: 'construction' | 'vehicle' | 'passenger' | 'mail' | 'freight' | 'maintenance' | 'grant'; amount: Money; entityId: string; description: string }
+export interface Transaction { id: Id<'transaction'>; tick: number; category: 'construction' | 'vehicle' | 'passenger' | 'mail' | 'freight' | 'maintenance' | 'grant' | 'loan-draw' | 'loan-repayment' | 'interest'; amount: Money; entityId: string; description: string }
+/** A running bank loan. Money is in minor units; instalments fall due every 30 economic days, in every calendar. */
+export interface Loan {
+  id: Id<'loan'>; kind: 'project' | 'founder';
+  /** Amount paid out, remaining principal, interest charged but not yet paid, and the overdue part of what is owed. */
+  principal: Money; balance: Money; interestDue: Money; arrears: Money;
+  /** Yearly rate in basis points, fixed for the whole term; a period costs a twelfth of it. The term counts 30-day periods. */
+  rateBp: number; termMonths: number; instalment: Money;
+  startTick: number; firstDueMonth: number; monthsPaid: number; missedInRow: number; rescue: boolean;
+  /** The financed line, for display. */
+  stationIds: Id<'station'>[];
+}
+export interface BankState { loans: Loan[]; loansRepaid: number; lastMissedMonth: number | null; onTimeStreak: number; founderLoanUsed: boolean }
+export const emptyBank = (): BankState => ({ loans: [], loansRepaid: 0, lastMissedMonth: null, onTimeStreak: 0, founderLoanUsed: false });
 export interface WorldDefinition { seed: number; widthM: number; depthM: number; cellM: number; generatorVersion: number; biomeId: string }
 export interface CampaignDefinition {
   id: string; version: number; title: string; startingYear: number; startingCash: Money;
@@ -50,7 +63,7 @@ export interface GameState {
   tick: number; startingYear:number;/** Length of this company's year in economic days, fixed when it is founded. */daysPerYear:360|60; nextEntityId: number; rngState: number; campaignId: string; campaignVersion: number;
   world: WorldDefinition; railway: RailGraph; stations: Station[]; trains: Train[];
   routes: Route[]; towns: Town[]; industries: Industry[];
-  company: { id: Id<'company'>; cash: Money; openingCash: Money; ledger: Transaction[] };
+  company: { id: Id<'company'>; cash: Money; openingCash: Money; ledger: Transaction[]; bank: BankState };
   objectiveProgress: Record<string, number>;learning:LearningState|null;
 }
 export function allocateId<K extends EntityKind>(state: Pick<GameState, 'nextEntityId'>, kind: K): Id<K> {
