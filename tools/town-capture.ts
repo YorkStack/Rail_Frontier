@@ -11,10 +11,10 @@ for(const shot of shots){
     await page.goto(`${base}/?skip-menu=1${w==='norway'?'':'&world='+w}${gfx?'&gfx='+gfx:''}`);await page.waitForFunction(()=>(window as any).__railProbe?.ready===true,undefined,{timeout:120000});await page.evaluate(()=>(window as any).__railProbe.setSpeed(0));world=w+gfx;await page.waitForTimeout(2500);await page.addStyleTag({content:'#toast,.toast{display:none!important}'});}
   const report=await page.evaluate(([d,s])=>(window as any).__railProbe.townFastForward(Number(d),s),[days,supply]);
   await page.evaluate(([v])=>{const p=(window as any).__railProbe,state=p.snapshot(),r=p.towns();
-    if(v==='site'||v==='site2'){const s=r.sites[v==='site'?0:Math.min(r.sites.length-1,2)];if(s)p.focus({x:s.x,y:s.y,z:s.z});return;}
+    if(v!.startsWith('site')){const n=Number(v!.slice(4)||0),s=r.sites[Math.min(r.sites.length-1,n)];if(s)p.lookFrom({x:s.x,y:s.y+3,z:s.z},{x:26,y:17,z:30});return;}
+    if(v!.startsWith('wide')){const n=Number(v!.slice(4)||0),s=r.sites[Math.min(r.sites.length-1,n)];if(s)p.lookFrom({x:s.x,y:s.y+3,z:s.z},{x:-70,y:48,z:85});return;}
     if(/^\d$/.test(v!)){const t=state.towns[Number(v)];p.focus(t.position);return;}
     p.cameraPreset(v);},[view]);
-  if(view.startsWith('site'))await page.evaluate(()=>{(window as any).__railProbe.nudge?.(.28);});
   await page.waitForTimeout(3500);
   const g=await page.evaluate(()=>{const p=(window as any).__railProbe,s=p.stats(),t=p.towns();return {main:s.realism.calls.main,shadow:s.realism.calls.shadow,tris:s.realism.triangles.main,lod:t.houseLod,sites:t.siteMeshes};});
   await page.screenshot({path:`${out}/${name}.jpg`,type:'jpeg',quality:82});

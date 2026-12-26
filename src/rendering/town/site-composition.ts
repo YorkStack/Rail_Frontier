@@ -6,7 +6,7 @@ import {siteStageAssets,sitePropAsset,siteWorkerAssets,surveyorAssets,type SiteS
 import type {SitePlacement} from './layout.js';
 
 /** Shapes made in code when a model is missing from the pack. */
-export type SiteFallback='pegs'|'rubble'|'foundation'|'frame'|'roofing'|'fence'|'pile'|'heap'|'scaffold'|'crane'|'vehicle'|'figure'|'tarp'|'none';
+export type SiteFallback='pegs'|'rubble'|'foundation'|'frame'|'roofing'|'fence'|'pile'|'heap'|'scaffold'|'crane'|'vehicle'|'figure'|'tarp'|'sheet'|'none';
 export type SiteMotion='static'|'slew'|'tarp';
 export interface SiteItem {
   /** Model ids, best first; `fallback` is drawn when none is loaded. */
@@ -74,8 +74,10 @@ export function composeSite(placement:SitePlacement,region:TownRegion,blocked:(x
       if(!(longAlongZ?free(tried*(halfX+.9),0,1.2):free(0,-(halfZ+.9),1.2)))continue;
       for(let level=0;level<levels;level++)for(let i=0;i<count;i++){
         const offset=-count*1.25+i*2.5;
-        if(longAlongZ)add([sitePropAsset.scaffold],'scaffold',tried*(halfX+.3),tried>0?-offset:offset,tried>0?Math.PI/2:-Math.PI/2,{lift:level*2,radius:level===0?.9:0});
-        else add([sitePropAsset.scaffold],'scaffold',-offset,-(halfZ+.3),Math.PI,{lift:level*2,radius:level===0?.9:0});
+        const x=longAlongZ?tried*(halfX+.3):-offset,z=longAlongZ?(tried>0?-offset:offset):-(halfZ+.3),turn=longAlongZ?(tried>0?Math.PI/2:-Math.PI/2):Math.PI;
+        add([sitePropAsset.scaffold],'scaffold',x,z,turn,{lift:level*2,radius:level===0?.9:0});
+        // A site without material is wrapped up: sheeting on the scaffold is what the player reads from afar.
+        if(idle)add([],'sheet',x,z,turn,{lift:level*2,motion:'tarp',phase:random()*6.28});
       }
       break;
     }
@@ -84,8 +86,7 @@ export function composeSite(placement:SitePlacement,region:TownRegion,blocked:(x
     // The jib reaches from a rear corner over the building; an idle crane is parked along the wall.
     if(corner){const toward=Math.atan2(-corner.x,-corner.z);add([modern?sitePropAsset['tower-crane']:sitePropAsset.derrick,sitePropAsset.derrick],'crane',corner.x,corner.z,idle?toward+1.25:toward,{motion:idle?'static':'slew',phase:random()*6.28,radius:1.6});}
   }
-  // A site without material is covered: the tarpaulin over the walls is what the player reads from afar.
-  if(idle&&stage!=='foundation')add([],'tarp',0,0,0,{motion:'tarp',phase:random()*6.28,scale:[halfX*1.03,stage==='roofing'?7.4*scale:5.6*scale,halfZ*1.03]});
+  if(idle&&stage==='foundation')add([],'tarp',0,0,0,{motion:'tarp',phase:random()*6.28,scale:[halfX*.96,1.25*scale,halfZ*.96]});
   if(!idle){prop([modern?sitePropAsset.lorry:sitePropAsset.handcart,sitePropAsset.handcart],'vehicle',modern?3.2:1.5);workers(stage==='foundation'?2:1+Math.floor(random()*2));}
   return done();
 }

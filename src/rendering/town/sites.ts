@@ -24,6 +24,8 @@ interface CapturedAsset {readonly parts:CapturedPart[];readonly image:CanvasImag
  * must stay apart from its `mast`. */
 export class SiteLibrary {
   private readonly assets=new Map<string,CapturedAsset>();
+  /** Atlas tile edge per texture: 512 px for stage models, 256 for props and figures, 128 for anything only seen from afar. */
+  readonly tileSize=new Map<CanvasImageSource,number>();
   revision=0;
   static wants(id:string):boolean {return id.startsWith('site-')||/^staffage-(builder|surveyor|railway-worker|traveller)/.test(id);}
   capture(id:string,lod:number,group:THREE.Object3D):void {
@@ -37,22 +39,20 @@ export class SiteLibrary {
       if(object.name==='jib')jibPivot=object.getWorldPosition(new THREE.Vector3());
       const material=Array.isArray(object.material)?object.material[0]:object.material;image??=((material as THREE.MeshStandardMaterial|undefined)?.map?.image as CanvasImageSource|undefined)??null;
     });
-    if(parts.length){this.assets.set(`${id}:${lod}`,{parts,image,jibPivot,heightM});this.revision++;}
+    if(parts.length){this.assets.set(`${id}:${lod}`,{parts,image,jibPivot,heightM});this.revision++;if(image)this.tileSize.set(image,Math.max(this.tileSize.get(image)??0,lod>0?128:/^site-(small|large|rubble)/.test(id)?512:256));}
   }
   get(id:string,lod:number):CapturedAsset|null {return this.assets.get(`${id}:${lod}`)??this.assets.get(`${id}:0`)??null;}
   has(id:string):boolean {return this.assets.has(`${id}:0`);}
   images():CanvasImageSource[] {return [...new Set([...this.assets.values()].map(asset=>asset.image).filter((image):image is CanvasImageSource=>image!==null))];}
-  /** Large models keep a 512 px tile; props and figures get a quarter of one. */
-  large(image:CanvasImageSource):boolean {for(const [key,asset] of this.assets)if(asset.image===image&&/^site-(small|large|rubble)/.test(key))return true;return false;}
-  dispose():void {for(const asset of this.assets.values())for(const part of asset.parts)part.geometry.dispose();this.assets.clear();}
+  dispose():void {for(const asset of this.assets.values())for(const part of asset.parts)part.geometry.dispose();this.assets.clear();this.tileSize.clear();}
 }
 
 const CELL=512,COLUMNS=4;
 /** Flat colours for shapes made in code, painted into the last atlas cell. */
-const palette={timber:'#b08a55',dark:'#5b4a3a',stone:'#8d8a82',brick:'#9a5a41',sand:'#c9b27a',steel:'#6f7478',tarp:'#77858c',cloth:'#c8372d',green:'#2f5d3a',skin:'#c59a7a',string:'#e8e2cf',rubble:'#7d7468'} as const;
+const palette={earth:'#7b6a4c',timber:'#b08a55',dark:'#5b4a3a',stone:'#8d8a82',brick:'#9a5a41',sand:'#c9b27a',steel:'#6f7478',tarp:'#77858c',cloth:'#c8372d',green:'#2f5d3a',skin:'#c59a7a',string:'#e8e2cf',rubble:'#7d7468'} as const;
 type Colour=keyof typeof palette;
 const colours=Object.keys(palette) as Colour[];
-interface Tile {readonly u:number;readonly v:number;readonly sizeU:number;readonly sizeV:number}
+interface Tile {readonly u:number;readonly v:number;readonly sizeU:number;readonly sizeV:number;readonly inset:number}
 
 /** One box of a code-made shape: centre, size, colour, in the item's own metres. */
 type Box=readonly [number,number,number,number,number,number,Colour];
@@ -71,7 +71,9 @@ function fallbackBoxes(kind:SiteFallback):Box[] {
     case 'vehicle':return [[0,.7,0,1.2,.5,2.4,'timber'],[-.65,.45,.6,.1,.9,.9,'dark'],[.65,.45,.6,.1,.9,.9,'dark']];
     case 'figure':return [[0,.75,0,.4,1.5,.28,'dark'],[0,1.63,0,.24,.26,.24,'skin']];
     // A cover with hanging sides. Scale x and z are the half extents, y the height it hangs from.
-    case 'tarp':return [[0,1,0,2.06,.06,2.06,'tarp'],[-1.03,.78,0,.05,.44,2.06,'tarp'],[1.03,.78,0,.05,.44,2.06,'tarp'],[0,.78,-1.03,2.06,.44,.05,'tarp'],[0,.84,1.03,2.06,.32,.05,'tarp']];
+    case 'tarp':return [[0,1,0,2.06,.05,2.06,'tarp'],[-1.03,.55,0,.04,.9,2.06,'tarp'],[1.03,.55,0,.04,.9,2.06,'tarp'],[0,.55,-1.03,2.06,.9,.04,'tarp'],[0,.62,1.03,2.06,.76,.04,'tarp']];
+    // One scaffold bay wrapped in sheeting.
+    case 'sheet':return [[1.25,1,.58,2.5,2,.04,'tarp']];
     default:return [];
   }
 }
@@ -82,7 +84,7 @@ class MeshBuilder {
   readonly position:number[]=[];readonly normal:number[]=[];readonly uv:number[]=[];readonly pivot:number[]=[];readonly anim:number[]=[];readonly rise:number[]=[];readonly tint:number[]=[];readonly index:number[]=[];
   private readonly point=new THREE.Vector3();private readonly direction=new THREE.Vector3();private readonly normalMatrix=new THREE.Matrix3();
   add(geometry:THREE.BufferGeometry,matrix:THREE.Matrix4,tile:Tile,pivot:THREE.Vector3,anim:readonly [number,number,number,number],rise:readonly [number,number],tint:number):void {
-    const position=geometry.getAttribute('position'),normal=geometry.getAttribute('normal'),uv=geometry.getAttribute('uv'),base=this.position.length/3,inset=2/CELL;this.normalMatrix.getNormalMatrix(matrix);
+    const position=geometry.getAttribute('position'),normal=geometry.getAttribute('normal'),uv=geometry.getAttribute('uv'),base=this.position.length/3,inset=tile.inset;this.normalMatrix.getNormalMatrix(matrix);
     for(let i=0;i<position.count;i++){
       this.point.fromBufferAttribute(position,i).applyMatrix4(matrix);this.direction.fromBufferAttribute(normal,i).applyMatrix3(this.normalMatrix).normalize();
       this.position.push(this.point.x,this.point.y,this.point.z);this.normal.push(this.direction.x,this.direction.y,this.direction.z);
@@ -150,14 +152,16 @@ export class ConstructionSites {
 
   private ensureAtlas():void {
     if(this.atlasRevision===this.library.revision&&this.material)return;this.atlasRevision=this.library.revision;
-    const images=this.library.images(),large=images.filter(image=>this.library.large(image)),small=images.filter(image=>!this.library.large(image)),cells=large.length+Math.ceil(small.length/4)+1,rows=Math.max(1,Math.ceil(cells/COLUMNS));
-    const canvas=document.createElement('canvas');canvas.width=COLUMNS*CELL;canvas.height=rows*CELL;const paint=canvas.getContext('2d')!;paint.fillStyle='#808080';paint.fillRect(0,0,canvas.width,canvas.height);
-    this.tiles.clear();this.swatches.clear();let cell=0;
+    // Tiles of one size share 512 px cells: 1, 4 or 16 to a cell. One more cell holds the colour swatches.
+    const images=this.library.images().sort((a,b)=>(this.library.tileSize.get(b)??256)-(this.library.tileSize.get(a)??256)),slots:{image:CanvasImageSource;size:number;cell:number;index:number}[]=[];
+    let cell=-1,size=0,used=0;
+    for(const image of images){const edge=this.library.tileSize.get(image)??256,per=(CELL/edge)**2;if(edge!==size||used>=per){cell++;size=edge;used=0;}slots.push({image,size:edge,cell,index:used++});}
+    const cells=cell+2,rows=Math.max(1,Math.ceil(cells/COLUMNS)),canvas=document.createElement('canvas');canvas.width=COLUMNS*CELL;canvas.height=rows*CELL;
+    const paint=canvas.getContext('2d')!;paint.fillStyle='#808080';paint.fillRect(0,0,canvas.width,canvas.height);
+    this.tiles.clear();this.swatches.clear();
     const origin=(index:number)=>({x:(index%COLUMNS)*CELL,y:Math.floor(index/COLUMNS)*CELL});
-    for(const image of large){const {x,y}=origin(cell++);paint.drawImage(image,x,y,CELL,CELL);this.tiles.set(image,{u:x/canvas.width,v:y/canvas.height,sizeU:CELL/canvas.width,sizeV:CELL/canvas.height});}
-    small.forEach((image,index)=>{const {x,y}=origin(cell+Math.floor(index/4)),half=CELL/2,px=x+(index%2)*half,py=y+(Math.floor(index/2)%2)*half;paint.drawImage(image,px,py,half,half);this.tiles.set(image,{u:px/canvas.width,v:py/canvas.height,sizeU:half/canvas.width,sizeV:half/canvas.height});});
-    cell+=Math.ceil(small.length/4);
-    const {x,y}=origin(cell),swatch=64;colours.forEach((colour,index)=>{const px=x+(index%8)*swatch,py=y+Math.floor(index/8)*swatch;paint.fillStyle=palette[colour];paint.fillRect(px,py,swatch,swatch);this.swatches.set(colour,{u:(px+32)/canvas.width,v:(py+32)/canvas.height,sizeU:0,sizeV:0});});
+    for(const slot of slots){const {x,y}=origin(slot.cell),across=CELL/slot.size,px=x+(slot.index%across)*slot.size,py=y+Math.floor(slot.index/across)*slot.size;paint.drawImage(slot.image,px,py,slot.size,slot.size);this.tiles.set(slot.image,{u:px/canvas.width,v:py/canvas.height,sizeU:slot.size/canvas.width,sizeV:slot.size/canvas.height,inset:2/slot.size});}
+    const {x,y}=origin(cells-1),swatch=64;colours.forEach((colour,index)=>{const px=x+(index%8)*swatch,py=y+Math.floor(index/8)*swatch;paint.fillStyle=palette[colour];paint.fillRect(px,py,swatch,swatch);this.swatches.set(colour,{u:(px+32)/canvas.width,v:(py+32)/canvas.height,sizeU:0,sizeV:0,inset:0});});
     const atlas=new THREE.CanvasTexture(canvas);atlas.flipY=false;atlas.colorSpace=THREE.SRGBColorSpace;atlas.anisotropy=4;atlas.name='town-sites-atlas';
     this.atlas?.dispose();this.atlas=atlas;
     if(!this.material){this.material=new THREE.MeshStandardMaterial({roughness:.92,metalness:0});this.material.name='town-sites';animate(this.material,this.uniforms,true);this.depth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});animate(this.depth,this.uniforms,false);}
@@ -179,6 +183,7 @@ export class ConstructionSites {
       for(const composition of town?.compositions??[]){
         const key=`${composition.stage}`,rising=this.stages.has(composition.id)&&this.stages.get(composition.id)!==key?still:this.stages.has(composition.id)||!animateChanges?-1e6:still;
         stages.set(composition.id,key);this.counts.sites++;if(composition.idle)this.counts.idle++;
+        for(const builder of [near,far])this.pad(builder,composition);
         for(const item of composition.items){
           this.counts.items++;
           this.place(near,composition,item,0,rising);
@@ -200,6 +205,16 @@ export class ConstructionSites {
     const local=new THREE.Matrix4(),full=new THREE.Matrix4();
     for(const [cx,cy,cz,sx,sy,sz,colour] of boxes){local.makeScale(sx,sy,sz).setPosition(cx,cy,cz);full.multiplyMatrices(matrix,local);builder.add(this.box,full,this.swatchTile(colour),pivot,anim,rise,tint);}
   }
+  /** Trodden earth under the site, following the ground like a road does. */
+  private pad(builder:MeshBuilder,site:SiteComposition):void {
+    const cos=Math.cos(site.yaw),sin=Math.sin(site.yaw),halfX=site.halfX+2.4,halfZ=site.halfZ+2.6,nx=Math.max(3,Math.round(halfX/1.4)),nz=Math.max(3,Math.round(halfZ/1.4)),tile=this.swatchTile('earth'),base=builder.position.length/3;
+    for(let iz=0;iz<=nz;iz++)for(let ix=0;ix<=nx;ix++){
+      // Corners are pulled in so the patch is not a rectangle.
+      const u=ix/nx*2-1,v=iz/nz*2-1,round=1-.16*Math.abs(u*v),lx=u*halfX*round,lz=v*halfZ*round,x=site.x+cos*lx+sin*lz,z=site.z-sin*lx+cos*lz,y=this.terrain.sample(Math.max(0,Math.min(this.terrain.widthM,x)),Math.max(0,Math.min(this.terrain.depthM,z))).elevationM+.1;
+      builder.position.push(x,y,z);builder.normal.push(0,1,0);builder.uv.push(tile.u,tile.v);builder.pivot.push(x,y,z);builder.anim.push(0,0,0,0);builder.rise.push(y,-1e6);builder.tint.push(site.idle?.6:1);
+    }
+    for(let iz=0;iz<nz;iz++)for(let ix=0;ix<nx;ix++){const a=base+iz*(nx+1)+ix,b=a+1,c=a+nx+1,d=c+1;builder.index.push(a,c,b,b,c,d);}
+  }
   private swatchTile(colour:Colour):Tile {return this.swatches.get(colour)!;}
   private place(builder:MeshBuilder,site:SiteComposition,item:SiteItem,lod:0|1,riseStart:number):void {
     const cos=Math.cos(site.yaw),sin=Math.sin(site.yaw),x=site.x+cos*item.x+sin*item.z,z=site.z-sin*item.x+cos*item.z;
@@ -217,7 +232,7 @@ export class ConstructionSites {
     }
     const boxes=fallbackBoxes(item.fallback);if(!boxes.length)return;
     if(item.fallback==='crane'){this.boxes(builder,boxes.slice(0,1),matrix,origin,[0,0,0,0],rise,tint);this.boxes(builder,boxes.slice(1),matrix,new THREE.Vector3(0,8.7,0).applyMatrix4(matrix),item.motion==='slew'?[1,item.phase,.55,0]:[0,0,0,0],rise,tint);return;}
-    this.boxes(builder,boxes,matrix,origin,item.motion==='tarp'?[3,item.phase,.07,0]:[0,0,0,0],rise,item.fallback==='tarp'?1:tint);
+    this.boxes(builder,boxes,matrix,origin,item.motion==='tarp'?[3,item.phase,.07,0]:[0,0,0,0],rise,item.fallback==='tarp'||item.fallback==='sheet'?1:tint);
   }
 
   private readonly lastCamera=new THREE.Vector3(Infinity,0,0);

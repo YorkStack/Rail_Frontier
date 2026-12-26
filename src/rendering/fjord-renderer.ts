@@ -557,6 +557,8 @@ export class FjordRenderer implements WorldRenderer {
     for(const child of [...previous.children])next.add(child);
     this.scene.remove(previous);this.buildings=next;this.scene.add(next);this.addVillageRoads(next,state);
   }
+  /** Test probe: camera at `offset` from `target`, for close views that no preset covers. */
+  lookFrom(target:Vec3,offset:Vec3):void {this.follow=false;this.controls.target.set(target.x,target.y,target.z);this.camera.position.set(target.x+offset.x,target.y+offset.y,target.z+offset.z);this.controls.update();}
   /** Test probe: plots, sites and eras per town. */
   townReport():Record<string,unknown> {return this.town.report();}
   /** Test probe: draw the towns as they would be `days` later (real rules, every town served). Nothing is saved. */
