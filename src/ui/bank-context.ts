@@ -20,7 +20,8 @@ export function createContextCards(host:ContextHost,coupler:Coupler) {
   const hint=make('p',{id:'context-town-hint','data-no-translate':'',hidden:''});
   const actions=make('div',{id:'context-train-actions','data-no-translate':'',hidden:''},
     make('button',{type:'button','data-wagon':'coach'}),make('button',{type:'button','data-wagon':'freight'}),make('p',{id:'context-train-status',role:'status'}));
-  metrics.after(hint,actions);
+  // The hint stands above the numbers, where it is seen without scrolling; the card's own button stays the one gold action.
+  metrics.before(hint);metrics.after(actions);
   const status=actions.querySelector<HTMLElement>('#context-train-status')!;let said='',saidFor='';
   const metric=(label:string,value:string)=>{const node=make('span',{'data-no-translate':'','data-bank-metric':''}),name=make('small',{},label),amount=make('strong',{},value);node.append(name,amount);return node;};
   const announce=(trainId:string,text:string)=>{said=text;saidFor=trainId;};
@@ -46,7 +47,7 @@ export function createContextCards(host:ContextHost,coupler:Coupler) {
       const button=actions.querySelector<HTMLButtonElement>(`[data-wagon=${kind}]`)!,vehicleId=choices[kind];show(button,vehicleId!==null);if(!vehicleId)continue;
       const check=extendTrainStatus(state,train.id,[vehicleId]),waiting=coupler.waiting(train.id,vehicleId);
       put(button,t(waiting?'train.extend.waiting':kind==='coach'?'train.extend.coach':'train.extend.freight',{cost:host.money(check.cost)}));
-      button.disabled=waiting||check.blocked==='platform'||check.blocked==='unknown-vehicle';button.classList.toggle('gold',kind==='coach'&&!button.disabled);
+      button.disabled=waiting||check.blocked==='platform'||check.blocked==='unknown-vehicle';
       button.title=check.blocked==='platform'?t('train.extend.platform'):'';
       button.onclick=()=>{couple(train.id,vehicleId,kind==='freight');render(selection);};
     }

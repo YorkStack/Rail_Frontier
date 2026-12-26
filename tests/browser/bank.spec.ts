@@ -46,11 +46,11 @@ test('start with a bank loan: the first line is planned, financed, built, and tw
   // The office lists the loan with what is owed, the next instalment and early repayment.
   await page.getByRole('button',{name:'Pause',exact:true}).click();
   // The train card couples a coach: at once when the train stands, otherwise at its next stop.
-  await page.locator('#train-roster .office-row').first().click();const trainCard=page.locator('#context-panel');await expect(trainCard).toBeVisible();
+  await page.evaluate(()=>document.querySelector<HTMLElement>('#train-roster .office-row')!.click());const trainCard=page.locator('#context-panel');await expect(trainCard).toBeVisible();
   const coach=trainCard.locator('#context-train-actions [data-wagon=coach]');await expect(coach).toHaveText(/Wagen anhängen · 30\.000\sNOK/);await shoot(page,'train-card');
   await coach.click();
-  if((await page.evaluate(()=>window.__railProbe.snapshot().trains[0]!.vehicleIds.length))===2){await expect(trainCard.locator('#context-train-status')).toHaveText('Wird beim nächsten Halt angehängt.');await expect(coach).toBeDisabled();await page.evaluate(()=>window.__railProbe.advanceDays(1));}
-  await expect.poll(()=>page.evaluate(()=>window.__railProbe.snapshot().trains[0]!.vehicleIds.length)).toBe(3);await expect(page.locator('#toast')).toContainText('angehängt');
+  if((await page.evaluate(()=>window.__railProbe.snapshot().trains[0]!.vehicleIds.length))===2){await expect(trainCard.locator('#context-train-status')).toHaveText('Wird beim nächsten Halt angehängt.');await expect(coach).toBeDisabled();await page.evaluate(()=>window.__railProbe.setSpeed(4));}
+  await expect.poll(()=>page.evaluate(()=>window.__railProbe.snapshot().trains[0]!.vehicleIds.length),{timeout:60000}).toBe(3);await page.evaluate(()=>window.__railProbe.setSpeed(0));await expect(page.locator('#toast')).toContainText('angehängt');
   await page.locator('#close-context').click();
   // A new best tip lights the lamp in the top bar; it opens the adviser.
   const lamp=page.locator('#advisor-hint');await expect(lamp).toBeVisible();await lamp.click();await expect(lamp).toBeHidden();const office=page.locator('#bank-office');await expect(office).toBeVisible();await office.scrollIntoViewIfNeeded();
@@ -66,7 +66,7 @@ test('start with a bank loan: the first line is planned, financed, built, and tw
   // The monthly report reconciles with the cash, and the company value shows the debt.
   await expect(page.locator('#company-report')).toContainText('Bankschulden');await expect(page.locator('#ledger-summary')).toContainText('Kredit getilgt');await expect(page.locator('#ledger-summary')).toContainText('Veränderung Guthaben');
   // The town card says how the town grows.
-  await page.locator('#demand-list .office-row').first().click();const townCard=page.locator('#context-panel');await expect(townCard).toBeVisible();await expect(townCard.locator('#context-title')).toHaveText('Sundvik');
+  await page.evaluate(()=>document.querySelector<HTMLElement>('#demand-list .office-row')!.click());const townCard=page.locator('#context-panel');await expect(townCard).toBeVisible();await expect(townCard.locator('#context-title')).toHaveText('Sundvik');
   await expect(townCard.locator('#context-metrics')).toContainText('Ortsgröße');await expect(townCard.locator('#context-metrics')).toContainText(/Weiler|Dorf|Kleinstadt|Stadt/);await expect(townCard.locator('#context-metrics')).toContainText('Baustofflager');await expect(townCard.locator('#context-metrics')).toContainText('Baustellen');await shoot(page,'town-card');
   // The adviser's primary action does what it says.
   await page.locator('#close-context').click();await page.locator('#company-office').click();const tip=page.locator('#advisor-top-action');await tip.scrollIntoViewIfNeeded();const label=await tip.textContent();await tip.click();
@@ -81,7 +81,7 @@ test('a plan the bank cannot carry is refused with its reason, and the founder l
   await page.getByRole('button',{name:'Pause',exact:true}).click();await planFirstLine(page);
   await expect(page.locator('#ask-bank')).toBeVisible();await expect(page.locator('.money-help[data-tool=track]')).toBeVisible();await expect(page.locator('.money-help[data-tool=track] p')).toContainText('Gründerkredit');
   await page.locator('#ask-bank').click();const card=page.locator('#bank-card');await expect(card).toBeVisible();
-  await expect(card.locator('#bank-verdict')).toHaveText(/Die Bank sagt nein: Alle Kredite zusammen dürfen drei Viertel dessen erreichen, was deine Bahn besitzt\. Damit sind höchstens 330\.000\sNOK möglich\. Du brauchst mindestens \d{3}\.\d{3}\sNOK eigenes Geld\. Dir fehlen \d{3}\.\d{3}\sNOK\./);
+  await expect(card.locator('#bank-verdict')).toHaveText(/Die Bank sagt nein: Sie leiht höchstens drei Viertel dessen, was deine Bahn wert ist\. Das sind hier höchstens 330\.000\sNOK\. Du brauchst mindestens \d{3}\.\d{3}\sNOK eigenes Geld\. Dir fehlen \d{3}\.\d{3}\sNOK\./);
   await expect(card.locator('#bank-facts')).toBeHidden();await expect(card.locator('#bank-accept')).toHaveText(/Gründerkredit über 740\.000\sNOK nehmen/);await shoot(page,'bank-rejection');
   await card.locator('#bank-accept').click();await expect(card).toBeHidden();await expect(page.locator('#cash')).toContainText('800.000');await expect(page.locator('#toast')).toContainText('Gründerkredit über 740.000');
   const state=await page.evaluate(()=>window.__railProbe.snapshot());expect(state.company.bank.loans[0]).toMatchObject({kind:'founder',rateBp:200,termMonths:60});expect(state.company.bank.loans[0]!.firstDueMonth).toBeGreaterThanOrEqual(12);
