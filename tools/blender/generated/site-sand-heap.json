@@ -1,0 +1,89 @@
+{
+ "source": "site-sand-heap",
+ "job": "c720cc97-cf85-456b-a068-0313f5cde642",
+ "model": "tripo_3d",
+ "prompt": "A heap of pale yellow building sand with a shovel stuck in it, low cone shape, realistic, neutral even lighting, clean game asset, isolated object without ground",
+ "negative_prompt": "text, people, bucket",
+ "outputs": [
+  {
+   "region": "norway",
+   "folder": "site",
+   "id": "site-sand-heap",
+   "kind": "infrastructure",
+   "smooth": 40,
+   "lod0": 300,
+   "lod1": 70,
+   "texture": [
+    128,
+    64
+   ],
+   "maxTriangles": [
+    800,
+    150
+   ],
+   "maxBytes": [
+    90000,
+    25000
+   ],
+   "rotate": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    3.2,
+    3.2,
+    1.05
+   ],
+   "mesh": "RF_Site_Prop",
+   "material": "RF_Site_sand_heap",
+   "gamma": 1.0,
+   "saturation": 0.55,
+   "rebake": {
+    "voxel": 0.05,
+    "reach": 0.15,
+    "crumbs": 0.03
+   },
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "forward_probe": [
+     0,
+     1,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "forward_probe"
+   ],
+   "maxDimensionsM": [
+    3.6,
+    1.3,
+    3.6
+   ],
+   "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb",
+   "trim": [
+    [
+     2,
+     null,
+     0.36
+    ]
+   ],
+   "dull": [
+    [
+     0.5,
+     0.75,
+     [
+      1.5,
+      1.2,
+      0.8
+     ]
+    ]
+   ]
+  }
+ ]
+}

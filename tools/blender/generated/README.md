@@ -24,3 +24,10 @@ One JSON file per raw generation. Run one with:
 | `gamma`, `saturation`, `tint`, `neutral`, `recolor`, `retrim` | Colour grading; `recolor` repaints red cladding, `retrim` pale trim, so one mesh yields several finishes |
 | `glass`, `panes` | Detect window frames and lay `RF_Glass*` / `RF_Station_Glass` panes, or place panes explicitly |
 | `keep`, `nodes`, `directory` | Hybrid parts, attachment overrides, alternative output folder (probes) |
+| `folder` | Model folder when it differs from the manifest region (`site`) |
+| `beside` | Runtime GLB shown for scale on the contact sheet |
+| `openings` | Windows per facade (`front`, `right`, `back`, `left`) as `[left, right, sill, head, columns, rows]` in metres, seen from outside; panes are laid on the reduced wall |
+| `openRoof` | Untiled stretch with rafters and battens: ridge `axis`, `from`, `to`, `ridge`, `eave`. Its triangles come on top of `lod0` |
+| `scaffold` | Straight pole scaffolding per `runs`, and an optional raw timber storey `frame` `[half x, half y, bottom, top]`. Its triangles come on top of `lod0` and `lod1` |
+| `wheels` | Plain wheels `[x, y, radius, width]` for LODs where spokes disappear |
+| `rebake.crumbs` | Drop loose skin islands below this share of the vertices |
