@@ -20,11 +20,13 @@ export function visibleConnectionLabels(boxes:LabelBox[]):Set<number> {
 }
 
 /**
- * Finds room for one map label among those already placed: its own spot, or up to `maxSteps` label
- * heights above it. Returns the number of steps used and records the box, or null when all are taken.
+ * Finds room for one map label among those already placed: its own spot, then up to `maxSteps` label
+ * heights above it, then below it. Returns the signed number of steps (positive is up) and records
+ * the box, or null when every slot is taken.
  */
 export function placeLabel(placed:LabelBox[],box:LabelBox,maxSteps:number,gap=6):number|null {
-  for(let step=0;step<=maxSteps;step++) {
+  const steps=[0,...Array.from({length:maxSteps},(_,index)=>index+1),...Array.from({length:maxSteps},(_,index)=>-index-1)];
+  for(const step of steps) {
     const candidate={...box,y:box.y-step*(box.height+gap)};
     if(placed.every(other=>candidate.x+candidate.width+gap<=other.x||other.x+other.width+gap<=candidate.x||candidate.y+candidate.height+gap<=other.y||other.y+other.height+gap<=candidate.y)){placed.push(candidate);return step;}
   }

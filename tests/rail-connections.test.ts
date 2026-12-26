@@ -25,5 +25,6 @@ test('a map label keeps its spot when free, stacks above a taken one and gives u
   assert.equal(placeLabel(placed,box(110,100),3),2);            // the next one two steps
   assert.equal(placeLabel(placed,box(300,100),3),0);            // far away: untouched
   assert.equal(placeLabel(placed,box(105,100),0),null);         // a second town on the same spot is hidden
-  assert.equal(placed.length,4);
+  assert.equal(placeLabel(placed,box(115,100),2),-1);           // above is full: the next one goes below
+  assert.equal(placed.length,5);
 });

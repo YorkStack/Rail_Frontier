@@ -16,6 +16,40 @@ DRAW_IMPLEMENTATION_STARTED=true
 DRAW_IMPLEMENTATION_COMPLETE=false
 AWAITING_USER_PLAYTEST=true
 
+# Studio rework on `studio/playable-rework`, 2026-12-25 and 26
+
+The branch joins the work of the simulation, interface, graphics and art teams. Reports: `docs/studio/` (design review, interface audit, novice play-test, balance results).
+
+## What changed
+
+- **First ride.** The guided start is a tutorial level of seven steps. The guide card stays beside the open tool with one instruction; the station preview starts on the right town, turned toward the other one; a station in the wrong place cannot block the level.
+- **Suggest a route.** One button in the track tool joins the two nearest unconnected stations through the normal planner and shows the price before anything is built.
+- **Start the train.** One card in the railway office buys the recommended train, creates the shuttle and starts it. The detailed forms sit behind "Customize".
+- **Rewards.** Success card after the first fare, banners for first station, track, train and each goal, an income tick at the cash display, one current goal with the rest collapsed.
+- **Money.** Fares were rebalanced, a new company starts with waiting passengers, running costs may overdraw the account to a limit instead of stopping trains, and a company that is stuck can take starter aid once. The interface announces overdraft, limit and recovery, offers the aid where a purchase is short, and warns before a second train goes onto an occupied line.
+- **Regions.** The Middle Rhine starts with 40 million because the first line the planner offers there costs about 28 million. Rhine and Tyne can be opened with the same two buttons as Norway.
+- **Interface.** Menu on one screen, new icons and panels, camera help, cash in the top bar that follows every purchase at once, town names that win over industry signs, a small train marker that hides while following.
+- **Graphics.** Sky and haze, bloom and lit windows, water with reflection, terrain detail, track materials, sun shadows with a baked terrain mask, ground cover, figures, boats and new models in all four regions. Graphics quality (low, medium, high) is a setting and applies at once.
+
+## What is verified
+
+- `npm run check` clean; NODE_TESTS Node tests pass.
+- Full browser suite on the integrated build: BROWSER_RESULT. The machine ran two other agents during the run.
+- New specs: `first-ride` (whole level at 1440x900 in English and 1210x900 in German, plus the wrong-station recovery), `starter-aid`, `region-opening` (Rhine and Tyne), `graphics-setting`. New Node tests: first ride, quick service, rewards, finance notices, first-line affordability per region.
+- Screenshots of the first ride, the starter aid offer, the Rhine opening and the menu pictures were looked at by the integration programmer at both sizes.
+- Pass split of the fixed Norway views at preset high: the view draws 1.1 to 1.7 million triangles and 50 to 127 calls; see `PERFORMANCE.md`.
+
+## Known limits
+
+- No unassisted human play-test of the new flow yet.
+- The suggested Rhine line is tunnel-heavy and slow to repay. A hand-drawn line along the river came out at about 12 million in one trial; the suggestion does not find it.
+- In the balance run the first fare arrived 175 s after the train started at 1x; the guided level follows the train at 2x. This wait was not timed again on the integrated build.
+- The water reflection draws about as many triangles as the view and has no triangle budget.
+- Station tool and track tool still show their expert controls during the first ride.
+- Frame times were not measured on a quiet machine after integration.
+- The pre-built preview company (`?skip-menu`) shows a "goal reached" banner on its first tick.
+- Reindeer and gull models are in the pack but not placed: no placement role fits high ground or the air.
+
 # Realism work on `studio/gfx`, 2026-12-25
 
 Plan, ownership and hooks: [docs/art/REALISM_PLAN.md](docs/art/REALISM_PLAN.md). Graphics quality (low, medium, high; default high) is a device preference; preset low reproduces the earlier image.

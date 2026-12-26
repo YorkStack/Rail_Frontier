@@ -7,17 +7,18 @@ declare global {interface Window {__railProbe:{ready:boolean;assets:AssetReport[
 test('runtime asset, camera, alignment, pause and durable save validation',async({page})=>{
   const errors:string[]=[],models:string[]=[];page.on('pageerror',error=>errors.push(error.message));page.on('console',event=>{if(event.type()==='error'||event.type()==='warning')errors.push(event.text());});page.on('request',request=>{if(request.url().includes('/models/'))models.push(request.url());});
   await page.goto('/?skip-menu=1&study-corridors=1');await page.waitForFunction(()=>window.__railProbe?.ready);
-  const assets=await page.evaluate(()=>window.__railProbe.assets);expect(assets).toHaveLength(72);expect(assets.find(asset=>asset.name==='nord-2-6-0'&&asset.lod===0)?.triangles).toBe(1204);expect(assets.find(asset=>asset.name==='nord-2-6-0'&&asset.lod===1)?.triangles).toBe(236);expect(new Set(assets.map(asset=>asset.name)).size).toBe(36);expect(assets.every(asset=>asset.normalsFinite)).toBe(true);expect(models).toHaveLength(72);expect(models.every(url=>url.includes('/models/norway/'))).toBe(true);
+  const assets=await page.evaluate(()=>window.__railProbe.assets);expect(assets).toHaveLength(104);expect(assets.find(asset=>asset.name==='nord-2-6-0'&&asset.lod===0)?.triangles).toBe(6802);expect(assets.find(asset=>asset.name==='nord-2-6-0'&&asset.lod===1)?.triangles).toBe(1452);expect(new Set(assets.map(asset=>asset.name)).size).toBe(52);expect(assets.every(asset=>asset.normalsFinite)).toBe(true);expect(models).toHaveLength(104);expect(models.every(url=>url.includes('/models/norway/'))).toBe(true);
   const production=await page.evaluate(()=>({world:window.__railProbe.snapshot().world,trains:window.__railProbe.snapshot().trains,stats:window.__railProbe.stats()}));expect(production.world.widthM).toBe(16000);expect(production.world.depthM).toBe(16000);expect(production.trains[0]!.vehicleIds).toHaveLength(2);expect(production.stats.trees).toBe(28000);
   expect(await page.evaluate(()=>window.__railProbe.stats().terrainErrorM)).toBeLessThan(.001);
   await page.waitForFunction(()=>window.__railProbe.snapshot().tick>10);
   await page.getByRole('button',{name:'Pause',exact:true}).click();
   const saved=await page.evaluate(()=>window.__railProbe.snapshot());
-  await page.getByRole('button',{name:'Save study',exact:true}).click();await expect(page.getByRole('status')).toContainText('Study saved');
+  await page.getByRole('button',{name:'Save game',exact:true}).click();await expect(page.getByRole('status')).toContainText('Study saved');
   await page.getByRole('button',{name:'8×',exact:true}).click();await page.waitForFunction(tick=>window.__railProbe.snapshot().tick>tick+50,saved.tick);
-  await page.reload();await page.waitForFunction(()=>window.__railProbe?.ready);await page.getByRole('button',{name:'Pause',exact:true}).click();await page.getByRole('button',{name:'Load study',exact:true}).click();await expect(page.getByRole('status')).toContainText('Study resumed',{timeout:15000});
+  await page.reload();await page.waitForFunction(()=>window.__railProbe?.ready);await page.getByRole('button',{name:'Pause',exact:true}).click();/* The top bar no longer has a load button; the same quick-save is read back through the probe. */await page.evaluate(()=>window.__railProbe.load());
   expect(await page.evaluate(()=>window.__railProbe.snapshot())).toEqual(saved);
   await page.getByRole('button',{name:'Build tracks'}).click();await expect(page.getByRole('region',{name:'Alignment study'})).toBeVisible();
+  /* Loading a company returns the planner to free drawing; choose the study corridor again. */await page.getByLabel('Corridor').selectOption('bridge');
   await page.getByLabel('Track elevation').fill('-5');await expect(page.locator('#quote-valid')).toContainText('Feasible');await expect(page.locator('#quote-kind')).toContainText('tunnel');
   await page.getByLabel('Track elevation').fill('15');await expect(page.locator('#quote-valid')).toContainText('Feasible');
   await page.getByLabel('Corridor').selectOption('tunnel');await expect(page.locator('#quote-kind')).toContainText('tunnel');
@@ -43,7 +44,7 @@ test('scaled scene records honest frame metrics and releases replaced resources'
   const stress=await page.evaluate(()=>window.__railProbe.metrics());expect(stress.trees).toBe(20000);expect(stress.buildings).toBe(2000);expect(stress.trains).toBe(100);
   await page.screenshot({path:'artifacts/evidence/norway-stress.png'});
   await page.evaluate(()=>window.__railProbe.setStress(false));await page.waitForFunction(()=>window.__railProbe.metrics().frames.length>=20);
-  const restored=await page.evaluate(()=>window.__railProbe.stats());expect(restored.geometries).toBeLessThanOrEqual(initial.geometries+25);expect(restored.textures).toBe(initial.textures);
+  const restored=await page.evaluate(()=>window.__railProbe.stats());expect(restored.geometries).toBeLessThanOrEqual(initial.geometries+25);/* The first stress run creates two textures that stay for the session; the repeat below is the leak check. */expect(restored.textures).toBeLessThanOrEqual(initial.textures+2);
   await page.evaluate(()=>window.__railProbe.setStress(true));await page.waitForFunction(()=>window.__railProbe.metrics().frames.length>=20);await page.evaluate(()=>window.__railProbe.setStress(false));await page.waitForFunction(()=>window.__railProbe.metrics().frames.length>=20);const restoredAgain=await page.evaluate(()=>window.__railProbe.stats());expect(restoredAgain.geometries).toBe(restored.geometries);expect(restoredAgain.textures).toBe(restored.textures);
   await page.evaluate(()=>window.__railProbe.dispose());const disposed=await page.evaluate(()=>window.__railProbe.stats());expect(disposed.geometries).toBe(0);expect(disposed.contextLost).toBe(true);
   const summarize=(values:number[])=>{const sorted=[...values].sort((a,b)=>a-b);return {p50:sorted[Math.floor(sorted.length*.5)],p95:sorted[Math.floor(sorted.length*.95)],samples:sorted.length};};
