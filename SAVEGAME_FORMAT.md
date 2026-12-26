@@ -42,3 +42,9 @@ New station pads use the corrected target. The standard bed preparation is inclu
 These changes need no migration. Schema 12 also accepts the ledger category `grant`; older schemas still reject it. Builds made before this change cannot read a save that contains a grant.
 
 Saves with one running-cost entry per tick load unchanged. The next day boundary merges those entries, as described in `ECONOMIC_CONTRACT.md`. The ledger limit is 160,000 entries (previously 100,000), because an earlier build could write a longer ledger than it could read back. The 20 MB limit still applies.
+
+## Earthwork slopes: alignment operation version 2
+
+New track stores its `alignment` terrain operation with `version: 2`. Version 2 grades real slopes that run out on natural ground: cuttings 1:1, embankments 1:1.5, both steeper farther out. The formula is in `src/world/earthwork-surface.ts`. Operations with `version: 1` in existing saves keep their own formula, so their terrain heights do not change. Both versions may occur in one save. The schema version and `patchGeneratorVersion` stay as they are, because a reader of schema 11 accepts both; builds older than this change reject a save that contains version 2.
+
+Version 1 earthworks could end in a vertical step at the patch border, which showed the sky. The renderer now closes such a step with a rock face. This is drawing only and is not stored.

@@ -23,5 +23,6 @@
 | D19 | Exclusive station-to-station corridor reservation first, signals later | Deterministic train-ID arbitration is implemented; blocks, platforms and priorities remain later work |
 | D20 | Vite + native DOM; no large UI framework | Small study/control surface; typed application boundary supports later UI growth |
 | D21 | Explicit WebGL context release on complete renderer disposal | Resource test revealed residual texture counter after normal dispose; context release verified directly |
+| D22 | Terrain operations carry their own formula version; alignment version 2 adds graded slopes | New track gets a closed surface while the terrain of existing saves keeps its heights |
 
 No open architectural escalation. Known implementation limitations and remaining acceptance gates live in TECH_DEBT.md, RISK_REGISTER.md and IMPLEMENTATION_PLAN.md.

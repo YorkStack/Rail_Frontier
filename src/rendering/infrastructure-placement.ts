@@ -76,8 +76,9 @@ export function deriveInfrastructurePlacements(
       }
     }
   }
+  // Version 2 earthworks have real slopes; a wall beside the bed would stand on level ground.
   for(const operation of [...terrain.operations].sort((a,b)=>a.sequence-b.sequence||a.id.localeCompare(b.id))) {
-    if(operation.kind!=='alignment')continue;
+    if(operation.kind!=='alignment'||operation.version===2)continue;
     const track=compileCurve(operation.curve),offsetM=operation.formationWidthM/2+.75;
     for(const section of operation.sections) {
       if(section.kind==='formation'||section.maxDepthM<RETAINING_WALL_MIN_DEPTH_M)continue;

@@ -17,7 +17,7 @@ export interface EarthworkSection {
 }
 export type TerrainOperation=
   | {id:string;kind:'station-pad';version:1;sequence:number;stationId:Id<'station'>;center:Vec3;orientationRad:number;lengthM:number;widthM:number;targetElevationM:number;bounds:{minX:number;minZ:number;maxX:number;maxZ:number}}
-  | {id:string;kind:'alignment';version:1;sequence:number;sourceId:string;curve:CubicCurve;formationWidthM:number;shoulderWidthM:number;sections:EarthworkSection[];bounds:{minX:number;minZ:number;maxX:number;maxZ:number}};
+  | {id:string;kind:'alignment';version:1|2;sequence:number;sourceId:string;curve:CubicCurve;formationWidthM:number;shoulderWidthM:number;sections:EarthworkSection[];bounds:{minX:number;minZ:number;maxX:number;maxZ:number}};
 export interface TerrainEngineeringState {revision:number;patchGeneratorVersion:1;operations:TerrainOperation[]}
 export interface OperationsState {
   demand:{originTownId:Id<'town'>;destinationTownId:Id<'town'>;quantity:number;generatedTick:number}[];
