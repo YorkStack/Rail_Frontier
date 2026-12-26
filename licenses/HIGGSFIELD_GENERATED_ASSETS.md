@@ -1113,3 +1113,10 @@ Generated on 2026-12-26 and 2026-12-27 with the same account, model (`tripo_3d`)
 - Library file: `hf_20261226_224115_61b23fc8-cd42-4fce-a742-a812daf26002.glb`
 - Prompt: A standing railway goods porter from 1900 with a peaked cap, dark waistcoat over a white shirt and corduroy trousers, pushing a wooden two-wheeled sack barrow loaded with one wooden crate, realistic proportions, clean low poly game character, isolated
 - Negative prompt: text, base, pedestal, ground
+
+## shared-workshop-1900-1
+
+- Model: `tripo_3d`, job `026d0f2c-bb22-4963-a29a-638f1fe67dc6`
+- Library file: `hf_20261226_224501_026d0f2c-bb22-4963-a29a-638f1fe67dc6.glb`
+- Prompt: A small European factory workshop from 1900, single-storey red brick building with a sawtooth shed roof of four glazed north lights, tall iron-framed windows along the long front, wide double doors, small attached boiler house, realistic, no signs, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, ground, trees, vehicles, tall chimney
