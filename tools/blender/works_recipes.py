@@ -183,7 +183,7 @@ def sheaves(kit, lod):
         for x, y in spots[k::3]:
             c = Vector((x + rng.uniform(-.3, .3), y + rng.uniform(-.3, .3), 0)); count = 3 if not lod else 1
             for i in range(count):
-                t = math.tau * i / count + .4; foot = c + Vector((math.cos(t), math.sin(t), 0)) * (.42 if not lod else 0) + Vector((0, 0, .1)); top = c + Vector((math.cos(t), math.sin(t), 0)) * .08 + Vector((0, 0, 1.0)); w = .42 if not lod else 1.1; part.bar(foot, top, w, 'straw', 4, taper=.55); part.bar(top, top + Vector((math.cos(t) * .16, math.sin(t) * .16, .42)), w * .55, 'straw', 4, True, taper=1.7)
+                t = math.tau * i / count + .4; foot = c + Vector((math.cos(t), math.sin(t), 0)) * (.42 if not lod else 0) + Vector((0, 0, .1)); top = c + Vector((math.cos(t), math.sin(t), 0)) * .08 + Vector((0, 0, 1.0)); w = .42 if not lod else 1.1; part.bar(foot, top, w, 'straw', 4, taper=.55); part.bar(top, top + Vector((math.cos(t) * .16, math.sin(t) * .16, .42)), w * .55, 'straw', 4, not lod, taper=1.7)
 
 
 def fish_crates(kit, lod):
@@ -203,8 +203,8 @@ def forestry_stumps(kit, lod):
     while len(spots) < 13:
         x, y = rng.uniform(-4.6, 4.6, 2)
         if all(math.hypot(x - p[0], y - p[1]) > 1.9 for p in spots): spots.append((x, y))
-    for x, y in spots: r = rng.uniform(.32, .56); h = rng.uniform(.3, .6); b.bar((x, y, 0), (x, y, h), r * 1.35, 'bark', 7 if not lod else 5, True, 'logend', taper=.78)
-    for _ in range(26 if not lod else 5): x, y = rng.uniform(-4.4, 4.4, 2); t = rng.uniform(0, math.pi); d = Vector((math.cos(t), math.sin(t), rng.uniform(.02, .3))) * rng.uniform(.5, 1.1); c = Vector((x, y, .12 + abs(d.z))); b.bar(c - d, c + d, .09, 'timber' if rng.random() < .5 else 'green', 3)
+    for x, y in spots if not lod else spots[:11]: r = rng.uniform(.32, .56); h = rng.uniform(.3, .6); b.bar((x, y, 0), (x, y, h), r * 1.35, 'bark', 7 if not lod else 4, True, 'logend', taper=.78)
+    for _ in range(26 if not lod else 0): x, y = rng.uniform(-4.4, 4.4, 2); t = rng.uniform(0, math.pi); d = Vector((math.cos(t), math.sin(t), rng.uniform(.02, .3))) * rng.uniform(.5, 1.1); c = Vector((x, y, .12 + abs(d.z))); b.bar(c - d, c + d, .09, 'timber' if rng.random() < .5 else 'green', 3)
     for x, y, t in ((-1.4, 2.2, .3), (2.0, -2.6, 1.1)): d = Vector((math.cos(t), math.sin(t), 0)) * 2.1; c = Vector((x, y, .24)); log(b, c - d, c + d, .44, lod)
 
 
@@ -259,7 +259,7 @@ def forestry_camp(kit, lod):
 
 # ---------- farming ----------
 def dairy(kit, lod):
-    b = kit.base; door = kit.part('swing_door', (-1.1, -5.05, 0), (0, 0, 1), 0, 1.9); door.box((-1.1, -5.15, .9), (.1, -5.05, 3.0), 'green', True); b.box((-9.2, -9.4, 0), (-3.0, -7.6, .9), 'timber')
+    b = kit.base; door = kit.part('swing_door', (2.6, -4.1, 0), (0, 0, 1), 0, 1.9); door.box((2.6, -4.22, .4), (4.0, -4.1, 2.7), 'green', True); b.box((-9.2, -9.4, 0), (-3.0, -7.6, .9), 'timber')
     for k in range(6 if not lod else 2): b.bar((-8.6 + k * (.9 if not lod else 3), -8.5, .9), (-8.6 + k * (.9 if not lod else 3), -8.5, 1.75), .5, 'steel', 7 if not lod else 5, True, taper=.75)
     b.box((8.6, 1.0, 0), (12.0, 6.0, 3.2), 'white', top='slate'); top = chimney(b, (10.8, 4.8, 0), .55, 11.5, 'brick', 8, lod); kit.empty('smoke_origin_1', top); kit.empty('rail_side', (0, -10.5, 0)); kit.empty('worker_1', (-2, -9, 0))
 
@@ -267,7 +267,7 @@ def dairy(kit, lod):
 def grain_store(kit, lod):
     b = kit.base; low = Vector((0, -5.5, 3.2)); beam = Vector((0, -5.5, 10.2)); b.bar((0, -3.6, 10.2), beam, .3, 'timber', 4, True); sling = kit.part('slide_hook', low, (0, 0, 1), .55, 2.6); b.bar(beam, low + Vector((0, 0, .8)), .06, 'rope', 3, ends=(kit.still, sling.move))
     for x in (-.35, .35): sling.bar(low + Vector((x, 0, -.5)), low + Vector((x * .8, 0, .5)), .6, 'canvas', 6 if not lod else 4, True, taper=.7)
-    sling.bar(low + Vector((0, 0, .4)), low + Vector((0, 0, .85)), .12, 'iron', 4); door = kit.part('swing_door', (-5.4, -4.75, 0), (0, 0, 1), 0, 1.9); door.box((-5.4, -4.85, 1.0), (-3.8, -4.75, 3.4), 'green', True)
+    sling.bar(low + Vector((0, 0, .4)), low + Vector((0, 0, .85)), .12, 'iron', 4); door = kit.part('swing_door', (-5.4, -4.35, 0), (0, 0, 1), 0, 1.9); door.box((-5.4, -4.47, 1.0), (-3.8, -4.35, 3.4), 'green', True)
     b.box((-9, -7.2, 0), (9, -4.4, .95), 'stone', top='timber'); rng = np.random.default_rng(3)
     for k in range(9 if not lod else 3): x = 3.5 + (k % 3) * .9; y = -6.4 + (k // 3) * .6; b.bar((x, y, .95), (x + rng.uniform(-.1, .1), y, 1.85), .6, 'canvas', 5 if not lod else 4, True, taper=.75)
     kit.empty('rail_side', (0, -9.0, 0)); kit.empty('worker_1', (2.4, -6.2, .95)); kit.empty('worker_2', (-6.5, -6, .95))
@@ -420,7 +420,7 @@ def quay(kit, lod):
     track(b, (-59, -9.6, 0), (59, -9.6, 0), 1, 1.435, top - .1, False)
     for k in range(9 if not lod else 0): x = -54 + k * 13.5; b.bar((x, 12.2, top + .28), (x, 12.2, top + .9), .42, 'iron', 7, True); b.bar((x + 5, 12.75, .4), (x + 5, 12.75, top), .36, 'timber', 4)
     for k in range(4 if not lod else 0): x = -45 + k * 30; b.bar((x, -6.6, top), (x, -6.6, top + 5.2), .16, 'iron', 5, taper=.7); b.box((x - .22, -6.82, top + 5.2), (x + .22, -6.38, top + 5.75), 'lamp', True); kit.empty(f'lamp_{k + 1}', (x, -6.6, top + 5.5))
-    door = kit.part('swing_door', (-27.6, 5.05, top + .5), (0, 0, 1), 0, 1.9); door.box((-27.6, 5.05, top + .5), (-24.6, 5.17, top + 3.7), 'green', True)
+    door = kit.part('swing_door', (-27.6, 4.5, top + .5), (0, 0, 1), 0, 1.9); door.box((-27.6, 4.5, top + .5), (-24.6, 4.62, top + 3.7), 'green', True)
     for k, x in enumerate((8.5, 15.5, 22.5, 29.5)):
         part = pile(kit, k + 1, (.03, .28, .53, .78)[k], (x, 1.0, top)); rng = np.random.default_rng(k + 1)
         if lod: part.box((x - 2.6, -1.2, top), (x + 2.6, 3.2, top + 2.0), 'pine'); continue
@@ -467,9 +467,9 @@ def fish_quay(kit, lod):
 
 # ---------- workshop, winery, farm ----------
 def workshop(kit, lod):
-    b = kit.base; top = chimney(b, (15.5, 5.0, 0), .8, 16, 'brick', 8, lod); kit.empty('smoke_origin_1', top); door = kit.part('swing_door', (-11.2, -7.35, 0), (0, 0, 1), 0, 1.9); door.box((-11.2, -7.47, .1), (-8.8, -7.35, 3.2), 'green', True)
+    b = kit.base; top = chimney(b, (15.5, 5.0, 0), .8, 16, 'brick', 8, lod); kit.empty('smoke_origin_1', top); door = kit.part('swing_door', (-3.9, -4.0, 0), (0, 0, 1), 0, 1.9); door.box((-3.9, -4.12, .1), (-1.6, -4.0, 3.2), 'green', True)
     w = kit.part('spin_wheel', (14.0, -2.0, 2.6), (1, 0, 0), 2.4); w.wheel((14.0, -2.0, 2.6), 'x', 1.5, .3, 'iron', 6 if not lod else 3, 14 if not lod else 7, .2, .4); b.box((13.5, -3.0, 0), (13.8, -1.0, 2.6), 'brick'); b.bar((14.0, -3.45, 2.6), (14.0, -3.8, 5.4), .12, 'rope', 3)
-    glow = kit.part('flicker_forge', (6, -7.4, 1.6), (0, -1, 0), 3.1, .5); glow.quad([(5.0, -7.42, .4), (6.6, -7.42, .4), (6.6, -7.42, 2.6), (5.0, -7.42, 2.6)], 'fire'); b.box((-6, -10.6, 0), (-2.4, -9.2, 1.1), 'steel'); b.box((-1.6, -10.4, 0), (.4, -9.0, 1.4), 'pine'); b.box((8.4, -10.4, 0), (11.4, -9.2, .9), 'pine')
+    glow = kit.part('flicker_forge', (6.4, -4.1, 2.4), (0, -1, 0), 3.1, .5); glow.quad([(5.5, -4.12, 1.7), (7.3, -4.12, 1.7), (7.3, -4.12, 3.2), (5.5, -4.12, 3.2)], 'fire'); b.box((-6, -10.6, 0), (-2.4, -9.2, 1.1), 'steel'); b.box((-1.6, -10.4, 0), (.4, -9.0, 1.4), 'pine'); b.box((8.4, -10.4, 0), (11.4, -9.2, .9), 'pine')
     kit.empty('rail_side', (0, -12.5, 0)); kit.empty('worker_1', (3, -9.6, 0))
 
 
@@ -485,7 +485,7 @@ def farmstead(kit, lod):
     pump = kit.part('swing_arm', (-6.0, -9.0, 1.35), (1, 0, 0), 1.3, .3); b.bar((-6, -9.0, 0), (-6, -9.0, 1.5), .22, 'iron', 6, True); pump.bar((-6, -9.0, 1.35), (-6, -10.1, 1.15), .07, 'iron', 4, True); b.box((-6.5, -8.6, 0), (-5.5, -7.0, .5), 'stone')
     b.box((-1.4, -10.6, .6), (1.8, -9.2, 1.2), 'timber', True, 'straw'); w = b
     for x in (-.8, 1.2):
-        for y in (-10.75, -9.05): w.wheel((x, y, .5), 'y', .5, .08, 'timber', 6 if not lod else 0, 10 if not lod else 6, .08)
+        for y in (-10.75, -9.05): w.wheel((x, y, .5), 'y', .5, .08, 'timber', 6, 10, .08) if not lod else None
     for k in range(6 if not lod else 2): x = -11 + k * (2.2 if not lod else 11); b.bar((x, -13, 0), (x, -13, 1.2), .14, 'timber', 4)
     for z in (.5, 1.0): b.bar((-11, -13, z), (0, -13, z), .09, 'timber', 3)
-    kit.empty('rail_side', (0, -15, 0)); kit.empty('worker_1', (-5, -10.6, 0)); kit.empty('smoke_origin_1', (-9, 3, 9.5))
+    kit.empty('rail_side', (0, -15, 0)); kit.empty('worker_1', (-5, -10.6, 0)); kit.empty('smoke_origin_1', chimney(b, (8.5, 5.2, 5.5), .4, 4.3, 'brick', 6, lod))

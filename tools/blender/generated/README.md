@@ -31,3 +31,6 @@ One JSON file per raw generation. Run one with:
 | `scaffold` | Straight pole scaffolding per `runs`, and an optional raw timber storey `frame` `[half x, half y, bottom, top]`. Its triangles come on top of `lod0` and `lod1` |
 | `wheels` | Plain wheels `[x, y, radius, width]` for LODs where spokes disappear |
 | `rebake.crumbs` | Drop loose skin islands below this share of the vertices |
+| `bodies` | Generated meshes of an animated works, each with its own `source`, `job`, `rotate`, `size`, `offset`, `trim`, `lod0`, `lod1`, `rebakeNear`, `rebake` and `share` of the facade texture |
+| `recipe`, `options`, `slots` | Function in `works_recipes.py` that adds authored and moving parts, its arguments, and the small patterns it needs in the texture |
+| `animated` | Moving regions of a generated body: `name` (`<kind>_<name>`), `box`, `pivot`, `axis`, `rate`, `amplitude`, `phase` in source axes |

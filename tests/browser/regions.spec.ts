@@ -31,7 +31,7 @@ for(const region of ['rhine','tyne'] as const)test(`${region} catalogue renders 
   await expect(page.locator('#objective-label-1')).toContainText(region==='rhine'?'Flussindustrie':'Kohle, Erz und Stahl');
   const probe=await page.evaluate(()=>({state:window.__railProbe.snapshot(),stats:window.__railProbe.stats(),assets:window.__railProbe.assets}));
   expect(probe.state.world.widthM).toBe(32000);expect(probe.state.industries).toHaveLength(5);expect(probe.stats.buildings).toBeGreaterThan(160);expect(probe.stats.trees).toBeGreaterThan(3000);
-  expect(probe.assets.filter((asset:{name:string})=>asset.name.startsWith(region+'-'))).toHaveLength(106);
+  expect(probe.assets.filter((asset:{name:string})=>asset.name.startsWith(region+'-'))).toHaveLength(112);
   mkdirSync('artifacts/evidence/regions',{recursive:true});await page.screenshot({path:`artifacts/evidence/regions/${region}-settlement.png`});
   await page.evaluate(()=>window.__railProbe.cameraPreset('regional'));await page.waitForTimeout(400);await page.screenshot({path:`artifacts/evidence/regions/${region}-regional.png`});
   expect(errors).toEqual([]);

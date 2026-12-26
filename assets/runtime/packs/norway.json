@@ -1180,7 +1180,7 @@
         "forward_probe"
       ],
       "maxDimensionsM": [
-        1.0,
+        1,
         2.2,
         2.5
       ],
@@ -1206,7 +1206,7 @@
       ],
       "maxDimensionsM": [
         1.3,
-        2.0,
+        2,
         1.3
       ],
       "lods": [
@@ -2878,7 +2878,7 @@
         "forward_probe"
       ],
       "maxDimensionsM": [
-        1.6,
+        1.9,
         1.9,
         2.6
       ],
@@ -2892,6 +2892,57 @@
           "path": "/models/works/shared-yard-porter_lod1.glb",
           "maxTriangles": 160,
           "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "shared-workshop-1900-1",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "rail_side"
+      ],
+      "maxDimensionsM": [
+        36,
+        18,
+        24
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-workshop-1900-1_lod0.glb",
+          "maxTriangles": 3400,
+          "maxBytes": 700000
+        },
+        {
+          "path": "/models/works/shared-workshop-1900-1_lod1.glb",
+          "maxTriangles": 620,
+          "maxBytes": 130000
+        }
+      ]
+    },
+    {
+      "id": "shared-farmstead-1900-1",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "rail_side",
+        "smoke_origin_1"
+      ],
+      "maxDimensionsM": [
+        34,
+        16,
+        36
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-farmstead-1900-1_lod0.glb",
+          "maxTriangles": 3400,
+          "maxBytes": 700000
+        },
+        {
+          "path": "/models/works/shared-farmstead-1900-1_lod1.glb",
+          "maxTriangles": 620,
+          "maxBytes": 130000
         }
       ]
     }
