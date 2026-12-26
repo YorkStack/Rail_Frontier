@@ -25,9 +25,10 @@ const inventory=(values:Partial<Record<CargoKind,number>>):Industry['inventory']
 /** Add the fixed first freight chain without changing the ID contract of createInitialState(). */
 export function addNorwayIndustries(state:GameState):GameState {
   if(state.campaignId!==norway.id||state.industries.length>0)return state;
+  // Beside the valley line, not on it: at least 70 m from a track along the valley through the town, inside the reach of a halt.
   const sites=[
-    {definitionId:'forest',x:4890,z:5030,inventory:inventory({})},
-    {definitionId:'sawmill',x:2420,z:3290,inventory:inventory({})}
+    {definitionId:'forest',x:4800,z:4820,inventory:inventory({})},
+    {definitionId:'sawmill',x:2330,z:3150,inventory:inventory({})}
   ] as const;
   for(const site of sites) {
     const id=allocateId(state,'industry');

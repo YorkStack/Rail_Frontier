@@ -34,25 +34,17 @@ async function open(path:string):Promise<Page> {
 }
 
 if(!only||only==='norway'){
-  const page=await open('/');await page.locator('#choose-new-game').click();await page.locator('#new-game').click();await page.locator('#regional').click();await page.waitForTimeout(1200);
-  for(let index=0;index<2;index++){
-    await page.locator('#place-station').click();await page.locator('#station-orientation').fill('55');
-    await page.waitForFunction(()=>!document.querySelector<HTMLButtonElement>('#commit-station')!.disabled);await page.locator('#commit-station').click();
-    await page.waitForFunction(count=>window.__railProbe.snapshot().stations.length===count,index+1);
-  }
-  await page.locator('#plan').click();await page.locator('#route-ports button').first().click();await page.locator('#route-ports button').first().click();
-  await page.waitForFunction(()=>!document.querySelector<HTMLButtonElement>('#commit-track')!.disabled);await page.locator('#commit-track').click();
-  await page.waitForFunction(()=>window.__railProbe.snapshot().railway.edges.length>4);
-  // One click buys the recommended train, creates the shuttle and starts it.
-  await page.locator('#operations').click();await page.locator('#quick-service-action').click();await page.waitForFunction(()=>window.__railProbe.snapshot().trains[0]?.routeId!=null);
-  await page.evaluate(()=>window.__railProbe.setSpeed(1));await page.waitForFunction(()=>window.__railProbe.snapshot().trains[0]!.speedMps>4,null,{timeout:120000});await page.waitForTimeout(2500);
-  await page.evaluate(()=>{window.__railProbe.setSpeed(0);window.__railProbe.focusTrain();});await page.waitForTimeout(500);
-  // Low view past the locomotive towards Sundvik and the fjord.
-  await zoom(page,-3);await drag(page,0,-60);await drag(page,200,60,'right');await drag(page,390,0);await drag(page,390,0);await drag(page,30,0);await drag(page,190,10,'right');
+  // The commissioned preview line: the first train leaves the low bridge between Granli and Fjellhavn.
+  const page=await open('/?skip-menu=1&gfx=high');await page.evaluate(()=>window.__railProbe.setSpeed(8));
+  // Stops itself in the page: at 8x a reply from here would come too late.
+  await page.waitForFunction(()=>{const state=window.__railProbe.snapshot(),motion=state.trains[0]!.motion,bridge=state.operations.infrastructure[motion.path[motion.leg]!.edgeId]?.spans.find(span=>span.kind==='bridge');if(!bridge||motion.distanceM<bridge.endM+6)return false;window.__railProbe.setSpeed(0);return true;},null,{polling:20,timeout:180000});
+  await page.evaluate(()=>window.__railProbe.focusTrain());await page.waitForTimeout(800);
+  // Lower the view and move the train into the right half; the menu covers the left one.
+  await drag(page,-25,-22);await drag(page,330,40,'right');
   await save(page,'norway');
 }
 for(const [region,turn] of [['rhine',0],['tyne',-150]] as const)if(!only||only===region){
-  const page=await open(`/?skip-menu=1&world=${region}`);await page.evaluate(()=>window.__railProbe.setSpeed(0));
+  const page=await open(`/?skip-menu=1&gfx=high&world=${region}`);await page.evaluate(()=>window.__railProbe.setSpeed(0));
   await zoom(page,-5);await drag(page,turn,-25);await drag(page,260,40,'right');
   await save(page,region);
 }

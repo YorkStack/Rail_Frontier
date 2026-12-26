@@ -13,7 +13,7 @@ const settle=async(page:Page)=>{
 
 const browser=await chromium.launch({channel:'chrome',headless:true});
 try{
-  const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
+  const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1,locale:'en-GB'});
   page.on('pageerror',error=>errors.push(error.message));
   page.on('console',message=>{
     if(message.type()==='error'||message.type()==='warning')errors.push(message.text());
