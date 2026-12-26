@@ -969,3 +969,49 @@ Generated on 2026-12-26 with the same account, model (`tripo_3d`) and rules as a
 | `52b03c50-ecfc-4571-9a0d-30a2c5c4dafc` | `hf_20261226_094503_52b03c50-ecfc-4571-9a0d-30a2c5c4dafc.glb` | site-rubble-small: bricks half a metre long; replaced by one end of site-rubble-large |
 | `b67751ae-af05-457c-8e65-57eb08391d28` | `hf_20261226_094742_b67751ae-af05-457c-8e65-57eb08391d28.glb` | rhine-shop-1960, first attempt: blue on every side including the roof |
 | `75c8943c-40b0-400f-afbd-30016f97dce0` | `hf_20261226_094453_75c8943c-40b0-400f-afbd-30016f97dce0.glb` | site-cement-mixer: replaced by an authored mixer whose drum can turn |
+
+# Industry, railway yard and harbour assets
+
+Generated on 2026-12-26 and 2026-12-27 with the same account, model (`tripo_3d`) and rules as above. The recipes in `tools/blender/works_recipes.py` add the moving and thin parts, stockpiles, yards and rails without generated input; models of these families that are not listed here are authored completely.
+
+## shared-forestry-feller-1900
+
+- Model: `tripo_3d`, job `a4f575d8-4d65-4b21-b2c5-baad620fed90`
+- Library file: `hf_20261226_222133_a4f575d8-4d65-4b21-b2c5-baad620fed90.glb`
+- Prompt: A standing lumberjack from 1900 with a knitted cap, brown beard, grey wool sweater, braces, dark trousers and high boots, holding a long felling axe with both hands in front of him, upright pose, realistic proportions, clean low poly game character, isolated
+- Negative prompt: text, base, pedestal, ground
+
+## shared-works-labourer
+
+- Model: `tripo_3d`, job `a8e59935-1886-4853-8c59-c7dd3ececb40`
+- Library file: `hf_20261226_222138_a8e59935-1886-4853-8c59-c7dd3ececb40.glb`
+- Prompt: A standing industrial labourer from 1900 with a flat cap, open waistcoat over a collarless striped shirt, neckerchief, dark dirty trousers and heavy boots, holding a coal shovel, upright pose, realistic proportions, clean low poly game character, isolated
+- Negative prompt: text, base, pedestal, ground
+
+## shared-brickworks-1900-1
+
+- Model: `tripo_3d`, job `e4b11a29-27ba-48ef-b160-5674ee827a66`
+- Library file: `hf_20261226_222135_e4b11a29-27ba-48ef-b160-5674ee827a66.glb`
+- Prompt: A German brickworks ring kiln building from 1900, long low rounded oval red brick kiln with a row of small arched kiln openings around the base, wide open wooden drying loft with a long red tiled gable roof on top, realistic, no signs, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, ground, trees, vehicles, chimney
+
+## norway-sawmill-1900-2
+
+- Model: `tripo_3d`, job `8f278fe2-bd59-47f3-bac7-579f6c6a0d41`
+- Library file: `hf_20261226_222347_8f278fe2-bd59-47f3-bac7-579f6c6a0d41.glb`
+- Prompt: A large Norwegian riverside sawmill from 1900, long two-part wooden building with weathered falu red vertical board walls, open sawing hall at ground level with wide openings along the long front, second lower wing at one end, dark slate gable roofs, small ventilation ridge turret, grey stone foundation, realistic, no signs, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, ground, trees, water wheel, logs, vehicles
+
+## norway-forestry-1900-1
+
+- Model: `tripo_3d`, job `03861ade-5afb-4591-8195-2c59ed9b40e1`
+- Library file: `hf_20261226_222349_03861ade-5afb-4591-8195-2c59ed9b40e1.glb`
+- Prompt: A Norwegian forest lumberjack camp hut from 1900, low rectangular log cabin of brown round logs with notched corners, turf covered gable roof with green grass, stone chimney at one end, plank door and two small windows on the long front, realistic, no signs, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, people, ground, trees, vehicles
+
+## shared-forestry-horse-team-1900
+
+- Model: `tripo_3d`, job `f7e81d3e-868e-46d9-ad1d-68c1a1feb1d3`
+- Library file: `hf_20261226_222350_f7e81d3e-868e-46d9-ad1d-68c1a1feb1d3.glb`
+- Prompt: A heavy brown working horse with a light mane in a leather collar harness standing and pulling one single long thick pine log on the ground behind it with chains, realistic proportions, clean low poly game asset, isolated
+- Negative prompt: text, people, base, pedestal, ground, cart
