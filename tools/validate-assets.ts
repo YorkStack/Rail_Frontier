@@ -89,7 +89,7 @@ for(const asset of pack.assets) {
 }
 
 const arizonaPack=packSchema.parse(JSON.parse(readFileSync('assets/runtime/packs/arizona.json','utf8'))),arizonaResults=[];
-assert.equal(arizonaPack.campaignId,'arizona-terrain-study');assert.equal(arizonaPack.assets.length,51);assert.equal(arizonaPack.assets.filter(asset=>asset.kind==='building').length,18);assert.equal(arizonaPack.assets.filter(asset=>asset.kind==='station').length,3);assert.equal(new Set(arizonaPack.assets.map(asset=>asset.id)).size,51);
+assert.equal(arizonaPack.campaignId,'arizona-terrain-study');assert.equal(arizonaPack.assets.length,57);assert.equal(arizonaPack.assets.filter(asset=>asset.kind==='building').length,24);assert.equal(arizonaPack.assets.filter(asset=>asset.kind==='station').length,3);assert.equal(new Set(arizonaPack.assets.map(asset=>asset.id)).size,57);
 const arizonaTextureIds=new Set<string>();let arizonaDecodedTextureBytes=0;
 for(const texture of arizonaPack.textures??[]){assert.equal(arizonaTextureIds.has(texture.id),false);arizonaTextureIds.add(texture.id);assert.equal(texture.role==='baseColor'?texture.colorSpace:'linear',texture.colorSpace);const bytes=readFileSync(`assets/runtime${texture.path}`);assert.deepEqual([...bytes.subarray(0,8)],[137,80,78,71,13,10,26,10]);arizonaDecodedTextureBytes+=Math.ceil(bytes.readUInt32BE(16)*bytes.readUInt32BE(20)*4*4/3);}
 assert.equal(arizonaTextureIds.size,3);assert.ok(arizonaDecodedTextureBytes<=32*1024*1024);
@@ -129,5 +129,16 @@ for(const region of ['rhine','tyne']){
  }
  assert.ok(textureBytes+embeddedBytes<=128*1024*1024,`${region} external + embedded textures exceed 128 MiB`);
  europeResults.push({campaignId:regional.campaignId,assets:regional.assets.length,decodedTextureBytes:textureBytes+embeddedBytes});
+}
+// Building sites and era buildings share two plot classes; cranes must keep a clean slewing axis for shader animation.
+for(const region of ['norway','rhine','tyne','arizona']){
+ const assets=packSchema.parse(JSON.parse(readFileSync(`assets/runtime/packs/${region}.json`,'utf8'))).assets;
+ for(const asset of assets.filter(item=>/^site-(small|large)-|-(house|shop)-(1930|1960|1990)/.test(item.id)))for(const lod of asset.lods){
+  const {nodes,dimensions}=inspect(`assets/runtime${lod.path}`),nw=nodes.get('footprint_nw')!,se=nodes.get('footprint_se')!,door=nodes.get('entrance')!,large=se[0]!-nw[0]!>15;
+  assert.ok(door[2]!>0&&Math.abs(door[2]!-nw[2]!)<1e-5,`${asset.id} entrance must lie on the +Z street side`);
+  assert.ok(dimensions[0]!<=(large?20:13.1)&&dimensions[2]!<=(large?12.2:13.1),`${asset.id} leaves its plot class`);
+  if(!asset.id.startsWith('site-'))assert.ok(JSON.stringify(readFileSync(`assets/runtime${lod.path}`).toString('latin1')).includes('RF_Glass'),`${asset.id} needs separate RF_Glass panes`);
+ }
+ for(const id of ['site-derrick-1900','site-tower-crane-1960'])for(const lod of assets.find(item=>item.id===id)!.lods){const {nodes}=inspect(`assets/runtime${lod.path}`),jib=nodes.get('jib')!,hook=nodes.get('hook')!;assert.deepEqual([jib[0],jib[2]],[0,0],`${id} jib must turn about the mast axis`);assert.ok(hook[1]!<0&&hook[2]!>0,`${id} hook hangs below the jib`);}
 }
 console.log(JSON.stringify({formatValidated:true,engineImportValidated:false,regionalPacks:europeResults,probe:probeResults,packs:[{campaignId:pack.campaignId,generator:pack.generator,decodedTextureBytes,assets:packResults},{campaignId:arizonaPack.campaignId,generator:arizonaPack.generator,decodedTextureBytes:arizonaDecodedTextureBytes,assets:arizonaResults}]},null,2));
