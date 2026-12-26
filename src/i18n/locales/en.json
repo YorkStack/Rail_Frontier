@@ -967,6 +967,13 @@
     "diag.stats": "{calls} draw calls · {triangles}k triangles\n{trees} trees · {buildings} buildings\n{trains} trains / proxies · LOD {lod}\n{geometries} geometries · {textures} textures\nTerrain error: {error} m\nTick {tick} · Three.js r186",
     "Scale test: 20,000 trees / 100 proxies": "Scale test: 20,000 trees / 100 proxies",
     "The scale test includes 2,000 buildings and 5,000 strategic rail segments. It measures rendering, not a complete economy.": "The scale test includes 2,000 buildings and 5,000 strategic rail segments. It measures rendering, not a complete economy.",
-    "Close diagnostics": "Close diagnostics"
+    "Close diagnostics": "Close diagnostics",
+    "tunnel.view.auto": "Tunnel view: automatic.",
+    "tunnel.view.always": "Tunnel view: always on.",
+    "tunnel.view.off": "Tunnel view: off.",
+    "tunnel.help.auto": "A train stays visible through the mountain while it is underground.",
+    "tunnel.help.always": "Every tunnel and every underground train is marked on the map.",
+    "tunnel.help.off": "Trains disappear inside the mountain.",
+    "tunnel.status": "In tunnel · {metres} m to go"
   }
 }
