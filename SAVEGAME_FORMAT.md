@@ -62,3 +62,19 @@ The migration keeps population, cash, cargo and `townEconomy`. Existing companie
 The migration adds an empty bank: no loans, the neutral grade B, `founderLoanUsed: false`. Whether the starter aid was used still follows from the `grant` ledger entry of older saves. The credit line is derived from the monthly accounts, so nothing is saved for it and its smallest size equals the old overdraft.
 
 Validation: at most 16 loans (checked before full parsing); loan IDs are unique among all entities and below the ID counter; `balance ≤ principal`; `0 < balance + interestDue ≤ 1.5 × principal`; `arrears ≤ balance + interestDue`; every loan has exactly one `loan-draw` ledger entry with its ID, amount and start tick; station references exist; at most one founder loan and only when `founderLoanUsed` is true; `lastMissedMonth` is not in the future. Saves stay small: a loan is about 300 bytes, and interest and repayment entries are merged per month like other operating entries.
+
+### Schema 14 → 15: turnouts, passing loops and waiting statistics
+
+Format `{ "schemaVersion": 15, "gameVersion": "0.15.0", ... }`. The migration adds `operations.network = {version: 1, turnouts: {}, loops: []}` and `operations.lineStats = {}` and changes nothing else. Rail nodes, edges, trains, routes, reservations and cash stay as they are.
+
+New optional fields, absent in migrated saves until the game writes them:
+
+- `railway.nodes[].turnout: true` marks a built turnout. Trains pass it only along a smooth leg. Older junction nodes have no mark and keep the previous, looser path rule.
+- `railway.edges[].preferred: "forward" | "reverse"` is the running direction of a passing-loop track.
+- `operations.trainServices[id].hold` says why a train stands (`line`, `platform`, `loop`), where (`stationId` or `loopKey`) and for which train. `waitingSinceTick` orders waiting trains. `passUntilLeg` is set when the deadlock breaker lets a train pass.
+
+`operations.network.turnouts[nodeId]` holds template (`T190`, `T300`), hand, year and price. `operations.network.loops[]` holds the two turnout nodes, usable length, clearance length and the town and compass direction that name it. `operations.lineStats[routeId]` has `day` and 30 daily counts of ticks the route's trains stood waiting for track; index 0 is `day`.
+
+Validation: a turnout node has at least three tracks; every turnout record names a marked node; loop nodes and hold references exist; loop keys are unique.
+
+`operations.reservations` keeps its shape but changes meaning. It used to be rebuilt from nothing every tick. It is now the saved set of grants: a train keeps an edge until its tail has left it. Reservations for trains or edges that no longer exist are dropped on the next tick.
