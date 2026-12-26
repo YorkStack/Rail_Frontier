@@ -974,6 +974,7 @@
     "tunnel.help.auto": "A train stays visible through the mountain while it is underground.",
     "tunnel.help.always": "Every tunnel and every underground train is marked on the map.",
     "tunnel.help.off": "Trains disappear inside the mountain.",
-    "tunnel.status": "In tunnel · {metres} m to go"
+    "tunnel.status": "In tunnel · {metres} m to go",
+    "shell.keyTunnel": "Tunnel view: automatic, always, off"
   }
 }

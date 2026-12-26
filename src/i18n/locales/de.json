@@ -974,6 +974,7 @@
     "tunnel.help.auto": "Ein Zug bleibt im Berg sichtbar, solange er unter der Erde fährt.",
     "tunnel.help.always": "Alle Tunnel und Züge im Berg sind auf der Karte markiert.",
     "tunnel.help.off": "Züge verschwinden im Berg.",
-    "tunnel.status": "Im Tunnel · noch {metres} m"
+    "tunnel.status": "Im Tunnel · noch {metres} m",
+    "shell.keyTunnel": "Tunnelsicht: automatisch, immer, aus"
   }
 }
