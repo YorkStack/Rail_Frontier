@@ -14,7 +14,7 @@
    "lod0": 1500,
    "lod1": 320,
    "texture": [
-    384,
+    256,
     128
    ],
    "maxTriangles": [
@@ -42,7 +42,8 @@
    "colours": 256,
    "rebake": {
     "voxel": 0.16,
-    "reach": 0.4
+    "reach": 0.4,
+    "crumbs": 0.03
    },
    "nodes": {
     "ground_origin": [

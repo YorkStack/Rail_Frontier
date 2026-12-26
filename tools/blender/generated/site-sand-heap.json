@@ -41,7 +41,8 @@
    "saturation": 0.55,
    "rebake": {
     "voxel": 0.05,
-    "reach": 0.15
+    "reach": 0.15,
+    "crumbs": 0.03
    },
    "nodes": {
     "ground_origin": [

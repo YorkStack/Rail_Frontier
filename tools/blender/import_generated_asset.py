@@ -313,6 +313,16 @@ def rebake(obj, rgb, target, size, angle, rule):
     near = obj; far = obj.copy(); far.data = obj.data.copy(); bpy.context.collection.objects.link(far)
     while far.data.uv_layers: far.data.uv_layers.remove(far.data.uv_layers[0])
     reach = rule['reach']; activate(far); solid = far.modifiers.new('solid', 'REMESH'); solid.mode = 'VOXEL'; solid.voxel_size = rule['voxel']; solid.adaptivity = 0; bpy.ops.object.modifier_apply(modifier=solid.name)   # one closed skin decimates freely
+    if rule.get('crumbs'):                                          # drop skin islands below this share of the vertices: remains of ropes and thin poles
+        mesh = bmesh.new(); mesh.from_mesh(far.data); mesh.verts.ensure_lookup_table(); left = set(mesh.verts); loose = []
+        while left:
+            stack = [left.pop()]; island = [stack[0]]
+            while stack:
+                for edge in stack.pop().link_edges:
+                    for other in edge.verts:
+                        if other in left: left.discard(other); stack.append(other); island.append(other)
+            if len(island) < len(far.data.vertices) * rule['crumbs']: loose += island
+        bmesh.ops.delete(mesh, geom=loose, context='VERTS'); mesh.to_mesh(far.data); mesh.free()
     decimate(far, target); shade(far, angle); far.data.validate()
     activate(far); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=.006); bpy.ops.object.mode_set(mode='OBJECT')
     h, w, _ = rgb.shape; source = bpy.data.images.new('near', w, h); source.pixels.foreach_set(np.concatenate([rgb, np.ones((h, w, 1))], axis=2)[::-1].astype(np.float32).ravel()); source.update(); flat = bpy.data.materials.new('near'); flat.use_nodes = True; tex = flat.node_tree.nodes.new('ShaderNodeTexImage'); tex.image = source; flat.node_tree.links.new(tex.outputs['Color'], flat.node_tree.nodes['Principled BSDF'].inputs['Base Color']); near.data.materials.clear(); near.data.materials.append(flat)
@@ -361,7 +371,7 @@ def scaffolding(obj, rgb, rule, lod):
         x0, y0, z0 = low; x1, y1, z1 = high
         for q in ([(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)], [(x0, y1, z0), (x1, y1, z0), (x1, y0, z0), (x0, y0, z0)], [(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)], [(x1, y1, z0), (x0, y1, z0), (x0, y1, z1), (x1, y1, z1)], [(x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1)], [(x0, y1, z0), (x0, y0, z0), (x0, y0, z1), (x0, y1, z1)]): base = len(verts); verts.extend(q); faces.append((base, base + 1, base + 2, base + 3)); uv.extend([at] * 4)
     if 'frame' in rule:                                             # raw timber storey on top of the generated masonry
-        x, y, low, high = rule['frame']; deck((-x - .12, -y - .12, low - .06), (x + .12, y + .12, low + .1), plank); bays = max(2, round(2 * x / (1.5 if not lod else 5.5))); rows = max(2, round(2 * y / 1.6)) if not lod else 1
+        x, y, low, high = rule['frame']; deck((-x - .12, -y - .12, low - .06), (x + .12, y + .12, low + .1), plank); bays = max(2, round(2 * x / (1.5 if not lod else 8))); rows = max(2, round(2 * y / 1.6)) if not lod else 1
         for side in (-1, 1):
             for i in range(bays + 1): u = -x + 2 * x * i / bays; bar((u, side * y, low), (u, side * y, high), .17, pole)
             for i in range(1, rows): v = -y + 2 * y * i / rows; bar((side * x, v, low), (side * x, v, high), .17, pole)
