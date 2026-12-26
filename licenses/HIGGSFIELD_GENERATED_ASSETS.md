@@ -1099,3 +1099,17 @@ Generated on 2026-12-26 and 2026-12-27 with the same account, model (`tripo_3d`)
 - Library file: `hf_20261226_223518_b92258cc-fe29-48fe-980b-37f5e0fea2b5.glb`
 - Prompt: A northern English fish quay building from 1900, long low red brick fish market hall with open iron-columned arcade along the long front, attached small brick smokehouse with a row of three square slatted roof vents, slate gable roofs, realistic, no signs, neutral even lighting, clean game asset, isolated building
 - Negative prompt: text, sign, lettering, people, ground, water, trees, vehicles
+
+## shared-farm-plough-team-1900
+
+- Model: `tripo_3d`, job `9ee76838-560c-420b-b16a-4b86f7d1636e`
+- Library file: `hf_20261226_223757_9ee76838-560c-420b-b16a-4b86f7d1636e.glb`
+- Prompt: A farmer from 1900 with straw hat walking behind a wooden iron-bladed plough drawn by two brown working horses side by side in harness, realistic proportions, clean low poly game asset, isolated
+- Negative prompt: text, base, pedestal, ground, field
+
+## shared-yard-porter
+
+- Model: `tripo_3d`, job `61b23fc8-cd42-4fce-a742-a812daf26002`
+- Library file: `hf_20261226_224115_61b23fc8-cd42-4fce-a742-a812daf26002.glb`
+- Prompt: A standing railway goods porter from 1900 with a peaked cap, dark waistcoat over a white shirt and corduroy trousers, pushing a wooden two-wheeled sack barrow loaded with one wooden crate, realistic proportions, clean low poly game character, isolated
+- Negative prompt: text, base, pedestal, ground
