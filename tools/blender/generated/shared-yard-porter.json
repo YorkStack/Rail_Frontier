@@ -1,0 +1,74 @@
+{
+ "source": "porter",
+ "job": "61b23fc8-cd42-4fce-a742-a812daf26002",
+ "model": "tripo_3d",
+ "prompt": "A standing railway goods porter from 1900 with a peaked cap, dark waistcoat over a white shirt and corduroy trousers, pushing a wooden two-wheeled sack barrow loaded with one wooden crate, realistic proportions, clean low poly game character, isolated",
+ "negative_prompt": "text, base, pedestal, ground",
+ "outputs": [
+  {
+   "region": "norway",
+   "folder": "works",
+   "id": "shared-yard-porter",
+   "kind": "infrastructure",
+   "smooth": 60,
+   "lod0": 590,
+   "lod1": 150,
+   "texture": [
+    256,
+    64
+   ],
+   "maxTriangles": [
+    600,
+    160
+   ],
+   "maxBytes": [
+    130000,
+    45000
+   ],
+   "rotate": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    null,
+    null,
+    1.78
+   ],
+   "material": "RF_Works_yard_porter",
+   "roughness": 0.9,
+   "gamma": 0.95,
+   "rebakeNear": {
+    "voxel": 0.016,
+    "reach": 0.05
+   },
+   "rebake": {
+    "voxel": 0.03,
+    "reach": 0.08,
+    "crumbs": 0.02
+   },
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "forward_probe": [
+     0,
+     1,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "forward_probe"
+   ],
+   "maxDimensionsM": [
+    1.6,
+    1.9,
+    2.6
+   ],
+   "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb"
+  }
+ ]
+}

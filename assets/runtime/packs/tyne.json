@@ -2263,6 +2263,83 @@
           "maxBytes": 60000
         }
       ]
+    },
+    {
+      "id": "tyne-colliery-1900-1",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "rail_side"
+      ],
+      "maxDimensionsM": [
+        52,
+        32,
+        56
+      ],
+      "lods": [
+        {
+          "path": "/models/works/tyne-colliery-1900-1_lod0.glb",
+          "maxTriangles": 6000,
+          "maxBytes": 700000
+        },
+        {
+          "path": "/models/works/tyne-colliery-1900-1_lod1.glb",
+          "maxTriangles": 900,
+          "maxBytes": 130000
+        }
+      ]
+    },
+    {
+      "id": "tyne-staith-1900-1",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "rail_side",
+        "waterline"
+      ],
+      "maxDimensionsM": [
+        64,
+        22,
+        24
+      ],
+      "lods": [
+        {
+          "path": "/models/works/tyne-staith-1900-1_lod0.glb",
+          "maxTriangles": 6000,
+          "maxBytes": 1100000
+        },
+        {
+          "path": "/models/works/tyne-staith-1900-1_lod1.glb",
+          "maxTriangles": 900,
+          "maxBytes": 130000
+        }
+      ]
+    },
+    {
+      "id": "tyne-fish-quay-1900-1",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "rail_side",
+        "waterline"
+      ],
+      "maxDimensionsM": [
+        70,
+        18,
+        24
+      ],
+      "lods": [
+        {
+          "path": "/models/works/tyne-fish-quay-1900-1_lod0.glb",
+          "maxTriangles": 4600,
+          "maxBytes": 700000
+        },
+        {
+          "path": "/models/works/tyne-fish-quay-1900-1_lod1.glb",
+          "maxTriangles": 860,
+          "maxBytes": 130000
+        }
+      ]
     }
   ],
   "textures": [

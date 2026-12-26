@@ -1,0 +1,115 @@
+{
+ "authored": false,
+ "outputs": [
+  {
+   "region": "norway",
+   "folder": "works",
+   "id": "shared-fishing-boat-1900",
+   "kind": "building",
+   "slots": [
+    "timber",
+    "iron"
+   ],
+   "texture": [
+    256,
+    128
+   ],
+   "gamma": 0.85,
+   "maxTriangles": [
+    2600,
+    500
+   ],
+   "maxBytes": [
+    700000,
+    130000
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "waterline": [
+     0,
+     0,
+     0.75
+    ],
+    "forward_probe": [
+     0,
+     1,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "waterline"
+   ],
+   "maxDimensionsM": [
+    5,
+    10,
+    12
+   ],
+   "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
+   "animated": [
+    {
+     "name": "bob_hull",
+     "box": [
+      [
+       -99,
+       -99,
+       -9
+      ],
+      [
+       99,
+       99,
+       99
+      ]
+     ],
+     "pivot": [
+      0,
+      0,
+      0.75
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "rate": 1.25,
+     "amplitude": 0.12
+    }
+   ],
+   "bodies": [
+    {
+     "source": "fishingboat",
+     "job": "3d4fa299-a083-41cb-90ad-cf01fcba090c",
+     "model": "tripo_3d",
+     "prompt": "A traditional wooden Nordic fishing boat from 1900, broad open clinker-built hull with high curved stem and stern, varnished brown planks with a white top strake, small cabin at the stern, one short mast with a furled brown sail, coiled nets and floats inside, realistic, neutral even lighting, clean game asset, isolated boat without water",
+     "negative_prompt": "text, name, sign, lettering, flag, people, water, base",
+     "rotate": [
+      0,
+      0,
+      180
+     ],
+     "size": [
+      4.1,
+      11.4,
+      9.2
+     ],
+     "lod0": 2400,
+     "lod1": 420,
+     "rebakeNear": {
+      "voxel": 0.05,
+      "reach": 0.13,
+      "crumbs": 0.004
+     },
+     "rebake": {
+      "voxel": 0.1,
+      "reach": 0.24,
+      "crumbs": 0.02
+     }
+    }
+   ]
+  }
+ ]
+}

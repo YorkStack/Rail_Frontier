@@ -1,0 +1,82 @@
+{
+ "authored": false,
+ "outputs": [
+  {
+   "region": "rhine",
+   "folder": "works",
+   "id": "shared-brickworks-1900-1",
+   "kind": "building",
+   "slots": [
+    "brick",
+    "redtile",
+    "timber",
+    "ore",
+    "steel",
+    "iron",
+    "dark"
+   ],
+   "texture": [
+    256,
+    128
+   ],
+   "gamma": 0.85,
+   "maxTriangles": [
+    4600,
+    840
+   ],
+   "maxBytes": [
+    700000,
+    130000
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "rail_side"
+   ],
+   "maxDimensionsM": [
+    56,
+    33,
+    42
+   ],
+   "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
+   "recipe": "brickworks",
+   "bodies": [
+    {
+     "source": "brickworks",
+     "job": "e4b11a29-27ba-48ef-b160-5674ee827a66",
+     "model": "tripo_3d",
+     "prompt": "A German brickworks ring kiln building from 1900, long low rounded oval red brick kiln with a row of small arched kiln openings around the base, wide open wooden drying loft with a long red tiled gable roof on top, realistic, no signs, neutral even lighting, clean game asset, isolated building",
+     "negative_prompt": "text, sign, lettering, people, ground, trees, vehicles, chimney",
+     "rotate": [
+      0,
+      0,
+      -90
+     ],
+     "size": [
+      33,
+      13.0,
+      11.6
+     ],
+     "lod0": 2400,
+     "lod1": 430,
+     "rebakeNear": {
+      "voxel": 0.14,
+      "reach": 0.36400000000000005,
+      "crumbs": 0.004
+     },
+     "rebake": {
+      "voxel": 0.36,
+      "reach": 0.864,
+      "crumbs": 0.02
+     }
+    }
+   ]
+  }
+ ]
+}

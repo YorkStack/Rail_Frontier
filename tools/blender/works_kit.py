@@ -18,8 +18,7 @@ def runtime(v): return (v[0], v[2], -v[1])
 
 
 def motion(kind, pivot=(0, 0, 0), axis=(0, 0, 1), rate=0, amplitude=0, phase=0, slew=None):
-    """One motion in source axes -> attribute values in runtime axes. slew: (pivot, rate, amplitude), the outer turn about the vertical."""
-    if kind == 'swing' and slew: raise ValueError('a swinging part may only be slewed through slew= of its children')
+    """One motion in source axes -> attribute values in runtime axes. slew: (pivot, rate, amplitude), the outer turn about the vertical; the jib it belongs to is a swing with phase 0."""
     axis = Vector(axis).normalized(); s = (slew[0][0], -slew[0][1], slew[1], slew[2]) if slew else (0, 0, 0, 0)
     return {'pivot': runtime(pivot), 'axis': runtime(axis), 'anim': (KINDS[kind], rate, amplitude, phase), 'slew': s}
 
@@ -64,14 +63,14 @@ def plain(path, folder):
 
 
 # ---------- atlas ----------
-# v from the bottom: belt row 1/16, water row 1/16 (both run the full width, so U can scroll), eight slots 1/8, then either the
+# v from the bottom: belt row 1/16, water row 1/16 (both run the full width, so U can scroll), eight or more slots 1/8, then either the
 # baked facade of a generated body or twelve large patterns.
 BODY = .25
 SLOTS = ('timber', 'pine', 'iron', 'steel', 'rope', 'fire', 'coal', 'brick')
 LARGE = ('bricks', 'boards', 'stone', 'slate', 'corrugated', 'coalheap', 'gravel', 'bark', 'concrete', 'redtile', 'planks', 'straw')
 TONE = {'timber': (.40, .32, .24), 'pine': (.68, .54, .36), 'iron': (.17, .165, .16), 'steel': (.52, .54, .55), 'rope': (.50, .43, .31), 'fire': (1.0, .52, .14), 'coal': (.10, .10, .105), 'brick': (.52, .27, .20),
         'red': (.50, .16, .12), 'white': (.82, .80, .74), 'green': (.20, .32, .24), 'glass': (.12, .17, .19), 'lamp': (.98, .86, .56), 'ore': (.42, .24, .17), 'sand': (.70, .60, .43), 'canvas': (.66, .60, .48), 'yellow': (.74, .55, .16), 'fish': (.58, .64, .66),
-        'bricks': (.54, .28, .21), 'boards': (.50, .41, .31), 'stone': (.47, .45, .41), 'slate': (.24, .26, .28), 'corrugated': (.46, .48, .48), 'coalheap': (.11, .11, .115), 'gravel': (.50, .47, .43), 'bark': (.36, .27, .20), 'logend': (.72, .56, .36), 'concrete': (.57, .55, .51), 'redtile': (.55, .26, .17), 'planks': (.62, .49, .33), 'straw': (.74, .61, .33), 'dark': (.07, .07, .07)}
+        'bricks': (.54, .28, .21), 'boards': (.50, .41, .31), 'stone': (.47, .45, .41), 'slate': (.24, .26, .28), 'corrugated': (.46, .48, .48), 'coalheap': (.11, .11, .115), 'gravel': (.50, .47, .43), 'bark': (.45, .35, .26), 'logend': (.72, .56, .36), 'concrete': (.57, .55, .51), 'redtile': (.55, .26, .17), 'planks': (.62, .49, .33), 'straw': (.74, .61, .33), 'dark': (.07, .07, .07)}
 
 
 def pattern(name, n, rng):
@@ -103,14 +102,14 @@ def strip(name, w, h, rng):
     wave = .5 + .5 * np.sin(x * math.tau * 6)[None, :] * np.sin(np.arange(h) / h * 5)[:, None]; return np.clip(np.array((.42, .56, .60)) * (.8 + .5 * wave[..., None]) + rng.normal(0, .04, (h, w, 1)), 0, 1)
 
 
-def slot_names(slots): return tuple(slots) + tuple(n for n in SLOTS if n not in slots)[:8 - len(slots)]
+def slot_names(slots): return tuple(slots) + tuple(n for n in SLOTS if n not in slots)[:max(0, 8 - len(slots))]   # eight or more, sharing the row equally
 
 
 def region(name, slots, body):
     e = .006
     if name in ('belt', 'water'): row = ('belt', 'water').index(name); return (0, row / 16 + .008, 1, (row + 1) / 16 - .008)
     names = slot_names(slots)
-    if name in names: i = names.index(name); return (i / 8 + e, .125 + e, (i + 1) / 8 - e, .25 - e)
+    if name in names: i, n = names.index(name), len(names); return (i / n + e, .125 + e, (i + 1) / n - e, .25 - e)
     if body or name not in LARGE: raise KeyError(f'{name} is not in the atlas; add it to "slots"')
     row, column = divmod(LARGE.index(name), 4); return (column / 4 + e, .25 + row / 4 + e, (column + 1) / 4 - e, .5 + row / 4 - e)
 
@@ -119,7 +118,8 @@ def compose(size, slots, body=None):
     """rgb image (top row first), body: baked facade of any square size or None."""
     n = 512; rng = np.random.default_rng(11); image = np.zeros((n, n, 3)); put = lambda x0, v0, part: image.__setitem__((slice(n - v0 - part.shape[0], n - v0), slice(x0, x0 + part.shape[1])), part)
     put(0, 0, strip('belt', n, n // 16, rng)); put(0, n // 16, strip('water', n, n // 16, rng))
-    for i, name in enumerate(slot_names(slots)): put(i * n // 8, n // 8, pattern(name, n // 8, rng))
+    names = slot_names(slots)
+    for i, name in enumerate(names): a, b = round(i * n / len(names)), round((i + 1) * n / len(names)); put(a, n // 8, pattern(name, n // 8, rng)[:, :b - a])
     if body is None:
         for i, name in enumerate(LARGE): row, column = divmod(i, 4); put(column * n // 4, n // 4 + row * n // 4, pattern(name, n // 4, rng))
     else:
@@ -167,7 +167,7 @@ class Part:
         c = Vector(centre); ax = Vector((1, 0, 0)) if axis == 'x' else Vector((0, 1, 0)); u = Vector((0, 1, 0)) if axis == 'x' else Vector((1, 0, 0)); v = Vector((0, 0, 1)); at = lambda t, r, s: c + (u * math.cos(t) + v * math.sin(t)) * r + ax * s
         for i in range(sides):
             t0, t1 = math.tau * i / sides, math.tau * (i + 1) / sides; h = width / 2; flip = 1 if ax.dot(u.cross(v)) > 0 else -1
-            for q in ([at(t0, radius, -h), at(t1, radius, -h), at(t1, radius, h), at(t0, radius, h)], [at(t0, radius, h), at(t1, radius, h), at(t1, radius - rim, h), at(t0, radius - rim, h)], [at(t0, radius - rim, -h), at(t1, radius - rim, -h), at(t1, radius, -h), at(t0, radius, -h)], [at(t0, radius - rim, h), at(t1, radius - rim, h), at(t1, radius - rim, -h), at(t0, radius - rim, -h)]): self.quad(q if flip > 0 else q[::-1], tex)
+            for q in ([at(t0, radius, -h), at(t1, radius, -h), at(t1, radius, h), at(t0, radius, h)], [at(t0, radius, h), at(t1, radius, h), at(t1, radius - rim, h), at(t0, radius - rim, h)], [at(t0, radius - rim, -h), at(t1, radius - rim, -h), at(t1, radius, -h), at(t0, radius, -h)], [at(t0, radius - rim, h), at(t1, radius - rim, h), at(t1, radius - rim, -h), at(t0, radius - rim, -h)])[:4 if sides > 8 else 3]: self.quad(q if flip > 0 else q[::-1], tex)
         for i in range(spokes): t = math.tau * i / spokes; self.bar(c, at(t, radius - rim / 2, 0), max(.05, rim * .6), tex, 3)
         if hub: self.bar(c - ax * hub, c + ax * hub, rim * 2.2, tex, 6, True)
 

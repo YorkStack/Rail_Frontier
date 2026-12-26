@@ -1,0 +1,46 @@
+{
+ "authored": true,
+ "outputs": [
+  {
+   "region": "norway",
+   "folder": "works",
+   "id": "shared-switch-stand-1900",
+   "kind": "infrastructure",
+   "recipe": "switch_stand",
+   "slots": [
+    "white",
+    "red",
+    "iron",
+    "timber"
+   ],
+   "texture": [
+    128,
+    64
+   ],
+   "maxTriangles": [
+    600,
+    150
+   ],
+   "maxBytes": [
+    160000,
+    45000
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin"
+   ],
+   "maxDimensionsM": [
+    1.6,
+    2,
+    1
+   ],
+   "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb"
+  }
+ ]
+}

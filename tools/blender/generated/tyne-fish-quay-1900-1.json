@@ -1,0 +1,95 @@
+{
+ "authored": false,
+ "outputs": [
+  {
+   "region": "tyne",
+   "folder": "works",
+   "id": "tyne-fish-quay-1900-1",
+   "kind": "building",
+   "slots": [
+    "stone",
+    "concrete",
+    "steel",
+    "iron",
+    "rope",
+    "pine",
+    "fish",
+    "brick",
+    "dark"
+   ],
+   "texture": [
+    256,
+    128
+   ],
+   "gamma": 0.85,
+   "maxTriangles": [
+    4600,
+    860
+   ],
+   "maxBytes": [
+    700000,
+    130000
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "smoke_origin_1": [
+     9.4,
+     -0.4,
+     17.3
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "rail_side",
+    "waterline"
+   ],
+   "maxDimensionsM": [
+    70,
+    18,
+    24
+   ],
+   "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
+   "recipe": "fish_quay",
+   "bodies": [
+    {
+     "source": "fishquay",
+     "job": "b92258cc-fe29-48fe-980b-37f5e0fea2b5",
+     "model": "tripo_3d",
+     "prompt": "A northern English fish quay building from 1900, long low red brick fish market hall with open iron-columned arcade along the long front, attached small brick smokehouse with a row of three square slatted roof vents, slate gable roofs, realistic, no signs, neutral even lighting, clean game asset, isolated building",
+     "negative_prompt": "text, sign, lettering, people, ground, water, trees, vehicles",
+     "rotate": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      36,
+      10.2,
+      8.4
+     ],
+     "lod0": 2600,
+     "lod1": 440,
+     "rebakeNear": {
+      "voxel": 0.12,
+      "reach": 0.312,
+      "crumbs": 0.004
+     },
+     "rebake": {
+      "voxel": 0.24,
+      "reach": 0.576,
+      "crumbs": 0.02
+     },
+     "offset": [
+      -5,
+      -2.2,
+      5.0
+     ]
+    }
+   ]
+  }
+ ]
+}

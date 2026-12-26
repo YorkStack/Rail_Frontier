@@ -1,0 +1,95 @@
+{
+ "authored": false,
+ "outputs": [
+  {
+   "region": "rhine",
+   "folder": "works",
+   "id": "shared-goods-shed-1900-1",
+   "kind": "building",
+   "slots": [
+    "green",
+    "timber",
+    "pine"
+   ],
+   "texture": [
+    256,
+    128
+   ],
+   "gamma": 0.85,
+   "maxTriangles": [
+    3400,
+    600
+   ],
+   "maxBytes": [
+    700000,
+    130000
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "rail_side",
+    "worker_1"
+   ],
+   "maxDimensionsM": [
+    22,
+    7,
+    13
+   ],
+   "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
+   "options": {
+    "door": [
+     -5.0,
+     -3.35,
+     0.5,
+     3.0,
+     2.6
+    ],
+    "tex": "green",
+    "crates": [
+     5.0,
+     -4.9,
+     0
+    ],
+    "rail": -7.5
+   },
+   "recipe": "goods_shed",
+   "bodies": [
+    {
+     "source": "sshed",
+     "job": "cf4f91ba-b8ca-42c3-a0f5-b59a747a133f",
+     "model": "tripo_3d",
+     "prompt": "A European railway goods shed from 1900, long single-storey red brick building with segment-arched windows and pilasters, raised stone loading platform along the long front, two large green wooden sliding doors, wide overhanging slate gable roof on iron brackets, realistic, no signs, neutral even lighting, clean game asset, isolated building",
+     "negative_prompt": "text, sign, lettering, people, ground, rails, trees, vehicles",
+     "rotate": [
+      0,
+      0,
+      0
+     ],
+     "size": [
+      20.6,
+      9.2,
+      5.9
+     ],
+     "lod0": 2600,
+     "lod1": 480,
+     "rebakeNear": {
+      "voxel": 0.1,
+      "reach": 0.26,
+      "crumbs": 0.004
+     },
+     "rebake": {
+      "voxel": 0.2,
+      "reach": 0.48,
+      "crumbs": 0.02
+     }
+    }
+   ]
+  }
+ ]
+}

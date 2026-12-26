@@ -531,9 +531,13 @@ def build_works(out, lod):
     """Generated body (optional) + authored recipe -> one mesh, one material, motion in vertex attributes."""
     reset(); kit = works_kit.Kit(out.get('slots', ()), bool(out.get('bodies'))); table = kit.table; obj = None; pieces = []
     for index, body in enumerate(out.get('bodies', [])):             # several generations may form one works; each gets its own part of the facade square
+        for done, _rgb, _body in pieces:
+            if done.name in bpy.context.collection.objects: bpy.context.collection.objects.unlink(done)   # load() joins every mesh of the scene
         piece, rgb, _relief = load(body['source']); fit(piece, body); rgb = grade(rgb, {**out, **body}); piece, rgb = rebake(piece, rgb, body['lod%d' % lod], out.get('bake', 512) if not lod else 256, out.get('smooth', 30), body['rebake%s' % ('' if lod else 'Near')]); shade(piece, out.get('smooth', 30)); pieces.append((piece, rgb, body))
     facade = None
     if pieces:
+        for piece, _rgb, _body in pieces:
+            if piece.name not in bpy.context.collection.objects: bpy.context.collection.objects.link(piece)
         edge = max(p[1].shape[0] for p in pieces); share = np.array([p[2].get('share', 1) for p in pieces], float); share /= share.sum(); start = 0; facade = np.zeros((edge, edge, 3))
         for (piece, rgb, _body), part in zip(pieces, share):         # side by side along U
             a, b = round(start * edge), round((start + part) * edge); columns = ((np.arange(b - a) + .5) * rgb.shape[1] / (b - a)).astype(int); wide = max(1, round(rgb.shape[1] / (b - a))); facade[:, a:b] = np.mean([rgb[((np.arange(edge) + .5) * rgb.shape[0] / edge).astype(int)][:, np.minimum(columns + k, rgb.shape[1] - 1)] for k in range(wide)], axis=0)
@@ -553,7 +557,9 @@ def build_works(out, lod):
     for polygon in obj.data.polygons: polygon.material_index = 0
     texture = WORK / f"{out['id']}_lod{lod}.png"; srgb_png(texture, works_kit.compose(out['texture'][lod], kit.slots, facade)); obj.data.materials.append(material(out.get('material', 'RF_Works_' + out['id'].replace('-', '_')), texture, roughness=out.get('roughness', .9)))
     low, _high = bounds(obj)
-    if low[2] < -.02: raise ValueError(f"{out['id']} reaches {low[2]:.2f} m below ground")
+    if -.3 < low[2] < 0:                                             # feet of slanted poles: flatten them on the ground
+        for vertex in obj.data.vertices: vertex.co.z = max(0, vertex.co.z)
+    elif low[2] <= -.3: raise ValueError(f"{out['id']} reaches {low[2]:.2f} m below ground")
     obj['rf_animated'] = json.dumps(table)
     for name, position in {**kit.empties, **out.get('nodes', {})}.items(): empty(name, position)
     path = ROOT / f"assets/runtime/models/{out.get('folder', out['region'])}" / f"{out['id']}_lod{lod}.glb"; path.parent.mkdir(parents=True, exist_ok=True)

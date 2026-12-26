@@ -1,0 +1,44 @@
+{
+ "authored": true,
+ "outputs": [
+  {
+   "region": "norway",
+   "folder": "works",
+   "id": "shared-forestry-log-pile",
+   "kind": "infrastructure",
+   "recipe": "log_pile",
+   "slots": [
+    "timber",
+    "logend"
+   ],
+   "texture": [
+    128,
+    64
+   ],
+   "maxTriangles": [
+    620,
+    150
+   ],
+   "maxBytes": [
+    160000,
+    45000
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin"
+   ],
+   "maxDimensionsM": [
+    8,
+    2.6,
+    4.6
+   ],
+   "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb"
+  }
+ ]
+}

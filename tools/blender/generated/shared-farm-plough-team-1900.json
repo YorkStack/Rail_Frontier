@@ -1,0 +1,74 @@
+{
+ "source": "plough",
+ "job": "9ee76838-560c-420b-b16a-4b86f7d1636e",
+ "model": "tripo_3d",
+ "prompt": "A farmer from 1900 with straw hat walking behind a wooden iron-bladed plough drawn by two brown working horses side by side in harness, realistic proportions, clean low poly game asset, isolated",
+ "negative_prompt": "text, base, pedestal, ground, field",
+ "outputs": [
+  {
+   "region": "norway",
+   "folder": "works",
+   "id": "shared-farm-plough-team-1900",
+   "kind": "infrastructure",
+   "smooth": 60,
+   "lod0": 1480,
+   "lod1": 340,
+   "texture": [
+    256,
+    64
+   ],
+   "maxTriangles": [
+    1490,
+    350
+   ],
+   "maxBytes": [
+    130000,
+    45000
+   ],
+   "rotate": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    null,
+    null,
+    2.3
+   ],
+   "material": "RF_Works_farm_plough_team_1900",
+   "roughness": 0.9,
+   "gamma": 0.95,
+   "rebakeNear": {
+    "voxel": 0.022,
+    "reach": 0.05
+   },
+   "rebake": {
+    "voxel": 0.03,
+    "reach": 0.08,
+    "crumbs": 0.02
+   },
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "forward_probe": [
+     0,
+     1,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "forward_probe"
+   ],
+   "maxDimensionsM": [
+    3.6,
+    2.6,
+    6.8
+   ],
+   "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb"
+  }
+ ]
+}
