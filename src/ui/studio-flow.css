@@ -96,3 +96,9 @@
 
 /* A map label moved off its spot to make room has no pin. */
 .map-label.stacked:before{display:none}
+
+/* The detailed train form is longer than the panel: keep its buy button in view and show that the panel scrolls. */
+#purchase-train>.office-action{position:sticky;bottom:0;z-index:2;box-shadow:0 -12px 12px -4px var(--panel),0 26px 0 2px var(--panel)}
+.floating-panel::-webkit-scrollbar,#planner::-webkit-scrollbar{width:9px}
+.floating-panel::-webkit-scrollbar-track,#planner::-webkit-scrollbar-track{background:transparent}
+.floating-panel::-webkit-scrollbar-thumb,#planner::-webkit-scrollbar-thumb{background:var(--line-strong,rgba(232,220,190,.38));border-radius:6px;border:2px solid var(--panel,#24372f)}
