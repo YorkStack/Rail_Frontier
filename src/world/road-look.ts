@@ -41,6 +41,8 @@ export interface RoadLook {
  readonly surface:CarriageSurface;
  /** Pavement on each side, inside the road's width, metres; 0 = none and no kerb. */
  readonly pavementM:number;readonly pavement:'slabs'|'brick';
+ /** Unpaved strip on each side of a main street before it had pavements. */
+ readonly shoulderM:number;
  /** 0 none, 1 worn centre line, 2 edge lines, cycle lane and parking bays where there is room. */
  readonly marking:0|1|2;
  /** 0..1: wheel ruts, puddles and grass between the wheels. */
@@ -50,7 +52,7 @@ export interface RoadLook {
  /** Surface where the road is a path for walkers only. */
  readonly foot:FootSurface;
 }
-const look=(surface:CarriageSurface,foot:FootSurface,age:RoadLook['age'],more:Partial<RoadLook>={}):RoadLook=>({surface,foot,age,pavementM:0,pavement:'slabs',marking:0,ruts:0,...more});
+const look=(surface:CarriageSurface,foot:FootSurface,age:RoadLook['age'],more:Partial<RoadLook>={}):RoadLook=>({surface,foot,age,pavementM:0,pavement:'slabs',shoulderM:0,marking:0,ruts:0,...more});
 /** What a road looks like. `farm`: scattered hamlet whose lanes are never paved.
  * `site`: temporary access to a building site, mud in every era. */
 export function roadLook(role:RoadRole,era:RoadEra,region:RoadRegion,farm=false,site=false):RoadLook {
@@ -58,10 +60,10 @@ export function roadLook(role:RoadRole,era:RoadEra,region:RoadRegion,farm=false,
  if(site)return look('earth','earth',age,{ruts:1});
  if(farm&&!main||role==='track'){const foot=era==='steam'?'earth':'gravel';return look(era==='steam'||desert?'earth':'gravel',foot,age,{ruts:era==='steam'?1:era==='interwar'?.85:.6});}
  if(farm)return era==='steam'?look('earth','earth',0,{ruts:1}):era==='interwar'?look('gravel','earth',0,{ruts:.75}):look('gravel','gravel',age,{ruts:era==='motor'?.45:.3});
- if(era==='steam')return town&&!desert?look('setts','earth',0):look('earth','earth',0,{ruts:desert&&main?.8:1});
+ if(era==='steam')return town&&!desert?look('setts','earth',0,{shoulderM:main?.95:.3}):look('earth','earth',0,{ruts:desert&&main?.8:1});
  if(era==='interwar')return town?look(desert?'gravel':region==='norway'?'tar':'setts','gravel',0,{pavementM:main?1.15:0,ruts:desert?.35:0}):look('gravel','gravel',0,{ruts:.5});
- if(era==='motor')return look('asphalt','slabs',1,{pavementM:main?1.35:role==='station'?.9:0,marking:main?1:0});
- return look('asphalt','brick',2,{pavementM:main?1.45:role==='station'?1:0,pavement:'brick',marking:main?2:0});
+ if(era==='motor')return look('asphalt','slabs',1,{pavementM:main?1.4:role==='station'?.9:0,marking:main?1:0});
+ return look('asphalt','brick',2,{pavementM:main?1.4:role==='station'?1:0,pavement:'brick',marking:main?2:0});
 }
 
 /** What the road mesh and the street furniture need beyond the centre line. */

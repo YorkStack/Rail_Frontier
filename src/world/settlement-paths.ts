@@ -89,13 +89,18 @@ export function pathValidator(terrain:Terrain,obstacles:readonly PathObstacle[],
   if(dz<0||(dz===0&&dx<0)){ix+=dx;iz+=dz;dx=-dx;dz=-dz;}
   const key=((iz+2048)*columns+ix+2048)*16+dz*5+dx+2;let value=map.get(key);if(value===undefined){value=compute();map.set(key,value);}return value;
  };
- const cell=(ix:number,iz:number)=>({x:ix*ROUTE_CELL_M,z:iz*ROUTE_CELL_M});
+ const cell=(ix:number,iz:number)=>({x:ix*ROUTE_CELL_M,z:iz*ROUTE_CELL_M}),heights=new Map<number,number>(),roomy=new Map<number,boolean>();
+ const height=(ix:number,iz:number)=>{const key=(iz+2048)*columns+ix+2048;let y=heights.get(key);if(y===undefined){const p=cell(ix,iz);y=insideMap(p,0)?terrain.sample(p.x,p.z).elevationM:NaN;heights.set(key,y);}return y;};
+ /** Rise per metre between two grid points. */
+ const gradeOf=(ix:number,iz:number,dx:number,dz:number)=>Math.abs(height(ix,iz)-height(ix+dx,iz+dz))/(ROUTE_CELL_M*Math.hypot(dx,dz));
  return Object.assign(check,{
   point,deadEnds:[] as PathValidator['deadEnds'],
-  step:(ix:number,iz:number,dx:number,dz:number,width:number)=>memo('step:'+width,ix,iz,dx,dz,()=>check(cell(ix,iz),cell(ix+dx,iz+dz),width)?1:0)===1,
+  step:(ix:number,iz:number,dx:number,dz:number,width:number)=>memo('step:'+width,ix,iz,dx,dz,()=>
+   // Steeper overall than any chain of allowed 1.5 m steps: no need to sample the way.
+   gradeOf(ix,iz,dx,dz)<=.35&&check(cell(ix,iz),cell(ix+dx,iz+dz),width)?1:0)===1,
   effort:(ix:number,iz:number,dx:number,dz:number,width:number)=>memo('effort:'+width,ix,iz,dx,dz,()=>{
-   const a=cell(ix,iz),b=cell(ix+dx,iz+dz),grade=Math.abs(terrain.sample(a.x,a.z).elevationM-terrain.sample(b.x,b.z).elevationM)/pathDistance(a,b);
-   return 1+grade*3+(grade/.17)**4+(point(b,width/2+2.6)?0:.7);
+   const grade=gradeOf(ix,iz,dx,dz),key=((iz+dz+2048)*columns+ix+dx+2048)*8+Math.round(width);let room=roomy.get(key);if(room===undefined){room=point(cell(ix+dx,iz+dz),width/2+2.6);roomy.set(key,room);}
+   return 1+grade*3+(grade/.17)**4+(room?0:.7);
   })
  });
 }

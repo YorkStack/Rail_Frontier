@@ -32,9 +32,17 @@ function polygonDistance(p:PathPoint,corners:readonly PathPoint[]):number {
  return inside?-best:best;
 }
 
+/** Ends that lead nowhere: start and end of each road that no other road comes near. */
+function freeEnds(roads:readonly DressedRoad[]):[boolean,boolean][] {
+ const near=(p:PathPoint,own:number)=>roads.some((road,r)=>r!==own&&road.role!=='footpath'&&road.points.some((b,i)=>{if(!i)return false;const a=road.points[i-1]!,dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(p.x-a.x-t*dx,p.z-a.z-t*dz)<4;}));
+ return roads.map((road,r)=>road.role==='footpath'?[false,false]:[!near(road.points[0]!,r),!near(road.points.at(-1)!,r)]);
+}
+const smooth01=(t:number)=>{const v=Math.max(0,Math.min(1,t));return v*v*(3-2*v);};
+
 export function roadGeometry(terrain:Terrain,roads:readonly DressedRoad[]):THREE.BufferGeometry|null {
  let area=0;for(const road of roads)for(let i=1;i<road.points.length;i++)area+=Math.hypot(road.points[i]!.x-road.points[i-1]!.x,road.points[i]!.z-road.points[i-1]!.z)*(road.width+2);
  const step=area>36000?1.35:area>20000?1.15:1,columns=Math.ceil(terrain.widthM/step)+64,index=new Map<number,number>();
+ const ends=freeEnds(roads),lengths=roads.map(road=>road.points.reduce((sum,p,i)=>i?sum+Math.hypot(p.x-road.points[i-1]!.x,p.z-road.points[i-1]!.z):0,0));
  // Nearest point of every road at every grid vertex near it: vertex, road, distance, side offset, distance along, width.
  const px:number[]=[],pz:number[]=[],near:number[][]=[];
  roads.forEach((road,r)=>{
@@ -62,7 +70,8 @@ export function roadGeometry(terrain:Terrain,roads:readonly DressedRoad[]):THREE
   for(let o=0;o<list.length;o+=5){
    const r=list[o]!,road=roads[r]!,d=list[o+1]!,width=list[o+4]!;
    if(road.role==='footpath'){pathEdge=Math.min(pathEdge,d-(road.points.length>2?FOOT_HALF_M.door:FOOT_HALF_M.cut));foot[v*4+FOOT[road.look.foot]]!+=1/(.25+d*d);if(best<0||bestScore>90+d){best=o;bestScore=90+d;}continue;}
-   const pave=pavementAt(width,road.look),e=d-(width/2-pave);carriage.push({r,edge:e,o});edge=edge>29?e:softMin(edge,e);
+   // Pavements stop before a street runs out, and the street itself thins into the grass.
+   const s=list[o+3]!,rest=Math.min(ends[r]![0]?s:99,ends[r]![1]?lengths[r]!-s:99),fade=1-smooth01(rest/(road.role==='track'?26:9)),pave=pavementAt(width,road.look)*smooth01((rest-4)/9),e=d-(width/2-pave-road.look.shoulderM)+fade*(road.role==='track'?2.6:1.3);carriage.push({r,edge:e,o});edge=edge>29?e:softMin(edge,e);
    if(pave>.3){outer=Math.min(outer,d-width/2);paved=Math.max(paved,pave);}
    const score=Math.max(e,-1.2)-RANK[road.role]*1.1;if(score<bestScore){bestScore=score;best=o;}
   }
@@ -78,7 +87,7 @@ export function roadGeometry(terrain:Terrain,roads:readonly DressedRoad[]):THREE
   }
   field.set([edge,pathEdge,best>=0?list[best+2]!:0,best>=0?list[best+3]!:0],v*4);
   const main=best>=0?roads[list[best]!]!:null,width=best>=0?list[best+4]!:0,pave=main&&main.role!=='footpath'?pavementAt(width,main.look):0;
-  shape.set([Math.max(.3,width/2-pave),Math.max(-4,Math.min(8,open)),outer,paved],v*4);trim.set([marking,ruts,brick,age],v*4);
+  shape.set([Math.max(.3,width/2-pave-(main?.look.shoulderM??0)),Math.max(-4,Math.min(8,open)),outer,paved],v*4);trim.set([marking,ruts,brick,age],v*4);
   if(surface[v*4]!+surface[v*4+1]!+surface[v*4+2]!+surface[v*4+3]!<.001)surface[v*4]=1;
   if(foot[v*4]!+foot[v*4+1]!+foot[v*4+2]!+foot[v*4+3]!<.001)foot[v*4]=1;
   visible[v]=edge<1.1||pathEdge<.9||outer<.25?1:0;

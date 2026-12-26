@@ -41,7 +41,7 @@ function sample(layer:RoadLayer,u:number,v:number,x:number,y:number):Sample {
   }
   case 'asphalt':{
    const s=stone(u,v,110,110,.95,33),chip=s.id>.62?smooth(.0,.3,s.rim):0;
-   return tint([84,84,86],.8+chip*.34*s.id+grain*.1+noise(u,v,5,35)*.1,chip*.25+grain*.05,.9);
+   return tint([80,84,88],.8+chip*.34*s.id+grain*.1+noise(u,v,5,35)*.1,chip*.25+grain*.05,.9);
   }
   case 'slabs':{
    const rows=5,j=Math.floor(v*rows),x2=u*rows+(j%2)*.5,i=wrap(Math.floor(x2),rows),fx=x2-Math.floor(x2),fy=v*rows-j,edge=Math.min(fx,1-fx,fy,1-fy),body=smooth(.012,.045,edge),id=hash(i,j,41),crack=id>.8&&Math.abs(fx-.5+(noise(u,v,13,42)-.5)*.35-(fy-.5)*.4)<.008?1:0;
@@ -51,7 +51,7 @@ function sample(layer:RoadLayer,u:number,v:number,x:number,y:number):Sample {
    // Herringbone of 1:2 bricks on a lattice of 32 half-bricks.
    const n=32,x2=u*n,y2=v*n,i=Math.floor(x2),j=Math.floor(y2),m=wrap(i-j,4),fx=x2-i,fy=y2-j,flat=m<2,ci=m===1?i-1:i,cj=m===2?j-1:j;
    const left=flat&&m===1?1:fx,right=flat&&m===0?1:1-fx,low=!flat&&m===2?1:fy,high=!flat&&m===3?1:1-fy,body=smooth(.04,.16,Math.min(left,right,low,high)),id=hash(wrap(ci,n),wrap(cj,n),51);
-   return tint(id>.75?[128,92,80]:[151,106,88],(.55+.45*body)*(.8+id*.32)+grain*.05,body*.4,.85);
+   return tint(id>.75?[122,98,88]:[143,112,98],(.55+.45*body)*(.8+id*.32)+grain*.05,body*.4,.85);
   }
  }
 }

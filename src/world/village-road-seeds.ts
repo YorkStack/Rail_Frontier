@@ -48,6 +48,11 @@ export function villageRoadSeeds(state:Pick<GameState,'towns'>&Partial<Pick<Game
   const all=plots.filter(p=>p.townId===town.id),founding=all.filter(p=>!p.late),houses=founding.length?founding:all;if(!houses.length)continue;
   const {x,z}=town.position,seed=textHash(`${state.world?.seed??0}:${town.id}`);
   const add=(name:string,role:RoadRole,points:Point[],width:number,bendM?:number)=>roads.push({points,width,townId:town.id,id:`${town.id}:${name}`,role,...(bendM===undefined?{}:{bendM}),surface:modern?'asphalt':role==='main'&&!southwest?'cobbles':'dirt'});
+  /** The main street goes on beyond the last house as a country road that is lost in the fields. */
+  const out=(line:readonly Point[])=>{for(const [i,end,before] of [[0,line[0]!,line[1]!],[1,line.at(-1)!,line.at(-2)!]] as const){
+   const l=Math.hypot(end.x-before.x,end.z-before.z)||1,dx=(end.x-before.x)/l,dz=(end.z-before.z)/l,turn=(i?1:-1)*(8+14*textHash(`${town.id}:out:${i}`));
+   add(`out:${i}`,'track',[end,{x:end.x+dx*42-dz*turn*.35,z:end.z+dz*42+dx*turn*.35},{x:end.x+dx*92-dz*turn,z:end.z+dz*92+dx*turn}],3.6,6);
+  }};
   if(region==='arizona'){
    // A surveyed grid with uneven blocks along a wide main street.
    const line=(at:(t:number)=>Point,from:number,to:number)=>Array.from({length:Math.round((to-from)/47)+1},(_,i)=>at(from+47*i)),cross=[[-282,-141,47,235],[-235,-94,47,188],[-235,-141,0,141]][index%3]!;
@@ -72,12 +77,12 @@ export function villageRoadSeeds(state:Pick<GameState,'towns'>&Partial<Pick<Game
   // Houses high above or far from the town belong to other terraces; the main street stays on one level.
   const level=houses.filter(h=>(h.y===undefined||Math.abs(h.y-town.position.y)<28)&&Math.hypot(h.x-x,h.z-z)<340),core=level.length>2?level:houses,centre={x:median(core.map(h=>h.x)),z:median(core.map(h=>h.z))};
   if(region==='tyne'){
-   const {points,axis}=spine(core,centre,(seed<.5?-1:1)*(.14+.12*seed),7,seed);add('main','main',points,8);
+   const {points,axis}=spine(core,centre,(seed<.5?-1:1)*(.14+.12*seed),7,seed);add('main','main',points,9);out(points);
    // Terraces built in rows: nearly straight and parallel, but not square to the old street.
    for(const [i,offset] of [-58,56].entries())add(`terrace:${i}`,'lane',Array.from({length:5},(_,j)=>{const s=-104+52*j,c=offset+s*.05*(i?1:-1);return {x:centre.x+axis.x*s-axis.z*c,z:centre.z+axis.z*s+axis.x*c};}),5,.9);
    continue;
   }
-  const {points}=spine(core,centre,0,region==='rhine'?8:7,seed);add('main','main',points,region==='rhine'?6.4:6);
+  const {points}=spine(core,centre,0,region==='rhine'?8:7,seed);add('main','main',points,region==='rhine'?7:7.8);out(points);
   // The way from the main street to the open ground where a station can stand.
   if(region==='norway'){const first=points[Math.floor(points.length/2)]!,dx=x-first.x,dz=z-first.z,l=Math.hypot(dx,dz)||1;if(l>60)add('station-road','lane',[{x:x-dx/l*34,z:z-dz/l*34},{x:first.x+dx*.45-dz/l*13,z:first.z+dz*.45+dx/l*13},first],4.2);}
  }
