@@ -1,0 +1,74 @@
+{
+ "source": "horseteam",
+ "job": "f7e81d3e-868e-46d9-ad1d-68c1a1feb1d3",
+ "model": "tripo_3d",
+ "prompt": "A heavy brown working horse with a light mane in a leather collar harness standing and pulling one single long thick pine log on the ground behind it with chains, realistic proportions, clean low poly game asset, isolated",
+ "negative_prompt": "text, people, base, pedestal, ground, cart",
+ "outputs": [
+  {
+   "region": "norway",
+   "folder": "works",
+   "id": "shared-forestry-horse-team-1900",
+   "kind": "infrastructure",
+   "smooth": 60,
+   "lod0": 590,
+   "lod1": 150,
+   "texture": [
+    256,
+    64
+   ],
+   "maxTriangles": [
+    600,
+    160
+   ],
+   "maxBytes": [
+    130000,
+    45000
+   ],
+   "rotate": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    null,
+    null,
+    2.2
+   ],
+   "material": "RF_Works_forestry_horse_team_1900",
+   "roughness": 0.9,
+   "gamma": 0.95,
+   "rebakeNear": {
+    "voxel": 0.022,
+    "reach": 0.05
+   },
+   "rebake": {
+    "voxel": 0.03,
+    "reach": 0.08,
+    "crumbs": 0.02
+   },
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "forward_probe": [
+     0,
+     1,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "forward_probe"
+   ],
+   "maxDimensionsM": [
+    1.6,
+    2.4,
+    4.2
+   ],
+   "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb"
+  }
+ ]
+}

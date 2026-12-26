@@ -11,11 +11,16 @@ interface Pack {assets:Entry[]}
 const people=['staffage-traveller','staffage-railway-worker','staffage-woman-basket','staffage-conductor','staffage-school-child','staffage-cow','staffage-sheep','staffage-horse','staffage-dog','staffage-hay-cart','norway-rowing-boat'];
 /** Building sites, demolition and site workers look the same in every region. */
 const sites=['site-small-foundation','site-small-frame','site-small-frame-modern','site-small-roofing','site-large-foundation','site-large-frame','site-large-frame-modern','site-large-roofing','site-derrick-1900','site-tower-crane-1960','site-scaffold-module','site-hoarding-fence','site-brick-pile','site-timber-stack','site-sand-heap','site-cement-mixer','site-handcart-1900','site-lorry-1960','site-rubble-small','site-rubble-large','staffage-builder-1900','staffage-builder-1960','staffage-surveyor'];
+/** Works, yard and harbour models: [source pack, ids]; each region lists what its chains need (NETWORK_AND_INDUSTRY_DESIGN.md, C.4, E and H). */
+const track=['shared-signal-semaphore-1900','shared-signal-light-1960','shared-switch-stand-1900','shared-buffer-stop'];
+const yard=[...track,'shared-yard-ramp-1900','shared-yard-crane-1900','shared-yard-porter','shared-lumber-stack','shared-farm-plough-team-1900','shared-farm-sheaves','shared-stockpile-bulk','shared-works-labourer','shared-harbour-crane-1900','shared-harbour-quay-1900-1'];
+const from=(pack:string,ids:readonly string[])=>Object.fromEntries(ids.map(id=>[id,[pack,id] as const]));
 /** target pack → target id → [source pack, source id] */
 const shared:Record<string,Record<string,readonly [string,string]>>={
-  rhine:{'rhine-birch':['norway','norway-birch'],'rhine-pine':['norway','norway-pine'],'rhine-willow':['norway','norway-alder'],'rhine-rock':['norway','norway-boulder-a'],...Object.fromEntries([...people,...sites].map(id=>[id,['norway',id] as const]))},
-  tyne:{'tyne-birch':['norway','norway-birch'],'tyne-pine':['norway','norway-pine'],'tyne-willow':['norway','norway-alder'],'tyne-rock':['norway','norway-boulder-b'],'tyne-beech':['rhine','rhine-beech'],'tyne-hedge':['rhine','rhine-hedge'],...Object.fromEntries([...people,...sites].map(id=>[id,['norway',id] as const]))},
-  arizona:Object.fromEntries(['staffage-traveller','staffage-railway-worker','staffage-horse',...sites].map(id=>[id,['norway',id] as const]))
+  norway:from('rhine',['shared-workshop-1900-1','shared-farmstead-1900-1']),
+  rhine:{...from('norway',yard),'rhine-birch':['norway','norway-birch'],'rhine-pine':['norway','norway-pine'],'rhine-willow':['norway','norway-alder'],'rhine-rock':['norway','norway-boulder-a'],...Object.fromEntries([...people,...sites].map(id=>[id,['norway',id] as const]))},
+  tyne:{...from('norway',[...yard,'shared-ship-coaster-1900','shared-fishing-boat-1900','shared-fish-crates']),...from('rhine',['shared-goods-shed-1900-1','shared-cooperative-1900-1','shared-brickworks-1900-1','shared-steelworks-1900-1','shared-cement-1930-1','shared-workshop-1900-1','shared-farmstead-1900-1']),'tyne-birch':['norway','norway-birch'],'tyne-pine':['norway','norway-pine'],'tyne-willow':['norway','norway-alder'],'tyne-rock':['norway','norway-boulder-b'],'tyne-beech':['rhine','rhine-beech'],'tyne-hedge':['rhine','rhine-hedge'],...Object.fromEntries([...people,...sites].map(id=>[id,['norway',id] as const]))},
+  arizona:{...from('norway',track),...Object.fromEntries(['staffage-traveller','staffage-railway-worker','staffage-horse',...sites].map(id=>[id,['norway',id] as const]))}
 };
 const file=(region:string)=>`assets/runtime/packs/${region}.json`,packs=new Map<string,Pack>();
 for(const region of ['norway','rhine','tyne','arizona'])packs.set(region,JSON.parse(readFileSync(file(region),'utf8')) as Pack);

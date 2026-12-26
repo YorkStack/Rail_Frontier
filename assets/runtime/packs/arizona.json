@@ -1012,12 +1012,12 @@
         {
           "path": "/models/site/site-derrick-1900_lod0.glb",
           "maxTriangles": 600,
-          "maxBytes": 90000
+          "maxBytes": 160000
         },
         {
           "path": "/models/site/site-derrick-1900_lod1.glb",
           "maxTriangles": 150,
-          "maxBytes": 30000
+          "maxBytes": 40000
         }
       ]
     },
@@ -1039,12 +1039,12 @@
         {
           "path": "/models/site/site-tower-crane-1960_lod0.glb",
           "maxTriangles": 1500,
-          "maxBytes": 90000
+          "maxBytes": 160000
         },
         {
           "path": "/models/site/site-tower-crane-1960_lod1.glb",
           "maxTriangles": 280,
-          "maxBytes": 30000
+          "maxBytes": 40000
         }
       ]
     },
@@ -1182,7 +1182,7 @@
       "maxDimensionsM": [
         1.7,
         2,
-        1.7
+        2.3
       ],
       "lods": [
         {
@@ -1537,6 +1537,102 @@
           "path": "/models/arizona/arizona-shop-1990_lod1.glb",
           "maxTriangles": 600,
           "maxBytes": 60000
+        }
+      ]
+    },
+    {
+      "id": "shared-signal-semaphore-1900",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin"
+      ],
+      "maxDimensionsM": [
+        3,
+        8.2,
+        2
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-signal-semaphore-1900_lod0.glb",
+          "maxTriangles": 600,
+          "maxBytes": 160000
+        },
+        {
+          "path": "/models/works/shared-signal-semaphore-1900_lod1.glb",
+          "maxTriangles": 150,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "shared-signal-light-1960",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin"
+      ],
+      "maxDimensionsM": [
+        1.2,
+        6,
+        1.2
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-signal-light-1960_lod0.glb",
+          "maxTriangles": 600,
+          "maxBytes": 160000
+        },
+        {
+          "path": "/models/works/shared-signal-light-1960_lod1.glb",
+          "maxTriangles": 150,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "shared-switch-stand-1900",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin"
+      ],
+      "maxDimensionsM": [
+        1.6,
+        2,
+        1
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-switch-stand-1900_lod0.glb",
+          "maxTriangles": 600,
+          "maxBytes": 160000
+        },
+        {
+          "path": "/models/works/shared-switch-stand-1900_lod1.glb",
+          "maxTriangles": 150,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "shared-buffer-stop",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin"
+      ],
+      "maxDimensionsM": [
+        3,
+        1.7,
+        3.8
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-buffer-stop_lod0.glb",
+          "maxTriangles": 600,
+          "maxBytes": 160000
+        },
+        {
+          "path": "/models/works/shared-buffer-stop_lod1.glb",
+          "maxTriangles": 150,
+          "maxBytes": 45000
         }
       ]
     }

@@ -1,0 +1,93 @@
+{
+ "authored": false,
+ "outputs": [
+  {
+   "region": "norway",
+   "folder": "works",
+   "id": "norway-sawmill-1900-1",
+   "kind": "building",
+   "slots": [
+    "timber",
+    "iron",
+    "stone",
+    "slate",
+    "bark",
+    "logend",
+    "pine",
+    "steel"
+   ],
+   "texture": [
+    256,
+    128
+   ],
+   "gamma": 0.85,
+   "maxTriangles": [
+    3400,
+    640
+   ],
+   "maxBytes": [
+    700000,
+    130000
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "smoke_origin_1": [
+     4.6,
+     3.5,
+     12.9
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "rail_side"
+   ],
+   "maxDimensionsM": [
+    30,
+    16,
+    30
+   ],
+   "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
+   "recipe": "norway_sawmill_small",
+   "bodies": [
+    {
+     "source": "sawmill",
+     "job": "d96119e4-37c8-4aef-910a-1495cf962dfe",
+     "model": "tripo_3d",
+     "prompt": "A Norwegian water-powered sawmill from 1900, large long timber hall with ochre yellow board walls and grey slate gable roof, open sided wooden lean-to shed along one long side with stacked planks, big doors in the gable end, tall brick chimney, stone foundation, realistic, clean game asset, isolated building",
+     "negative_prompt": null,
+     "rotate": [
+      0,
+      0,
+      90
+     ],
+     "size": [
+      19.5,
+      18.0,
+      12.6
+     ],
+     "lod0": 1700,
+     "lod1": 300,
+     "rebakeNear": {
+      "voxel": 0.1,
+      "reach": 0.26,
+      "crumbs": 0.004
+     },
+     "rebake": {
+      "voxel": 0.3,
+      "reach": 0.72,
+      "crumbs": 0.02
+     },
+     "offset": [
+      0,
+      3,
+      0
+     ]
+    }
+   ]
+  }
+ ]
+}

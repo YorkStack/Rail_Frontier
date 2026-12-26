@@ -1,0 +1,49 @@
+{
+ "authored": true,
+ "outputs": [
+  {
+   "region": "norway",
+   "folder": "works",
+   "id": "shared-harbour-crane-1900",
+   "kind": "building",
+   "slots": [
+    "iron",
+    "steel",
+    "rope",
+    "timber",
+    "dark"
+   ],
+   "texture": [
+    128,
+    64
+   ],
+   "gamma": 0.85,
+   "maxTriangles": [
+    3400,
+    600
+   ],
+   "maxBytes": [
+    700000,
+    130000
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "steam_origin_1"
+   ],
+   "maxDimensionsM": [
+    10,
+    15,
+    18
+   ],
+   "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
+   "recipe": "harbour_crane"
+  }
+ ]
+}

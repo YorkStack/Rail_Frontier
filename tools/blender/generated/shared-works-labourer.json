@@ -1,0 +1,74 @@
+{
+ "source": "labourer",
+ "job": "a8e59935-1886-4853-8c59-c7dd3ececb40",
+ "model": "tripo_3d",
+ "prompt": "A standing industrial labourer from 1900 with a flat cap, open waistcoat over a collarless striped shirt, neckerchief, dark dirty trousers and heavy boots, holding a coal shovel, upright pose, realistic proportions, clean low poly game character, isolated",
+ "negative_prompt": "text, base, pedestal, ground",
+ "outputs": [
+  {
+   "region": "norway",
+   "folder": "works",
+   "id": "shared-works-labourer",
+   "kind": "infrastructure",
+   "smooth": 60,
+   "lod0": 590,
+   "lod1": 150,
+   "texture": [
+    256,
+    64
+   ],
+   "maxTriangles": [
+    600,
+    160
+   ],
+   "maxBytes": [
+    130000,
+    45000
+   ],
+   "rotate": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    null,
+    null,
+    1.78
+   ],
+   "material": "RF_Works_works_labourer",
+   "roughness": 0.9,
+   "gamma": 0.95,
+   "rebakeNear": {
+    "voxel": 0.016,
+    "reach": 0.05
+   },
+   "rebake": {
+    "voxel": 0.03,
+    "reach": 0.08,
+    "crumbs": 0.02
+   },
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "forward_probe": [
+     0,
+     1,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "forward_probe"
+   ],
+   "maxDimensionsM": [
+    1.4,
+    1.9,
+    1.4
+   ],
+   "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb"
+  }
+ ]
+}

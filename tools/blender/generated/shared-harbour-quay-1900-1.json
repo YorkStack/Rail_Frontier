@@ -1,0 +1,90 @@
+{
+ "authored": false,
+ "outputs": [
+  {
+   "region": "norway",
+   "folder": "works",
+   "id": "shared-harbour-quay-1900-1",
+   "kind": "building",
+   "slots": [
+    "stone",
+    "concrete",
+    "steel",
+    "iron",
+    "lamp",
+    "green",
+    "pine",
+    "timber",
+    "canvas"
+   ],
+   "texture": [
+    256,
+    128
+   ],
+   "gamma": 0.85,
+   "maxTriangles": [
+    6000,
+    900
+   ],
+   "maxBytes": [
+    1000000,
+    130000
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "rail_side",
+    "waterline"
+   ],
+   "maxDimensionsM": [
+    122,
+    18,
+    28
+   ],
+   "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
+   "recipe": "quay",
+   "bodies": [
+    {
+     "source": "sshed",
+     "job": "cf4f91ba-b8ca-42c3-a0f5-b59a747a133f",
+     "model": "tripo_3d",
+     "prompt": "A European railway goods shed from 1900, long single-storey red brick building with segment-arched windows and pilasters, raised stone loading platform along the long front, two large green wooden sliding doors, wide overhanging slate gable roof on iron brackets, realistic, no signs, neutral even lighting, clean game asset, isolated building",
+     "negative_prompt": "text, sign, lettering, people, ground, rails, trees, vehicles",
+     "rotate": [
+      0,
+      0,
+      180
+     ],
+     "size": [
+      42,
+      13,
+      10.5
+     ],
+     "lod0": 1900,
+     "lod1": 320,
+     "rebakeNear": {
+      "voxel": 0.12,
+      "reach": 0.312,
+      "crumbs": 0.004
+     },
+     "rebake": {
+      "voxel": 0.24,
+      "reach": 0.576,
+      "crumbs": 0.02
+     },
+     "offset": [
+      -27,
+      -1.4,
+      6.0
+     ]
+    }
+   ]
+  }
+ ]
+}

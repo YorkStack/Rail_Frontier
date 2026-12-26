@@ -1,0 +1,121 @@
+{
+ "authored": false,
+ "outputs": [
+  {
+   "region": "norway",
+   "folder": "works",
+   "id": "shared-ship-coaster-1900",
+   "kind": "building",
+   "slots": [
+    "timber",
+    "iron"
+   ],
+   "texture": [
+    256,
+    128
+   ],
+   "gamma": 0.85,
+   "maxTriangles": [
+    4000,
+    700
+   ],
+   "maxBytes": [
+    700000,
+    130000
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "waterline": [
+     0,
+     0,
+     2.9
+    ],
+    "forward_probe": [
+     0,
+     1,
+     0
+    ],
+    "smoke_origin_1": [
+     0,
+     -3.1,
+     13.6
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "waterline",
+    "smoke_origin_1"
+   ],
+   "maxDimensionsM": [
+    12,
+    22,
+    46
+   ],
+   "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
+   "animated": [
+    {
+     "name": "bob_hull",
+     "box": [
+      [
+       -99,
+       -99,
+       -9
+      ],
+      [
+       99,
+       99,
+       99
+      ]
+     ],
+     "pivot": [
+      0,
+      0,
+      2.9
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "rate": 0.8,
+     "amplitude": 0.16
+    }
+   ],
+   "bodies": [
+    {
+     "source": "coaster",
+     "job": "1764b77b-857d-4f3a-92eb-d0e697b0d6b8",
+     "model": "tripo_3d",
+     "prompt": "A small steam cargo ship from 1900, short coaster freighter, black riveted hull with rust red lower part, two open cargo hatches on the foredeck and aft deck, white wooden wheelhouse and one tall black funnel in the middle, two masts with short cargo booms, realistic, neutral even lighting, clean game asset, isolated ship without water",
+     "negative_prompt": "text, name, sign, lettering, flag, people, water, base",
+     "rotate": [
+      0,
+      0,
+      -90
+     ],
+     "size": [
+      10.5,
+      45,
+      20.5
+     ],
+     "lod0": 3700,
+     "lod1": 640,
+     "rebakeNear": {
+      "voxel": 0.13,
+      "reach": 0.338,
+      "crumbs": 0.004
+     },
+     "rebake": {
+      "voxel": 0.3,
+      "reach": 0.72,
+      "crumbs": 0.02
+     }
+    }
+   ]
+  }
+ ]
+}

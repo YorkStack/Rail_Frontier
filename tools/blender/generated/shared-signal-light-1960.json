@@ -1,0 +1,47 @@
+{
+ "authored": true,
+ "outputs": [
+  {
+   "region": "norway",
+   "folder": "works",
+   "id": "shared-signal-light-1960",
+   "kind": "infrastructure",
+   "recipe": "signal_light",
+   "slots": [
+    "red",
+    "green",
+    "iron",
+    "steel",
+    "dark"
+   ],
+   "texture": [
+    128,
+    64
+   ],
+   "maxTriangles": [
+    600,
+    150
+   ],
+   "maxBytes": [
+    160000,
+    45000
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin"
+   ],
+   "maxDimensionsM": [
+    1.2,
+    6,
+    1.2
+   ],
+   "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb"
+  }
+ ]
+}
