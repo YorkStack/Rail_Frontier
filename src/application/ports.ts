@@ -7,6 +7,8 @@ export type GameCommand =
   | { type:'setSpeed'; speed:Speed }
   | { type:'buildTrack'; curve:CubicCurve; from:RailAnchor; to:RailAnchor; expectedRevision:number; quotedCost:number; trackClassId?:TrackClassId; rulesVersion?:number }
   | { type:'buildAlignment'; curves:CubicCurve[]; from:RailAnchor; to:RailAnchor; expectedRevision:number; quotedCost:number; trackClassId?:TrackClassId; rulesVersion?:number }
+  /** One-click passing loop: two turnouts and a second track beside the line, centred at the given point of an edge. */
+  | { type:'buildPassingLoop'; edgeId:Id<'edge'>; edgeDistanceM:number; side:1|-1; usableLengthM:number; expectedRevision:number; quotedCost:number; trackClassId?:TrackClassId; rulesVersion?:number }
   | { type:'placeStation'; classId:string; position:{x:number;z:number}; orientationRad:number; expectedRevision:number; quotedCost:number }
   | { type:'buildStation'; nodeId:Id<'node'>; classId:string }
   | { type:'upgradeStation'; stationId:Id<'station'>; classId:string }

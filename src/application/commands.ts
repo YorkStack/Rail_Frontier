@@ -28,6 +28,12 @@ export function validateCommand(state:GameState,command:GameCommand):void {
       }
       return;
     }
+    case 'buildPassingLoop':
+      if(!Number.isSafeInteger(command.expectedRevision)||command.expectedRevision!==state.railway.revision)throw new Error('Track preview is stale');
+      if(!Number.isSafeInteger(command.quotedCost)||command.quotedCost<0)throw new Error('Invalid quoted cost');
+      if(!state.railway.edges.some(edge=>edge.id===command.edgeId))throw new Error(`Unknown track: ${command.edgeId}`);
+      if(!Number.isFinite(command.edgeDistanceM)||command.edgeDistanceM<0||!Number.isFinite(command.usableLengthM)||(command.side!==1&&command.side!==-1))throw new Error('Invalid passing loop');
+      return;
     case 'placeStation':
       if(!Number.isSafeInteger(command.expectedRevision)||command.expectedRevision!==state.railway.revision)throw new Error('Station preview is stale');
       if(!Number.isSafeInteger(command.quotedCost)||command.quotedCost<0)throw new Error('Invalid quoted cost');

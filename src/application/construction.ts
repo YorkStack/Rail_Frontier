@@ -5,16 +5,23 @@ import { certifyCurve, tangentCompatible } from '../rail/constraints.js';
 import { compileCurve, distance, pointAt, type TrackGeometry } from '../rail/geometry.js';
 import { engineeringSpans, quoteTrack } from '../rail/planner.js';
 import { postExpense } from '../simulation/finance.js';
-import {trackClass} from '../content/track-classes.js';
+import {trackClass,trackClasses,type TrackClassId} from '../content/track-classes.js';
+import {currentYear} from '../simulation/calendar.js';
 import {requireEngineeringRulesVersion} from '../content/engineering-rules.js';
 import {slopedAlignmentOperation} from '../world/earthwork-surface.js';
+import type {Terrain} from '../world/terrain.js';
+import {compileGraph} from '../rail/graph.js';
+import {planBranch,planPassingLoop,turnoutConstraints,type BranchPlan,type Geometry} from '../rail/turnout.js';
+import {TURNOUT_RULES,turnoutFor} from '../content/turnouts.js';
+import {loopTracks} from '../simulation/occupancy.js';
 
 type BuildTrack=Extract<GameCommand,{type:'buildTrack'}>;
 type BuildAlignment=Extract<GameCommand,{type:'buildAlignment'}>;
+type BuildPassingLoop=Extract<GameCommand,{type:'buildPassingLoop'}>;
 type AnchorPlan=
   | {kind:'node';nodeId:Id<'node'>}
   | {kind:'new';position:Vec3}
-  | {kind:'split';position:Vec3;edgeId:Id<'edge'>;t:number};
+  | {kind:'split';position:Vec3;edgeId:Id<'edge'>;t:number;distanceM:number};
 
 const reverseCurve=(curve:CubicCurve):CubicCurve=>({p0:curve.p3,p1:curve.p2,p2:curve.p1,p3:curve.p0});
 const squared=(a:Vec3,b:Vec3)=>(a.x-b.x)**2+(a.y-b.y)**2+(a.z-b.z)**2;
@@ -48,7 +55,7 @@ function planAnchor(state:GameState,anchor:RailAnchor,endpoint:Vec3):AnchorPlan 
   if(node)return {kind:'node',nodeId:node.id};
   for(const edge of state.railway.edges) {
     const nearest=nearestParameter(compileCurve(edge.curve),anchor.position);
-    if(nearest)return {kind:'split',position:pointAt(edge.curve,nearest.t),edgeId:edge.id,t:nearest.t};
+    if(nearest)return {kind:'split',position:pointAt(edge.curve,nearest.t),edgeId:edge.id,t:nearest.t,distanceM:nearest.distanceM};
   }
   return {kind:'new',position:structuredClone(anchor.position)};
 }
@@ -95,8 +102,89 @@ function commitAnchor(state:GameState,plan:AnchorPlan,createdIds:string[]):Id<'n
   const edgeIndex=state.railway.edges.findIndex(edge=>edge.id===plan.edgeId),oldEdge=state.railway.edges[edgeIndex]!;
   const [leftCurve,rightCurve]=splitCurve(oldEdge.curve,plan.t),leftId=allocateId(state,'edge'),rightId=allocateId(state,'edge');
   const left={...oldEdge,id:leftId,to:nodeId,curve:leftCurve},right={...oldEdge,id:rightId,from:nodeId,curve:rightCurve};
-  state.railway.edges.splice(edgeIndex,1,left,right);splitInfrastructure(state,oldEdge,left,right,plan.t);createdIds.push(leftId,rightId);
+  state.railway.edges.splice(edgeIndex,1,left,right);splitInfrastructure(state,oldEdge,left,right,plan.t);rewriteSplitEdge(state,oldEdge.id,left,right);createdIds.push(leftId,rightId);
   return nodeId;
+}
+
+/** Trains and grants that used the split edge now use its two halves, at the same place on the ground. */
+export function rewriteSplitEdge(state:GameState,oldId:Id<'edge'>,left:RailEdge,right:RailEdge):void {
+  const leftLength=compileCurve(left.curve).lengthM,rightLength=compileCurve(right.curve).lengthM;
+  for(const train of state.trains) {
+    const motion=train.motion,service=state.operations.trainServices[train.id];
+    for(let index=motion.path.length-1;index>=0;index--) {
+      const leg=motion.path[index]!;if(leg.edgeId!==oldId)continue;
+      const first=leg.reverse?right:left,second=leg.reverse?left:right,firstLength=leg.reverse?rightLength:leftLength,secondLength=leg.reverse?leftLength:rightLength;
+      motion.path.splice(index,1,{edgeId:first.id,reverse:leg.reverse},{edgeId:second.id,reverse:leg.reverse});
+      if(index<motion.leg)motion.leg++;
+      else if(index===motion.leg) {
+        if(motion.distanceM>=firstLength){motion.leg++;motion.distanceM=Math.min(secondLength,motion.distanceM-firstLength);}
+        else motion.distanceM=Math.min(firstLength,motion.distanceM);
+      }
+      if(service?.passUntilLeg!=null&&service.passUntilLeg>=index)service.passUntilLeg++;
+    }
+  }
+  state.operations.reservations=state.operations.reservations.flatMap(item=>item.edgeId===oldId?[{edgeId:left.id,trainId:item.trainId},{edgeId:right.id,trainId:item.trainId}]:[item]).sort((a,b)=>a.edgeId.localeCompare(b.edgeId));
+}
+
+const reversed=(curves:readonly CubicCurve[]):CubicCurve[]=>[...curves].reverse().map(reverseCurve);
+const sameCurve=(a:CubicCurve,b:CubicCurve)=>distance(a.p0,b.p0)<=.001&&distance(a.p1,b.p1)<=.001&&distance(a.p2,b.p2)<=.001&&distance(a.p3,b.p3)<=.001;
+const stationTrackNodes=(state:GameState)=>new Set(state.stations.flatMap(station=>station.layout.kind==='single-platform'?[station.nodeId,station.layout.stopNodeId,...station.layout.ports.map(port=>port.nodeId)]:[station.nodeId]));
+
+/** The turnout a new line needs where it meets an open line: at a point inside an edge, or at a
+ * node where two pieces of plain line join. Null when the anchor is a rail end, a station port or
+ * an older junction. Throws when a turnout is needed and cannot be built there. */
+export function junctionAt(state:GameState,geometry:Geometry,plan:AnchorPlan,curves:readonly CubicCurve[],atStart:boolean,trackClassId:string|undefined):BranchPlan|null {
+  let anchor:{edgeId:Id<'edge'>;edgeDistanceM:number};
+  if(plan.kind==='split')anchor={edgeId:plan.edgeId,edgeDistanceM:plan.distanceM};
+  else if(plan.kind==='node') {
+    const incident=state.railway.edges.filter(edge=>edge.from===plan.nodeId||edge.to===plan.nodeId).sort((a,b)=>a.id.localeCompare(b.id));
+    if(incident.length!==2||stationTrackNodes(state).has(plan.nodeId))return null;
+    const edge=incident[0]!;anchor={edgeId:edge.id,edgeDistanceM:edge.from===plan.nodeId?0:geometry.get(edge.id)!.lengthM};
+  } else return null;
+  const outward=atStart?[...curves]:reversed(curves),probe=outward[Math.min(outward.length-1,2)]!.p3,branch=planBranch(state,geometry,anchor,probe,trackClassId);
+  if(!branch.ok)throw new Error(`A turnout cannot be built here (${branch.reason})`);
+  if(branch.movedM!==0||outward.length<branch.curves.length||!branch.curves.every((curve,index)=>sameCurve(curve,outward[index]!)))throw new Error('Turnout geometry has changed');
+  return branch;
+}
+
+/** Refuses a new line that crosses existing track at the same height, or runs beside it closer
+ * than two tracks can lie. `exempt` are places where the new line joins the old one. */
+export function requireClearOfTrack(state:GameState,geometry:Geometry,curves:readonly CubicCurve[],exempt:readonly {point:Vec3;radiusM:number}[]):void {
+  const cell=20,buckets=new Map<string,Vec3[]>();
+  for(const track of geometry.values())for(const sample of track.samples){const key=`${Math.floor(sample.position.x/cell)}:${Math.floor(sample.position.z/cell)}`,list=buckets.get(key);if(list)list.push(sample.position);else buckets.set(key,[sample.position]);}
+  if(!buckets.size)return;
+  let run=0;
+  for(const curve of curves) {
+    const track=compileCurve(curve);
+    for(let s=0;s<=track.lengthM;s+=2.5) {
+      const p=pointAt(curve,parameterAtDistance(track,s));
+      if(exempt.some(item=>Math.hypot(item.point.x-p.x,item.point.z-p.z)<item.radiusM)){run=0;continue;}
+      let nearest=Infinity;const cx=Math.floor(p.x/cell),cz=Math.floor(p.z/cell);
+      for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)for(const other of buckets.get(`${cx+dx}:${cz+dz}`)??[])if(Math.abs(other.y-p.y)<TURNOUT_RULES.gradeSeparationM)nearest=Math.min(nearest,Math.hypot(other.x-p.x,other.z-p.z));
+      if(nearest<2.6)throw new Error('The new line crosses existing track at the same height. Branch off it, or pass over or under it with at least 6.5 m between the rails.');
+      run=nearest<TURNOUT_RULES.parallelClearanceM?run+2.5:0;
+      if(run>TURNOUT_RULES.parallelToleranceM)throw new Error('The new line runs too close beside existing track.');
+    }
+  }
+}
+function parameterAtDistance(track:TrackGeometry,distanceM:number):number {
+  let lo=0,hi=track.samples.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(track.samples[m]!.distanceM<distanceM)lo=m;else hi=m;}
+  const a=track.samples[lo]!,b=track.samples[hi]!;return b.distanceM===a.distanceM?a.t:a.t+(b.t-a.t)*Math.max(0,Math.min(1,(distanceM-a.distanceM)/(b.distanceM-a.distanceM)));
+}
+const markTurnout=(state:GameState,nodeId:Id<'node'>,branch:{template:{id:'T190'|'T300';price:number};hand:'left'|'right'},year:number):void=>{
+  state.railway.nodes.find(node=>node.id===nodeId)!.turnout=true;state.operations.network.turnouts[nodeId]={template:branch.template.id,hand:branch.hand,builtYear:year,constructionCost:branch.template.price};
+};
+
+/** Price and validity of a planned line, with a turnout at each end that meets an open line. The
+ * interface shows this figure; the build command charges exactly the same. */
+export function quoteAlignment(state:GameState,terrain:Terrain,curves:readonly CubicCurve[],from:RailAnchor,to:RailAnchor,trackClassId:string|undefined):{cost:number;turnouts:number;turnoutCost:number;start:BranchPlan|null;end:BranchPlan|null;quotes:ReturnType<typeof quoteTrack>[];limits:ReturnType<typeof turnoutConstraints>[]} {
+  const definition=trackClass(trackClassId),geometry=compileGraph(state.railway),fromPlan=planAnchor(state,from,curves[0]!.p0),toPlan=planAnchor(state,to,curves.at(-1)!.p3);
+  const start=junctionAt(state,geometry,fromPlan,curves,true,trackClassId),end=junctionAt(state,geometry,toPlan,curves,false,trackClassId);
+  if(start&&end&&start.curves.length+end.curves.length>curves.length)throw new Error('The line is too short for a turnout at each end');
+  const limits=curves.map((_,index)=>start&&index<start.curves.length?turnoutConstraints(start.template,trackClassId):end&&index>=curves.length-end.curves.length?turnoutConstraints(end.template,trackClassId):definition.constraints);
+  const quotes=curves.map((curve,index)=>quoteTrack(compileCurve(curve),terrain,limits[index]!,definition.costMultiplier));
+  const turnoutCost=(start?.template.price??0)+(end?.template.price??0);
+  return {cost:quotes.reduce((sum,quote)=>sum+quote.cost,0)+turnoutCost,turnouts:(start?1:0)+(end?1:0),turnoutCost,start,end,quotes,limits};
 }
 
 export const buildTrackHandler:CommandHandler<BuildTrack>=(state,command,context)=>{
@@ -128,41 +216,88 @@ export const buildTrackHandler:CommandHandler<BuildTrack>=(state,command,context
 
 export const buildAlignmentHandler:CommandHandler<BuildAlignment>=(state,command,context)=>{
   requireEngineeringRulesVersion(command.rulesVersion);const definition=trackClass(command.trackClassId);
-  const curves=command.curves.map(curve=>structuredClone(curve)),geometries=curves.map(curve=>compileCurve(curve)),certificates=curves.map(curve=>certifyCurve(curve,definition.constraints)),quotes=geometries.map(geometry=>quoteTrack(geometry,context.terrain,definition.constraints,definition.costMultiplier));
-  const reasons=[...certificates.flatMap(certificate=>certificate.reasons),...quotes.flatMap(quote=>quote.reasons)];
-  if(certificates.some(certificate=>!certificate.valid)||quotes.some(quote=>!quote.valid))throw new Error(reasons.join(' · '));
+  const curves=command.curves.map(curve=>structuredClone(curve));if(!curves.length)throw new Error('Alignment needs at least one section');
   for(let index=0;index<curves.length-1;index++) {
     const current=curves[index]!,next=curves[index+1]!;
     if(distance(current.p3,next.p0)>.001)throw new Error('Alignment sections must be contiguous');
     if(!tangentCompatible(current,next))throw new Error('Alignment sections must join smoothly');
   }
-  const cost=quotes.reduce((sum,quote)=>sum+quote.cost,0);
+  const quoted=quoteAlignment(state,context.terrain,curves,command.from,command.to,command.trackClassId),{quotes,start,end}=quoted;
+  const certificates=curves.map((curve,index)=>certifyCurve(curve,quoted.limits[index]!));
+  const reasons=[...certificates.flatMap(certificate=>certificate.reasons),...quotes.flatMap(quote=>quote.reasons)];
+  if(certificates.some(certificate=>!certificate.valid)||quotes.some(quote=>!quote.valid))throw new Error(reasons.join(' · '));
+  const cost=quoted.cost;
   if(!Number.isSafeInteger(cost)||cost!==command.quotedCost)throw new Error('Track quote has changed');
   if(state.company.cash<cost)throw new Error('Insufficient funds');
   const fromPlan=planAnchor(state,command.from,curves[0]!.p0),toPlan=planAnchor(state,command.to,curves.at(-1)!.p3);
-  if(fromPlan.kind==='node')requireTerminalTangent(state,fromPlan.nodeId,curves[0]!,true);
-  if(toPlan.kind==='node')requireTerminalTangent(state,toPlan.nodeId,curves.at(-1)!,false);
-  if(fromPlan.kind==='split'&&toPlan.kind==='split'&&fromPlan.edgeId===toPlan.edgeId)throw new Error('Both anchors cannot split the same edge');
-  if(state.trains.some(train=>train.motion.path.some(leg=>(fromPlan.kind==='split'&&leg.edgeId===fromPlan.edgeId)||(toPlan.kind==='split'&&leg.edgeId===toPlan.edgeId))))throw new Error('Cannot split track used by a train path');
-  if(state.operations.reservations.some(item=>(fromPlan.kind==='split'&&item.edgeId===fromPlan.edgeId)||(toPlan.kind==='split'&&item.edgeId===toPlan.edgeId)))throw new Error('Cannot split reserved track');
+  if(fromPlan.kind==='node'&&!start)requireTerminalTangent(state,fromPlan.nodeId,curves[0]!,true);
+  if(toPlan.kind==='node'&&!end)requireTerminalTangent(state,toPlan.nodeId,curves.at(-1)!,false);
+  if(fromPlan.kind==='split'&&toPlan.kind==='split'&&fromPlan.edgeId===toPlan.edgeId)throw new Error('A line cannot leave and rejoin the same piece of track. Build a passing loop instead.');
+  const geometry=compileGraph(state.railway),joinRadius=(branch:BranchPlan|null)=>branch?branch.clearM+25:25;
+  requireClearOfTrack(state,geometry,curves,[{point:curves[0]!.p0,radiusM:joinRadius(start)},{point:curves.at(-1)!.p3,radiusM:joinRadius(end)}]);
   const allocations=curves.length*2+10+(fromPlan.kind==='split'?2:0)+(toPlan.kind==='split'?2:0);
   if(state.nextEntityId+allocations>Number.MAX_SAFE_INTEGER)throw new Error('Invalid ID counter');
   const createdIds:string[]=[],from=commitAnchor(state,fromPlan,createdIds),to=commitAnchor(state,toPlan,createdIds),nodes:[Id<'node'>,...Id<'node'>[]]=[from];
   for(let index=0;index<curves.length-1;index++) {const nodeId=allocateId(state,'node');state.railway.nodes.push({id:nodeId,position:structuredClone(curves[index]!.p3)});createdIds.push(nodeId);nodes.push(nodeId);}
   nodes.push(to);
   if(new Set(nodes).size!==nodes.length)throw new Error('Alignment nodes must be distinct');
-  let firstEdgeId:Id<'edge'>|null=null;const terrainSequence=state.operations.terrain.revision+1;
+  let firstEdgeId:Id<'edge'>|null=null;const terrainSequence=state.operations.terrain.revision+1,year=currentYear(state);
   for(let index=0;index<curves.length;index++) {
     const edgeId=allocateId(state,'edge'),quote=quotes[index]!;firstEdgeId??=edgeId;
-    state.railway.edges.push({id:edgeId,from:nodes[index]!,to:nodes[index+1]!,curve:curves[index]!,speedLimitMps:definition.speedLimitMps,ownerId:state.company.id});
-    state.operations.infrastructure[edgeId]={spans:engineeringSpans(quote).map(({startM,endM,kind})=>({startM,endM,kind})),constructionCost:quote.cost,maintenancePerDay:Math.max(1,Math.round(quote.cost*.00005)),electrified:false,electrificationCost:0,electrificationMaintenancePerDay:0};
+    const branch=start&&index<start.curves.length?start:end&&index>=curves.length-end.curves.length?end:null,price=branch&&(index===0&&branch===start||index===curves.length-1&&branch===end)?branch.template.price:0;
+    state.railway.edges.push({id:edgeId,from:nodes[index]!,to:nodes[index+1]!,curve:curves[index]!,speedLimitMps:branch?Math.min(definition.speedLimitMps,branch.template.branchSpeedMps):definition.speedLimitMps,ownerId:state.company.id});
+    state.operations.infrastructure[edgeId]={spans:engineeringSpans(quote).map(({startM,endM,kind})=>({startM,endM,kind})),constructionCost:quote.cost+price,maintenancePerDay:Math.max(1,Math.round((quote.cost+price)*.00005)),electrified:false,electrificationCost:0,electrificationMaintenancePerDay:0};
     state.operations.terrain.operations.push(slopedAlignmentOperation(edgeId,curves[index]!,context.terrain,quote.intervals,terrainSequence));
     createdIds.push(edgeId);
   }
+  if(start)markTurnout(state,from,start,year);
+  if(end)markTurnout(state,to,end,year);
   postExpense(state,'construction',cost,firstEdgeId!,'Railway alignment construction');
   state.operations.terrain.revision=terrainSequence;
   state.railway.revision++;
   return {createdIds};
 };
 
-export const constructionCommandHandlers:CommandHandlers={buildTrack:buildTrackHandler,buildAlignment:buildAlignmentHandler};
+const classOfEdge=(speedLimitMps:number):TrackClassId=>(Object.values(trackClasses).find(item=>Math.abs(item.speedLimitMps-speedLimitMps)<.01)?.id??'local');
+const compass=(dx:number,dz:number)=>(['e','se','s','sw','w','nw','n','ne'] as const)[((Math.round(Math.atan2(dz,dx)/(Math.PI/4))%8)+8)%8]!;
+
+/** Price and geometry of a passing loop at a place, for the preview and for the build command. */
+export function quotePassingLoop(state:GameState,terrain:Terrain,request:{edgeId:Id<'edge'>;edgeDistanceM:number;side:1|-1|null;usableLengthM:number;trackClassId?:string|undefined},slideM=0) {
+  const edge=state.railway.edges.find(item=>item.id===request.edgeId);if(!edge)return {ok:false as const,reason:'no-line' as const};
+  return planPassingLoop(state,compileGraph(state.railway),terrain,request,request.side,request.usableLengthM,request.trackClassId??classOfEdge(edge.speedLimitMps),slideM);
+}
+
+export const buildPassingLoopHandler:CommandHandler<BuildPassingLoop>=(state,command,context)=>{
+  requireEngineeringRulesVersion(command.rulesVersion);
+  const host=state.railway.edges.find(edge=>edge.id===command.edgeId);if(!host)throw new Error('Unknown track');
+  const trackClassId=command.trackClassId??classOfEdge(host.speedLimitMps),definition=trackClass(trackClassId);
+  const plan=quotePassingLoop(state,context.terrain,{...command,trackClassId});
+  if(!plan.ok)throw new Error(`A passing loop cannot be built here (${plan.reason})`);
+  if(plan.movedM!==0)throw new Error('Passing loop geometry has changed');
+  if(plan.cost!==command.quotedCost)throw new Error('Track quote has changed');
+  if(state.company.cash<plan.cost)throw new Error('Insufficient funds');
+  if(state.nextEntityId+plan.curves.length*2+12>Number.MAX_SAFE_INTEGER)throw new Error('Invalid ID counter');
+  const createdIds:string[]=[],year=currentYear(state);
+  const nodeA=commitAnchor(state,planAnchor(state,{position:plan.nodeA.position},plan.nodeA.position),createdIds),nodeB=commitAnchor(state,planAnchor(state,{position:plan.nodeB.position},plan.nodeB.position),createdIds);
+  if(nodeA===nodeB)throw new Error('Passing loop is too short');
+  // The main track keeps A→B; the new track carries the other direction.
+  const [main]=loopTracks(state,{nodeA,nodeB});if(!main)throw new Error('Passing loop needs one continuous piece of line');
+  let cursor=nodeA;for(const edgeId of main){const edge=state.railway.edges.find(item=>item.id===edgeId)!;edge.preferred=edge.from===cursor?'forward':'reverse';cursor=edge.from===cursor?edge.to:edge.from;}
+  const nodes:Id<'node'>[]=[nodeA];for(let index=0;index<plan.curves.length-1;index++){const nodeId=allocateId(state,'node');state.railway.nodes.push({id:nodeId,position:structuredClone(plan.curves[index]!.p3)});createdIds.push(nodeId);nodes.push(nodeId);}nodes.push(nodeB);
+  const terrainSequence=state.operations.terrain.revision+1;let firstEdgeId:Id<'edge'>|null=null;
+  plan.curves.forEach((curve,index)=>{
+    const edgeId=allocateId(state,'edge'),quote=plan.quotes[index]!,price=index===0||index===plan.curves.length-1?plan.template.price:0;firstEdgeId??=edgeId;
+    state.railway.edges.push({id:edgeId,from:nodes[index]!,to:nodes[index+1]!,curve:structuredClone(curve),speedLimitMps:Math.min(definition.speedLimitMps,plan.template.branchSpeedMps),ownerId:state.company.id,preferred:'reverse'});
+    state.operations.infrastructure[edgeId]={spans:engineeringSpans(quote).map(({startM,endM,kind})=>({startM,endM,kind})),constructionCost:quote.cost+price,maintenancePerDay:Math.max(1,Math.round((quote.cost+price)*.00005)),electrified:false,electrificationCost:0,electrificationMaintenancePerDay:0};
+    state.operations.terrain.operations.push(slopedAlignmentOperation(edgeId,curve,context.terrain,quote.intervals,terrainSequence));createdIds.push(edgeId);
+  });
+  const hand=plan.side>0?'right' as const:'left' as const;markTurnout(state,nodeA,{template:plan.template,hand},year);markTurnout(state,nodeB,{template:plan.template,hand:hand==='right'?'left':'right'},year);
+  const town=[...state.towns].sort((a,b)=>Math.hypot(a.position.x-plan.centre.x,a.position.z-plan.centre.z)-Math.hypot(b.position.x-plan.centre.x,b.position.z-plan.centre.z)||a.id.localeCompare(b.id))[0]??null;
+  const key=`loop-${nodeA.split(':')[1]}-${nodeB.split(':')[1]}`;
+  state.operations.network.loops.push({key,nodeA,nodeB,usableLengthM:plan.usableLengthM,clearM:plan.clearM,townId:town?.id??null,direction:town?compass(plan.centre.x-town.position.x,plan.centre.z-town.position.z):'n'});
+  postExpense(state,'construction',plan.cost,firstEdgeId!,'Passing loop construction');
+  state.operations.terrain.revision=terrainSequence;state.railway.revision++;
+  return {createdIds};
+};
+
+export const constructionCommandHandlers:CommandHandlers={buildTrack:buildTrackHandler,buildAlignment:buildAlignmentHandler,buildPassingLoop:buildPassingLoopHandler};

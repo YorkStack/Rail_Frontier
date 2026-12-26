@@ -29,11 +29,14 @@ test('opposing trains cannot share a reserved edge and the waiter resumes after 
   assert.equal(state.trains[1]!.phase,'running');assert.equal(state.operations.reservations[0]!.trainId,'train:12');
 });
 
-test('reservation state is deterministically rebuilt from active train IDs',()=>{
+test('a saved grant is kept: the train that holds the line runs first, whatever its ID',()=>{
   const a=opposing(),b=opposing(),stepA=createTrainSimulation(),stepB=createTrainSimulation();
   a.operations.reservations=[{edgeId:'edge:7',trainId:'train:12'}];
-  stepA(a);stepB(b);
-  assert.deepEqual(a.operations.reservations,b.operations.reservations);assert.deepEqual(a.trains,b.trains);
+  a.tick++;b.tick++;stepA(a);stepB(b);
+  assert.deepEqual(a.operations.reservations,[{edgeId:'edge:7',trainId:'train:12'}]);assert.equal(a.trains[0]!.phase,'blocked');assert.equal(a.trains[1]!.phase,'running');
+  assert.deepEqual(b.operations.reservations,[{edgeId:'edge:7',trainId:'train:11'}]);
+  // A grant for a train or track that no longer exists is dropped.
+  const c=opposing();c.operations.reservations=[{edgeId:'edge:7',trainId:'train:99'}];c.tick++;createTrainSimulation()(c);assert.deepEqual(c.operations.reservations,b.operations.reservations);
 });
 
 test('opposing departures reserve the complete single-track corridor before entry',()=>{
