@@ -6,10 +6,13 @@ export type Id<K extends EntityKind> = `${K}:${number}`;
 export type Money = number; // Integer minor currency units; validate at boundaries.
 export type Speed = 0 | 1 | 2 | 4 | 8;
 export interface CubicCurve { p0: Vec3; p1: Vec3; p2: Vec3; p3: Vec3 }
-export interface RailNode { id: Id<'node'>; position: Vec3 }
+/** `turnout` marks a built turnout: trains may pass it only along a smooth leg, never from one leg into the other. */
+export interface RailNode { id: Id<'node'>; position: Vec3; turnout?: true|undefined }
 export interface RailEdge {
   id: Id<'edge'>; from: Id<'node'>; to: Id<'node'>;
   curve: CubicCurve; speedLimitMps: number; ownerId: Id<'company'>;
+  /** Passing-loop tracks: the running direction trains keep to (from→to is `forward`). */
+  preferred?: 'forward'|'reverse'|undefined;
 }
 export interface RailGraph { nodes: RailNode[]; edges: RailEdge[]; revision: number }
 export interface Traversal { edgeId: Id<'edge'>; reverse: boolean }

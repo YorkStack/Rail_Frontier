@@ -61,5 +61,5 @@ test('Tyne freight charter progresses from delivered industrial cargo',()=>{
  assert.equal(state.objectiveProgress['tyne-freight'],100);assert.ok(state.operations.completedObjectives.includes('tyne-freight'));assert.equal(state.objectiveProgress['first-passengers'],undefined);
 });
 test('v11 companies migrate without inventing freight or changing their balances',()=>{
- const s=createInitialState(),doc=JSON.parse(serialize(s));delete doc.state.operations.townDevelopment;delete doc.state.daysPerYear;delete doc.state.company.bank;doc.schemaVersion=11;doc.gameVersion='0.11.0';assert.deepEqual(deserialize(JSON.stringify(doc)),s);
+ const s=createInitialState(),doc=JSON.parse(serialize(s));delete doc.state.operations.townDevelopment;delete doc.state.daysPerYear;delete doc.state.company.bank;delete doc.state.operations.network;delete doc.state.operations.lineStats;doc.schemaVersion=11;doc.gameVersion='0.11.0';assert.deepEqual(deserialize(JSON.stringify(doc)),s);
 });

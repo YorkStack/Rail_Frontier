@@ -243,7 +243,7 @@ test('the credit line grows with the railway, never falls below the floor, and c
 
 test('schema 13 saves gain an empty bank: no loans, the neutral grade, the same credit line',()=>{
   const state=createNorwayGameState();state.company.cash-=900;state.company.openingCash-=900;
-  const old=JSON.parse(serialize(state));delete old.state.company.bank;old.schemaVersion=13;old.gameVersion='0.13.0';const json=JSON.stringify(old),loaded=deserialize(json);
+  const old=JSON.parse(serialize(state));delete old.state.company.bank;delete old.state.operations.network;delete old.state.operations.lineStats;old.schemaVersion=13;old.gameVersion='0.13.0';const json=JSON.stringify(old),loaded=deserialize(json);
   assert.deepEqual(loaded,state);assert.equal(JSON.stringify(old),json);assert.deepEqual(loaded.company.bank,{loans:[],loansRepaid:0,lastMissedMonth:null,onTimeStreak:0,founderLoanUsed:false});
   assert.equal(creditRating(loaded).grade,'B');assert.equal(financeStatus(loaded).overdraftLimit,2_500_000);
   // Schema 13 itself still refuses the new ledger categories and a bank record.

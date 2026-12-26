@@ -30,9 +30,18 @@ export type TerrainOperation=
   | {id:string;kind:'station-pad';version:1;sequence:number;stationId:Id<'station'>;center:Vec3;orientationRad:number;lengthM:number;widthM:number;targetElevationM:number;bounds:{minX:number;minZ:number;maxX:number;maxZ:number}}
   | {id:string;kind:'alignment';version:1|2;sequence:number;sourceId:string;curve:CubicCurve;formationWidthM:number;shoulderWidthM:number;sections:EarthworkSection[];bounds:{minX:number;minZ:number;maxX:number;maxZ:number}};
 export interface TerrainEngineeringState {revision:number;patchGeneratorVersion:1;operations:TerrainOperation[]}
+/** Why a train stands still although it has a route. `stationId`/`loopKey` say where it waits. */
+export interface TrainHold {reason:'line'|'platform'|'loop';stationId:Id<'station'>|null;loopKey:string|null;otherTrainId:Id<'train'>|null}
+export type TurnoutTemplateId='T190'|'T300';
+export interface TurnoutRecord {template:TurnoutTemplateId;hand:'left'|'right';builtYear:number;constructionCost:Money}
+/** A passing loop between two turnouts. Its two tracks are the edge chains from nodeA to nodeB. */
+export interface PassingLoop {key:string;nodeA:Id<'node'>;nodeB:Id<'node'>;usableLengthM:number;clearM:number;townId:Id<'town'>|null;direction:'n'|'ne'|'e'|'se'|'s'|'sw'|'w'|'nw'}
+export interface NetworkState {version:1;turnouts:Record<Id<'node'>,TurnoutRecord>;loops:PassingLoop[]}
+export const emptyNetwork=():NetworkState=>({version:1,turnouts:{},loops:[]});
+export const LINE_STATS_DAYS=30;
 export interface OperationsState {
   demand:{originTownId:Id<'town'>;destinationTownId:Id<'town'>;quantity:number;generatedTick:number}[];
-  trainServices:Record<Id<'train'>,{nextStopIndex:number;direction:1|-1;ageDays:number;condition:number;distanceM:number;revenue:Money;operatingCosts:Money;costRemainder:number}>;
+  trainServices:Record<Id<'train'>,{nextStopIndex:number;direction:1|-1;ageDays:number;condition:number;distanceM:number;revenue:Money;operatingCosts:Money;costRemainder:number;hold?:TrainHold|null|undefined;waitingSinceTick?:number|null|undefined;passUntilLeg?:number|null|undefined}>;
   reservations:{edgeId:Id<'edge'>;trainId:Id<'train'>}[];
   infrastructure:Record<Id<'edge'>,{spans:{startM:number;endM:number;kind:'ground'|'bridge'|'tunnel'|'station'}[];constructionCost:Money;maintenancePerDay:Money;electrified:boolean;electrificationCost:Money;electrificationMaintenancePerDay:Money}>;
   terrain:TerrainEngineeringState;
@@ -42,6 +51,9 @@ export interface OperationsState {
   delivered:Record<'passengers'|'mail'|'timber'|'lumber',number>&Partial<Record<CargoKind,number|undefined>>;
   completedObjectives:string[];
   monthlyAccounts:{month:number;revenue:Money;operatingCost:Money;capitalCost:Money}[];
+  network:NetworkState;
+  /** Ticks a route's trains stood still waiting for track, in daily buckets; index 0 is `day`. For the adviser. */
+  lineStats:Record<Id<'route'>,{day:number;heldTicks:number[]}>;
   lastCommandSequence:number;
 }
 /** Building material a town can hold, in units. Its order (`lumberDemand`) is the free space. */
@@ -52,4 +64,4 @@ export const initialTownEconomy=(towns:readonly Pick<Town,'id'|'population'>[]):
 export const TOWN_PHASE_RESIDENTS=Object.freeze([1_500,3_000,6_000] as const);
 export const townPhaseFor=(population:number):TownPhase=>(1+TOWN_PHASE_RESIDENTS.filter(residents=>population>=residents).length) as TownPhase;
 export const initialTownDevelopment=(towns:readonly Pick<Town,'id'|'population'>[]):OperationsState['townDevelopment']=>Object.fromEntries(towns.map(town=>[town.id,{growthPoints:0,materialStock:0,materialReceived:0,satisfaction:0,boardedToday:0,phase:townPhaseFor(town.population),sites:[],buildings:[]}])) as OperationsState['townDevelopment'];
-export const emptyOperations=(towns:readonly Pick<Town,'id'|'population'>[]=[]):OperationsState=>({demand:[],trainServices:{},reservations:[],infrastructure:{},terrain:{revision:0,patchGeneratorVersion:1,operations:[]},industryCycleTicks:{},townEconomy:initialTownEconomy(towns),townDevelopment:initialTownDevelopment(towns),delivered:{passengers:0,mail:0,timber:0,lumber:0},completedObjectives:[],monthlyAccounts:[],lastCommandSequence:0});
+export const emptyOperations=(towns:readonly Pick<Town,'id'|'population'>[]=[]):OperationsState=>({demand:[],trainServices:{},reservations:[],infrastructure:{},terrain:{revision:0,patchGeneratorVersion:1,operations:[]},industryCycleTicks:{},townEconomy:initialTownEconomy(towns),townDevelopment:initialTownDevelopment(towns),delivered:{passengers:0,mail:0,timber:0,lumber:0},completedObjectives:[],monthlyAccounts:[],network:emptyNetwork(),lineStats:{},lastCommandSequence:0});

@@ -125,7 +125,19 @@ const stateSchema=stateV12Schema.extend({
 const loanSchema=z.strictObject({id:id('loan'),kind:z.enum(['project','founder']),principal:integer.positive(),balance:nonnegative,interestDue:nonnegative,arrears:nonnegative,rateBp:integer.min(1).max(5_000),termMonths:integer.min(1).max(2_400),instalment:integer.positive(),startTick:nonnegative,firstDueMonth:nonnegative,monthsPaid:nonnegative,missedInRow:nonnegative,rescue:z.boolean(),stationIds:z.array(id('station')).max(8)});
 const bankSchema=z.strictObject({loans:z.array(loanSchema).max(SAVE_LIMITS.loans),loansRepaid:nonnegative,lastMissedMonth:nonnegative.nullable(),onTimeStreak:nonnegative,founderLoanUsed:z.boolean()});
 const companyV13Schema=stateSchema.shape.company;
-const bankedStateSchema=stateSchema.extend({company:companyV13Schema.extend({bank:bankSchema,ledger:z.array(companyV13Schema.shape.ledger.element.extend({category:z.enum([...companyV13Schema.shape.ledger.element.shape.category.options,'loan-draw','loan-repayment','interest'])}))})}) satisfies z.ZodType<GameState>;
+const bankedStateSchema=stateSchema.extend({company:companyV13Schema.extend({bank:bankSchema,ledger:z.array(companyV13Schema.shape.ledger.element.extend({category:z.enum([...companyV13Schema.shape.ledger.element.shape.category.options,'loan-draw','loan-repayment','interest'])}))})});
+// Schema 15: turnouts, passing loops and block occupancy. `bankedStateSchema` stays the schema-14 state.
+const trainHoldSchema=z.strictObject({reason:z.enum(['line','platform','loop']),stationId:id('station').nullable(),loopKey:z.string().min(1).max(80).nullable(),otherTrainId:id('train').nullable()});
+const networkSchema=z.strictObject({version:z.literal(1),
+  turnouts:z.record(id('node'),z.strictObject({template:z.enum(['T190','T300']),hand:z.enum(['left','right']),builtYear:integer,constructionCost:nonnegative})),
+  loops:z.array(z.strictObject({key:z.string().min(1).max(80),nodeA:id('node'),nodeB:id('node'),usableLengthM:finite.positive(),clearM:finite.positive(),townId:id('town').nullable(),direction:z.enum(['n','ne','e','se','s','sw','w','nw'])})).max(2_000)});
+const lineStatsSchema=z.record(id('route'),z.strictObject({day:nonnegative,heldTicks:z.array(nonnegative).length(30)}));
+const railwayV14=bankedStateSchema.shape.railway,operationsV14=bankedStateSchema.shape.operations;
+const networkedStateSchema=bankedStateSchema.extend({
+  railway:railwayV14.extend({nodes:z.array(railwayV14.shape.nodes.element.extend({turnout:z.literal(true).optional()})),edges:z.array(railwayV14.shape.edges.element.extend({preferred:z.enum(['forward','reverse']).optional()}))}),
+  operations:operationsV14.extend({network:networkSchema,lineStats:lineStatsSchema,
+    trainServices:z.record(id('train'),operationsV14.shape.trainServices.valueType.extend({hold:trainHoldSchema.nullable().optional(),waitingSinceTick:nonnegative.nullable().optional(),passUntilLeg:nonnegative.nullable().optional()}))})
+}) satisfies z.ZodType<GameState>;
 const stateV5Schema=stateV6Schema.extend({operations:operationsV5Schema});
 const stateV4Schema=stateV5Schema.omit({startingYear:true});
 const stateV3Schema=stateV4Schema.extend({
@@ -152,6 +164,7 @@ const versionElevenEnvelope=versionTenEnvelope.extend({schemaVersion:z.literal(1
 const versionTwelveEnvelope=versionElevenEnvelope.extend({schemaVersion:z.literal(12),gameVersion:z.literal('0.12.0'),state:stateV12Schema});
 const envelope=versionTwelveEnvelope.extend({schemaVersion:z.literal(13),gameVersion:z.literal('0.13.0'),state:stateSchema});
 const bankedEnvelope=envelope.extend({schemaVersion:z.literal(14),gameVersion:z.literal('0.14.0'),state:bankedStateSchema});
+const networkedEnvelope=bankedEnvelope.extend({schemaVersion:z.literal(15),gameVersion:z.literal('0.15.0'),state:networkedStateSchema});
 export interface SaveDocument {state:GameState;planning:PlanningDraft|null}
 function validatePlanning(value:unknown,state:GameState):PlanningDraft|null {
  const planning=planningSchema.parse(value);if(!planning)return null;
@@ -167,7 +180,7 @@ const versionThreeEnvelope=z.strictObject({schemaVersion:z.literal(3),gameVersio
 const versionTwoEnvelope=z.strictObject({schemaVersion:z.literal(2),gameVersion:z.literal('0.2.0'),state:stateV2Schema});
 const legacyEnvelope=z.strictObject({schemaVersion:z.literal(1),gameVersion:z.literal('0.1.0'),state:stateV3Schema.omit({operations:true})});
 export function validateState(value: unknown): GameState {
-  const state=bankedStateSchema.parse(value), geometry=compileGraph(state.railway);
+  const state=networkedStateSchema.parse(value), geometry=compileGraph(state.railway);
   const entities=[...state.railway.nodes,...state.railway.edges,...state.stations,...state.trains,...state.routes,...state.towns,...state.industries,state.company,...state.company.ledger,...state.company.bank.loans];
   const ids=new Set<string>(entities.map(e=>e.id));
   if(ids.size!==entities.length || entities.some(e=>Number(e.id.split(':')[1])>=state.nextEntityId)) throw new Error('Duplicate ID or stale ID counter');
@@ -250,9 +263,16 @@ export function validateState(value: unknown): GameState {
     if(!Number.isSafeInteger(owed)||owed<=0||loan.balance>loan.principal||owed>Math.floor(loan.principal*bankTerms(state.campaignId).debtCeiling)||loan.arrears>owed||loan.startTick>state.tick)throw new Error('Invalid loan balance');
     if(draws.length!==1||draws[0]!.amount!==loan.principal||draws[0]!.tick!==loan.startTick)throw new Error('Loan does not match its pay-out receipt');
   }
+  const nodeDegree=new Map<string,number>();for(const edge of state.railway.edges)for(const nodeId of [edge.from,edge.to])nodeDegree.set(nodeId,(nodeDegree.get(nodeId)??0)+1);
+  for(const node of state.railway.nodes)if(node.turnout&&(nodeDegree.get(node.id)??0)<3)throw new Error('Turnout node needs three tracks');
+  for(const nodeId of Object.keys(state.operations.network.turnouts)){requireRef(nodeId);if(!state.railway.nodes.find(node=>node.id===nodeId)?.turnout)throw new Error('Turnout record without turnout node');}
+  const loopKeys=new Set<string>();
+  for(const loop of state.operations.network.loops){requireRef(loop.nodeA);requireRef(loop.nodeB);requireRef(loop.townId);if(loop.nodeA===loop.nodeB||loopKeys.has(loop.key)||loop.clearM*2+loop.usableLengthM>1e6)throw new Error('Invalid passing loop');loopKeys.add(loop.key);}
+  for(const routeId of Object.keys(state.operations.lineStats))requireRef(routeId);
+  for(const [trainId,service] of Object.entries(state.operations.trainServices)){const hold=service.hold;if(hold){requireRef(hold.stationId);requireRef(hold.otherTrainId);if(hold.loopKey!==null&&!loopKeys.has(hold.loopKey))throw new Error(`Unknown loop in hold of ${trainId}`);}if(service.waitingSinceTick!=null&&service.waitingSinceTick>state.tick)throw new Error('Train waits from the future');}
   return state;
 }
-const emptyVersionTwoOperations=()=>{const {townEconomy:_,townDevelopment:____,terrain:___,delivered,...previous}=emptyOperations();const {mail:__,...legacyDelivered}=delivered;return {...previous,delivered:legacyDelivered};};
+const emptyVersionTwoOperations=()=>{const {townEconomy:_,townDevelopment:____,terrain:___,network:_____,lineStats:______,delivered,...previous}=emptyOperations();const {mail:__,...legacyDelivered}=delivered;return {...previous,delivered:legacyDelivered};};
 export const migrations=new Map<number,(value:unknown)=>unknown>([
   [1,(value)=>{const legacy=legacyEnvelope.parse(value);return {schemaVersion:2,gameVersion:'0.2.0',state:{...legacy.state,operations:emptyVersionTwoOperations()}};}],
   [2,(value)=>{const previous=versionTwoEnvelope.parse(value);return {schemaVersion:3,gameVersion:'0.3.0',state:{...previous.state,operations:{...previous.state.operations,townEconomy:initialTownEconomy(previous.state.towns)}}};}],
@@ -272,9 +292,12 @@ export const migrations=new Map<number,(value:unknown)=>unknown>([
     return {...previous,schemaVersion:13,gameVersion:'0.13.0',state:{...previous.state,daysPerYear:360,operations:{...operations,townDevelopment}}};
   }],
   // The bank: no loans, the neutral credit grade, and a working-capital line derived from the monthly accounts.
-  [13,(value)=>{const previous=envelope.parse(value);return {...previous,schemaVersion:14,gameVersion:'0.14.0',state:{...previous.state,company:{...previous.state.company,bank:emptyBank()}}};}]
+  [13,(value)=>{const previous=envelope.parse(value);return {...previous,schemaVersion:14,gameVersion:'0.14.0',state:{...previous.state,company:{...previous.state.company,bank:emptyBank()}}};}],
+  // Turnouts and passing loops: an empty network record and empty waiting statistics. Old junction
+  // nodes get no turnout mark, so every path that existed stays valid.
+  [14,(value)=>{const previous=bankedEnvelope.parse(value);return {...previous,schemaVersion:15,gameVersion:'0.15.0',state:{...previous.state,operations:{...previous.state.operations,network:{version:1,turnouts:{},loops:[]},lineStats:{}}}};}]
 ]);
-export function serialize(state:GameState,planning:PlanningDraft|null=null):string { return JSON.stringify({schemaVersion:14,gameVersion:'0.14.0',state:validateState(state),planning:validatePlanning(planning,state)}); }
+export function serialize(state:GameState,planning:PlanningDraft|null=null):string { return JSON.stringify({schemaVersion:15,gameVersion:'0.15.0',state:validateState(state),planning:validatePlanning(planning,state)}); }
 export function deserialize(json:string):GameState {return deserializeDocument(json).state;}
 export function deserializeDocument(json:string):SaveDocument {
   if(json.length>SAVE_LIMITS.bytes||new TextEncoder().encode(json).byteLength>SAVE_LIMITS.bytes) throw new Error('Save exceeds 20 MB limit');
@@ -282,7 +305,7 @@ export function deserializeDocument(json:string):SaveDocument {
   preflightEnvelope(value);
   const header=z.object({schemaVersion:integer.positive()});
   let version=header.parse(value).schemaVersion;
-  if(version>14) throw new Error('Save was created by a newer game');
-  while(version<14) {const migrate=migrations.get(version);if(!migrate)throw new Error('Missing migration');value=migrate(value);const next=header.parse(value).schemaVersion;if(next!==version+1)throw new Error('Migration must advance exactly one schema version');version=next;}
-  const parsed=bankedEnvelope.parse(value),state=validateState(parsed.state);return {state,planning:validatePlanning(parsed.planning,state)};
+  if(version>15) throw new Error('Save was created by a newer game');
+  while(version<15) {const migrate=migrations.get(version);if(!migrate)throw new Error('Missing migration');value=migrate(value);const next=header.parse(value).schemaVersion;if(next!==version+1)throw new Error('Migration must advance exactly one schema version');version=next;}
+  const parsed=networkedEnvelope.parse(value),state=validateState(parsed.state);return {state,planning:validatePlanning(parsed.planning,state)};
 }
