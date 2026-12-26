@@ -17,7 +17,7 @@ for(const shot of shots){
     p.cameraPreset(v);},[view]);
   await page.waitForTimeout(3500);
   const g=await page.evaluate(()=>{const p=(window as any).__railProbe,s=p.stats(),t=p.towns();return {main:s.realism.calls.main,shadow:s.realism.calls.shadow,tris:s.realism.triangles.main,lod:t.houseLod,sites:t.siteMeshes};});
-  await page.screenshot({path:`${out}/${name}.jpg`,type:'jpeg',quality:82});
+  await page.screenshot({path:`${out}/${name}.jpg`,type:'jpeg',quality:70});
   console.log(name,JSON.stringify(g),(report.towns as any[]).map(t=>`${t.buildings}b/${t.sites}s/st${t.stalled}/unc${t.unconnected}/unp${t.unplaced}/rel${t.relocated} ${Object.values(t.eras).join('-')}`).join(' | '),'missing',report.assets.missing.length);
 }
 if(errors.length)console.log('CONSOLE',[...new Set(errors)].slice(0,8).join('\n'));

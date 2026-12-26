@@ -118,6 +118,8 @@ function norwayLattice(composition:NorwayComposition|undefined,attempt:number):{
 /** Reserve positions: gaps in the old rows first, then longer rows, then new rows and yards. */
 function norwayReserve(composition:NorwayComposition|undefined,usedAttempts:number):{dx:number;dz:number;rotation:number}[] {
   const out:{dx:number;dz:number;rotation:number}[]=[];
+  // Plots around the middle of the town, where a station usually goes: the station district. Doors face the middle.
+  for(const [radius,count,turn] of [[56,7,.2],[88,11,.55]] as const)for(let i=0;i<count;i++){const angle=i/count*Math.PI*2+turn;out.push({dx:Math.cos(angle)*radius,dz:Math.sin(angle)*radius,rotation:Math.atan2(Math.cos(angle),Math.sin(angle))});}
   if(composition==='farm-courts'){
     for(let attempt=usedAttempts;attempt<24;attempt++)out.push(norwayLattice(composition,attempt));
     for(const [index,centre] of farmCourtReserve.entries())for(let slot=0;slot<8;slot++){const angle=slot/8*Math.PI*2+index*.41+.2,radius=34+(slot%2)*18;out.push({dx:Math.cos(angle)*radius+centre[0],dz:Math.sin(angle)*radius+centre[1],rotation:-angle+Math.PI/2});}
@@ -252,7 +254,7 @@ function arizonaPlan(terrain:GridTerrain,state:PlanState,cap:number):TownPlotPla
   }
   // Windpump and ranch fence beside each town (they were never town buildings).
   let count=0;const placed:Disc[]=[];
-  const add=(asset:string,x:number,z:number,r:number)=>{if(!inside(terrain,x,z,25))return;const s=terrain.sample(x,z);if(s.elevationM<(s.waterLevelM??-999)+1.5||slopeAt(terrain,x,z)>.20||overlaps(x,z,r,placed))return;const item:PlanFixture={id:`regional:arizona:${count++}`,assetId:`arizona-${asset}`,townId:null,composition:'regional',x,z,rotationY:0,scale:1,footprintRadiusM:r,railClearanceM:r+16,y:null};fixtures.push(item);placed.push(item);};
+  const add=(asset:string,x:number,z:number,r:number)=>{if(!inside(terrain,x,z,25))return;const s=terrain.sample(x,z);if(s.elevationM<(s.waterLevelM??-999)+1.5||slopeAt(terrain,x,z)>.20||overlaps(x,z,r,placed))return;const item:PlanFixture={id:`regional:arizona:${count++}`,assetId:`arizona-${asset}`,townId:null,composition:'regional',x,z,rotationY:0,scale:1,footprintRadiusM:r,railClearanceM:r+16,y:null};order.push({fixture:fixtures.length});fixtures.push(item);placed.push(item);};
   for(const town of state.towns){add('windpump',town.position.x+225,town.position.z-180,9);for(let i=0;i<6;i++)add('ranch-fence',town.position.x+245,town.position.z-200+i*8,2);}
   return {region:'arizona',towns,fixtures,order};
 }
