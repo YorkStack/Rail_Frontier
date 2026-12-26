@@ -5,15 +5,12 @@ import {availableVehicles,vehicleDefinition} from '../content/vehicles.js';
 import type {GameState,Id,Money,Station} from '../domain/model.js';
 import {dailyMailDemand} from '../domain/operations.js';
 import type {RailNetwork} from '../rail/graph.js';
-import {currentYear} from './calendar.js';
+import {calendarOf,currentYear} from './calendar.js';
 import {ECONOMY_INTERVAL_TICKS,FIXED_DT} from './clock.js';
 import {townCoverage} from './coverage.js';
 import {dailyPassengerAllocations} from './demand.js';
 
 const DAY_SECONDS=ECONOMY_INTERVAL_TICKS*FIXED_DT;
-/** Days of the accounting month every forecast is stated for. */
-export const FORECAST_MONTH_DAYS=30;
-const MONTH_SECONDS=FORECAST_MONTH_DAYS*DAY_SECONDS;
 
 export interface Consist {locomotiveId:string;vehicleIds:string[]}
 export interface ConsistFigures {seats:number;mail:number;maxSpeedMps:number;runningCostPerKm:Money;maintenancePerDay:Money;purchaseCost:Money;lengthM:number}
@@ -80,7 +77,8 @@ export function forecastShuttle(state:Readonly<GameState>,network:Pick<RailNetwo
     }
   }
   if(!(lengthM>0))return null;
-  const tripsPerMonth=MONTH_SECONDS/runSeconds,gapDays=Math.min(forecastRules.queueDays,2*runSeconds/DAY_SECONDS),runsPerDay=DAY_SECONDS/(2*runSeconds);
+  // Forecasts are stated per calendar month of this company: 30 days, or 5 with the short year.
+  const monthDays=calendarOf(state).daysPerMonth,tripsPerMonth=monthDays*DAY_SECONDS/runSeconds,gapDays=Math.min(forecastRules.queueDays,2*runSeconds/DAY_SECONDS),runsPerDay=DAY_SECONDS/(2*runSeconds);
   const coverage=input.coverage??townCoverage(state),townsAt=(station:Station)=>state.towns.filter(town=>coverage.get(town.id)===station.id),origins=townsAt(from),destinations=townsAt(to);
   const daily=(a:typeof origins,b:typeof origins)=>a.reduce((sum,origin)=>{const allocation=dailyPassengerAllocations(origin,[...state.towns]);return sum+b.reduce((part,town)=>part+(allocation.get(town.id)??0),0);},0);
   const dailyMail=(a:typeof origins,b:typeof origins)=>b.length===0?0:a.reduce((sum,town)=>sum+dailyMailDemand(town.population),0);
@@ -92,7 +90,7 @@ export function forecastShuttle(state:Readonly<GameState>,network:Pick<RailNetwo
   const passengersPerTrip=(load(out,takenSeats,train.seats)+load(back,takenSeats,train.seats))/2;
   const mailPerTrip=(load(dailyMail(origins,destinations),takenMail,train.mail)+load(dailyMail(destinations,origins),takenMail,train.mail))/2;
   const income=Math.round(tripsPerMonth*(passengersPerTrip*unitFare('passengers',lengthM)+mailPerTrip*unitFare('mail',lengthM)));
-  const runningCost=Math.round(tripsPerMonth*lengthM/1000*train.runningCostPerKm),upkeep=FORECAST_MONTH_DAYS*input.upkeepPerDay,cost=runningCost+upkeep;
+  const runningCost=Math.round(tripsPerMonth*lengthM/1000*train.runningCostPerKm),upkeep=monthDays*input.upkeepPerDay,cost=runningCost+upkeep;
   const dailyPassengers=left(out,takenSeats)+left(back,takenSeats),dailyLeftBehind=left(out,takenSeats+train.seats*runsPerDay)+left(back,takenSeats+train.seats*runsPerDay);
   return {lengthM,runSeconds,tripsPerMonth,passengersPerTrip,mailPerTrip,dailyPassengers,dailyLeftBehind,income,runningCost,upkeep,cost,profit:Math.round(forecastRules.incomeCaution*income)-cost,towns:new Set([...origins,...destinations].map(town=>town.id)).size};
 }

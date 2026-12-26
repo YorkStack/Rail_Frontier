@@ -23,16 +23,27 @@ function company(cash:number,connected=true):GameState {
 }
 const claim=(game:RailFrontierGame)=>game.dispatch({sequence:game.snapshot().operations.lastCommandSequence+1,command:{type:'claimStarterAid'}});
 
-test('starter aid buys exactly the cheapest train for a connected line, once, and survives reload',()=>{
+test('starter aid pays exactly the cheapest train for a connected line, once, as a founder loan, and survives reload',()=>{
   const state=company(-2_000_000),cost=starterConsistCost(state);assert.equal(cost,15_000_000);
   const game=new RailFrontierGame(state,terrain());assert.deepEqual(starterAidStatus(game.snapshot()),{available:true,amount:cost+2_000_000,used:false});
   const before=companyReport(game.snapshot()),envelope={sequence:1,command:{type:'claimStarterAid' as const}};
-  assert.deepEqual(game.dispatch(envelope),{ok:true,createdIds:[]});assert.equal(game.snapshot().company.cash,cost);assert.equal(game.dispatch(envelope).ok,false);
-  const entry=game.snapshot().company.ledger.at(-1)!;assert.deepEqual([entry.category,entry.amount],['grant',cost+2_000_000]);
+  assert.deepEqual(game.dispatch(envelope),{ok:true,createdIds:['loan:55']});assert.equal(game.snapshot().company.cash,cost);assert.equal(game.dispatch(envelope).ok,false);
+  const entry=game.snapshot().company.ledger.at(-1)!;assert.deepEqual([entry.category,entry.amount,entry.entityId],['loan-draw',cost+2_000_000,'loan:55']);
+  // Soft terms: 2 % a year, five years, and a year before the first instalment.
+  const loan=game.snapshot().company.bank.loans[0]!;assert.deepEqual([loan.kind,loan.principal,loan.rateBp,loan.termMonths,loan.firstDueMonth],['founder',cost+2_000_000,200,60,12]);assert.equal(game.snapshot().company.bank.founderLoanUsed,true);
   const after=companyReport(game.snapshot());assert.deepEqual([after.revenue,after.operatingCost,after.capitalCost],[before.revenue,before.operatingCost,before.capitalCost]);
   assert.equal(game.dispatch({sequence:2,command:{type:'purchaseTrain',stationId:'station:53',locomotiveId:'nord-2-6-0',vehicleIds:['fjord-passenger-coach']}}).ok,true);
   const committed=JSON.stringify(game.snapshot());assert.deepEqual(claim(game),{ok:false,reason:'Starter aid was already used'});assert.equal(JSON.stringify(game.snapshot()),committed);
   const loaded=deserialize(serialize(structuredClone(game.snapshot()) as GameState));loaded.tick=1200*30*12*5;compactLedger(loaded);assert.deepEqual(starterAidStatus(loaded),{available:false,amount:0,used:true});
+});
+
+test('a save that already received the grant keeps it as a grant, and the guided introduction still pays a grant',()=>{
+  const old=company(-2_000_000),amount=starterAidStatus(old).amount;old.company.ledger.push({id:'transaction:55',tick:0,category:'grant',amount,entityId:old.company.id,description:'Starter aid'});old.company.cash+=amount;old.nextEntityId=56;
+  const loaded=deserialize(serialize(old));assert.deepEqual(starterAidStatus(loaded),{available:false,amount:0,used:true});assert.equal(loaded.company.bank.loans.length,0);assert.equal(companyReport(loaded).debt,0);
+  assert.deepEqual(claim(new RailFrontierGame(loaded,terrain())),{ok:false,reason:'Starter aid was already used'});
+  const guided=company(-2_000_000);guided.learning={lessonId:'norway-first-railway',version:1,status:'active',completedStages:[],bound:{stationIds:[],trainId:null,routeId:null},baseline:{passengersDelivered:0,ledgerEntries:0}};
+  const lesson=new RailFrontierGame(guided,terrain());assert.deepEqual(claim(lesson),{ok:true,createdIds:[]});
+  assert.equal(lesson.snapshot().company.ledger.at(-1)!.category,'grant');assert.equal(lesson.snapshot().company.bank.loans.length,0);
 });
 
 test('a company without a served line is topped up to the bounded regional target',()=>{

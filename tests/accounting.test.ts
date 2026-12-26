@@ -51,8 +51,8 @@ test('company report separates operating performance, capital and infrastructure
   assert.deepEqual({revenue:report.revenue,operatingCost:report.operatingCost,capitalCost:report.capitalCost,operatingProfit:report.operatingProfit},{revenue:800,operatingCost:300,capitalCost:10_000,operatingProfit:500});
   const stationValue=2*stationDefinition('rural-halt')!.purchaseCost,vehicleValue=vehicleDefinition('nord-2-6-0')!.purchaseCost+vehicleDefinition('fjord-passenger-coach')!.purchaseCost;
   assert.equal(report.infrastructureCost,1000);assert.equal(report.stationValue,stationValue);assert.equal(report.vehicleValue,vehicleValue);assert.equal(report.ownedAssetValue,1000+stationValue+vehicleValue);assert.equal(report.companyValue,state.company.cash+report.ownedAssetValue);
-  assert.deepEqual(report.currentMonth,{revenue:800,operatingCost:300,capitalCost:10_000,operatingProfit:500});
-  assert.deepEqual(report.trains[0],{trainId:'train:10',routeId:null,revenue:800,operatingCost:300,capitalCost:0,operatingProfit:500,distanceM:1250});
+  assert.deepEqual(report.currentMonth,{revenue:800,operatingCost:300,capitalCost:10_000,operatingProfit:500,interestCost:0});
+  assert.deepEqual(report.trains[0],{trainId:'train:10',routeId:null,revenue:800,operatingCost:300,capitalCost:0,operatingProfit:500,interestCost:0,distanceM:1250});
 });
 
 test('route reports aggregate assigned trains and exclude unassigned stock',()=>{
@@ -61,6 +61,6 @@ test('route reports aggregate assigned trains and exclude unassigned stock',()=>
   state.trains.push({...structuredClone(state.trains[0]!),id:'train:13',routeId:'route:11'});state.operations.trainServices['train:13']={...state.operations.trainServices['train:10']!,distanceM:700,revenue:300,operatingCosts:400};
   state.trains.push({...structuredClone(state.trains[0]!),id:'train:14',routeId:null});state.operations.trainServices['train:14']={...state.operations.trainServices['train:10']!,distanceM:500,revenue:999,operatingCosts:1};
   const report=companyReport(state);
-  assert.deepEqual(report.routes[0],{routeId:'route:11',trainIds:['train:10','train:13'],revenue:1200,operatingCost:650,capitalCost:0,operatingProfit:550,distanceM:2200});
-  assert.deepEqual(report.routes[1],{routeId:'route:12',trainIds:[],revenue:0,operatingCost:0,capitalCost:0,operatingProfit:0,distanceM:0});
+  assert.deepEqual(report.routes[0],{routeId:'route:11',trainIds:['train:10','train:13'],revenue:1200,operatingCost:650,capitalCost:0,operatingProfit:550,interestCost:0,distanceM:2200});
+  assert.deepEqual(report.routes[1],{routeId:'route:12',trainIds:[],revenue:0,operatingCost:0,capitalCost:0,operatingProfit:0,interestCost:0,distanceM:0});
 });

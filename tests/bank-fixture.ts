@@ -36,7 +36,7 @@ export function gameWithCash(snapshot:Readonly<GameState>,cash:number){
 /** Operating profit (fares minus upkeep and running costs) of each accounting month in the ledger. */
 export function monthlyOperatingProfit(state:Readonly<GameState>):Map<number,number> {
   const result=new Map<number,number>();
-  for(const entry of state.company.ledger)if(['passenger','mail','freight','maintenance'].includes(entry.category))result.set(accountingMonth(entry.tick),(result.get(accountingMonth(entry.tick))??0)+entry.amount);
+  for(const entry of state.company.ledger)if(['passenger','mail','freight','maintenance'].includes(entry.category))result.set(accountingMonth(state,entry.tick),(result.get(accountingMonth(state,entry.tick))??0)+entry.amount);
   return result;
 }
 

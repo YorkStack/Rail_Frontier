@@ -8,14 +8,15 @@ export const MONTHLY_SUMMARY_ENTITY='company:summary';
 export const DETAILED_LEDGER_ENTRIES=20_000;
 
 /** Merge old operating entries while keeping every total, category and month unchanged.
- * Construction, vehicle and grant receipts always stay: station architecture reads the original receipt. */
+ * Construction, vehicle, grant and loan pay-out receipts always stay: station architecture reads the original receipt.
+ * Interest and loan repayments are merged per month within their own category, never with anything else. */
 export function compactLedger(state:GameState):void {
   const {ledger}=state.company,learning=state.learning;
   // An active lesson with a nonzero baseline addresses entries by position.
   if(learning?.status==='active'&&learning.baseline.ledgerEntries>0)return;
   const month=accountingMonth(state,state.tick),today=Math.floor(state.tick/ECONOMY_INTERVAL_TICKS),detailedFrom=ledger.length>DETAILED_LEDGER_ENTRIES?month:month-1;
   const keyOf=(entry:Transaction):string|null=>{
-    if(entry.category==='construction'||entry.category==='vehicle'||entry.category==='grant')return null;
+    if(entry.category==='construction'||entry.category==='vehicle'||entry.category==='grant'||entry.category==='loan-draw')return null;
     const entryMonth=accountingMonth(state,entry.tick);if(entryMonth<detailedFrom)return `${entryMonth}|${entry.category}`;
     // Older saves hold one running-cost entry for nearly every tick.
     const day=Math.floor(entry.tick/ECONOMY_INTERVAL_TICKS);

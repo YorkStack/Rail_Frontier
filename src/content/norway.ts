@@ -1,4 +1,4 @@
-import type { CampaignDefinition, GameState } from '../domain/model.js';
+import { emptyBank, type CampaignDefinition, type GameState } from '../domain/model.js';
 import { emptyOperations } from '../domain/operations.js';
 import {norwayV2WorldProfile} from '../world/norway-v2.js';
 import {norwayV3WorldProfile} from '../world/norway-v3.js';
@@ -26,5 +26,5 @@ export const norwayV3:CampaignDefinition={
 export const norway=norwayV3;
 export function createInitialState(campaign:CampaignDefinition=norway):GameState {
   const nextEntityId=Math.max(1,...campaign.towns.map(town=>Number(town.id.split(':')[1])))+1;
-  return {operations:emptyOperations(campaign.towns),tick:0,startingYear:campaign.startingYear,daysPerYear:360,nextEntityId,rngState:campaign.world.seed>>>0,campaignId:campaign.id,campaignVersion:campaign.version,world:structuredClone(campaign.world),railway:{nodes:[],edges:[],revision:0},stations:[],trains:[],routes:[],towns:structuredClone(campaign.towns),industries:[],company:{id:'company:1',cash:campaign.startingCash,openingCash:campaign.startingCash,ledger:[]},objectiveProgress:{},learning:null};
+  return {operations:emptyOperations(campaign.towns),tick:0,startingYear:campaign.startingYear,daysPerYear:360,nextEntityId,rngState:campaign.world.seed>>>0,campaignId:campaign.id,campaignVersion:campaign.version,world:structuredClone(campaign.world),railway:{nodes:[],edges:[],revision:0},stations:[],trains:[],routes:[],towns:structuredClone(campaign.towns),industries:[],company:{id:'company:1',cash:campaign.startingCash,openingCash:campaign.startingCash,ledger:[],bank:emptyBank()},objectiveProgress:{},learning:null};
 }
