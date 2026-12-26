@@ -773,14 +773,6 @@ Generated on 2026-12-26 with the same account, model (`tripo_3d`) and rules as a
 - Prompt: A modern Norwegian timber family house from 1990, two storeys, horizontal timber cladding painted light sand beige with white corner boards, gable roof with black tiles and a cross gable over the entrance, white framed windows on all four sides, small timber balcony, brown front door in the middle of the front, realistic, no signs, neutral even lighting, clean game asset, isolated building
 - Negative prompt: text, sign, lettering, people, ground, trees, vehicles
 
-## site-cement-mixer
-
-- Files: `assets/runtime/models/site/site-cement-mixer_lod0.glb`, `_lod1.glb`
-- Model: `tripo_3d`, job `75c8943c-40b0-400f-afbd-30016f97dce0`
-- Library file: `hf_20261226_094453_75c8943c-40b0-400f-afbd-30016f97dce0.glb`
-- Prompt: An old 1930s portable cement mixer on two iron spoked wheels, tilting round steel drum, small engine box, tow bar, dusty faded green paint with cement stains, realistic, no signs, neutral even lighting, clean game asset, isolated object
-- Negative prompt: text, logo, people, ground
-
 ## site-handcart-1900
 
 - Files: `assets/runtime/models/site/site-handcart-1900_lod0.glb`, `_lod1.glb`
@@ -976,3 +968,4 @@ Generated on 2026-12-26 with the same account, model (`tripo_3d`) and rules as a
 | `bebd113e-e21d-4d5a-9f84-ba26f518cfd4` | `hf_20261226_094459_bebd113e-e21d-4d5a-9f84-ba26f518cfd4.glb` | site-lorry-1960: cab and wheels melted at 800 triangles; authored in Blender instead |
 | `52b03c50-ecfc-4571-9a0d-30a2c5c4dafc` | `hf_20261226_094503_52b03c50-ecfc-4571-9a0d-30a2c5c4dafc.glb` | site-rubble-small: bricks half a metre long; replaced by one end of site-rubble-large |
 | `b67751ae-af05-457c-8e65-57eb08391d28` | `hf_20261226_094742_b67751ae-af05-457c-8e65-57eb08391d28.glb` | rhine-shop-1960, first attempt: blue on every side including the roof |
+| `75c8943c-40b0-400f-afbd-30016f97dce0` | `hf_20261226_094453_75c8943c-40b0-400f-afbd-30016f97dce0.glb` | site-cement-mixer: replaced by an authored mixer whose drum can turn |

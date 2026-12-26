@@ -1375,184 +1375,6 @@
       ]
     },
     {
-      "id": "site-lorry-1960",
-      "kind": "infrastructure",
-      "requiredNodes": [
-        "ground_origin",
-        "forward_probe"
-      ],
-      "maxDimensionsM": [
-        2.6,
-        2.4,
-        6.4
-      ],
-      "lods": [
-        {
-          "path": "/models/site/site-lorry-1960_lod0.glb",
-          "maxTriangles": 800,
-          "maxBytes": 90000
-        },
-        {
-          "path": "/models/site/site-lorry-1960_lod1.glb",
-          "maxTriangles": 150,
-          "maxBytes": 30000
-        }
-      ]
-    },
-    {
-      "id": "site-timber-stack",
-      "kind": "infrastructure",
-      "requiredNodes": [
-        "ground_origin"
-      ],
-      "maxDimensionsM": [
-        2,
-        1.5,
-        5
-      ],
-      "lods": [
-        {
-          "path": "/models/site/site-timber-stack_lod0.glb",
-          "maxTriangles": 420,
-          "maxBytes": 90000
-        },
-        {
-          "path": "/models/site/site-timber-stack_lod1.glb",
-          "maxTriangles": 40,
-          "maxBytes": 30000
-        }
-      ]
-    },
-    {
-      "id": "site-derrick-1900",
-      "kind": "infrastructure",
-      "requiredNodes": [
-        "ground_origin",
-        "mast",
-        "jib",
-        "hook"
-      ],
-      "maxDimensionsM": [
-        6,
-        13,
-        13.5
-      ],
-      "lods": [
-        {
-          "path": "/models/site/site-derrick-1900_lod0.glb",
-          "maxTriangles": 600,
-          "maxBytes": 90000
-        },
-        {
-          "path": "/models/site/site-derrick-1900_lod1.glb",
-          "maxTriangles": 150,
-          "maxBytes": 30000
-        }
-      ]
-    },
-    {
-      "id": "site-tower-crane-1960",
-      "kind": "infrastructure",
-      "requiredNodes": [
-        "ground_origin",
-        "mast",
-        "jib",
-        "hook"
-      ],
-      "maxDimensionsM": [
-        6,
-        23,
-        20.5
-      ],
-      "lods": [
-        {
-          "path": "/models/site/site-tower-crane-1960_lod0.glb",
-          "maxTriangles": 1500,
-          "maxBytes": 90000
-        },
-        {
-          "path": "/models/site/site-tower-crane-1960_lod1.glb",
-          "maxTriangles": 280,
-          "maxBytes": 30000
-        }
-      ]
-    },
-    {
-      "id": "site-scaffold-module",
-      "kind": "infrastructure",
-      "requiredNodes": [
-        "ground_origin",
-        "module_next_x",
-        "module_next_y"
-      ],
-      "maxDimensionsM": [
-        2.8,
-        2.2,
-        1.4
-      ],
-      "lods": [
-        {
-          "path": "/models/site/site-scaffold-module_lod0.glb",
-          "maxTriangles": 160,
-          "maxBytes": 90000
-        },
-        {
-          "path": "/models/site/site-scaffold-module_lod1.glb",
-          "maxTriangles": 60,
-          "maxBytes": 30000
-        }
-      ]
-    },
-    {
-      "id": "site-hoarding-fence",
-      "kind": "infrastructure",
-      "requiredNodes": [
-        "ground_origin",
-        "module_next_x"
-      ],
-      "maxDimensionsM": [
-        2.7,
-        2.1,
-        1.3
-      ],
-      "lods": [
-        {
-          "path": "/models/site/site-hoarding-fence_lod0.glb",
-          "maxTriangles": 80,
-          "maxBytes": 90000
-        },
-        {
-          "path": "/models/site/site-hoarding-fence_lod1.glb",
-          "maxTriangles": 20,
-          "maxBytes": 30000
-        }
-      ]
-    },
-    {
-      "id": "site-brick-pile",
-      "kind": "infrastructure",
-      "requiredNodes": [
-        "ground_origin"
-      ],
-      "maxDimensionsM": [
-        2.6,
-        1.5,
-        1.4
-      ],
-      "lods": [
-        {
-          "path": "/models/site/site-brick-pile_lod0.glb",
-          "maxTriangles": 240,
-          "maxBytes": 90000
-        },
-        {
-          "path": "/models/site/site-brick-pile_lod1.glb",
-          "maxTriangles": 20,
-          "maxBytes": 30000
-        }
-      ]
-    },
-    {
       "id": "site-small-foundation",
       "kind": "building",
       "requiredNodes": [
@@ -2225,6 +2047,184 @@
           "path": "/models/norway/norway-shop-1990_lod1.glb",
           "maxTriangles": 600,
           "maxBytes": 60000
+        }
+      ]
+    },
+    {
+      "id": "site-lorry-1960",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        2.6,
+        2.4,
+        6.4
+      ],
+      "lods": [
+        {
+          "path": "/models/site/site-lorry-1960_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 90000
+        },
+        {
+          "path": "/models/site/site-lorry-1960_lod1.glb",
+          "maxTriangles": 150,
+          "maxBytes": 30000
+        }
+      ]
+    },
+    {
+      "id": "site-timber-stack",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin"
+      ],
+      "maxDimensionsM": [
+        2,
+        1.5,
+        5
+      ],
+      "lods": [
+        {
+          "path": "/models/site/site-timber-stack_lod0.glb",
+          "maxTriangles": 420,
+          "maxBytes": 90000
+        },
+        {
+          "path": "/models/site/site-timber-stack_lod1.glb",
+          "maxTriangles": 40,
+          "maxBytes": 30000
+        }
+      ]
+    },
+    {
+      "id": "site-scaffold-module",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "module_next_x",
+        "module_next_y"
+      ],
+      "maxDimensionsM": [
+        2.8,
+        2.2,
+        1.4
+      ],
+      "lods": [
+        {
+          "path": "/models/site/site-scaffold-module_lod0.glb",
+          "maxTriangles": 160,
+          "maxBytes": 90000
+        },
+        {
+          "path": "/models/site/site-scaffold-module_lod1.glb",
+          "maxTriangles": 60,
+          "maxBytes": 30000
+        }
+      ]
+    },
+    {
+      "id": "site-hoarding-fence",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "module_next_x"
+      ],
+      "maxDimensionsM": [
+        2.7,
+        2.1,
+        1.3
+      ],
+      "lods": [
+        {
+          "path": "/models/site/site-hoarding-fence_lod0.glb",
+          "maxTriangles": 80,
+          "maxBytes": 90000
+        },
+        {
+          "path": "/models/site/site-hoarding-fence_lod1.glb",
+          "maxTriangles": 20,
+          "maxBytes": 30000
+        }
+      ]
+    },
+    {
+      "id": "site-brick-pile",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin"
+      ],
+      "maxDimensionsM": [
+        2.6,
+        1.5,
+        1.4
+      ],
+      "lods": [
+        {
+          "path": "/models/site/site-brick-pile_lod0.glb",
+          "maxTriangles": 240,
+          "maxBytes": 90000
+        },
+        {
+          "path": "/models/site/site-brick-pile_lod1.glb",
+          "maxTriangles": 20,
+          "maxBytes": 30000
+        }
+      ]
+    },
+    {
+      "id": "site-derrick-1900",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "mast",
+        "jib",
+        "hook"
+      ],
+      "maxDimensionsM": [
+        6,
+        13,
+        13.5
+      ],
+      "lods": [
+        {
+          "path": "/models/site/site-derrick-1900_lod0.glb",
+          "maxTriangles": 600,
+          "maxBytes": 90000
+        },
+        {
+          "path": "/models/site/site-derrick-1900_lod1.glb",
+          "maxTriangles": 150,
+          "maxBytes": 30000
+        }
+      ]
+    },
+    {
+      "id": "site-tower-crane-1960",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "mast",
+        "jib",
+        "hook"
+      ],
+      "maxDimensionsM": [
+        6,
+        23,
+        20.5
+      ],
+      "lods": [
+        {
+          "path": "/models/site/site-tower-crane-1960_lod0.glb",
+          "maxTriangles": 1500,
+          "maxBytes": 90000
+        },
+        {
+          "path": "/models/site/site-tower-crane-1960_lod1.glb",
+          "maxTriangles": 280,
+          "maxBytes": 30000
         }
       ]
     }

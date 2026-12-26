@@ -14,7 +14,7 @@ import numpy as np
 from pathlib import Path
 from mathutils import Vector
 
-ROOT = Path(__file__).resolve().parents[2]; sys.path.insert(0, str(Path(__file__).resolve().parent)); from glb_webp import convert as webp
+ROOT = Path(__file__).resolve().parents[2]; sys.path.insert(0, str(Path(__file__).resolve().parent)); from glb_webp import convert as webp; from works_kit import motion, pack_motion, write_motion, STILL
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []; ONLY = ARGS[ARGS.index('--only') + 1] if '--only' in ARGS else None
 WORK = ROOT / 'artifacts/generated-textures'; WORK.mkdir(parents=True, exist_ok=True)
 
@@ -218,18 +218,35 @@ ASSETS = {'site-lorry-1960': (lorry, (800, 150), (2.6, 2.4, 6.4)), 'site-timber-
           'site-scaffold-module': (scaffold, (160, 60), (2.8, 2.2, 1.4)), 'site-hoarding-fence': (hoarding, (80, 20), (2.7, 2.1, 1.3)), 'site-brick-pile': (brick_pile, (240, 20), (2.6, 1.5, 1.4))}
 
 
+def crane_motion(slew, turn, angle, tip, drop, hoist):
+    """Jib swings about the mast axis; everything below the rope's upper end also travels up and down, so the rope stretches."""
+    top = (0, 0, slew); jib = motion('swing', top, (0, 0, 1), turn, angle); hook = motion('slide', (0, tip, drop), (0, 0, 1), turn * 3.7, hoist, 1.1, ((0, 0, 0), turn, angle))
+    return [(lambda node, at: node == 'jib' and abs(at.y - tip) < .3 and at.z < drop + .8, hook, 'slide_hook'), (lambda node, at: node == 'jib', jib, 'swing_jib')]
+
+
+MOTION = {'site-derrick-1900': crane_motion(9.15, .11, 1.25, -6.2, 8.45, 1.1), 'site-tower-crane-1960': crane_motion(18.25, .07, 1.5, -10.0, 11.33, 2.6)}
+
+
 def build(name, lod):
     for collection in (bpy.data.objects, bpy.data.meshes, bpy.data.materials, bpy.data.images):
         for item in list(collection): collection.remove(item)
     texture = WORK / f'{name}_lod{lod}.png'; atlas(texture, 64 if lod else 128, PAINT.get(name, {})); value = bpy.data.materials.new('RF_Site_Authored'); value.use_nodes = True; value.use_backface_culling = True; shader = value.node_tree.nodes['Principled BSDF']; shader.inputs['Roughness'].default_value = .9; shader.inputs['Metallic'].default_value = 0
     image = bpy.data.images.load(str(texture)); image.pack(); node = value.node_tree.nodes.new('ShaderNodeTexImage'); node.image = image; value.node_tree.links.new(node.outputs['Color'], shader.inputs['Base Color'])
-    parts, places, empties = ASSETS[name][0](lod); made = {}
+    parts, places, empties = ASSETS[name][0](lod); made = {}; crane = name in MOTION
     for node_name, part in parts.items(): made[node_name] = part.make(node_name, value); made[node_name].location = places.get(node_name, (0, 0, 0))
+    if crane:                                                         # both meshes carry the attributes, so they can still be merged by material
+        table = MOTION[name]
+        for node_name, obj in made.items():
+            place = Vector(places.get(node_name, (0, 0, 0))); values = []
+            for vertex in obj.data.vertices:
+                at = vertex.co + place; values.append(next((move for test, move, _label in table if test(node_name, at)), STILL))
+            write_motion(obj.data, values); names = [(label, move) for test, move, label in table if any(v is move for v in values)]
+            obj['rf_animated'] = json.dumps([{'name': label, 'kind': label.split('_')[0], **{k: [round(float(x), 4) for x in v] for k, v in move.items()}} for label, move in names])
     for node_name, (parent, position) in {'ground_origin': (None, (0, 0, 0)), **empties}.items():
         obj = bpy.data.objects.new(node_name, None); bpy.context.collection.objects.link(obj); obj.location = position
         if parent: obj.parent = made[parent]
     path = ROOT / 'assets/runtime/models/site' / f'{name}_lod{lod}.glb'; path.parent.mkdir(parents=True, exist_ok=True)
-    bpy.ops.export_scene.gltf(filepath=str(path), export_format='GLB', export_yup=True, export_animations=False, export_cameras=False, export_lights=False); webp(path, 82, None)
+    bpy.ops.export_scene.gltf(filepath=str(path), export_format='GLB', export_yup=True, export_animations=False, export_cameras=False, export_lights=False, export_attributes=True, export_colors=False, export_extras=True); webp(path, 82, None); pack_motion(path) if crane else None
     print('RF_SITE', name, 'lod', lod, 'triangles', sum(len(p.vertices) - 2 for o in made.values() for p in o.data.polygons), 'bytes', path.stat().st_size); return ['ground_origin', *(['mast', 'jib', 'hook'] if 'jib' in parts else [n for n in empties])]
 
 

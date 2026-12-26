@@ -75,9 +75,39 @@ Animation pivots, runtime axes in metres. Both cranes turn about +Y through the 
 | `site-derrick-1900` | static, origin 0, 0, 0 | 0, 9.15, 0 | 0, -0.70, 6.20 | 6.2 m |
 | `site-tower-crane-1960` | static, origin 0, 0, 0 | 0, 18.25, 0 | 0, -6.92, 10.00 | 14 m, trolley at 10 m |
 
-Both jibs clear their masts through 360 degrees. LOD1 has the same nodes and positions. `site-scaffold-module` repeats every 2.5 m along X and every 2.0 m upwards, wall side towards -Z. `site-hoarding-fence` repeats every 2.5 m along X, street side +Z.
+Both cranes and the drum of `site-cement-mixer` also carry the baked motion described below, so they can be merged and instanced; the nodes stay for code that prefers them. Both jibs clear their masts through 360 degrees. LOD1 has the same nodes and positions. `site-scaffold-module` repeats every 2.5 m along X and every 2.0 m upwards, wall side towards -Z. `site-hoarding-fence` repeats every 2.5 m along X, street side +Z.
 
 To make room for these models, far LODs that still had 256 px opaque textures were reduced to 128 px, rocks, hay cart and timber yard to 256 px, and the Arizona headframe, freight shed, depot and gabled timber house to 512 px. Decoded textures are now 127.7 MiB (Norway), 126.8 (Rhine), 121.5 (Tyne) and 39.7 (Arizona). New models need further reductions first; the eight Norwegian houses at 1024 px are the largest reserve (768 px would free 18.7 MiB).
+
+### Baked motion (contract for the renderer)
+
+Animated models use no glTF clips. The importer joins every part and writes the motion of each vertex into four attributes. They were tested with Blender 4.0.2 and Three.js r186; the extra UV set fallback is not needed. All values are 32-bit floats in **runtime axes and model space** (Y up, front +Z, metres, seconds, radians), so they stay valid after `applyMatrix4` with an identity rotation and after `mergeGeometries`. Every mesh of an animated model has all four.
+
+| glTF name | Three.js name | Size | Content |
+|---|---|---|---|
+| `_RF_PIVOT` | `_rf_pivot` | vec3 | Pivot of the part |
+| `_RF_AXIS` | `_rf_axis` | vec3 | Unit axis of the turn or travel |
+| `_RF_ANIM` | `_rf_anim` | vec4 | x kind, y rate, z amplitude, w phase |
+| `_RF_SLEW` | `_rf_slew` | vec4 | Second, outer turn about the vertical: x pivot X, y pivot Z, z rate, w amplitude; all 0 when unused |
+
+`GLTFLoader` lower-cases custom names, and GLSL must declare them as `attribute vec4 _rf_anim`. With `t` the work clock in seconds:
+
+| Kind | Motion of a vertex `p` with normal `n` | rate | amplitude | phase |
+|---|---|---|---|---|
+| 0 static | none; all four attributes are 0 | | | |
+| 1 spin | turn about axis through pivot by `rate * t + phase` | rad/s | | rad |
+| 2 swing | turn about axis through pivot by `amplitude * sin(rate * t + phase)` | rad/s | rad | rad |
+| 3 slide | `p += axis * amplitude * sin(rate * t + phase)` | rad/s | m | rad |
+| 4 bob | `p.y += amplitude * sin(rate * t + phase)`, then turn about axis through pivot by `0.12 * amplitude * sin(0.73 * rate * t + phase)` | rad/s | m | rad |
+| 5 scroll | vertex stays; `uv.x -= fract(rate * t)` moves the load along the belt | UV/s | | |
+| 6 flicker | vertex stays; emissive = base colour * `(1 - amplitude) + amplitude * noise(rate * t + phase)` | rad/s | depth 0 to 1 | rad |
+| 7 reveal | vertex collapses to pivot while the fill of the instance is below `amplitude` | | threshold 0 to 1 | |
+
+Order: own motion first, then the outer turn `slew.w * sin(slew.z * t)` about the vertical through `(slew.x, slew.y)`, for the vertex and for its normal. A jib that carries other parts has phase 0, so it stays together with them. Turns are right-handed. Scroll rows span the whole width of the texture; its wrap mode must stay `RepeatWrapping`, the glTF default. A rope between two moving parts has the motion of one part at one end and of the other part at the other end, so it stretches by itself.
+
+Still vertices are stored through sparse accessors, which the loader expands. A joined mesh lists its parts in `userData.rf_animated` (JSON: name, kind, pivot, axis, anim, slew). Both LODs carry the attributes. `tests/works-motion.test.ts` loads every animated model with the real `GLTFLoader`, merges it, compares each vertex with this list and rejects a stray `COLOR_0`.
+
+Authoring: a spec entry with `bodies` (generated meshes) and/or `recipe` (a function in `tools/blender/works_recipes.py`) goes through `build_works` in the importer. Parts are named `<kind>_<name>`. A generated body can also move: `animated: [{name, box, pivot, axis, rate, amplitude, phase}]` in source axes selects the faces inside a box.
 
 ### Texture format
 
