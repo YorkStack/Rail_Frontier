@@ -992,6 +992,22 @@
     "route.reason.mixed.shorter-dearer": "Bridge and tunnel · shorter, more expensive",
     "route.reason.mixed.longer-dearer": "Bridge and tunnel · more expensive",
     "route.reason.mixed.cheaper": "Bridge and tunnel · cheaper than the ground route",
-    "shell.keyTunnel": "Tunnel view: automatic, always, off"
+    "shell.keyTunnel": "Tunnel view: automatic, always, off",
+    "route.what.tunnel": "Tunnel {length} m",
+    "route.what.bridge": "Bridge {length} m",
+    "route.reason.ground": "Earthworks: {parts}",
+    "route.reason.ground.level": "Follows the ground, hardly any cutting or embankment",
+    "route.reason.structure.plain": "{what}",
+    "route.reason.detour.tunnel": "Your line would need a tunnel. This way over land runs up to {width} m beside it.",
+    "route.reason.detour.bridge": "Your line would need a bridge. This way over land runs up to {width} m beside it.",
+    "route.reason.detour.mixed": "Your line would need a bridge and a tunnel. This way over land runs up to {width} m beside it.",
+    "route.reason.structure.shorter-dearer": "{what} · shorter, but {amount} more",
+    "route.reason.structure.longer-dearer": "{what} · {amount} more than over land",
+    "route.reason.structure.cheaper": "{what} · {amount} cheaper than over land",
+    "route.reason.required.tunnel": "Only a tunnel works here: the climb would be steeper than {grade} %",
+    "route.reason.required.bridge": "Only a bridge works here: water or a hollow deeper than {height} m is in the way",
+    "route.reason.required.mixed": "Only a bridge and a tunnel work here: too steep for {grade} % and too deep for a {height} m embankment",
+    "route.hint.ground": "A way over land exists: {price}.",
+    "route.hint.ground.action": "Choose over land"
   }
 }

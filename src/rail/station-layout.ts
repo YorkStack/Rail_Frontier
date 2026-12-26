@@ -68,3 +68,29 @@ export function stationHasExternalConnection(state:Pick<GameState,'railway'>,sta
   const internal=stationInternalEdges(station),ports=new Set(station.layout.ports.map(port=>port.nodeId));
   return state.railway.edges.some(edge=>!internal.has(edge.id)&&(ports.has(edge.from)||ports.has(edge.to)));
 }
+
+/** How many metres of extra relief a platform may accept to point straight at its partner instead of across the line. */
+export const STATION_PARTNER_BIAS_M=3;
+
+/** Platform direction for a suggested station: low relief, turned toward the partner it will be
+ * joined to. A platform across the connecting line forces a sharp bend right behind the station,
+ * which is where suggested and reshaped routes used to fail. Every direction is rated by its
+ * relief plus up to STATION_PARTNER_BIAS_M for pointing away; without a partner this is
+ * bestStationOrientation. */
+export function suggestedStationOrientation(terrain:Terrain,position:{x:number;z:number},lengthM:number,partner:{x:number;z:number}|null,steps=16):number|null {
+  const distance=partner?Math.hypot(partner.x-position.x,partner.z-position.z):0;
+  if(!partner||distance<1)return bestStationOrientation(terrain,position,lengthM,steps);
+  // Station angles are compass-like: 0 = +z, 90° = +x.
+  const bearing=Math.atan2(partner.x-position.x,partner.z-position.z);let best:{orientationRad:number;score:number}|null=null;
+  for(let index=0;index<steps;index++) {
+    const orientationRad=index*Math.PI/steps;
+    try {
+      const score=surveyStationSite(terrain,position,orientationRad,lengthM).maxReliefM+STATION_PARTNER_BIAS_M*(1-Math.abs(Math.cos(orientationRad-bearing)));
+      if(best===null||score<best.score-1e-9)best={orientationRad,score};
+    } catch {
+      // Other angles at the same location may still be buildable.
+    }
+  }
+  return best?.orientationRad??null;
+}
+

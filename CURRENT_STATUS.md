@@ -27,7 +27,7 @@ The branch joins the work of the simulation, interface, graphics and art teams. 
 - **Start the train.** One card in the railway office buys the recommended train, creates the shuttle and starts it. The detailed forms sit behind "Customize".
 - **Rewards.** Success card after the first fare, banners for first station, track, train and each goal, an income tick at the cash display, one current goal with the rest collapsed.
 - **Money.** Fares were rebalanced, a new company starts with waiting passengers, running costs may overdraw the account to a limit instead of stopping trains, and a company that is stuck can take starter aid once. The interface announces overdraft, limit and recovery, offers the aid where a purchase is short, and warns before a second train goes onto an occupied line.
-- **Regions.** The Middle Rhine starts with 40 million because the first line the planner offers there costs about 28 million. Rhine and Tyne can be opened with the same two buttons as Norway.
+- **Regions.** The Middle Rhine starts with 20 million. The suggested first line follows the river bank and costs about 5 million; the straight line over the heights would cost 28 million. Rhine and Tyne can be opened with the same two buttons as Norway.
 - **Interface.** Menu on one screen, new icons and panels, camera help, cash in the top bar that follows every purchase at once, town names that win over industry signs, a small train marker that hides while following.
 - **Graphics.** Sky and haze, bloom and lit windows, water with reflection, terrain detail, track materials, sun shadows with a baked terrain mask, ground cover, figures, boats and new models in all four regions. Graphics quality (low, medium, high) is a setting and applies at once.
 

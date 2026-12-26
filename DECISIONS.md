@@ -25,5 +25,7 @@
 | D21 | Explicit WebGL context release on complete renderer disposal | Resource test revealed residual texture counter after normal dispose; context release verified directly |
 | D22 | Route planner offers ground construction first; tunnels and bridges are marked alternatives | A dragged first-ride sketch defaulted to a 500–1,700 m tunnel beside a feasible ramp and cutting. Limits named: cutting 9 m, embankment 6 m, grade per track class. Details in docs/construction/DRAWN_ROUTE_PLANNING.md |
 | D23 | Terrain operations carry their own formula version; alignment version 2 adds graded slopes | New track gets a closed surface while the terrain of existing saves keeps its heights |
+| D24 | "Suggest a route" draws a terrain-following wish path when the straight line needs a structure | The Rhine suggestion was 28 million of tunnel beside a 5 million bank route. The walk is only a sketch; the normal planner certifies it. Rhine start cash 20 million, aid 15 million |
+| D25 | Suggested halts turn toward their partner within 3 m of extra relief | A platform across the connecting line made the Tyne opening depend on a retry and broke dragged sketches |
 
 No open architectural escalation. Known implementation limitations and remaining acceptance gates live in TECH_DEBT.md, RISK_REGISTER.md and IMPLEMENTATION_PLAN.md.

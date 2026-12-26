@@ -1,5 +1,52 @@
 # Draw the railway: player intent, engineering choices, construction
 
+## Reasons in the list, a suggestion that follows the land, halts that face each other — 2026-12-26
+
+### The list says why
+
+Each option carries one sentence under its name (`routeChoiceReason` in `src/ui/route-comparison.ts`, shown by `src/main.ts`):
+
+| Option | Sentence |
+| --- | --- |
+| Ground route | "Erdbau: Einschnitt bis 5 m · Damm bis 2 m", or "Folgt dem Gelände, kaum Einschnitt oder Damm" |
+| Ground detour offered because the sketch needs a structure | "Deine Linie bräuchte einen Tunnel. Dieser Weg über Land liegt bis zu 300 m daneben." |
+| Tunnel or bridge beside a ground route | "Tunnel 1.450 m · 3,0 Mio. teurer als über Land", "Brücke 1.138 m · kürzer, aber 1,6 Mio. teurer" |
+| Tunnel or bridge without a ground route, first entry | "Hier geht es nur mit Tunnel: der Anstieg wäre steiler als 4 %" (the grade is the selected track class's) |
+| Further entries without a ground route | "Tunnel 711 m" |
+
+Collapsed options show at most two lines of it, the selected option all of it. When the selected option has a tunnel or bridge and the list holds a ground route, the purchase bar shows `#route-ground-hint`: "Es geht auch über Land: 529.112 NOK." with the button "Über Land wählen". Local engineering comparisons do not show the hint; they are a comparison of structures by design.
+
+### "Suggest a route" follows the land
+
+The suggestion used to be the straight line between two rail ends. Between Boppard and St. Goar that is 12.5 km with 8.1 km of tunnel for 28.2 million. Now (`suggestSketch` in `src/ui/suggest-route.ts`, `src/rail/terrain-sketch.ts`):
+
+1. A straight line that stays on the ground on one even grade is kept (`straightLineNeedsStructure`: no water, cutting ≤ 9 m, embankment ≤ 6 m at 25 m samples). Norway's first line is such a line.
+2. Otherwise `terrainFollowingSketch` walks a grid from one end to the other. The rail is assumed on one even grade between the ends. A cell is ground where that level is within the cutting and embankment limits, a bridge where it is higher or over water, a tunnel where it is deeper, at the quote's per-metre rates (1 : 10 : 15). The cheapest walk therefore keeps to the valley floor or the bank bench and takes a structure only where going round costs more.
+3. Two bounded passes: a coarse one over the area (at most 36,000 cells, each judged by its best of nine sub-samples so that a bank bench 30 m wide is not lost) and a fine one at 25 m inside a band around the coarse path. The Rhine suggestion takes about 250 ms in Node.
+4. A first walk between the station centres shows from which side the valley route reaches each station; the final walk runs between the free rail ends facing that way and leaves them along the platform.
+5. The walk is smoothed, resampled to at most 48 sketch points about 300 m apart, and replaces the straight line only if the same cost model rates it at least 10 % cheaper.
+
+The result is a sketch, nothing more. It goes to the normal planner like a hand-drawn line: same intent check, certificate, live quote and budget. The certified comparison of both sketches is made in `tests/region-first-line.test.ts`, not in the interface: the interface plans only the sketch it chose.
+
+Two planner changes were needed for it:
+
+- **Water in the worker window.** The Rhine falls along its course (71 to 75 m), but the worker's terrain window knew one water level only (68.5 m). Proposals fitted there failed the live 2 m clearance check. `captureTerrainWindow` now carries a water level per cell whenever the terrain's water is not one level.
+- **Corridor check on long sketches.** The check that keeps search primitives inside the sketch corridor looked at every sketch leg for every sample. It now looks only at the legs around the current search layer (search time for the 48-point Rhine sketch 2.0 s → 1.4 s).
+
+| Opening (two halts, suggested line, recommended train) | Before | After |
+| --- | --- | --- |
+| Norway, Sundvik ↔ Granli | line 524,331, total 754,331 | unchanged |
+| Middle Rhine, Boppard ↔ St. Goar | line 28,220,452 (12.5 km, 8,094 m tunnel, 2,387 m bridge), total 28,872,563 | line 5,069,483 (15.0 km, 152 m tunnel, 1,304 m bridge), total 5,721,595 |
+| Tyne & Wear, Newcastle ↔ North Shields | line 3,238,934 (1,151 m bridge), total 3,595,194, found only by the station-approach retry at 300 m | line 1,944,412 (12.1 km, no structure), total 2,409,285, in the 60 m corridor |
+
+The Rhine now starts with 20 million (was 40) and its starter aid target is 15 million (was 30). Reproduce with `npx tsx tools/probe-terrain-sketch.ts rhine`.
+
+Limits: the Rhine result depends on the sketch spacing. At 300 m the planner's search finds the 5.07 million route; coarser sketches (450 m, 600 m) gave 6.9 and 10.9 million in trials, because the bank bench is narrower than the corridor. Only the four search proposals certify; none of the plain fits does. Planning the 48-point sketch takes about 2.4 s in Node, under the interface's 8 s limit.
+
+### Suggested halts face each other
+
+The station tool's default direction on Rhine and Tyne was the lowest-relief one. At Newcastle that put the platform almost across the line to North Shields; only the approach retry in the 300 m corridor found a route and most dragged sketches found none. `suggestedStationOrientation` (`src/rail/station-layout.ts`) rates each of the 16 directions by its relief plus up to 3 m (`STATION_PARTNER_BIAS_M`) for pointing away from the partner: the next town for the first halt, the nearest station afterwards. On a steep bank the contour still wins. On Tyne the straight sketch and sketches dragged by ±30 to ±250 m now all certify in the 60 m corridor (1.79 to 2.19 million).
+
 ## Ground first: ramp, cutting and embankment before tunnel — 2026-12-26
 
 Report from the guided first ride (Sundvik ↔ Granli): dragging the suggested straight line a little to one side produced a tunnel where a ramp and a cutting would have done.
@@ -57,9 +104,9 @@ At ±250 m before, all three options contained a tunnel. Reproduce with `npx tsx
 
 ### Open
 
-- The straight Boppard ↔ St. Goar suggestion is unchanged at 12.5 km, 8.1 km tunnel, 28.2 million. No ground route exists within 300 m of a straight line across the gorge heights, and the planner never leaves the sketch corridor on its own. A riverside suggestion needs a sketch that follows the bank, which the suggestion button does not produce.
-- On Tyne & Wear the first station leaves almost at right angles to the line to the second town. Only the station-approach retry in the 300 m corridor finds a route, and most dragged sketches find none. This was already so before this change.
-- The interface escalates to the wide corridor only when nothing was found. The option reasons above are data only until the comparison list shows them.
+- (Resolved above.) The straight Boppard ↔ St. Goar suggestion is unchanged at 12.5 km, 8.1 km tunnel, 28.2 million. No ground route exists within 300 m of a straight line across the gorge heights, and the planner never leaves the sketch corridor on its own. A riverside suggestion needs a sketch that follows the bank, which the suggestion button does not produce.
+- (Resolved above.) On Tyne & Wear the first station leaves almost at right angles to the line to the second town. Only the station-approach retry in the 300 m corridor finds a route, and most dragged sketches find none. This was already so before this change.
+- The interface escalates to the wide corridor only when nothing was found.
 
 Validation: 326 core tests (10 new in `tests/ground-first-planning.test.ts`), TypeScript check, and 16 Chrome journeys: construction lessons, obstacle comparison, drawn route, first ride, region opening, planning responsiveness, sketch help, station approaches and draft persistence. The four `route-keyboard-gesture` journeys fail in their setup (`#planner` stays hidden after `/?draw-practice=1`), on the unchanged previous commit as well.
 

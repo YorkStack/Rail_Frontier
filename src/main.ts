@@ -7,7 +7,7 @@ import {stationBearingDegrees} from './ui/station-direction.js';
 import {cargoSummary} from './ui/cargo-summary.js';
 import {railConnectionNodes,placeLabel,type LabelBox} from './ui/rail-connections.js';
 import {practiceService} from './ui/practice-service.js';
-import {comparisonBaseline,comparisonRange,routeDifference} from './ui/route-comparison.js';
+import {comparisonBaseline,comparisonRange,groundSwitch,routeChoiceReason,routeDifference,routeText} from './ui/route-comparison.js';
 import {diagnoseSketch,type SketchIssue} from './rail/sketch-diagnostics.js';
 import {sketchHelp} from './ui/route-help.js';
 import type {PlanningDraft} from './rail/planning-draft.js';
@@ -39,7 +39,7 @@ import type { GameState, Id, Speed, Vec3 } from './domain/model.js';
 import { IndexedDbSaveStore } from './persistence/indexeddb.js';
 import { compileCurve, sampleDistance, type TrackGeometry } from './rail/geometry.js';
 import { quoteTrack, engineeringSpans } from './rail/planner.js';
-import { bestStationOrientation,surveyStationSite,type StationSite } from './rail/station-layout.js';
+import { suggestedStationOrientation,surveyStationSite,type StationSite } from './rail/station-layout.js';
 import { type AlignmentTangents } from './rail/alignment-solver.js';
 import { RailFrontierGame } from './application/game.js';
 import { GameSaveManager } from './application/saves.js';
@@ -64,6 +64,7 @@ import { samePlanningIdentity, type CorridorPlanningIdentity, type CorridorWorke
 import { missingRouteLegs, previewConsist } from './ui/service-builder.js';
 import { createFirstRailwayLearning } from './ui/tutorial.js';
 import { createStudioFlow } from './ui/studio-flow.js';
+import { suggestSketch } from './ui/suggest-route.js';
 
 const preferenceStorage = (() => {try {return window.localStorage;} catch {return null;}})(),initialPreferences = readPresentationPreferences(preferenceStorage, navigator.language);const requestedLanguage = new URLSearchParams(location.search).get('lang');if (requestedLanguage) initialPreferences.language = setLanguage(requestedLanguage);setLanguage(initialPreferences.language);applyPresentationPreferences(document.documentElement, initialPreferences);
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -170,6 +171,7 @@ setHtml(app, `
     <p id="quote-kind"></p><p id="quote-valid" role="status"></p>
     <details id="engineering-review" class="engineering-review" hidden><summary><span>ENGINEERING PROFILE</span><b>Terrain & structure details</b></summary><div class="profile-chart"><svg id="engineering-profile" viewBox="0 0 360 112" role="img" aria-label="Longitudinal terrain and railway profile"></svg><div class="profile-legend"><span data-kind="ground">Ground</span><span data-kind="bridge">Bridge</span><span data-kind="tunnel">Tunnel</span></div></div><div id="engineering-metrics" class="engineering-metrics"></div><div id="engineering-costs" class="engineering-costs"></div></details>
     <div id="alignment-actions" class="planner-actions" hidden><button id="undo-waypoint" type="button">Undo point</button><button id="redo-waypoint" type="button">Redo</button><button id="clear-alignment" type="button">Discard</button></div>
+    <div id="route-ground-hint" data-no-translate hidden><p></p><button type="button"></button></div>
     <button id="commit-track" class="commit-button">Build this alignment</button><small class="disclosure">The live quote is recalculated before funds are committed.</small>
   </section>
   <section id="station-planner" class="floating-panel" hidden aria-label="Station placement">
@@ -260,7 +262,7 @@ setHtml(app, `
 `);
 app.addEventListener('submit', (event) => {if(!(event.target instanceof HTMLFormElement&&event.target.method==='dialog'))event.preventDefault();});
 const element = <T extends HTMLElement = HTMLElement,>(selector: string) => document.querySelector<T>(selector)!;
-const plannerBody = document.createElement('div');plannerBody.className = 'route-planner-body';const plannerPanel = element('#planner');for (const child of [...plannerPanel.children].slice(2)) plannerBody.append(child);plannerPanel.append(plannerBody);const purchaseBar = document.createElement('div');purchaseBar.className = 'route-purchase-bar';for (const selector of ['.quote-grid', '#quote-kind', '#quote-valid', '#commit-track']) purchaseBar.append(element(selector));plannerPanel.append(purchaseBar);
+const plannerBody = document.createElement('div');plannerBody.className = 'route-planner-body';const plannerPanel = element('#planner');for (const child of [...plannerPanel.children].slice(2)) plannerBody.append(child);plannerPanel.append(plannerBody);const purchaseBar = document.createElement('div');purchaseBar.className = 'route-purchase-bar';for (const selector of ['.quote-grid', '#quote-kind', '#quote-valid', '#route-ground-hint', '#commit-track']) purchaseBar.append(element(selector));plannerPanel.append(purchaseBar);
 const stationPanel = element('#station-planner');
 const stationBody = document.createElement('div');stationBody.className = 'station-planner-body';
 for (const child of [...stationPanel.children].slice(2)) stationBody.append(child);
@@ -440,7 +442,7 @@ if(selectedStation)element<HTMLSelectElement>('#station-class').value=selectedSt
     element('#engineering-markers').append(marker);obstacleMarkers.push({button:marker,point:issue.position,sketchIssue:true});
   }
   function updatePlanner(): void {
-    element('#route-comparison').hidden=true;
+    element('#route-comparison').hidden=true;element('#route-ground-hint').hidden=true;
     element('#route-help').hidden=true;delete element('#route-help').dataset.kind;
     obstacleMarkers = [];element('#engineering-markers').replaceChildren();element('#route-obstacles').replaceChildren();
     const mode = element<HTMLSelectElement>('#alignment').value,height = Number(element<HTMLInputElement>('#elevation').value),free = mode === 'free',standard = trackClass(element<HTMLSelectElement>('#track-class').value);
@@ -494,8 +496,11 @@ if(selectedStation)element<HTMLSelectElement>('#station-class').value=selectedSt
           setText(change,item===baseline?'Comparison price':delta.cost<0?`Save ${money(-delta.cost)}`:delta.cost>0?`${money(delta.cost)} more`:'Same price');
           change.dataset.costDifference=String(delta.cost);if(item===alternative)selectedRouteLabel=`✓ Selected · ${index+1} · ${name}`;
           setText(detail,`${formatNumber(item.lengthM / 1000, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} km · ${formatNumber(item.maxGrade * 100, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% ${translateSource('grade')} · ${bridge} m ${translateSource('bridge')} · ${tunnel} m ${translateSource('tunnel')}`);
-          detail.hidden=item!==alternative;button.append(title,price,change,detail);button.onclick = () => chooseAlternative(item.id);element('#route-choices').append(button);
+          const why=routeChoiceReason(item,alternatives,{maxGrade:standard.constraints.maxGrade,amount:(minor)=>formatNumber(minor/100,{notation:'compact',minimumFractionDigits:1,maximumFractionDigits:1})}),reason=document.createElement('span');reason.className='route-choice-reason';reason.dataset.noTranslate='';reason.hidden=!why;if(why){reason.textContent=routeText(why);reason.title=reason.textContent;}
+          detail.hidden=item!==alternative;button.append(title,reason,price,change,detail);button.onclick = () => chooseAlternative(item.id);element('#route-choices').append(button);
         }
+        const overLand=planningCache.scope?null:groundSwitch(alternative,alternatives),groundHint=element('#route-ground-hint');groundHint.hidden=!overLand;
+        if(overLand){groundHint.querySelector('p')!.textContent=translate('route.hint.ground',{price:money(overLand.cost)});const action=groundHint.querySelector('button')!;action.textContent=translate('route.hint.ground.action');action.onclick=()=>chooseAlternative(overLand.id);}
         curves = alternative.curves;selectedAlternative=alternative;
         if(shownChoice!==draftKey+alternative.id){shownChoice=draftKey+alternative.id;element<HTMLElement>('.route-choice[aria-pressed=true]')?.scrollIntoView({block:'nearest'});}
         for (const challenge of engineeringChallenges(curves, sessionHost.terrain, standard, alternative)) {
@@ -552,7 +557,7 @@ if(selectedStation)element<HTMLSelectElement>('#station-class').value=selectedSt
       view.setStationPreview(site, !reason);view.setMarker(null);setText(status, reason || translate('station.ready', {cost: money(totalCost), earthworks: money(site.earthworkCost)}));status.classList.toggle('invalid', Boolean(reason));stationPreviewValid = false;button.disabled = true;if(!reason){element('#station-access-review').hidden=false;requestStationAccess(site,definition.id);}
     } catch (error) {const message = error instanceof Error ? error.message : String(error);setHtml(element('#station-selection'), `<strong>Site unavailable</strong><span>${Math.round(stationPosition.x)} E · ${Math.round(stationPosition.z)} S</span>`);setText(status, message);status.classList.add('invalid');view.setStationPreview(null);const sample = sessionHost.terrain.sample(stationPosition.x, stationPosition.z);view.setMarker({ x: stationPosition.x, y: sample.elevationM, z: stationPosition.z }, '#d7795f');}
   }
-  function toggleStation(open: boolean): void {element('#station-planner').hidden = !open;element('#place-station').setAttribute('aria-expanded', String(open));if (open) {toggleOperations(false);toggleOverlays(false);toggleContext(false);element('#planner').hidden = true;element('#plan').setAttribute('aria-expanded', 'false');routeInput?.cancel();cancelCorridorPlanning(false);view.setRailPortHandles([]);interaction = 'station';syncMapLabels();if (!stationPosition) {const definition = stationDefinition(element<HTMLSelectElement>('#station-class').value)!,town = state.towns.find((candidate) => !state.stations.some((station) => {const node = state.railway.nodes.find((item) => item.id === station.nodeId);return node && Math.hypot(node.position.x - candidate.position.x, node.position.z - candidate.position.z) <= definition.coverageRadiusM;})) ?? state.towns[0];if (town) {stationPosition = { x: town.position.x, z: town.position.z };if(state.world.biomeId==='rhine'||state.world.biomeId==='tyne'){const recommended=bestStationOrientation(sessionHost.terrain,stationPosition,definition.platformLengthM);if(recommended!==null)setStationDegrees(recommended*180/Math.PI);}}}const bearing=element<HTMLSelectElement>('#station-bearing-town');bearing.replaceChildren(...state.towns.map(town=>{const option=document.createElement('option');option.value=town.id;option.textContent=town.name;return option;}));if(stationPosition){const towns=[...state.towns].sort((a,b)=>Math.hypot(a.position.x-stationPosition!.x,a.position.z-stationPosition!.z)-Math.hypot(b.position.x-stationPosition!.x,b.position.z-stationPosition!.z));bearing.value=(towns[1]??towns[0])?.id??'';}updateStationSelection();if (stationPosition) {const sample = sessionHost.terrain.sample(stationPosition.x, stationPosition.z);view.focus({ x: stationPosition.x, y: sample.elevationM, z: stationPosition.z });}} else {cancelStationAccess();if (interaction === 'station') interaction = 'none';syncMapLabels();view.setPreview(null);view.setMarker(null);}}
+  function toggleStation(open: boolean): void {element('#station-planner').hidden = !open;element('#place-station').setAttribute('aria-expanded', String(open));if (open) {toggleOperations(false);toggleOverlays(false);toggleContext(false);element('#planner').hidden = true;element('#plan').setAttribute('aria-expanded', 'false');routeInput?.cancel();cancelCorridorPlanning(false);view.setRailPortHandles([]);interaction = 'station';syncMapLabels();if (!stationPosition) {const definition = stationDefinition(element<HTMLSelectElement>('#station-class').value)!,town = state.towns.find((candidate) => !state.stations.some((station) => {const node = state.railway.nodes.find((item) => item.id === station.nodeId);return node && Math.hypot(node.position.x - candidate.position.x, node.position.z - candidate.position.z) <= definition.coverageRadiusM;})) ?? state.towns[0];if (town) {stationPosition = { x: town.position.x, z: town.position.z };if(state.world.biomeId==='rhine'||state.world.biomeId==='tyne'){const nearestStation=state.stations.map(station=>state.railway.nodes.find(node=>node.id===station.nodeId)?.position).filter((position):position is Vec3=>Boolean(position)).sort((a,b)=>Math.hypot(a.x-town.position.x,a.z-town.position.z)-Math.hypot(b.x-town.position.x,b.z-town.position.z))[0],partner=nearestStation??state.towns[(state.towns.indexOf(town)+1)%state.towns.length]?.position??null,recommended=suggestedStationOrientation(sessionHost.terrain,stationPosition,definition.platformLengthM,partner&&partner!==town.position?partner:null);if(recommended!==null)setStationDegrees(recommended*180/Math.PI);}}}const bearing=element<HTMLSelectElement>('#station-bearing-town');bearing.replaceChildren(...state.towns.map(town=>{const option=document.createElement('option');option.value=town.id;option.textContent=town.name;return option;}));if(stationPosition){const towns=[...state.towns].sort((a,b)=>Math.hypot(a.position.x-stationPosition!.x,a.position.z-stationPosition!.z)-Math.hypot(b.position.x-stationPosition!.x,b.position.z-stationPosition!.z));bearing.value=(towns[1]??towns[0])?.id??'';}updateStationSelection();if (stationPosition) {const sample = sessionHost.terrain.sample(stationPosition.x, stationPosition.z);view.focus({ x: stationPosition.x, y: sample.elevationM, z: stationPosition.z });}} else {cancelStationAccess();if (interaction === 'station') interaction = 'none';syncMapLabels();view.setPreview(null);view.setMarker(null);}}
   element('#retry-station-access').onclick=updateStationSelection;
   element('#place-station').onclick = () => toggleStation(element('#station-planner').hidden !== false);element('#close-station').onclick = () => toggleStation(false);element('#station-class').onchange = updateStationSelection;element<HTMLInputElement>('#station-orientation').oninput = (event) => {const degrees = Number((event.currentTarget as HTMLInputElement).value);stationOrientation = degrees * Math.PI / 180;setText(element('#station-orientation-value'), `${degrees}°`);updateStationSelection();};
   const setStationDegrees=(degrees:number)=>{const value=(degrees%360+360)%360;const input=element<HTMLInputElement>('#station-orientation');input.value=String(value);input.dispatchEvent(new Event('input'));};
@@ -641,7 +646,7 @@ if(selectedStation)element<HTMLSelectElement>('#station-class').value=selectedSt
     openOffice: () => toggleOperations(true), closeOffice: () => toggleOperations(false), focusOffice: () => focusServiceStep(),
     focus: (position) => view.focus(position),
     followTrain: (id) => {selectWorld({ kind: 'train', id }, false);toggleContext(false);view.followTrain(id);},
-    suggest: (from, to) => {resetFreeDraft();routeInput.connect(from);routeInput.connect(to);frameDrawing([from, to]);},
+    suggest: (suggestion) => {const sketch=suggestSketch(state,sessionHost.terrain,suggestion,trackClass(element<HTMLSelectElement>('#track-class').value).constraints);resetFreeDraft();routeInput.sketch(sketch.points);frameDrawing(sketch.points);},
     serviceStarted: (trainId, routeId) => {serviceFlowTrainId = trainId;serviceFlowRouteId = routeId;routeDraft.length = 0;if (!element('#operations-panel').hidden) renderOperations();},
     practiceScope: () => practiceServiceScope, startPractice: () => void startDrawingPractice('inlet'),
     stationCost: () => stationPosition && stationQuotedCost > 0 ? stationQuotedCost : null, trackCost: () => preview ? preview.cost : null,

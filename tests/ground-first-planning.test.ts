@@ -5,15 +5,16 @@ import {RailFrontierGame} from '../src/application/game.js';
 import {MAX_CUTTING_DEPTH_M,MAX_EMBANKMENT_HEIGHT_M,MIN_TUNNEL_COVER_M,groundRegime} from '../src/content/engineering-rules.js';
 import {campaignContentRegistry} from '../src/content/registry.js';
 import {trackClasses} from '../src/content/track-classes.js';
-import {languages} from '../src/i18n/index.js';
+import {languages,setLanguage} from '../src/i18n/index.js';
 import {evaluateCorridorAlternatives,type CorridorAlternative} from '../src/rail/corridor-alternatives.js';
 import {followsOrderedCorridor,searchOrderedCorridor} from '../src/rail/ordered-corridor.js';
 import {GROUND_DETOUR_WIDTH_M,generateWishCandidates} from '../src/rail/wish-corridor.js';
 import {Heightfield} from '../src/world/terrain.js';
-import {groundDefault,routeBasisParts,routeChoiceReason} from '../src/ui/route-comparison.js';
+import {groundDefault,groundSwitch,routeBasisParts,routeChoiceReason,routeText} from '../src/ui/route-comparison.js';
 import {openingWorld,planLikeInterface,shiftedSketch} from './opening-fixture.js';
 
 const norwayOpening=openingWorld('norway');
+const reasons={maxGrade:trackClasses.local.constraints.maxGrade,amount:(minor:number)=>`${(minor/100_000_000).toFixed(1)} M`};
 const tunnelM=(item:CorridorAlternative)=>item.basis!.tunnelM,bridgeM=(item:CorridorAlternative)=>item.basis!.bridgeM;
 
 test('the ground limits are the classification the certified quote uses',()=>{
@@ -46,7 +47,14 @@ test('a sketch on the hillside offers the valley floor as a ground detour before
   assert.ok(!followsOrderedCorridor(first!.curves,sketch,60),'and is a real detour, labelled as one');
   // The player's own line remains selectable, with its tunnel stated.
   assert.ok(second!.basis!.followsSketch);assert.equal(second!.basis!.role,'structure-alternative');assert.ok(tunnelM(second!)>500);
-  assert.equal(routeChoiceReason(second!,plan.alternatives)!.key,'route.reason.tunnel.longer-dearer');
+  // The list says so in plain words, in both languages.
+  setLanguage('de');
+  assert.equal(routeText(routeChoiceReason(first!,plan.alternatives,reasons)!),'Deine Linie bräuchte einen Tunnel. Dieser Weg über Land liegt bis zu 300 m daneben.');
+  assert.match(routeText(routeChoiceReason(second!,plan.alternatives,reasons)!),/^Tunnel 1\.5\d\d m · 3\.2 M teurer als über Land$/);
+  setLanguage('en');
+  assert.match(routeText(routeChoiceReason(second!,plan.alternatives,reasons)!),/^Tunnel 1,5\d\d m · 3\.2 M more than over land$/);
+  // Selecting the tunnel offers the way back to the ground route; the ground route itself offers nothing.
+  assert.equal(groundSwitch(second!,plan.alternatives),first);assert.equal(groundSwitch(first!,plan.alternatives),null);
 });
 
 test('a ridge that is too high for ramp and cutting still returns its tunnel',()=>{
@@ -54,7 +62,8 @@ test('a ridge that is too high for ramp and cutting still returns its tunnel',()
   const far=planLikeInterface(norwayOpening,shiftedSketch(norwayOpening,800));
   assert.ok(far.alternatives.length>0);assert.ok(far.alternatives.every(item=>item.basis!.role==='structure-required'&&tunnelM(item)>1000));
   assert.equal(far.chosen,far.alternatives[0]);assert.ok(far.chosen!.basis!.followsSketch,'without a ground route the sketch comes first');
-  assert.equal(groundDefault(far.alternatives),undefined);assert.equal(routeChoiceReason(far.chosen!,far.alternatives)!.key,'route.reason.structure-required');
+  assert.equal(groundDefault(far.alternatives),undefined);assert.equal(groundSwitch(far.chosen!,far.alternatives),null);
+  setLanguage('de');assert.equal(routeText(routeChoiceReason(far.chosen!,far.alternatives,reasons)!),'Hier geht es nur mit Tunnel: der Anstieg wäre steiler als 4 %');assert.match(routeText(routeChoiceReason(far.alternatives[1]!,far.alternatives,reasons)!),/^Tunnel 2\.\d{3} m$/);setLanguage('en');
   // The ridge practice lesson exists to teach the tunnel; it must stay one.
   const state=createConstructionPractice('ridge'),game=new RailFrontierGame(state,campaignContentRegistry.resolve(state).worldGenerator.generate(state.world));
   const ports=state.stations.map((station,index)=>{if(station.layout.kind!=='single-platform')throw new Error('No platform');const port=station.layout.ports[index===0?1:0]!;return {point:state.railway.nodes.find(node=>node.id===port.nodeId)!.position,outward:port.outward};});
@@ -68,16 +77,16 @@ test('a low hill is crossed by ramp and cutting, a high one by a tunnel that say
   const plan=(terrain:Heightfield)=>evaluateCorridorAlternatives(generateWishCandidates({anchors:sketch,terrain,trackClass:trackClasses.local,maxOffsetM:60}),terrain,trackClasses.local,true);
   const low=plan(hill(24)),first=low[0]!;
   assert.equal(first.basis!.role,'ground-default');assert.ok(tunnelM(first)<1&&bridgeM(first)<1);assert.ok(first.basis!.maxCuttingM>1&&first.basis!.maxCuttingM<=MAX_CUTTING_DEPTH_M);
-  assert.ok(routeBasisParts(first.basis!).some(part=>part.key==='route.basis.cutting'&&part.params.depth!>=1));
-  assert.equal(routeChoiceReason(first,low)!.key,'route.reason.ground-default');
+  assert.ok(routeBasisParts(first.basis!).some(part=>part.key==='route.basis.cutting'&&Number(part.params.depth)>=1));
+  assert.match(routeText(routeChoiceReason(first,low,reasons)!),/^Earthworks: cutting up to \d m/);
   const tunnelled=low.find(item=>item.basis!.kind==='tunnel');
-  if(tunnelled){assert.equal(tunnelled.basis!.role,'structure-alternative');assert.match(routeChoiceReason(tunnelled,low)!.key,/^route\.reason\.tunnel\./);}
+  if(tunnelled){assert.equal(tunnelled.basis!.role,'structure-alternative');assert.match(routeChoiceReason(tunnelled,low,reasons)!.key,/^route\.reason\.structure\./);}
   // 120 m of ridge within 1.5 km of a level start needs more than 4 %: only a tunnel fits, wide corridor or not.
   const high=plan(hill(120));
   assert.ok(high.length>0&&high.every(item=>item.basis!.role==='structure-required'&&tunnelM(item)>200));
   assert.deepEqual(routeBasisParts(high[0]!.basis!)[0],{key:'route.basis.tunnel',params:{length:Math.round(tunnelM(high[0]!))}});
   // Every message key the helpers can return exists in every language.
-  for(const pack of Object.values(languages))for(const key of ['route.basis.level','route.basis.cutting','route.basis.embankment','route.basis.tunnel','route.basis.bridge','route.reason.ground-default','route.reason.ground-alternative','route.reason.structure-required',...['tunnel','bridge','mixed'].flatMap(kind=>['shorter-dearer','longer-dearer','cheaper'].map(reason=>`route.reason.${kind}.${reason}`))])assert.ok(key in pack.messages,`${pack.code}: ${key}`);
+  for(const pack of Object.values(languages))for(const key of ['route.basis.level','route.basis.cutting','route.basis.embankment','route.basis.tunnel','route.basis.bridge','route.what.tunnel','route.what.bridge','route.reason.ground','route.reason.ground.level','route.reason.structure.plain','route.hint.ground','route.hint.ground.action',...['tunnel','bridge','mixed'].flatMap(kind=>[`route.reason.detour.${kind}`,`route.reason.required.${kind}`]),...['shorter-dearer','longer-dearer','cheaper'].map(reason=>`route.reason.structure.${reason}`)])assert.ok(key in pack.messages,`${pack.code}: ${key}`);
 });
 
 test('ground-first planning stays inside its search budget and the interface timeout',()=>{
