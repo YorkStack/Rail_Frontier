@@ -4,7 +4,7 @@ import {availableVehicles,vehicleDefinition} from '../content/vehicles.js';
 import type {CargoKind,GameState,Id,Train} from '../domain/model.js';
 import {currentYear} from '../simulation/calendar.js';
 import {townCoverage} from '../simulation/coverage.js';
-import {townNeeds} from '../simulation/town-needs.js';
+import {townNeeds,type TownNeeds} from '../simulation/town-needs.js';
 
 export interface CouplerHost {state():Readonly<GameState>;dispatch(command:GameCommand):CommandResult}
 export type CoupleOutcome={kind:'done';cost:number}|{kind:'pending'}|{kind:'blocked';reason:'platform'|'cash'|'other';status:ExtendTrainStatus}|{kind:'failed';reason:string};
@@ -51,3 +51,11 @@ export function createCoupler(host:CouplerHost) {
   return {request,retry,waiting:(trainId:string,vehicleId:string)=>pending.has(key(trainId,vehicleId)),clear:()=>pending.clear()};
 }
 export type Coupler=ReturnType<typeof createCoupler>;
+
+/** What the town card adds about growth, as message keys: size, material store, building sites and what holds the town back. */
+export function townCardLines(need:TownNeeds):{phase:string;store:{stored:number;capacity:number};sites:{key:string;count:number};hint:string|null} {
+  const sites=need.growth.activeSites,waiting=need.material.waitingSites;
+  return {phase:`town.phase.${need.growth.phase}`,store:{stored:need.material.stored,capacity:need.material.capacity},
+    sites:sites===0?{key:'town.sites.none',count:0}:waiting>0?{key:'town.sites.waiting',count:waiting}:{key:'town.sites.supplied',count:sites},hint:need.growth.limit?`town.limit.${need.growth.limit}`:null};
+}
+

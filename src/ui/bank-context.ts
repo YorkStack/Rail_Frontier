@@ -2,8 +2,8 @@ import {extendTrainStatus} from '../application/extend-train.js';
 import type {WorldSelection} from '../application/ports.js';
 import type {GameState,Id} from '../domain/model.js';
 import {translate,translateSource} from '../i18n/index.js';
-import {townNeeds,type TownNeeds} from '../simulation/town-needs.js';
-import {wagonChoices,type Coupler} from './bank-coupler.js';
+import {townNeeds} from '../simulation/town-needs.js';
+import {townCardLines,wagonChoices,type Coupler} from './bank-coupler.js';
 import './bank.css';
 
 export interface ContextHost {state():Readonly<GameState>;toast(message:string):void;money(amount:number):string;refreshCash():void}
@@ -13,13 +13,6 @@ function make<K extends keyof HTMLElementTagNameMap>(tag:K,attributes:Record<str
 }
 const put=(node:Element,text:string)=>{if(node.textContent!==text)node.textContent=text;};
 const show=(node:HTMLElement,visible:boolean)=>{if(node.hidden===visible)node.hidden=!visible;};
-
-/** What the town card adds about growth, as message keys: size, material store, building sites and what holds the town back. */
-export function townCardLines(need:TownNeeds):{phase:string;store:{stored:number;capacity:number};sites:{key:string;count:number};hint:string|null} {
-  const sites=need.growth.activeSites,waiting=need.material.waitingSites;
-  return {phase:`town.phase.${need.growth.phase}`,store:{stored:need.material.stored,capacity:need.material.capacity},
-    sites:sites===0?{key:'town.sites.none',count:0}:waiting>0?{key:'town.sites.waiting',count:waiting}:{key:'town.sites.supplied',count:sites},hint:need.growth.limit?`town.limit.${need.growth.limit}`:null};
-}
 
 /** Additions to the selection card: how a town grows, and coupling a coach or freight wagon to a train. */
 export function createContextCards(host:ContextHost,coupler:Coupler) {
