@@ -50,7 +50,7 @@ export function placeFurniture(roads:readonly FurnitureRoad[],houses:readonly Fu
    if(fences.length>=FURNITURE_LIMITS.fences)break;
    const offset=at.width/2+1.05,half=3.6+2.2*textHash(`${road.id}:${Math.round(at.x)}:${s}`),c={x:at.x-at.tz*offset*s,z:at.z+at.tx*offset*s};
    // A garden fence belongs to a house close behind it.
-   const house=houses.find(h=>{const dx=h.x-c.x,dz=h.z-c.z,out=(-at.tz*dx+at.tx*dz)*s;return out>3&&out<19&&Math.abs(at.tx*dx+at.tz*dz)<7;});if(!house||textHash(`${Math.round(house.x)}:${Math.round(house.z)}:fence`)<.3)continue;
+   const house=houses.find(h=>{const dx=h.x-c.x,dz=h.z-c.z,out=(-at.tz*dx+at.tx*dz)*s;return out>3&&out<13&&Math.abs(at.tx*dx+at.tz*dz)<7;});if(!house||textHash(`${Math.round(house.x)}:${Math.round(house.z)}:fence`)<.3)continue;
    const a={x:c.x-at.tx*half,z:c.z-at.tz*half},b={x:c.x+at.tx*half,z:c.z+at.tz*half};
    if(fences.some(f=>Math.hypot((f.a.x+f.b.x)/2-c.x,(f.a.z+f.b.z)/2-c.z)<half*2+1.4))continue;
    let open=true;for(let t=0;t<=1.001&&open;t+=.1)open=clearance(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t)>.28;
@@ -93,7 +93,7 @@ function fence(run:FenceRun,terrain:Terrain):THREE.BufferGeometry[] {
    for(let p=.18;p<step-.06;p+=.21)bay.push(box(.085,.94+.03*((p*37)%1),.022,-step/2+p,.52,.03,colours.white));
   }else if(run.kind==='hedge'){
    const height=.95+.35*wild,crown=new THREE.SphereGeometry(.62,6,4);crown.scale(step*.95,height*.8,.62);crown.translate(0,height*.52,0);bay.push(painted(crown,wild<.5?colours.leaf:colours.leafLight));
-  }else bay.push(box(step+.02,1.05,.22,0,.35,0,colours.brick),box(step+.02,.09,.30,0,.90,0,colours.cap));
+  }else bay.push(box(step+.02,.85,.22,0,.2,0,colours.brick),box(step+.02,.08,.30,0,.66,0,colours.cap));
   for(const g of bay){g.rotateZ(tilt);g.rotateY(yaw);g.translate(x,(y0+y1)/2,z);parts.push(g);}
  }
  return parts;

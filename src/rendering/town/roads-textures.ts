@@ -36,8 +36,8 @@ function sample(layer:RoadLayer,u:number,v:number,x:number,y:number):Sample {
    return tint(warm?[146,136,117]:[131,130,125],(.5+.5*body)*(.74+m.id*.42)+grain*.04,body*(big?.75:.5),.93);
   }
   case 'setts':{
-   const s=stone(u,v,24,28,.3,21),body=smooth(.03,.24,s.rim),c=s.id>.82?[131,117,103]:s.id>.4?[112,113,112]:[126,125,119];
-   return tint(body<.12?[74,68,57]:c,(.55+.45*body)*(.78+s.id*.36)+grain*.05,body*.8,.72+.2*(1-body));
+   const s=stone(u,v,20,24,.46,21),body=smooth(.03,.24,s.rim),c=s.id>.82?[131,117,103]:s.id>.4?[112,113,112]:[126,125,119];
+   return tint(body<.12?[74,68,57]:c,(.55+.45*body)*(.70+s.id*.52)+grain*.05,body*.8,.72+.2*(1-body));
   }
   case 'asphalt':{
    const s=stone(u,v,110,110,.95,33),chip=s.id>.62?smooth(.0,.3,s.rim):0;
