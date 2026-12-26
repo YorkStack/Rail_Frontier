@@ -254,6 +254,6 @@ pack = ROOT / 'assets/runtime/packs/norway.json'; manifest = json.loads(pack.rea
 for name, (_make, limits, size) in ASSETS.items():
     if ONLY and name != ONLY: continue
     required = [build(name, lod) for lod in (0, 1)][0]
-    entry = {'id': name, 'kind': 'infrastructure', 'requiredNodes': required, 'maxDimensionsM': size, 'lods': [{'path': f'/models/site/{name}_lod{lod}.glb', 'maxTriangles': limits[lod], 'maxBytes': (90_000, 30_000)[lod]} for lod in (0, 1)]}
+    entry = {'id': name, 'kind': 'infrastructure', 'requiredNodes': required, 'maxDimensionsM': size, 'lods': [{'path': f'/models/site/{name}_lod{lod}.glb', 'maxTriangles': limits[lod], 'maxBytes': ((160_000, 40_000) if name in MOTION else (90_000, 30_000))[lod]} for lod in (0, 1)]}
     manifest['assets'] = [a for a in manifest['assets'] if a['id'] != name] + [entry]
 pack.write_text(json.dumps(manifest, indent=2) + '\n')

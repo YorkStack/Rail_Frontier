@@ -634,7 +634,7 @@ for out in SPEC['outputs']:
     manifest_path = ROOT / f"assets/runtime/packs/{out['region']}.json"; manifest = json.loads(manifest_path.read_text()); entry = next((a for a in manifest['assets'] if a['id'] == out['id']), None)
     lods = [build(out, lod) for lod in (0, 1)]
     if out.get('manifest', True):
-        fresh = {'id': out['id'], 'kind': out['kind'], 'requiredNodes': entry['requiredNodes'] if entry else out['requiredNodes'], 'maxDimensionsM': entry['maxDimensionsM'] if entry else out['maxDimensionsM'], 'lods': [{'path': f"/models/{out.get('folder', out['region'])}/{p.name}", 'maxTriangles': out['maxTriangles'][i], 'maxBytes': out['maxBytes'][i]} for i, p in enumerate(lods)]}
+        fresh = {'id': out['id'], 'kind': out['kind'], 'requiredNodes': out.get('requiredNodes') or entry['requiredNodes'], 'maxDimensionsM': out.get('maxDimensionsM') or entry['maxDimensionsM'], 'lods': [{'path': f"/models/{out.get('folder', out['region'])}/{p.name}", 'maxTriangles': out['maxTriangles'][i], 'maxBytes': out['maxBytes'][i]} for i, p in enumerate(lods)]}
         if entry: entry.update(fresh)
         else: manifest['assets'].append(fresh)
         manifest['generator']['generatedAssetScript'] = 'tools/blender/import_generated_asset.py'; manifest_path.write_text(json.dumps(manifest, indent=2) + '\n')

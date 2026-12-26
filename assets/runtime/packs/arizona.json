@@ -1012,12 +1012,12 @@
         {
           "path": "/models/site/site-derrick-1900_lod0.glb",
           "maxTriangles": 600,
-          "maxBytes": 90000
+          "maxBytes": 160000
         },
         {
           "path": "/models/site/site-derrick-1900_lod1.glb",
           "maxTriangles": 150,
-          "maxBytes": 30000
+          "maxBytes": 40000
         }
       ]
     },
@@ -1039,12 +1039,12 @@
         {
           "path": "/models/site/site-tower-crane-1960_lod0.glb",
           "maxTriangles": 1500,
-          "maxBytes": 90000
+          "maxBytes": 160000
         },
         {
           "path": "/models/site/site-tower-crane-1960_lod1.glb",
           "maxTriangles": 280,
-          "maxBytes": 30000
+          "maxBytes": 40000
         }
       ]
     },
@@ -1182,7 +1182,7 @@
       "maxDimensionsM": [
         1.7,
         2,
-        1.7
+        2.3
       ],
       "lods": [
         {

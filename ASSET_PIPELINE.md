@@ -77,7 +77,7 @@ Animation pivots, runtime axes in metres. Both cranes turn about +Y through the 
 
 Both cranes and the drum of `site-cement-mixer` also carry the baked motion described below, so they can be merged and instanced; the nodes stay for code that prefers them. Both jibs clear their masts through 360 degrees. LOD1 has the same nodes and positions. `site-scaffold-module` repeats every 2.5 m along X and every 2.0 m upwards, wall side towards -Z. `site-hoarding-fence` repeats every 2.5 m along X, street side +Z.
 
-To make room for these models, far LODs that still had 256 px opaque textures were reduced to 128 px, rocks, hay cart and timber yard to 256 px, and the Arizona headframe, freight shed, depot and gabled timber house to 512 px. Decoded textures are now 127.7 MiB (Norway), 126.8 (Rhine), 121.5 (Tyne) and 39.7 (Arizona). New models need further reductions first; the eight Norwegian houses at 1024 px are the largest reserve (768 px would free 18.7 MiB).
+Texture budget: far LODs that had 256 px opaque textures use 128 px, and rocks, hay cart and timber yard 256 px. Before the industry models the 1024 px houses of Norway, Rhine and Tyne went to 768 px, and the mine, factory and crane of Rhine and Tyne and the Arizona buildings to 512 px. Decoded textures were then 108.8 MiB (Norway), 112.2 (Rhine), 109.3 (Tyne) and 34.4 (Arizona).
 
 ### Baked motion (contract for the renderer)
 
