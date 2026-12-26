@@ -46,7 +46,7 @@ test('station ballast, sleepers and rails clear actual ground along the complete
 
 test('schema 10 station ground migrates once without moving rails, spending money or losing drafts',()=>{
  const game=placed(Math.PI/4),current=structuredClone(game.snapshot()) as GameState,legacy=JSON.parse(serialize(current));
- legacy.schemaVersion=10;legacy.gameVersion='0.10.0';
+ delete legacy.state.operations.townDevelopment;delete legacy.state.daysPerYear;legacy.schemaVersion=10;legacy.gameVersion='0.10.0';
  for(const op of legacy.state.operations.terrain.operations)if(op.kind==='station-pad')op.targetElevationM=op.center.y;
  const point=current.railway.nodes[0]!.position;legacy.planning={version:1,current:{points:[point],complete:false,trackClassId:'local',design:null},past:[],future:[]};
  const original=JSON.stringify(legacy),loaded=deserializeDocument(original);

@@ -1,9 +1,10 @@
 import type { GameState, Id, Money, Transaction } from '../domain/model.js';
-import { ECONOMY_INTERVAL_TICKS } from './clock.js';
+import { monthAt } from './calendar.js';
 import { stationDefinition } from '../content/stations.js';
 import { vehicleDefinition } from '../content/vehicles.js';
 
-export const accountingMonth=(tick:number)=>Math.floor(tick/(ECONOMY_INTERVAL_TICKS*30));
+/** Reports follow the company's calendar, so a month is 30 or 5 economic days. */
+export const accountingMonth=monthAt;
 
 export interface AccountReport {
   revenue:Money;
@@ -57,8 +58,8 @@ function accountReport(transactions:readonly Transaction[]):AccountReport {
 
 /** Build live management reports without mutating or duplicating authoritative state. */
 export function companyReport(state:Readonly<GameState>):CompanyReport {
-  const totals=accountReport(state.company.ledger),month=accountingMonth(state.tick);
-  const currentMonth=accountReport(state.company.ledger.filter(transaction=>accountingMonth(transaction.tick)===month));
+  const totals=accountReport(state.company.ledger),month=accountingMonth(state,state.tick);
+  const currentMonth=accountReport(state.company.ledger.filter(transaction=>accountingMonth(state,transaction.tick)===month));
   const infrastructureCost=Object.values(state.operations.infrastructure).reduce((sum,item)=>checkedAdd(checkedAdd(sum,item.constructionCost,'Infrastructure cost'),item.electrificationCost,'Infrastructure cost'),0);
   const stationValue=state.stations.reduce((sum,station)=>{const definition=stationDefinition(station.classId);if(!definition)throw new Error(`Unknown station class in report: ${station.classId}`);return checkedAdd(sum,station.constructionCost,'Station value');},0);
   const vehicleValue=state.trains.reduce((sum,train)=>{
@@ -88,7 +89,7 @@ export function rebuildMonthlyAccounts(state:GameState):void {
   const accounts=new Map<number,{month:number;revenue:Money;operatingCost:Money;capitalCost:Money}>();
   for(const transaction of state.company.ledger) {
     if(transaction.category==='grant')continue;
-    const month=accountingMonth(transaction.tick),entry=accounts.get(month)??{month,revenue:0,operatingCost:0,capitalCost:0},amount=Math.abs(transaction.amount);
+    const month=accountingMonth(state,transaction.tick),entry=accounts.get(month)??{month,revenue:0,operatingCost:0,capitalCost:0},amount=Math.abs(transaction.amount);
     if(transaction.category==='passenger'||transaction.category==='mail'||transaction.category==='freight')entry.revenue+=transaction.amount;
     else if(transaction.category==='maintenance')entry.operatingCost+=amount;
     else entry.capitalCost+=amount;
