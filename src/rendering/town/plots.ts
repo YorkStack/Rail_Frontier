@@ -293,23 +293,23 @@ export function railMask(state:Pick<GameState,'railway'|'stations'>):RailMask {
 export type ResolveState=Pick<GameState,'world'|'towns'|'industries'|'railway'|'stations'|'tick'|'startingYear'>&Partial<Pick<GameState,'daysPerYear'>>;
 export interface ResolveOptions {readonly views?:readonly TownView[];readonly mask?:RailMask;readonly available?:AssetAvailable;readonly norwayHousesPerTown?:number}
 export interface BuildingRef {readonly ordinal:number;readonly generation:number;readonly year:number}
-export interface ResolvedBuilding extends BuildingRef {readonly plot:TownPlot;readonly home:PlanSlot}
-/** A building or site whose own plot cannot be used; it needs a spare. */
-export interface PendingPlacement extends BuildingRef {readonly origin:PlanSlot|null;readonly site:TownSiteView|null}
+/** One building or site of a town, with the plot its ordinal owns. */
+export interface TownEntry extends BuildingRef {
+  /** Set while the building is being built or replaced; generation and year are then the new building's. */
+  readonly site:TownSiteView|null;
+  readonly home:PlanSlot|null;
+}
 export interface ResolvedTown {
   readonly town:PlanTown;readonly view:TownView|null;
   /** The town's first station, toward which it grows; null before one exists. */
   readonly anchor:{readonly x:number;readonly z:number}|null;
-  /** Buildings standing on their own plot. */
-  readonly settled:ResolvedBuilding[];
-  /** Displaced by a track, in the order they are placed. */
-  readonly pending:PendingPlacement[];
-  /** Active sites on their own plot. */
-  readonly sites:{readonly site:TownSiteView;readonly plot:TownPlot;readonly home:PlanSlot}[];
-  /** Slots in use, and slots that cannot be used. Layout adds to both. */
+  /** Buildings and sites by ordinal. They are placed in this order and each placement
+   * depends only on the entries before it, so a new building never moves an older one. */
+  readonly entries:TownEntry[];
+  /** Slots in use, and slots that cannot be used (track, or found to have no path). */
   readonly taken:Set<number>;readonly blocked:Set<number>;
 }
-export interface ResolvedPlots {readonly plan:TownPlotPlan;readonly towns:ResolvedTown[];readonly fixtures:TownPlot[];readonly mask:RailMask;readonly year:number}
+export interface ResolvedPlots {readonly plan:TownPlotPlan;readonly towns:ResolvedTown[];readonly fixtures:TownPlot[];readonly mask:RailMask;readonly year:number;readonly seed:number;readonly available:AssetAvailable}
 
 const classicNorwayHouse=/^norway-house-(red|ochre|charcoal|white)-/;
 export const plotKey=(townId:string,slot:number)=>`plot:${townId}:${slot}`;
@@ -340,69 +340,66 @@ export function plotRecord(terrain:GridTerrain,plan:TownPlotPlan,town:PlanTown,s
     plotId:plotKey(town.townId,slot.slot),slot:slot.slot,ordinal:building.ordinal,generation:building.generation,era,role,frontage:{x:Math.sin(slot.rotationY)*doorSide,z:Math.cos(slot.rotationY)*doorSide},footprint:big?'large':slot.footprint,...(flags.relocated?{relocated:true}:{}),...(flags.underConstruction?{underConstruction:true}:{})};
 }
 
-/** Puts every building and site on its own plot where that plot can be used, and lists the
- * rest. Only a track over a building's own plot moves that building; all others keep plot and id. */
+/** Lists every building and site with the plot its ordinal owns, and the fixtures that stand.
+ * Nothing is placed yet: `placeEntry` does that, one entry after the other. */
 export function resolveTownPlots(terrain:GridTerrain,state:ResolveState,options:ResolveOptions={}):ResolvedPlots {
-  const plan=townPlotPlan(terrain,state,options.norwayHousesPerTown),mask=options.mask??railMask(state),available=options.available??baselineAvailable,year=currentYear(state),towns:ResolvedTown[]=[],seed=state.world.seed;
+  const plan=townPlotPlan(terrain,state,options.norwayHousesPerTown),mask=options.mask??railMask(state),available=options.available??baselineAvailable,year=currentYear(state),towns:ResolvedTown[]=[],seed=state.world.seed,lost=new Set<string>();
   for(const town of plan.towns){
-    const view=options.views?.find(item=>item.townId===town.townId)??null,anchor=townAnchor(state,town.townId),growth=growthSlots(town,anchor),blocked=new Set<number>(),taken=new Set<number>(),settled:ResolvedBuilding[]=[],pending:PendingPlacement[]=[],sites:ResolvedTown['sites']=[];
-    for(const slot of town.slots)if(mask.nearTrack(slot.x,slot.z,TRACK_CLEARANCE_M))blocked.add(slot.slot);
-    const home=(ordinal:number)=>ordinal<town.initialCount?town.slots[ordinal]:growth[ordinal-town.initialCount];
+    const view=options.views?.find(item=>item.townId===town.townId)??null,anchor=townAnchor(state,town.townId),growth=growthSlots(town,anchor),blocked=new Set<number>(),entries:TownEntry[]=[];
+    for(const slot of town.slots)if(mask.nearTrack(slot.x,slot.z,TRACK_CLEARANCE_M)){blocked.add(slot.slot);lost.add(plotKey(town.townId,slot.slot));}
+    const home=(ordinal:number)=>(ordinal<town.initialCount?town.slots[ordinal]:growth[ordinal-town.initialCount])??null;
     const buildings:BuildingRef[]=view?[...view.buildings]:Array.from({length:town.initialCount},(_,ordinal)=>({ordinal,generation:0,year:state.startingYear}));
     const replacing=new Map((view?.sites??[]).filter(site=>site.replaces).map(site=>[site.ordinal,site]));
-    // Every existing ordinal owns its plot, usable or not: nobody else may stand there.
-    for(const item of [...buildings,...(view?.sites??[])]){const slot=home(item.ordinal);if(slot)taken.add(slot.slot);}
-    for(const building of [...buildings].sort((a,b)=>a.ordinal-b.ordinal)){
-      const slot=home(building.ordinal),site=replacing.get(building.ordinal)??null,next:BuildingRef=site?{ordinal:building.ordinal,generation:building.generation+1,year:site.year}:building;
-      if(!slot||blocked.has(slot.slot)){pending.push({...next,origin:slot??null,site});continue;}
-      if(site)sites.push({site,home:slot,plot:plotRecord(terrain,plan,town,slot,next,seed,available,{underConstruction:true})});
-      else settled.push({...building,home:slot,plot:plotRecord(terrain,plan,town,slot,building,seed,available)});
-    }
-    for(const site of view?.sites??[]){
-      if(site.replaces)continue;
-      const slot=home(site.ordinal),building:BuildingRef={ordinal:site.ordinal,generation:0,year:site.year};
-      if(!slot||blocked.has(slot.slot))pending.push({...building,origin:slot??null,site});
-      else sites.push({site,home:slot,plot:plotRecord(terrain,plan,town,slot,building,seed,available,{underConstruction:true})});
-    }
-    towns.push({town,view,anchor,settled,pending,sites,taken,blocked});
+    for(const building of buildings){const site=replacing.get(building.ordinal)??null;entries.push(site?{ordinal:building.ordinal,generation:building.generation+1,year:site.year,site,home:home(building.ordinal)}:{ordinal:building.ordinal,generation:building.generation,year:building.year,site:null,home:home(building.ordinal)});}
+    for(const site of view?.sites??[])if(!site.replaces)entries.push({ordinal:site.ordinal,generation:0,year:site.year,site,home:home(site.ordinal)});
+    entries.sort((a,b)=>a.ordinal-b.ordinal);
+    towns.push({town,view,anchor,entries,taken:new Set(),blocked});
   }
-  const fixtures:TownPlot[]=[],standing=new Set<string>();for(const town of towns)for(const building of town.settled)if(building.ordinal<town.town.initialCount)standing.add(plotKey(town.town.townId,building.home.slot));
+  const fixtures:TownPlot[]=[];
   for(const fixture of plan.fixtures){
     if(fixture.railClearanceM!==null&&(mask.nearTrack(fixture.x,fixture.z,fixture.railClearanceM)||mask.nearStation(fixture.x,fixture.z,fixture.railClearanceM+40)))continue;
-    if(fixture.anchor&&!standing.has(plotKey(fixture.anchor.townId,fixture.anchor.slot)))continue;
+    if(fixture.anchor&&lost.has(plotKey(fixture.anchor.townId,fixture.anchor.slot)))continue;
     fixtures.push({id:fixture.id,assetId:fixture.motorAssetId&&year>=1930?fixture.motorAssetId:fixture.assetId,townId:fixture.townId,composition:fixture.composition,x:fixture.x,y:fixture.y??terrain.sample(fixture.x,fixture.z).elevationM,z:fixture.z,rotationY:fixture.rotationY,scale:fixture.scale,footprintRadiusM:fixture.footprintRadiusM});
   }
-  return {plan,towns,fixtures,mask,year};
+  return {plan,towns,fixtures,mask,year,seed,available};
 }
 
-/** Free spare plots for a displaced building, nearest its own plot first. Plots that future
- * buildings will own are never offered, so growth never pushes a moved building again. */
-export function spareSlots(resolved:ResolvedTown,pending:Pick<PendingPlacement,'origin'|'ordinal'>,limit=12):PlanSlot[] {
-  const {town,taken,blocked}=resolved,claim=new Set(growthSlots(town,resolved.anchor).slice(0,Math.max(0,town.cap-town.initialCount)).map(slot=>slot.slot)),from=pending.origin??town.centre;
-  return town.slots.filter(slot=>slot.slot>=town.initialCount&&!claim.has(slot.slot)&&!taken.has(slot.slot)&&!blocked.has(slot.slot)).sort((a,b)=>Math.hypot(a.x-from.x,a.z-from.z)-Math.hypot(b.x-from.x,b.z-from.z)||a.slot-b.slot).slice(0,limit);
+/** Free reserve plots for an entry that cannot use its own, best first. A day-one house
+ * stays near where it stood; a newer building goes as near the station as is left. Plots
+ * for which `cut` is true (no way to the town without crossing a track) come last. */
+export function relocationSlots(resolved:ResolvedTown,entry:TownEntry,cut:(slot:PlanSlot)=>boolean=()=>false,limit=18):PlanSlot[] {
+  const {town,taken,blocked}=resolved,from=entry.ordinal<town.initialCount&&entry.home?entry.home:resolved.anchor??town.centre;
+  return town.slots.filter(slot=>slot.slot>=town.initialCount&&!taken.has(slot.slot)&&!blocked.has(slot.slot)).map(slot=>({slot,cut:cut(slot)?1:0,distance:Math.hypot(slot.x-from.x,slot.z-from.z)})).sort((a,b)=>a.cut-b.cut||a.distance-b.distance||a.slot.slot-b.slot.slot).slice(0,limit).map(item=>item.slot);
 }
-
-/** Gives every displaced finished building its nearest spare plot, without checking paths.
- * For callers that have no door data (the old generator functions); layout.ts checks paths. */
-export function settlePending(terrain:GridTerrain,resolved:ResolvedPlots,seed:number,available:AssetAvailable=baselineAvailable):TownPlot[] {
-  const out:TownPlot[]=[];
-  for(const town of resolved.towns)for(const item of [...town.pending].sort((a,b)=>a.ordinal-b.ordinal)){
-    if(item.site)continue;
-    const slot=spareSlots(town,item,1)[0];if(!slot)continue;
-    town.taken.add(slot.slot);out.push(plotRecord(terrain,resolved.plan,town.town,slot,item,seed,available,{relocated:true}));
+/** Places one entry: on its own plot if `accept` takes it there, else on the first
+ * relocation plot `accept` takes. Call for every entry of a town in order. Returns the
+ * plot record, or null if no plot is left. `accept` is where layout.ts checks the path. */
+export function placeEntry(terrain:GridTerrain,resolved:ResolvedPlots,town:ResolvedTown,entry:TownEntry,accept:(plot:TownPlot,slot:PlanSlot,relocated:boolean)=>boolean=()=>true,cut?:(slot:PlanSlot)=>boolean,tries=6):TownPlot|null {
+  const {home}=entry;
+  if(home&&!town.blocked.has(home.slot)&&!town.taken.has(home.slot)){
+    const plot=entryRecord(terrain,resolved,town,entry,home,false);if(accept(plot,home,false)){town.taken.add(home.slot);return plot;}
+    town.blocked.add(home.slot);
   }
-  return out;
+  let left=tries;
+  for(const slot of relocationSlots(town,entry,cut)){
+    // A plot behind a track is the last resort, and not worth more than one look.
+    if(cut?.(slot)&&left<tries)break;
+    const plot=entryRecord(terrain,resolved,town,entry,slot,true);if(accept(plot,slot,true)){town.taken.add(slot.slot);return plot;}
+    if(--left<=0)break;
+  }
+  return null;
 }
+export const entryRecord=(terrain:GridTerrain,resolved:ResolvedPlots,town:ResolvedTown,entry:TownEntry,slot:PlanSlot,relocated:boolean):TownPlot=>plotRecord(terrain,resolved.plan,town.town,slot,entry,resolved.seed,resolved.available,{...(relocated?{relocated:true}:{}),...(entry.site?{underConstruction:true}:{})});
 
-/** Buildings on their own plot in day-one order, fixtures in between as they always were,
- * then the buildings built since. */
-export function listPlots(resolved:ResolvedPlots):TownPlot[] {
+/** Finished buildings in day-one order with the fixtures in between as they always were,
+ * then the buildings built since. Without door data nothing checks paths here; layout.ts does. */
+export function listPlots(terrain:GridTerrain,resolved:ResolvedPlots):TownPlot[] {
   const {plan,towns}=resolved,fixtureById=new Map(resolved.fixtures.map(item=>[item.id,item])),out:TownPlot[]=[],listed=new Set<string>();
-  const settledBy=towns.map(town=>new Map(town.settled.map(item=>[item.ordinal,item])));
+  const placed=towns.map(town=>{const byOrdinal=new Map<number,TownPlot>();for(const entry of town.entries){const plot=placeEntry(terrain,resolved,town,entry);if(plot&&!entry.site)byOrdinal.set(entry.ordinal,plot);}return byOrdinal;});
   for(const entry of plan.order){
-    if('town' in entry){const building=settledBy[entry.town]!.get(entry.slot);if(building){out.push(building.plot);listed.add(building.plot.id);}}
+    if('town' in entry){const plot=placed[entry.town]!.get(entry.slot);if(plot&&!plot.relocated){out.push(plot);listed.add(plot.id);}}
     else{const fixture=fixtureById.get(plan.fixtures[entry.fixture]!.id);if(fixture)out.push(fixture);}
   }
-  for(const town of towns)for(const building of town.settled)if(!listed.has(building.plot.id))out.push(building.plot);
+  for(const town of placed)for(const plot of town.values())if(!listed.has(plot.id))out.push(plot);
   return out;
 }

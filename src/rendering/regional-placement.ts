@@ -2,7 +2,7 @@ import type {GameState} from '../domain/model.js';
 import type {GridTerrain} from '../world/terrain.js';
 import {SeededRandom} from '../world/random.js';
 import {compileGraph} from '../rail/graph.js';
-import {listPlots,resolveTownPlots,settlePending} from './town/plots.js';
+import {listPlots,resolveTownPlots} from './town/plots.js';
 import {readTownViews} from './town/town-state.js';
 import type {SceneryPlacement} from './scenery-placement.js';
 import type {AccessPlot} from '../world/settlement-access.js';
@@ -18,7 +18,7 @@ function clearOfRails(state:Readonly<GameState>):(x:number,z:number,r:number)=>b
 export function generateRegionalPlots(terrain:GridTerrain,state:Readonly<GameState>):RegionalPlot[] {
  const resolved=resolveTownPlots(terrain,state,{views:readTownViews(state)});
  if(regionOf(state)==='arizona')return resolved.fixtures as RegionalPlot[];
- return [...listPlots(resolved),...settlePending(terrain,resolved,state.world.seed)] as RegionalPlot[];
+ return listPlots(terrain,resolved) as RegionalPlot[];
 }
 export function generateRegionalScenery(terrain:GridTerrain,state:Readonly<GameState>,count=26000):SceneryPlacement[] {
  const region=regionOf(state),arizona=region==='arizona',random=new SeededRandom(state.world.seed^0x751abc),clear=clearOfRails(state),out:SceneryPlacement[]=[],nuclei=Array.from({length:700},()=>({x:random.next()*terrain.widthM,z:random.next()*terrain.depthM}));

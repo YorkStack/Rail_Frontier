@@ -1,6 +1,6 @@
 import type {GameState} from '../domain/model.js';
 import type {GridTerrain} from '../world/terrain.js';
-import {listPlots,resolveTownPlots,settlePending,type TownPlot} from './town/plots.js';
+import {listPlots,resolveTownPlots,type TownPlot} from './town/plots.js';
 import {readTownViews} from './town/town-state.js';
 
 export type SettlementComposition='harbour-row'|'farm-courts'|'mountain-terraces'|'industry';
@@ -19,5 +19,5 @@ export const placementViews=(state:Full)=>state.operations?.townDevelopment?read
  * their place and id. Paths and construction sites come from town/layout.ts. */
 export function generateNorwaySettlements(terrain:GridTerrain,state:PlacementState,housesPerTown?:number):ReadonlyArray<BuildingPlacement> {
   const full=withPlacementDefaults(state),views=placementViews(full),resolved=resolveTownPlots(terrain,full,{...(views?{views}:{}),...(housesPerTown===undefined?{}:{norwayHousesPerTown:housesPerTown})});
-  return [...listPlots(resolved),...settlePending(terrain,resolved,full.world.seed)] as BuildingPlacement[];
+  return listPlots(terrain,resolved) as BuildingPlacement[];
 }

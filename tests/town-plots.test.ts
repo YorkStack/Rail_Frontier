@@ -4,7 +4,7 @@ import {townRegions,townWorld,legacyDigest} from './town-fixture.js';
 import {generateNorwaySettlements} from '../src/rendering/settlement-placement.js';
 import {generateArizonaSettlements} from '../src/rendering/arizona-settlement-placement.js';
 import {generateRegionalPlots} from '../src/rendering/regional-placement.js';
-import {growthSlots,railMask,resolveTownPlots,settlePending,listPlots,townAnchor,townPlotPlan,PLOT_GAP_M,TRACK_CLEARANCE_M,type TownPlot} from '../src/rendering/town/plots.js';
+import {growthSlots,railMask,resolveTownPlots,listPlots,townAnchor,townPlotPlan,PLOT_GAP_M,TRACK_CLEARANCE_M,type TownPlot} from '../src/rendering/town/plots.js';
 import {readTownViews} from '../src/rendering/town/town-state.js';
 import {townPlan as growthRules} from '../src/content/town-growth.js';
 import {createNorwayPreviewState} from '../src/content/norway-preview.js';
@@ -12,7 +12,7 @@ import {EngineeredTerrain} from '../src/world/engineered-terrain.js';
 import type {GameState} from '../src/domain/model.js';
 import type {GridTerrain} from '../src/world/terrain.js';
 
-const townPlots=(terrain:GridTerrain,state:GameState):TownPlot[]=>{const resolved=resolveTownPlots(terrain,state,{views:readTownViews(state)});return [...listPlots(resolved),...settlePending(terrain,resolved,state.world.seed)].filter(plot=>plot.ordinal!==undefined);};
+const townPlots=(terrain:GridTerrain,state:GameState):TownPlot[]=>{const resolved=resolveTownPlots(terrain,state,{views:readTownViews(state)});return listPlots(terrain,resolved).filter(plot=>plot.ordinal!==undefined);};
 
 test('a new company sees the towns it always saw: day-one plots are unchanged in every region',()=>{
   // Digests of the generators as they were before plots became fixed (main at 9a6a841).
@@ -63,12 +63,13 @@ test('new buildings take the plots nearest the first station and never move the 
   assert.ok(anchor);const order=growthSlots(plan,anchor);
   for(let i=1;i<order.length;i++)assert.ok(Math.hypot(order[i]!.x-anchor.x,order[i]!.z-anchor.z)>=Math.hypot(order[i-1]!.x-anchor.x,order[i-1]!.z-anchor.z));
   const grown=(count:number)=>{const next=structuredClone(state);next.operations.townDevelopment[town.id]!.buildings=Array.from({length:count},(_,i)=>({ordinal:15+i,slot:15+i,year:1900,generation:0}));return townPlots(terrain,next).filter(plot=>plot.townId===town.id);};
-  const three=grown(3),twenty=grown(20),free=order.filter(slot=>!railMask(state).nearTrack(slot.x,slot.z,TRACK_CLEARANCE_M));
+  const three=grown(3),twenty=grown(20),mask=railMask(state);
   assert.equal(three.length,18);assert.equal(twenty.length,35);
-  // Ordinal 15 owns the growth plot nearest the station; if a track covers that plot, it stands on a spare instead.
-  const first=three.find(plot=>plot.ordinal===15)!;if(free[0]===order[0])assert.equal(first.slot,order[0]!.slot);else assert.equal(first.relocated,true);
+  // The town fills the usable plots nearest its station: nothing is built far out while near plots are free.
+  const distance=(p:{x:number;z:number})=>Math.hypot(p.x-anchor.x,p.z-anchor.z),usable=plan.slots.filter(slot=>slot.slot>=plan.initialCount&&!mask.nearTrack(slot.x,slot.z,TRACK_CLEARANCE_M)).map(distance).sort((a,b)=>a-b);
+  for(const plot of twenty.filter(item=>item.ordinal!>=15)){assert.equal(mask.nearTrack(plot.x,plot.z,TRACK_CLEARANCE_M),false);assert.ok(distance(plot)<=usable[34]!+1e-6,`ordinal ${plot.ordinal} stands among the nearest plots`);}
   for(const plot of three)assert.deepEqual(twenty.find(item=>item.id===plot.id),plot);
   assert.equal(new Set(twenty.map(plot=>plot.plotId)).size,twenty.length);
   // Every sixth new building is a shop.
-  assert.deepEqual(twenty.filter(plot=>plot.role==='shop').map(plot=>plot.ordinal).sort((a,b)=>a-b),[17,23,29]);
+  assert.deepEqual(twenty.filter(plot=>plot.role==='shop').map(plot=>plot.ordinal!).sort((a,b)=>a-b),[17,23,29]);
 });
