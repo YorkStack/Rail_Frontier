@@ -23,6 +23,8 @@ export const RESIDENTS_PER_REPLACEMENT=10;
 
 export const MATERIAL_STORE=TOWN_MATERIAL_STORE;
 export const LOCAL_SUPPLY_PER_DAY=4;
+/** Carts leave this much at the producer, so the paying railway is served first. */
+export const LOCAL_SUPPLY_RESERVE=14;
 export const MATERIAL_BONUS_PER_UNIT:Money=2_000;
 
 export const REPLACEMENT_MIN_AGE_YEARS=40;

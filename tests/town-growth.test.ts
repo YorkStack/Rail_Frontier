@@ -52,9 +52,9 @@ test('residents equal natural growth plus finished buildings; phases rise and ne
   evaluateObjectives(state);assert.equal(state.objectiveProgress['town-buildings'],completedBuildings(state,town));assert.equal(state.objectiveProgress['town-phase'],1);assert.ok(state.operations.completedObjectives.includes('town-buildings'));
 });
 test('Sundvik is supplied by its own sawmill without income once a station covers both',()=>{
-  const state=line(),sawmill=state.industries.find(item=>item.definitionId==='sawmill')!;sawmill.inventory.lumber=6;const cash=state.company.cash;
+  const state=line(),sawmill=state.industries.find(item=>item.definitionId==='sawmill')!;sawmill.inventory.lumber=20;const cash=state.company.cash;
   advanceTownDevelopment(state,new Set());assert.equal(state.operations.townDevelopment['town:2']!.materialStock,4);advanceTownDevelopment(state,new Set());
-  assert.equal(state.operations.townDevelopment['town:2']!.materialStock,6);assert.equal(state.operations.townDevelopment['town:3']!.materialStock,0);assert.equal(sawmill.inventory.lumber,undefined);assert.equal(state.operations.townEconomy['town:2']!.lumberDemand,114);assert.equal(state.company.cash,cash);
+  assert.equal(state.operations.townDevelopment['town:2']!.materialStock,6);assert.equal(state.operations.townDevelopment['town:3']!.materialStock,0);assert.equal(sawmill.inventory.lumber,14,'the railway keeps a full day of output');assert.equal(state.operations.townEconomy['town:2']!.lumberDemand,114);assert.equal(state.company.cash,cash);
 });
 test('a full town renews old buildings of earlier eras, spares protected ones and respects the yearly limit',()=>{
   const state=createNorwayGameState(),town=townOf(state),plan=townPlan(state.world.biomeId);

@@ -1,5 +1,5 @@
 import {
-  activityPoints,DEMOLITION_QUARTER_DAYS,FIRST_SERVICE_POINTS,GROWTH_POINTS_PER_SITE,LOCAL_CART_QUARTER_DAYS,LOCAL_SUPPLY_PER_DAY,MAIL_WAITING_DAYS,MATERIAL_STORE,MAX_ACTIVE_SITES,
+  activityPoints,DEMOLITION_QUARTER_DAYS,FIRST_SERVICE_POINTS,GROWTH_POINTS_PER_SITE,LOCAL_CART_QUARTER_DAYS,LOCAL_SUPPLY_PER_DAY,LOCAL_SUPPLY_RESERVE,MAIL_WAITING_DAYS,MATERIAL_STORE,MAX_ACTIVE_SITES,
   NATURAL_GROWTH_PER_100K,PROTECTED_ONE_IN,REPLACEMENT_EVERY_NTH_SITE,REPLACEMENT_MIN_AGE_YEARS,REPLACEMENT_SHARE_PER_YEAR,RESIDENTS_PER_BUILDING,RESIDENTS_PER_REPLACEMENT,
   SATISFACTION_DAYS,STAGE_MATERIALS,STAGE_QUARTER_DAYS,STARTING_AGE_YEARS,SUPPLIED_QUARTER_DAYS,townPlan
 } from '../content/town-growth.js';
@@ -47,8 +47,8 @@ export function localProducers(state:Readonly<GameState>,townId:Id<'town'>):Indu
 function supplyLocally(state:GameState,town:Town,development:TownDevelopment):void {
   const material=townPlan(state.world.biomeId).material;let wanted=Math.min(LOCAL_SUPPLY_PER_DAY,MATERIAL_STORE-development.materialStock);
   if(wanted>0)for(const industry of localProducers(state,town.id)) {
-    const available=industry.inventory[material]??0,moved=Math.min(wanted,available);if(moved<=0)continue;
-    if(moved===available)delete industry.inventory[material];else industry.inventory[material]=available-moved;
+    const available=industry.inventory[material]??0,moved=Math.min(wanted,available-LOCAL_SUPPLY_RESERVE);if(moved<=0)continue;
+    industry.inventory[material]=available-moved;
     development.materialStock+=moved;development.materialReceived+=moved;wanted-=moved;
   }
 }
