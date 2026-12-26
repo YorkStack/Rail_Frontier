@@ -79,10 +79,10 @@ export const worksSites:readonly WorksSite[]=[
     {ground:'land',main:[{model:'shared-goods-shed-1900-1'}],halfM:[10.3,4.7],yardM:[22,18],props:[bulk([-13,-11.5],'coal',0),bulk([0,-11.5],'coal',0),bulk([13,-11.5],'coal',0),{model:'shared-yard-crane-1900',at:[15.5,2]},worker('worker_1','shared-yard-porter')]},
     quay([])]},
   {definitionId:'freight-port',regions:['rhine'],groups:[
-    {ground:'land',main:[{model:'shared-goods-shed-1900-1'}],halfM:[10.3,4.7],yardM:[28,13],props:[{model:'shared-yard-ramp-1900',at:[-18.5,1]},{model:'shared-yard-crane-1900',at:[15.5,2]},worker('worker_1','shared-yard-porter')]},
+    {ground:'land',main:[{model:'shared-goods-shed-1900-1'}],halfM:[10.3,4.7],yardM:[22,13],props:[{model:'shared-yard-crane-1900',at:[15.5,2]},worker('worker_1','shared-yard-porter')]},
     quay([{model:'shared-harbour-crane-1900',anchor:'crane_2'}])]},
   {definitionId:'freight-port',regions:['tyne'],groups:[
-    {ground:'land',main:[{model:'shared-goods-shed-1900-1'}],halfM:[10.3,4.7],yardM:[28,13],props:[{model:'shared-yard-ramp-1900',at:[-18.5,1]},{model:'shared-yard-crane-1900',at:[15.5,2]},worker('worker_1','shared-yard-porter')]},
+    {ground:'land',main:[{model:'shared-goods-shed-1900-1'}],halfM:[10.3,4.7],yardM:[22,13],props:[{model:'shared-yard-crane-1900',at:[15.5,2]},worker('worker_1','shared-yard-porter')]},
     quay([{model:'shared-harbour-crane-1900',anchor:'crane_2'},{model:'shared-ship-coaster-1900',anchor:'berth_1',at:[0,-2],yaw:Math.PI/2,afloat:true},
       {model:'shared-fishing-boat-1900',at:[-74,-26],yaw:.5,afloat:true},{model:'shared-fishing-boat-1900',at:[79,-33],yaw:-2.2,afloat:true}]),
     {ground:'shore',main:[{model:'tyne-staith-1900-1'}],halfM:[30,8.4],water:{axis:'+x',outM:19},props:[worker('worker_1'),worker('worker_2','shared-yard-porter')]}]},
@@ -102,6 +102,7 @@ export const worksRegisteredOnly:Readonly<Record<string,string>>={
   'shared-farmstead-1900-1':'farm: industry not simulated yet','shared-farm-sheaves':'farm fields: industry not simulated yet','shared-farm-plough-team-1900':'farm fields: industry not simulated yet',
   'shared-workshop-1900-1':'workshop: industry not simulated yet','norway-fishing-harbour-1900-1':'fishing harbour: no simulation, no site in the content','tyne-fish-quay-1900-1':'fish quay: no simulation, no site in the content',
   'shared-fish-crates':'fish quay stock: industry not simulated yet','norway-goods-shed-1900-1':'goods yard of a grown station: station growth is not built yet',
+  'shared-yard-ramp-1900':'goods yard of a grown station: station growth is not built yet',
   'shared-buffer-stop':'placed by the network programmer','shared-signal-semaphore-1900':'placed by the network programmer','shared-signal-light-1960':'placed by the network programmer','shared-switch-stand-1900':'placed by the network programmer'
 };
 

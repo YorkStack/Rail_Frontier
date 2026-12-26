@@ -113,7 +113,7 @@ test('the motion hook patches the standard and the depth shader once and keeps t
 const flat=new Heightfield(81,81,25,Float64Array.from({length:81*81},(_,i)=>Math.max(-6,Math.min(6,((i%81)*25-300)*.12))),0);
 const flatAnchors:Record<string,WorksAnchors>={
   'shared-goods-shed-1900-1':{rail_side:[0,0,7.5],worker_1:[2.5,0,4.7]},'shared-harbour-quay-1900-1':{rail_side:[0,6,9.6],waterline:[0,3.6,0],crane_1:[0,6,-8.1],crane_2:[38,6,-8.1],berth_1:[0,3.6,-17.5],worker_1:[5,6,-4],worker_2:[-14,6,-6],worker_3:[34,6,-2]},
-  'shared-harbour-crane-1900':{},'shared-yard-ramp-1900':{},'shared-yard-crane-1900':{},'shared-yard-porter':{},'shared-works-labourer':{},'shared-ship-coaster-1900':{waterline:[0,2.9,0]},'shared-fishing-boat-1900':{waterline:[0,.8,0]},
+  'shared-harbour-crane-1900':{},'shared-yard-crane-1900':{},'shared-yard-porter':{},'shared-works-labourer':{},'shared-ship-coaster-1900':{waterline:[0,2.9,0]},'shared-fishing-boat-1900':{waterline:[0,.8,0]},
   'tyne-staith-1900-1':{rail_side:[-30,12.5,0],waterline:[0,6.5,0],berth_1:[0,6.5,-15],worker_1:[9,12.5,3.8],worker_2:[-22,12.5,-3.8]},'tyne-colliery-1900-1':{rail_side:[0,0,30],worker_1:[6,0,22],worker_2:[-8,0,22]},'shared-stockpile-bulk':{}
 };
 const flatWorld=(industries:Industry[],edges:unknown[]=[],nodes:unknown[]=[],obstacles:{x:number;z:number;radiusM:number}[]=[])=>({terrain:flat,region:'tyne' as const,year:1900,level:()=>1,anchors:(model:string)=>flatAnchors[model],obstacles,

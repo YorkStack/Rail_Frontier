@@ -43,16 +43,16 @@ export interface WorksDiagnostics {
   models:string[];
 }
 export interface WorksSiteReport {id:string;definitionId:string;models:string[];running:boolean;reason:string;forced:ForcedWork;fill:number;localTimeS:number;position:{x:number;y:number;z:number}}
-export interface WorksProbe {force(industryId:string,mode:ForcedWork):boolean;sites():WorksSiteReport[];diagnostics():WorksDiagnostics;/** Aims the camera at a point from an offset in metres. */look(target:{x:number;y:number;z:number},offset:{x:number;y:number;z:number}):void;/** Placed models, for evidence shots. */instances():{model:string;siteId:string;x:number;y:number;z:number}[]}
+export interface WorksProbe {force(industryId:string,mode:ForcedWork):boolean;sites():WorksSiteReport[];diagnostics():WorksDiagnostics;/** Aims the camera at a point from an offset in metres. */look(target:{x:number;y:number;z:number},offset:{x:number;y:number;z:number}):void;/** Placed models, for evidence shots. */instances():{model:string;siteId:string;x:number;y:number;z:number}[];/** Hides or shows everything this module draws, to measure what it costs. */show(visible:boolean):void}
 
 /** A building plot as the settlement placement emits it. */
 export interface LegacyPlot {id:string;assetId:string;x:number;z:number;townId:string|null;composition?:string;footprintRadiusM:number;scale:number}
 interface ModelInfo {anchors:WorksAnchors;emitters:{at:readonly [number,number,number];kind:SmokeEmitter['kind']}[]}
-interface Slot {readonly instance:WorksInstance;readonly index:number;readonly batches:ModelBatches;readonly matrix:THREE.Matrix4;readonly position:THREE.Vector3;lod:0|1|-1}
+interface Slot {readonly instance:WorksInstance;readonly index:number;readonly batches:ModelBatches;readonly matrix:THREE.Matrix4;readonly position:THREE.Vector3;/** World bounds of this instance with room for its moving parts. */readonly bounds:THREE.Sphere;lod:0|1|-1}
 interface ModelBatches {readonly model:string;readonly near:WorkBatch;readonly far:WorkBatch;readonly instances:WorkInstances;readonly slots:Slot[];readonly triangles:[number,number]}
 interface Site {readonly id:string;readonly industryId:string|null;readonly slots:Slot[];readonly emitters:SmokeEmitter[];readonly fills:WorksFill[];signature:string;status:WorkStatus|null;variant:string}
 
-const NEAR_M=300,HYSTERESIS=1.15,PROP_RANGE_M=600,FIGURE_RANGE_M=420,FIGURE_NEAR_M=70,STATE_INTERVAL_S=.5,SMOKE_INTERVAL_S=.5;
+const NEAR_M=300,HYSTERESIS=1.15,PROP_RANGE_M=450,FIGURE_RANGE_M=220,FIGURE_NEAR_M=70,STATE_INTERVAL_S=.5,SMOKE_INTERVAL_S=.5;
 const ZERO=new THREE.Matrix4().makeScale(0,0,0);
 const reducedMotion=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null;
 const debug=import.meta.env?.DEV===true||import.meta.env?.MODE==='test';
@@ -144,21 +144,21 @@ export class WorksRenderer {
       const near=new WorkBatch(meshes[0].geometry,meshes[0].material as THREE.Material,items.length,this.uniforms,{instances,depthMaterial:this.depthMaterial,castShadow:true});
       const far=new WorkBatch(meshes[1].geometry,meshes[1].material as THREE.Material,items.length,this.uniforms,{instances,depthMaterial:this.depthMaterial,castShadow:main});
       const batches:ModelBatches={model,near,far,instances,slots:[],triangles:[triangleCount(near.mesh.geometry),triangleCount(far.mesh.geometry)]};
-      const reflect=items.some(item=>item.waterside),tinted=items.some(item=>item.tint!==null),sphere=new THREE.Sphere(),part=new THREE.Sphere();sphere.radius=-1;
+      const reflect=items.some(item=>item.waterside),tinted=items.some(item=>item.tint!==null);
       near.mesh.geometry.computeBoundingSphere();
       items.forEach((item,index)=>{
         dummy.position.set(item.x,item.y,item.z);dummy.rotation.set(0,item.yaw,0);dummy.scale.setScalar(1);dummy.updateMatrix();
-        const slot:Slot={instance:item,index,batches,matrix:dummy.matrix.clone(),position:dummy.position.clone(),lod:-1};batches.slots.push(slot);
+        const bounds=near.mesh.geometry.boundingSphere!.clone().applyMatrix4(dummy.matrix);bounds.radius+=6;
+        const slot:Slot={instance:item,index,batches,matrix:dummy.matrix.clone(),position:dummy.position.clone(),bounds,lod:-1};batches.slots.push(slot);
         near.mesh.setMatrixAt(index,ZERO);far.mesh.setMatrixAt(index,ZERO);
         if(tinted){const colour=new THREE.Color(item.tint?cargoTint(item.tint):'#ffffff');near.mesh.setColorAt(index,colour);far.mesh.setColorAt(index,colour);}
-        // Equal models start out of step; moving parts may reach a little past the resting bounds.
+        // Equal models start out of step.
         instances.init(index,{running:true,fill:1,state:0,phaseS:((index*7.31+item.x*.013+item.z*.007)%1+1)%1*40});
-        part.copy(near.mesh.geometry.boundingSphere!).applyMatrix4(slot.matrix);part.radius+=6;if(sphere.radius<0)sphere.copy(part);else sphere.union(part);
         const site=siteOf(item.siteId);site.slots.push(slot);if(!site.fills.includes(item.fill))site.fills.push(item.fill);
-        for(const emitter of this.info.get(model)?.emitters??[])site.emitters.push({position:new THREE.Vector3(...emitter.at).applyMatrix4(slot.matrix),kind:emitter.kind,sizeM:emitter.kind==='steam'?1.5:emitter.kind==='lamp'?2.6:Math.min(5,1.7+emitter.at[1]*.09),startAt:item.scenery||emitter.kind==='lamp'?-1e6:Infinity,stopAt:item.scenery||emitter.kind==='lamp'?Infinity:-Infinity});
+        for(const emitter of this.info.get(model)?.emitters??[])site.emitters.push({position:new THREE.Vector3(...emitter.at).applyMatrix4(slot.matrix),kind:emitter.kind,sizeM:emitter.kind==='steam'?1.5:emitter.kind==='lamp'?1.5:Math.min(5,1.7+emitter.at[1]*.09),startAt:item.scenery||emitter.kind==='lamp'?-1e6:Infinity,stopAt:item.scenery||emitter.kind==='lamp'?Infinity:-Infinity});
       });
       for(const [lod,batch] of [near,far].entries()){
-        const mesh=batch.mesh;mesh.name=`works:${model}:lod${lod}`;mesh.boundingSphere=sphere.clone();mesh.visible=false;mesh.matrixAutoUpdate=false;mesh.userData.noReflection=!reflect;mesh.userData.worksModel=model;
+        const mesh=batch.mesh;mesh.name=`works:${model}:lod${lod}`;mesh.boundingSphere=new THREE.Sphere();mesh.visible=false;mesh.matrixAutoUpdate=false;mesh.userData.noReflection=!reflect;mesh.userData.worksModel=model;
         if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;this.group.add(mesh);
       }
       this.batches.push(batches);
@@ -233,8 +233,10 @@ export class WorksRenderer {
         if(lod!==slot.lod){slot.lod=lod;batches.near.mesh.setMatrixAt(slot.index,lod===0?slot.matrix:ZERO);batches.far.mesh.setMatrixAt(slot.index,lod===1?slot.matrix:ZERO);changed=true;}
         if(lod===0)near=true;else if(lod===1)far=true;
       }
-      if(changed){batches.near.mesh.instanceMatrix.needsUpdate=true;batches.far.mesh.instanceMatrix.needsUpdate=true;}
-      batches.near.mesh.visible=near;batches.far.mesh.visible=far;
+      batches.near.mesh.visible=near;batches.far.mesh.visible=far;if(!changed)continue;
+      batches.near.mesh.instanceMatrix.needsUpdate=true;batches.far.mesh.instanceMatrix.needsUpdate=true;
+      // Each level is culled by the instances it shows, so a quay 12 km away costs no draw here.
+      for(const [lod,mesh] of [batches.near.mesh,batches.far.mesh].entries()){const sphere=mesh.boundingSphere!;sphere.radius=-1;for(const slot of batches.slots)if(slot.lod===lod){if(sphere.radius<0)sphere.copy(slot.bounds);else sphere.union(slot.bounds);}}
     }
   }
 
@@ -306,7 +308,7 @@ void main() {`).replace('#include <color_fragment>','#include <color_fragment>\n
   }
   private attachProbe():void {
     const probe=(globalThis as {__railProbe?:{works?:WorksProbe}}).__railProbe;if(!probe)return;this.probed=true;
-    this.probe={force:(id,mode)=>this.force(id,mode),sites:()=>this.siteReports(),diagnostics:()=>this.diagnostics(),look:(target,offset)=>{this.context.controlsTarget().set(target.x,target.y,target.z);this.context.camera.position.set(target.x+offset.x,target.y+offset.y,target.z+offset.z);},instances:()=>this.batches.flatMap(item=>item.slots.map(slot=>({model:item.model,siteId:slot.instance.siteId,x:slot.position.x,y:slot.position.y,z:slot.position.z})))};probe.works=this.probe;
+    this.probe={force:(id,mode)=>this.force(id,mode),sites:()=>this.siteReports(),diagnostics:()=>this.diagnostics(),look:(target,offset)=>{this.context.controlsTarget().set(target.x,target.y,target.z);this.context.camera.position.set(target.x+offset.x,target.y+offset.y,target.z+offset.z);},show:visible=>{this.group.visible=visible;},instances:()=>this.batches.flatMap(item=>item.slots.map(slot=>({model:item.model,siteId:slot.instance.siteId,x:slot.position.x,y:slot.position.y,z:slot.position.z})))};probe.works=this.probe;
   }
 
   private release():void {
