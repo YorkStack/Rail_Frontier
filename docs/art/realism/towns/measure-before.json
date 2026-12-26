@@ -3,19 +3,19 @@
   "world": "norway",
   "view": "entry",
   "calls": {
-   "shadowAndMain": 104,
-   "main": 67,
-   "shadow": 37,
-   "reflection": 47,
+   "shadowAndMain": 113,
+   "main": 73,
+   "shadow": 40,
+   "reflection": 54,
    "post": 8,
    "ui": 0,
-   "total": 159
+   "total": 175
   },
   "triangles": {
-   "main": 1163927,
-   "shadow": 22980,
-   "reflection": 1083733,
-   "total": 2270648
+   "main": 1117000,
+   "shadow": 26338,
+   "reflection": 1036728,
+   "total": 2180074
   },
   "buildings": 51
  },
@@ -23,19 +23,19 @@
   "world": "norway",
   "view": "village",
   "calls": {
-   "shadowAndMain": 131,
-   "main": 100,
-   "shadow": 31,
-   "reflection": 54,
+   "shadowAndMain": 163,
+   "main": 130,
+   "shadow": 33,
+   "reflection": 56,
    "post": 8,
    "ui": 0,
-   "total": 193
+   "total": 227
   },
   "triangles": {
-   "main": 1747644,
-   "shadow": 22731,
-   "reflection": 1663082,
-   "total": 3433465
+   "main": 1666031,
+   "shadow": 28047,
+   "reflection": 1396604,
+   "total": 3090690
   },
   "buildings": 51
  },
@@ -43,19 +43,19 @@
   "world": "norway",
   "view": "shore",
   "calls": {
-   "shadowAndMain": 166,
-   "main": 127,
+   "shadowAndMain": 232,
+   "main": 193,
    "shadow": 39,
-   "reflection": 51,
+   "reflection": 56,
    "post": 8,
    "ui": 0,
-   "total": 225
+   "total": 296
   },
   "triangles": {
-   "main": 1597136,
-   "shadow": 41873,
-   "reflection": 1428808,
-   "total": 3067825
+   "main": 1603762,
+   "shadow": 41563,
+   "reflection": 939076,
+   "total": 2584409
   },
   "buildings": 51
  },
@@ -63,19 +63,19 @@
   "world": "norway",
   "view": "forest-edge",
   "calls": {
-   "shadowAndMain": 136,
-   "main": 101,
+   "shadowAndMain": 167,
+   "main": 132,
    "shadow": 35,
-   "reflection": 47,
+   "reflection": 56,
    "post": 8,
    "ui": 0,
-   "total": 191
+   "total": 231
   },
   "triangles": {
-   "main": 1665590,
-   "shadow": 28350,
-   "reflection": 1488829,
-   "total": 3182777
+   "main": 1588309,
+   "shadow": 32050,
+   "reflection": 1278997,
+   "total": 2899364
   },
   "buildings": 51
  },
@@ -83,19 +83,19 @@
   "world": "norway",
   "view": "regional",
   "calls": {
-   "shadowAndMain": 113,
-   "main": 113,
+   "shadowAndMain": 179,
+   "main": 179,
    "shadow": 0,
    "reflection": 0,
    "post": 8,
    "ui": 0,
-   "total": 121
+   "total": 187
   },
   "triangles": {
-   "main": 1218224,
+   "main": 1225870,
    "shadow": 0,
    "reflection": 0,
-   "total": 1218232
+   "total": 1225878
   },
   "buildings": 51
  },
@@ -112,12 +112,12 @@
    "total": 115
   },
   "triangles": {
-   "main": 948122,
+   "main": 928628,
    "shadow": 38474,
-   "reflection": 859149,
-   "total": 1845753
+   "reflection": 838849,
+   "total": 1805959
   },
-  "buildings": 201
+  "buildings": 195
  },
  {
   "world": "rhine",
@@ -132,12 +132,12 @@
    "total": 112
   },
   "triangles": {
-   "main": 980652,
+   "main": 957711,
    "shadow": 40138,
-   "reflection": 858122,
-   "total": 1878920
+   "reflection": 837822,
+   "total": 1835679
   },
-  "buildings": 201
+  "buildings": 195
  },
  {
   "world": "tyne",
@@ -152,10 +152,10 @@
    "total": 52
   },
   "triangles": {
-   "main": 1145368,
+   "main": 1143793,
    "shadow": 45201,
    "reflection": 0,
-   "total": 1190577
+   "total": 1189002
   },
   "buildings": 208
  },

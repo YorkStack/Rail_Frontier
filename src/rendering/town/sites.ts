@@ -129,7 +129,7 @@ function animate(material:THREE.Material,uniforms:{rfTime:{value:number};rfSiteM
 
 export interface SiteTown {readonly townId:string;readonly centre:THREE.Vector3;readonly compositions:readonly SiteComposition[]}
 export interface Topping {readonly x:number;readonly y:number;readonly z:number;readonly startS:number;readonly townId:string}
-interface TownMeshes {near:THREE.Mesh|null;far:THREE.Mesh|null;centre:THREE.Vector3;radius:number;isNear:boolean}
+interface TownMeshes {near:THREE.Mesh|null;far:THREE.Mesh|null;centre:THREE.Vector3;isNear:boolean;/** Visual time after which nothing of this town is left to draw (only a topping-out tree was). */expiresS:number}
 const NEAR_ON_M=430,NEAR_OFF_M=510,FAR_M=2400;
 export const siteMotionLevel=(quality:GraphicsQuality):0|1|2=>quality.preset==='low'?0:quality.preset==='medium'?1:quality.preset==='high'?2:quality.shadows==='low'||quality.shadows==='off'?0:quality.shadows==='medium'?1:2;
 
@@ -171,9 +171,10 @@ export class ConstructionSites {
   /** Rebuilds the meshes of the towns given. `nowS` is the visual time; a stage that is new
    * since the last call rises from now, unless `animateChanges` is false (first build, reduced motion). */
   sync(towns:readonly SiteTown[],finished:readonly Omit<Topping,'startS'>[],nowS:number,animateChanges:boolean):void {
-    this.ensureAtlas();
     const stages=new Map<string,string>(),still=animateChanges?nowS:-1e6;
     this.toppings=this.toppings.filter(item=>nowS-item.startS<20&&nowS>=item.startS);if(animateChanges)for(const item of finished)this.toppings.push({...item,startS:nowS});
+    // The atlas is only painted once a town has something to show.
+    if(towns.length||this.toppings.length)this.ensureAtlas();
     for(const town of this.towns.values())this.release(town);this.towns.clear();
     this.counts={sites:0,idle:0,items:0,triangles:0};
     const ids=new Set([...towns.map(town=>town.townId),...this.toppings.map(item=>item.townId)]);
@@ -191,7 +192,7 @@ export class ConstructionSites {
         }
       }
       for(const topping of toppings)for(const builder of [near,far])this.boxes(builder,toppingBoxes,new THREE.Matrix4().makeTranslation(topping.x,topping.y,topping.z),new THREE.Vector3(topping.x,topping.y,topping.z),[4,0,0,topping.startS],[topping.y,-1e6],1);
-      const meshes:TownMeshes={near:low?null:this.mesh(near,`${townId}:near`,true),far:this.mesh(far,`${townId}:far`,low),centre:centre.clone(),radius:0,isNear:false};
+      const meshes:TownMeshes={near:low?null:this.mesh(near,`${townId}:near`,true),far:this.mesh(far,`${townId}:far`,low),centre:centre.clone(),isNear:false,expiresS:town?.compositions.length?Infinity:Math.max(...toppings.map(item=>item.startS))+17};
       this.counts.triangles+=((meshes.near??meshes.far)?.geometry.index?.count??0)/3;
       this.towns.set(townId,meshes);
     }
@@ -238,10 +239,12 @@ export class ConstructionSites {
   private readonly lastCamera=new THREE.Vector3(Infinity,0,0);
   /** Picks the near or the far mesh per town. Cheap, and skipped while the camera rests. */
   update(camera:THREE.Camera,visible:boolean):void {
-    this.group.visible=visible;if(!visible||this.lastCamera.distanceToSquared(camera.position)<16)return;this.lastCamera.copy(camera.position);
+    this.group.visible=visible;if(!visible)return;
+    for(const town of this.towns.values())if(this.uniforms.rfTime.value>town.expiresS){if(town.near)town.near.visible=false;if(town.far)town.far.visible=false;}
+    if(this.lastCamera.distanceToSquared(camera.position)<16)return;this.lastCamera.copy(camera.position);
     for(const town of this.towns.values()){
       const distance=town.centre.distanceTo(camera.position);town.isNear=distance<(town.isNear?NEAR_OFF_M:NEAR_ON_M);
-      const near=town.isNear&&town.near!==null;if(town.near)town.near.visible=near;if(town.far)town.far.visible=!near&&distance<FAR_M;
+      const live=this.uniforms.rfTime.value<=town.expiresS,near=live&&town.isNear&&town.near!==null;if(town.near)town.near.visible=near;if(town.far)town.far.visible=live&&!near&&distance<FAR_M;
     }
   }
   private release(town:TownMeshes):void {for(const mesh of [town.near,town.far])if(mesh){this.group.remove(mesh);mesh.geometry.dispose();}}
