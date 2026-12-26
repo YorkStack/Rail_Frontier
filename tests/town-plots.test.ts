@@ -4,7 +4,7 @@ import {townRegions,townWorld,legacyDigest} from './town-fixture.js';
 import {generateNorwaySettlements} from '../src/rendering/settlement-placement.js';
 import {generateArizonaSettlements} from '../src/rendering/arizona-settlement-placement.js';
 import {generateRegionalPlots} from '../src/rendering/regional-placement.js';
-import {growthSlots,railMask,resolveTownPlots,listPlots,townAnchor,townPlotPlan,PLOT_GAP_M,TRACK_CLEARANCE_M,type TownPlot} from '../src/rendering/town/plots.js';
+import {growthSlots,railMask,resolveTownPlots,listPlots,townAnchor,townPlotPlan,LARGE_RADIUS_M,PLOT_GAP_M,TRACK_CLEARANCE_M,type TownPlot} from '../src/rendering/town/plots.js';
 import {readTownViews} from '../src/rendering/town/town-state.js';
 import {townPlan as growthRules} from '../src/content/town-growth.js';
 import {createNorwayPreviewState} from '../src/content/norway-preview.js';
@@ -33,6 +33,8 @@ for(const region of townRegions)test(`${region}: the plan is fixed, roomy and fr
     assert.ok(growth.length>=town.cap-town.initialCount,`${town.townId} has a plot for every building up to its cap`);assert.ok(spares.length>=12,`${town.townId} keeps spare plots`);
     town.slots.forEach((slot,index)=>{assert.equal(slot.slot,index);assert.equal(slot.initialAssetId!==null,index<town.initialCount);});
   }
+  // A plot that may carry an 18 x 10 m building has room for it, also beside another such building.
+  for(const town of plan.towns)for(const slot of town.slots){if(!slot.roomy||slot.footprint==='large')continue;for(const other of town.slots){if(other===slot)continue;const need=LARGE_RADIUS_M+(other.slot>=town.initialCount?Math.max(LARGE_RADIUS_M,other.footprintRadiusM):other.footprintRadiusM)+PLOT_GAP_M;assert.ok(Math.hypot(slot.x-other.x,slot.z-other.z)>=need-1e-9,`${town.townId}: roomy plot ${slot.slot} is too close to ${other.slot}`);}}
   const all=plan.towns.flatMap(town=>town.slots);
   // Arizona's surveyed grid of day one was never checked for spacing; its new plots are.
   for(let i=0;i<all.length;i++)for(let j=0;j<i;j++){const a=all[i]!,b=all[j]!;if(region==='arizona'&&a.initialAssetId&&b.initialAssetId)continue;assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>=a.footprintRadiusM+b.footprintRadiusM+PLOT_GAP_M-1e-9,`${a.townId}:${a.slot} overlaps ${b.townId}:${b.slot}`);}

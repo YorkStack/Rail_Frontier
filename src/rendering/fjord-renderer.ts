@@ -245,7 +245,7 @@ export class FjordRenderer implements WorldRenderer {
     const old=group.getObjectByName('village-roads');if(old){group.remove(old);disposeObject(old);}
     const southwest=this.content.presentation.proceduralScenery==='southwest-study',year=currentYear(state);
     this.settlementPaths=layout.access;
-    group.add(createVillageRoads(this.terrain,this.settlementPaths.paths.map(path=>({points:path.points,width:path.width,surface:streetSurface(year,southwest,!southwest&&path.townId===state.towns[1]?.id,path.kind==='street')})),southwest));
+    group.add(createVillageRoads(this.terrain,this.settlementPaths.paths.map(path=>({points:path.points,width:path.width,surface:streetSurface(year,southwest,!southwest&&path.townId===state.towns[1]?.id,path.kind==='street')})),southwest,{year}));
     const oldCourts=group.getObjectByName('station-forecourts');if(oldCourts){group.remove(oldCourts);disposeObject(oldCourts);}const courts=new THREE.Group();courts.name='station-forecourts';for(const court of this.settlementPaths.forecourts)courts.add(createStationForecourt(court,this.terrain));group.add(courts);
     group.userData.roadEra=streetEra(currentYear(state));group.userData.roadTerrainRevision=state.operations.terrain.revision;
     this.realism.worldChanged(state,this.settlementPaths);

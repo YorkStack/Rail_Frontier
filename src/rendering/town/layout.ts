@@ -13,6 +13,7 @@ import type {GameState} from '../../domain/model.js';
 import type {GridTerrain} from '../../world/terrain.js';
 import {generateSettlementAccess,type SettlementAccess} from '../../world/settlement-access.js';
 import {pathDistance,pathValidator,routeSettlementPath,type PathEntrance,type PathObstacle,type PathPoint,type SettlementPath} from '../../world/settlement-paths.js';
+import {growCurve} from '../../world/street-curves.js';
 import {buildSettlementNavigation,SettlementNavigator} from '../../world/settlement-navigation.js';
 import {placedBuildingAccess,placedStationAccess,type BuildingAccess} from '../../world/building-access.js';
 import {baselineAvailable,buildingEras,classicHouses,type AssetAvailable,type BuildingEra} from './catalogue.js';
@@ -56,6 +57,7 @@ function stationSite(state:LayoutState,station:GameState['stations'][number]):{c
   return {center:node.position,yaw:station.layout.kind==='single-platform'?station.layout.orientationRad:other?Math.atan2(-(other.position.x-node.position.x),-(other.position.z-node.position.z)):0};
 }
 const NETWORK_STEP_M=8;
+const curveSeed=(text:string)=>{let h=0x811c9dc5;for(let i=0;i<text.length;i++)h=Math.imul(h^text.charCodeAt(i),0x01000193);return h>>>0;};
 const sampleInto=(network:PathPoint[],points:readonly PathPoint[])=>{for(let i=1;i<points.length;i++){const a=points[i-1]!,b=points[i]!,n=Math.ceil(pathDistance(a,b)/NETWORK_STEP_M);for(let j=1;j<=n;j++)network.push({x:a.x+(b.x-a.x)*j/n,z:a.z+(b.z-a.z)*j/n});}if(points[0])network.push(points[0]);};
 /** The road planner's own footprint test, for the few buildings added after it ran. */
 function clearOf(extra:readonly PathObstacle[]){
@@ -141,15 +143,18 @@ export function planTownLayout(terrain:GridTerrain,state:LayoutState,assets:Read
       const meet={x:slot.x+frontage.x*(half+3.6),z:slot.z+frontage.z*(half+3.6)},valid=validFor([...extraObstacles.filter(item=>item.id!==plot.id),obstacle]);
       // Only the network close by is a sensible goal for a house path.
       const goals=network.filter(point=>Math.hypot(point.x-meet.x,point.z-meet.z)<260);if(!goals.length)return null;
-      const lane=routeSettlementPath(meet,goals,valid,2.2);if(!lane)return null;
+      const straight=routeSettlementPath(meet,goals,valid,2.2);if(!straight)return null;
+      // A lane wanders a little, like the streets of the roads programmer; both ends stay where they are.
+      const lane=growCurve(straight,2.2,2.4,curveSeed(plot.plotId??plot.id),(a,b,width)=>valid(a,b,width));
       // The plot is good if the lane is; a model whose threshold does not fit is reported as unconnected.
       const door=doorFor(plot,slot,meet);
       return {obstacle,entrance:door?.entrance??null,paths:[{points:lane,width:2.2,kind:'door',townId,entranceId:plot.id},...(door?.paths??[])]};
     };
     const commit=(plot:TownPlot,result:Routed,solid=true)=>{
+      const muddy=plot.underConstruction===true;
       if(solid)extraObstacles.push(result.obstacle);if(result.entrance)extraEntrances.push(result.entrance);
       // Only the lane is something later buildings may join; thresholds belong to their model.
-      for(const [index,path] of result.paths.entries()){growthPaths.push(path);if(laidBase)lay(path);if(solid&&index===0){if(network.length)sampleInto(network,path.points);else lanes.push(path);}}
+      for(const [index,path] of result.paths.entries()){growthPaths.push(muddy?{...path,site:true}:path);if(laidBase)lay(path);if(solid&&index===0){if(network.length)sampleInto(network,path.points);else lanes.push(path);}}
       if(result.entrance)access[plot.id]=result.paths.length?'connected':hub?'blocked':'remote';else delete access[plot.id];
       grew=true;
     };

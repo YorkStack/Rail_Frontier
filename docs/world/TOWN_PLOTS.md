@@ -10,7 +10,7 @@ How towns are placed and drawn since the town-growth simulation (save schema 13)
 - The remaining slots are reserve plots from a separate random stream per town: gaps in the old rows first, then longer rows, then new rows, yards or grid rows. A town has 1.6 times its building cap in plots where the land allows it (Sundvik 96, Granli 90, Fjellhavn 96, Rhine and Tyne towns 144, Arizona 96).
 - In Norway the reserve begins with two rings of plots around the middle of the town, where a station usually goes. They are what fills first once the station stands there.
 - About a third of the reserve is marked `spare`. Spares are spread through the town and are not handed out to new ordinals.
-- A slot is `roomy` if no neighbour is closer than an 18 x 10 m building needs. Only roomy slots take models of that class.
+- A slot is `roomy` if it has room for an 18 x 10 m building even when a reserve neighbour carries one as well. Only roomy slots take models of that class.
 
 The simulation numbers buildings and knows no positions (`slot` equals `ordinal`). `growthSlots` orders the non-spare reserve by distance to the town's first station (lowest station id with that `townId`), so ordinal `startingBuildings + n` owns the n-th nearest plot and a town grows toward its station.
 
@@ -25,7 +25,7 @@ Because each placement depends only on the entries before it, a new building nev
 `planTownLayout` in `layout.ts` works in two steps.
 
 1. The day-one buildings that stand on their own plot, the fixtures and the stations go through the road planner (`generateSettlementAccess`) as before. This result depends on railway, stations and terrain only and is cached.
-2. Every other building and site gets a lane from the street side of its plot to the network that exists at that moment, and a threshold from the door of its model to the start of that lane. The lane depends on the plot alone. A replacement therefore changes only the threshold, and a layout computed from scratch equals one computed step by step.
+2. Every other building and site gets a lane from the street side of its plot to the network that exists at that moment (bent slightly with `growCurve`, marked `site` while the building is under construction), and a threshold from the door of its model to the start of that lane. The lane depends on the plot alone. A replacement therefore changes only the threshold, and a layout computed from scratch equals one computed step by step.
 
 If the door of a new model cannot be reached (a wall or water in the way), an older model stands in: the previous one on that plot, then the region's 1900 houses.
 
@@ -47,16 +47,17 @@ Main pass, preset high, 1440 x 900, day one. Before is main at `9a6a841`.
 
 | View | Calls before | Calls after | Triangles before | Triangles after |
 |---|---|---|---|---|
-| Norway entry | 73 | 73 | 1.12 M | 1.02 M |
-| Norway village | 130 | 146 | 1.67 M | 1.57 M |
-| Norway shore | 193 | 193 | 1.60 M | 1.48 M |
-| Norway forest-edge | 132 | 132 | 1.59 M | 1.47 M |
-| Norway regional | 179 | 179 | 1.23 M | 1.10 M |
-| Rhine entry | 52 | 59 | 0.93 M | 0.55 M |
-| Rhine settlement | 50 | 53 | 0.96 M | 0.66 M |
-| Tyne settlement | 34 | 39 | 1.14 M | 0.80 M |
+| Norway entry | 73 | 75 | 1.12 M | 1.03 M |
+| Norway village | 130 | 147 | 1.67 M | 1.58 M |
+| Norway shore | 193 | 196 | 1.60 M | 1.51 M |
+| Norway forest-edge | 132 | 132 | 1.59 M | 1.48 M |
+| Norway regional | 179 | 180 | 1.23 M | 1.13 M |
+| Rhine entry | 52 | 60 | 0.93 M | 0.56 M |
+| Rhine settlement | 50 | 54 | 0.96 M | 0.66 M |
+| Tyne settlement | 34 | 40 | 1.14 M | 0.80 M |
+| Arizona settlement | 31 | 29 | 1.27 M | 0.92 M |
 
-A view that has houses on both sides of the 300 m line draws both levels of a model, which is where the extra calls in the village and Rhine views come from. Raw numbers: `docs/art/realism/towns/measure-before.json` and `measure-after.json`.
+After includes the new streets of `studio/roads`, which add one to three calls per view. A view that has houses on both sides of the 300 m line draws both levels of a model, which is where the extra calls in the village and Rhine views come from. Raw numbers: `docs/art/realism/towns/measure-before.json` and `measure-after.json`.
 
 ## Construction sites
 

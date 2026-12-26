@@ -57,7 +57,7 @@ export interface PlanSlot {
   readonly initialId:string|null;
   /** Reserve plot kept free for buildings that lose their own. */
   readonly spare:boolean;
-  /** Far enough from every neighbour for a building of the 18 x 10 m class. */
+  /** Far enough from every neighbour for a building of the 18 x 10 m class, also when a reserve neighbour carries one too. */
   readonly roomy:boolean;
 }
 export interface PlanFixture {
@@ -103,7 +103,7 @@ export const LARGE_RADIUS_M=10.5;
 /** Marks spares evenly through the reserve, keeping enough growth plots to reach the cap. */
 function withSpares(slots:readonly Draft[],initialCount:number,cap:number):PlanSlot[] {
   const reserve=slots.length-initialCount,spares=Math.max(0,reserve-Math.max(0,cap-initialCount));
-  return slots.map((slot,index)=>{const i=index-initialCount,roomy=slot.footprint==='large'||slots.every(other=>other===slot||Math.hypot(other.x-slot.x,other.z-slot.z)>=LARGE_RADIUS_M+other.footprintRadiusM+PLOT_GAP_M);return {...slot,roomy,spare:i>=0&&reserve>0&&Math.floor((i+1)*spares/reserve)>Math.floor(i*spares/reserve)};});
+  return slots.map((slot,index)=>{const i=index-initialCount,roomy=slot.footprint==='large'||slots.every((other,at)=>other===slot||Math.hypot(other.x-slot.x,other.z-slot.z)>=LARGE_RADIUS_M+(at<initialCount?other.footprintRadiusM:Math.max(LARGE_RADIUS_M,other.footprintRadiusM))+PLOT_GAP_M);return {...slot,roomy,spare:i>=0&&reserve>0&&Math.floor((i+1)*spares/reserve)>Math.floor(i*spares/reserve)};});
 }
 
 type NorwayComposition='harbour-row'|'farm-courts'|'mountain-terraces';

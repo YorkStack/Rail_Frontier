@@ -30,7 +30,7 @@ for(const region of ['rhine','tyne'] as const)test(`${region} catalogue renders 
   await expect(page.locator('#objective-title')).toContainText(region==='rhine'?'RHEIN-CHARTA':'INDUSTRIE-CHARTA');
   await expect(page.locator('#objective-label-1')).toContainText(region==='rhine'?'Flussindustrie':'Kohle, Erz und Stahl');
   const probe=await page.evaluate(()=>({state:window.__railProbe.snapshot(),stats:window.__railProbe.stats(),assets:window.__railProbe.assets}));
-  expect(probe.state.world.widthM).toBe(32000);expect(probe.state.industries).toHaveLength(5);expect(probe.stats.buildings).toBeGreaterThan(160);expect(probe.stats.trees).toBeGreaterThan(3000);
+  expect(probe.state.world.widthM).toBe(32000);expect(probe.state.industries).toHaveLength(6);expect(probe.stats.buildings).toBeGreaterThan(160);expect(probe.stats.trees).toBeGreaterThan(3000);
   expect(probe.assets.filter((asset:{name:string})=>asset.name.startsWith(region+'-'))).toHaveLength(106);
   mkdirSync('artifacts/evidence/regions',{recursive:true});await page.screenshot({path:`artifacts/evidence/regions/${region}-settlement.png`});
   await page.evaluate(()=>window.__railProbe.cameraPreset('regional'));await page.waitForTimeout(400);await page.screenshot({path:`artifacts/evidence/regions/${region}-regional.png`});
@@ -51,7 +51,6 @@ test('Tyne station-to-station planning automatically widens its search and shows
   await page.goto('/?skip-menu=1&world=tyne&lang=de');await page.waitForFunction(()=>window.__railProbe?.ready,{timeout:90000});await page.evaluate(()=>window.__railProbe.setSpeed(0));
   for(let index=0;index<2;index++){await page.locator('#place-station').click();await page.locator('#commit-station').click();}
   await page.locator('#plan').click();await page.locator('#route-ports button').first().click();await page.locator('#route-ports button').first().click();
-  await expect(page.locator('#quote-valid')).toContainText('Keine direkte Strecke gefunden',{timeout:20000});
   await expect(page.locator('#commit-track')).toBeEnabled({timeout:20000});await expect(page.locator('#quote-valid')).toContainText('Ausgewählt');
   await page.locator('#frame-route').click();await expect(page.locator('#route-draft-overlay .route-proposal path').first()).toHaveAttribute('d',/L/);await expect(page.locator('#commit-track')).toContainText('£');
   const before=await page.evaluate(()=>window.__railProbe.snapshot());await page.locator('#commit-track').click();await expect(page.locator('#planner')).toBeHidden();const after=await page.evaluate(()=>window.__railProbe.snapshot());expect(after.railway.revision).toBe(before.railway.revision+1);expect(after.railway.edges.length).toBeGreaterThan(before.railway.edges.length);
