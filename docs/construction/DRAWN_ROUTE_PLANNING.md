@@ -1,5 +1,68 @@
 # Draw the railway: player intent, engineering choices, construction
 
+## Ground first: ramp, cutting and embankment before tunnel — 2026-12-26
+
+Report from the guided first ride (Sundvik ↔ Granli): dragging the suggested straight line a little to one side produced a tunnel where a ramp and a cutting would have done.
+
+### What went wrong
+
+1. **One height point per sketch leg.** Rail height can change only at fitting points. A two-point sketch was subdivided about every 250 m, but a sketch with a dragged middle point kept its three points. Its profile was one straight grade from station to bend, and through the hillside that is a tunnel. Terrain-following profiles had nothing to follow.
+2. **Ground routes thrown away by the intent check.** The ordered search did find ground routes, but placed nodes at 90 % of the corridor width. Between two such nodes the fitted curve cuts the inside of the sketch bend and ended 5–10 m outside the 60 m corridor, so the intent check discarded every one of them.
+3. **The sketch came first whatever it needed.** The list always opened with the cheapest route on the sketch itself, tunnel or not. The interface only switched away when another option was more than 10 % cheaper.
+
+The cost model and the tunnel threshold were not the cause: a 9 m cutting costs about 25,500 per metre, a tunnel 180,000 and more.
+
+### Rules now
+
+Ground limits (`src/content/engineering-rules.ts`, unchanged values, now named):
+
+| Limit | Value | Beyond it |
+| --- | --- | --- |
+| Cutting depth, rail below natural ground | `MAX_CUTTING_DEPTH_M` = 9 m | tunnel (the same depth leaves rock over the portal crown) |
+| Embankment height, rail above natural ground | `MAX_EMBANKMENT_HEIGHT_M` = 6 m | bridge; any section over water is a bridge |
+| Grade | 4 % local, 3 % regional, 2.25 % main line | no route; the certificate rejects it |
+
+The quote, the lattice search and the ordered search all classify with these two constants. Built railways and saved plans are untouched: `ENGINEERING_RULES_VERSION` stays 2.
+
+Planner behaviour:
+
+- **Dense fitting.** Every sketch leg longer than about 375 m gets fitting points roughly 250 m apart (`PROFILE_POINT_SPACING_M`). The sparse fit of the same tolerance is tried only when the dense one certifies nothing; it rounds sharp bends more widely.
+- **Search stays inside the corridor.** Each search primitive is checked against the sketch at its 40 m samples and may not leave 93 % of the corridor width. The intent check itself is unchanged.
+- **Ground detour.** When the drawn corridor (60 m) yields tunnels or bridges only, the worker runs one more bounded pass in the 300 m corridor (`GROUND_DETOUR_WIDTH_M`) and adds its ground routes with the id prefix `wish:ground-detour:`. The pass is lean: closest fit, terrain-following profiles and the ordered search. It uses the same expansion budget, the same 300 m intent check as the manual “Check wider detours” request, and the same certificate and quote.
+- **List order** (`selectAlternatives`). With at least one certified ground route the list opens with a ground route: the one on the player's own line if it costs at most 10 % more than the cheapest ground route (`SKETCH_PREFERENCE_COST_FACTOR`), otherwise the cheapest. The player's own line follows as the second entry when it needs a structure. Then one option per remaining kind. Without any ground route the order is as before, sketch first.
+- **Default.** The interface rule is unchanged: first entry, unless another entry is more than 10 % cheaper. A tunnel can therefore still become the default when it is clearly cheaper in the certified quote. It no longer becomes the default merely because it lies on the sketch.
+
+Every option now carries `basis` (`RouteBasis` in `src/rail/corridor-alternatives.ts`): kind (`ground`, `bridge`, `tunnel`, `mixed`), deepest cutting and highest embankment on its ground sections, tunnel and bridge length, whether it follows the sketch, and its role (`ground-default`, `ground-alternative`, `structure-alternative`, `structure-required`). `src/ui/route-comparison.ts` turns that into message keys: `routeBasisParts` (“cutting up to 5 m · embankment up to 1 m”, “243 m tunnel”) and `routeChoiceReason` (“Tunnel · shorter, more expensive”, “No ground route fits here …”). The keys exist in English and German. The comparison list in `src/main.ts` does not show them yet.
+
+All safety properties are as before: exact curve certificate, live-terrain quote of every published option, atomic build, ordered intent check, bounded expansion budget. One check moved earlier without being weakened: the horizontal chain of an offset is tested once for intent and radius before its seven height profiles are tried, instead of seven times afterwards.
+
+### Sundvik ↔ Granli, middle sketch point dragged sideways (local class, default option)
+
+| Shift | Before | After |
+| --- | --- | --- |
+| 0 m | ground, 2,934 m, 1.9 %, 524,331 | same |
+| ±30 m | ground, 524,331 | ground, 2,934 m, 2.0 %, 521,763 / 522,611 |
+| ±60 m | ground, 2,936 m, 3.4 % / 2.9 %, 526,733 / 521,561 | ground on the sketch, 2.0 %, 522,079 / 523,356 |
+| ±100 m | ground (straightened), 524,331 | ground on the sketch, 2,941 m, 2.6 % / 2.7 %, 524,561 / 523,366 |
+| ±150 m | ground, 524,331 / 583,140 | ground on the sketch, 2,950 m, 3.9 %, 526,567 / 524,679 |
+| ±250 m | **tunnel 500 / 491 m**, 2,963 m, 3.0 %, 1,568,576 / 1,542,210 | ground, 2,963 m, 3.5 % / 3.3 %, cutting up to 5 m, 557,185 / 552,879 |
+| ±350 m | **tunnel 1,733 / 1,722 m**, 4,149,177 / 4,136,275 | ground detour, 2,949 m, 3.3 %, 526,759 / 524,815; own line with 1,546 m tunnel listed second |
+| +800 m | tunnel 2,563 m, 9,211,473 | tunnel 2,650 m, 9,138,506 (no ground route within 300 m: the climb exceeds 4 %) |
+
+At ±250 m before, all three options contained a tunnel. Reproduce with `npx tsx tools/probe-shifted-sketch.ts norway`.
+
+### Time
+
+`tools/benchmark-route-planning.ts`, Node 24, same machine, milliseconds per request (before → after): valley 60 m 655 → 650, valley 300 m 540 → 540, inlet 60 m 375 → 370, inlet 300 m 257 → 276, ridge 60 m 190 → 265, ridge 300 m 152 → 150, highland 60 m 273 → 415, highland 300 m 241 → 240. Ridge and highland pay for the ground-detour pass because their drawn corridor has no ground route. The dragged Norway sketches (±30 to ±350 m) take 650–1,010 ms (before 350–830 ms; the fastest old cases were the ones that found tunnels only). The straight Rhine suggestion takes 1.9 s (before 1.2 s). A 33-point, 15 km sketch that certifies nothing takes 2.8 s for both corridor widths together (before 7.8 s), because a horizontal chain that fails intent or radius is now dropped once.
+
+### Open
+
+- The straight Boppard ↔ St. Goar suggestion is unchanged at 12.5 km, 8.1 km tunnel, 28.2 million. No ground route exists within 300 m of a straight line across the gorge heights, and the planner never leaves the sketch corridor on its own. A riverside suggestion needs a sketch that follows the bank, which the suggestion button does not produce.
+- On Tyne & Wear the first station leaves almost at right angles to the line to the second town. Only the station-approach retry in the 300 m corridor finds a route, and most dragged sketches find none. This was already so before this change.
+- The interface escalates to the wide corridor only when nothing was found. The option reasons above are data only until the comparison list shows them.
+
+Validation: 326 core tests (10 new in `tests/ground-first-planning.test.ts`), TypeScript check, and 16 Chrome journeys: construction lessons, obstacle comparison, drawn route, first ride, region opening, planning responsiveness, sketch help, station approaches and draft persistence. The four `route-keyboard-gesture` journeys fail in their setup (`#planner` stays hidden after `/?draw-practice=1`), on the unchanged previous commit as well.
+
 ## Responsive cost validation — 2026-09-21
 
 - Live-terrain revalidation now yields between candidates after roughly 8 ms of work, preserving input opportunities while the worker results are checked. All choices remain private until the complete current set is ready. A DE/EN cost-check message and busy state explain the final stage; Build remains disabled.

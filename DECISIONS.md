@@ -23,5 +23,6 @@
 | D19 | Exclusive station-to-station corridor reservation first, signals later | Deterministic train-ID arbitration is implemented; blocks, platforms and priorities remain later work |
 | D20 | Vite + native DOM; no large UI framework | Small study/control surface; typed application boundary supports later UI growth |
 | D21 | Explicit WebGL context release on complete renderer disposal | Resource test revealed residual texture counter after normal dispose; context release verified directly |
+| D22 | Route planner offers ground construction first; tunnels and bridges are marked alternatives | A dragged first-ride sketch defaulted to a 500–1,700 m tunnel beside a feasible ramp and cutting. Limits named: cutting 9 m, embankment 6 m, grade per track class. Details in docs/construction/DRAWN_ROUTE_PLANNING.md |
 
 No open architectural escalation. Known implementation limitations and remaining acceptance gates live in TECH_DEBT.md, RISK_REGISTER.md and IMPLEMENTATION_PLAN.md.
