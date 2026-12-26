@@ -37,6 +37,12 @@ body .masthead .company-strip strong{margin:0;color:var(--gold);font-size:var(--
 .view-controls button>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .view-controls button:hover{background:var(--panel-raised)}.view-controls [aria-expanded=true],.view-controls [aria-expanded=true]:hover{background:var(--gold);color:var(--on-gold)}.view-controls #camera-help-button[aria-expanded=true]{background:var(--panel-raised);color:var(--gold)}
 .view-controls #follow:not([hidden]){color:var(--gold)}
+.view-controls #tunnel-view{position:relative}.view-controls #tunnel-view i{position:absolute;left:50%;bottom:4px;width:14px;height:2px;margin-left:-7px;border-radius:1px;background:linear-gradient(90deg,var(--gold) 0 4px,transparent 4px 5px,var(--gold) 5px 9px,transparent 9px 10px,var(--gold) 10px)}
+.view-controls #tunnel-view[data-mode=always]{color:var(--gold)}.view-controls #tunnel-view[data-mode=always] i{background:var(--gold)}
+.view-controls #tunnel-view[data-mode=off]{color:var(--muted)}.view-controls #tunnel-view[data-mode=off] i{display:none}.view-controls #tunnel-view[data-mode=off]:after{content:'';position:absolute;left:50%;top:50%;width:26px;height:1.75px;margin:-1px 0 0 -13px;rotate:-42deg;background:currentColor;box-shadow:0 2px 0 var(--panel)}
+.tunnel-status:not([hidden]){position:absolute;left:0;bottom:calc(100% + 8px);display:flex;align-items:center;gap:8px;padding:7px 12px;white-space:nowrap;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-m);color:var(--ink);font-size:var(--t-small);font-variant-numeric:tabular-nums}.tunnel-status .ui-icon{color:var(--gold)}
+@media(max-width:1359px){.tunnel-status:not([hidden]){left:calc(100% + 8px);bottom:4px}}html:not([data-ui-scale="1"]) .tunnel-status:not([hidden]){left:calc(100% + 8px);bottom:4px}
+@media(max-width:800px){.view-controls .tunnel-status:not([hidden]),html:not([data-ui-scale="1"]) .tunnel-status:not([hidden]){position:fixed;left:12px;top:68px;bottom:auto}}@media(max-width:389px){.view-controls button{min-width:32px!important}}
 .clock-deck #run-state{font-size:var(--t-meta);letter-spacing:.02em;color:var(--muted)}.clock-deck .speeds button{min-height:40px;font-size:var(--t-small)}
 @media(min-width:801px){#tutorial-card,#practice-progress{bottom:162px}}
 @media(min-width:1360px){html[data-ui-scale="1"] .view-controls{bottom:22px;left:calc(24px + var(--control-deck-width,540px) + 12px)}html[data-ui-scale="1"] #tutorial-card,html[data-ui-scale="1"] #practice-progress{bottom:98px}}

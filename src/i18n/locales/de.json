@@ -967,6 +967,13 @@
     "diag.stats": "{calls} Zeichenaufrufe · {triangles}k Dreiecke\n{trees} Bäume · {buildings} Gebäude\n{trains} Züge / Platzhalter · LOD {lod}\n{geometries} Geometrien · {textures} Texturen\nGeländefehler: {error} m\nSpielschritt {tick} · Three.js r186",
     "Scale test: 20,000 trees / 100 proxies": "Belastungstest: 20.000 Bäume / 100 Platzhalter",
     "The scale test includes 2,000 buildings and 5,000 strategic rail segments. It measures rendering, not a complete economy.": "Der Belastungstest zeigt 2.000 Gebäude und 5.000 Gleisabschnitte. Er misst nur die Darstellung, keine vollständige Wirtschaft.",
-    "Close diagnostics": "Technische Werte schließen"
+    "Close diagnostics": "Technische Werte schließen",
+    "tunnel.view.auto": "Tunnelsicht: automatisch.",
+    "tunnel.view.always": "Tunnelsicht: immer an.",
+    "tunnel.view.off": "Tunnelsicht: aus.",
+    "tunnel.help.auto": "Ein Zug bleibt im Berg sichtbar, solange er unter der Erde fährt.",
+    "tunnel.help.always": "Alle Tunnel und Züge im Berg sind auf der Karte markiert.",
+    "tunnel.help.off": "Züge verschwinden im Berg.",
+    "tunnel.status": "Im Tunnel · noch {metres} m"
   }
 }

@@ -1,4 +1,6 @@
 import {localizeTree} from '../i18n/dom.js';
+import {language,translate} from '../i18n/index.js';
+import {nextTunnelViewMode,resolveTunnelViewMode,roundedRemainingM,type TunnelViewMode} from '../rendering/tunnel-cover.js';
 import {icon,installIcons} from './icons.js';
 import {installMenuHero} from './menu-hero.js';
 
@@ -23,3 +25,22 @@ export function installStudioShell(app:HTMLElement):void {
   localizeTree(app);
 }
 export function installMenu(menu:HTMLElement):void {installMenuHero(menu,localizeTree);}
+
+const tunnelViewKey='rail-frontier:tunnel-view:v1';
+export interface TunnelViewTarget {setTunnelViewMode(mode:TunnelViewMode):void;tunnelStatus():{remainingM:number}|null}
+/** Adds the tunnel-view button (Auto, Always, Off) and the status chip of the followed train.
+ * The choice is a device preference like the graphics quality and never enters a save. */
+export function installTunnelView(options:{storage:Pick<Storage,'getItem'|'setItem'>|null;announce:(message:string)=>void}):{cycle():void;sync(view:TunnelViewTarget):void} {
+  const read=()=>{try{return resolveTunnelViewMode(options.storage?.getItem(tunnelViewKey));}catch{return 'auto' as const;}};
+  let mode=read(),labelled='',shown='';
+  const button=document.createElement('button');button.id='tunnel-view';button.type='button';button.dataset.noTranslate='';button.innerHTML=`${icon('tunnel')}<i aria-hidden="true"></i>`;
+  document.querySelector('#overlays')!.after(button);
+  const chip=document.createElement('output');chip.id='tunnel-status';chip.className='tunnel-status';chip.dataset.noTranslate='';chip.hidden=true;document.querySelector('.view-controls')!.prepend(chip);
+  const label=()=>{const key=`${language()}:${mode}`;if(key===labelled)return;labelled=key;const copy=translate(`tunnel.view.${mode}`);button.dataset.mode=mode;button.setAttribute('aria-label',copy);button.title=`${copy} ${translate(`tunnel.help.${mode}`)} (T)`;};
+  const cycle=()=>{mode=nextTunnelViewMode(mode);try{options.storage?.setItem(tunnelViewKey,mode);}catch{/* The choice then lasts for this visit only. */}label();options.announce(`${translate(`tunnel.view.${mode}`)} ${translate(`tunnel.help.${mode}`)}`);};
+  button.onclick=cycle;label();
+  return {cycle,sync(view){
+    label();view.setTunnelViewMode(mode);const status=view.tunnelStatus(),text=status?translate('tunnel.status',{metres:roundedRemainingM(status.remainingM)}):'';
+    if(text===shown)return;shown=text;chip.hidden=!text;if(text)chip.innerHTML=`${icon('tunnel')}<span></span>`,chip.querySelector('span')!.textContent=text;
+  }};
+}
