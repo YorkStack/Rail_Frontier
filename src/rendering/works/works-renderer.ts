@@ -20,7 +20,7 @@ import {tierLevel} from '../graphics-quality.js';
 import {getVisualClockMode} from '../realism/realism-pipeline.js';
 import type {RealismShared} from '../realism/shared.js';
 import {cargoTint,worksSiteFor,worksVariant,type WorksFill,type WorksRegion} from './works-catalogue.js';
-import {isLegacyIndustryPlot,planWorks,type WorksAnchors,type WorksInstance,type WorksPlan,type WorksYard} from './works-placement.js';
+import {coveredByWorks,isLegacyIndustryPlot,planWorks,type WorksAnchors,type WorksInstance,type WorksPlan,type WorksYard} from './works-placement.js';
 import {workFill,workSignature,workStatus,type ForcedWork,type WorkStatus} from './works-state.js';
 import {WorkBatch,WorkInstances,createWorkDepthMaterial,workUniforms,type WorkUniforms} from './work-motion.js';
 import {WorkSmoke,type SmokeEmitter} from './smoke.js';
@@ -43,8 +43,10 @@ export interface WorksDiagnostics {
   models:string[];
 }
 export interface WorksSiteReport {id:string;definitionId:string;models:string[];running:boolean;reason:string;forced:ForcedWork;fill:number;localTimeS:number;position:{x:number;y:number;z:number}}
-export interface WorksProbe {force(industryId:string,mode:ForcedWork):boolean;sites():WorksSiteReport[];diagnostics():WorksDiagnostics}
+export interface WorksProbe {force(industryId:string,mode:ForcedWork):boolean;sites():WorksSiteReport[];diagnostics():WorksDiagnostics;/** Aims the camera at a point from an offset in metres. */look(target:{x:number;y:number;z:number},offset:{x:number;y:number;z:number}):void;/** Placed models, for evidence shots. */instances():{model:string;siteId:string;x:number;y:number;z:number}[]}
 
+/** A building plot as the settlement placement emits it. */
+export interface LegacyPlot {id:string;assetId:string;x:number;z:number;townId:string|null;composition?:string;footprintRadiusM:number;scale:number}
 interface ModelInfo {anchors:WorksAnchors;emitters:{at:readonly [number,number,number];kind:SmokeEmitter['kind']}[]}
 interface Slot {readonly instance:WorksInstance;readonly index:number;readonly batches:ModelBatches;readonly matrix:THREE.Matrix4;readonly position:THREE.Vector3;lod:0|1|-1}
 interface ModelBatches {readonly model:string;readonly near:WorkBatch;readonly far:WorkBatch;readonly instances:WorkInstances;readonly slots:Slot[];readonly triangles:[number,number]}
@@ -64,8 +66,8 @@ export interface WorksContext {
   /** Merged levels of every loaded asset, as FjordRenderer keeps them. */
   readonly assetLevels:ReadonlyMap<string,readonly THREE.Object3D[]>;
   readonly controlsTarget:()=>THREE.Vector3;
-  /** Colour of open ground, for the banks of a yard. */
-  readonly groundColor:string;
+  /** Colours of open ground and of bare soil, for the yards. */
+  readonly groundColor:string;readonly soilColor:string;
 }
 
 export class WorksRenderer {
@@ -79,7 +81,7 @@ export class WorksRenderer {
   private batches:ModelBatches[]=[];
   private sites:Site[]=[];
   private yards:THREE.Mesh|null=null;
-  private state:Readonly<GameState>|null=null;
+  private state:Readonly<GameState>|null=null;private plannedFor:readonly LegacyPlot[]|null=null;
   private workTimeS=0;private lastSimS=Number.NaN;private lastVisualS=Number.NaN;
   private lastStateS=-Infinity;private lastSmokeS=-Infinity;private wallS=0;
   private readonly lastCamera=new THREE.Vector3(Infinity,0,0);
@@ -105,13 +107,19 @@ export class WorksRenderer {
 
   /** Plans the sites for a state. FjordRenderer calls this before it places the settlement
    * buildings, so the older industry stand-ins can be left out and the yards kept free. */
-  prepare(state:Readonly<GameState>):WorksPlan {
-    this.state=state;
-    this.plan=planWorks({terrain:this.context.terrain,state,region:this.context.region,year:currentYear(state),level:industry=>industryLevel(state,industry),anchors:model=>this.context.assetLevels.has(model)?this.info.get(model)?.anchors:undefined});
+  prepare(state:Readonly<GameState>,plots:readonly LegacyPlot[]):WorksPlan {
+    // FjordRenderer asks twice per rebuild, once for the trees and once for the buildings.
+    if(state===this.state&&plots===this.plannedFor)return this.plan;
+    this.state=state;this.plannedFor=plots;
+    // Stand-in buildings of the older placement are no obstacle: they go when the site is drawn.
+    const obstacles=plots.filter(plot=>!isLegacyIndustryPlot(plot,state)).map(plot=>({x:plot.x,z:plot.z,radiusM:plot.footprintRadiusM*plot.scale}));
+    this.plan=planWorks({terrain:this.context.terrain,state,region:this.context.region,year:currentYear(state),level:industry=>industryLevel(state,industry),anchors:model=>this.context.assetLevels.has(model)?this.info.get(model)?.anchors:undefined,obstacles});
     return this.plan;
   }
+  /** True where a yard or quay lies: FjordRenderer plants no tree there. */
+  covers(x:number,z:number,marginM:number):boolean {return coveredByWorks(this.plan,x,z,marginM);}
   /** True for a building of the older placement that this module replaces. */
-  replaces(plot:{id:string;assetId:string;x:number;z:number;townId:string|null;composition?:string}):boolean {return this.state!==null&&isLegacyIndustryPlot(plot,this.state,this.plan.drawn);}
+  replaces(plot:LegacyPlot):boolean {return this.state!==null&&isLegacyIndustryPlot(plot,this.state,this.plan.drawn);}
   /** Ground the yards and quays occupy, in the shape the settlement code expects of a building plot. */
   yardPlots():{id:string;assetId:string;townId:null;composition:'industry';x:number;y:number;z:number;rotationY:number;scale:number;footprintRadiusM:number}[] {
     return this.plan.footprints.map((item,index)=>({id:`works-yard:${index}`,assetId:'works-yard',townId:null,composition:'industry' as const,x:item.x,y:item.y,z:item.z,rotationY:item.yaw,scale:1,footprintRadiusM:item.radiusM}));
@@ -230,35 +238,49 @@ export class WorksRenderer {
     }
   }
 
-  /** One mesh for every yard: a gravel top a hand above the highest ground under it, and banks down to the terrain. */
+  /** One mesh for every yard: trodden ground a hand above the highest ground under it, a grassy
+   * rim, and a bank down to the terrain. The outline is rounded and a little uneven, so it
+   * reads as worn ground and not as a slab. */
   private buildYards(yards:readonly WorksYard[]):THREE.Mesh|null {
     if(!yards.length)return null;
-    const {terrain}=this.context,positions:number[]=[],colours:number[]=[],index:number[]=[],gravel=new THREE.Color('#8b8577'),bank=new THREE.Color(this.context.groundColor).lerp(new THREE.Color('#6f6a58'),.45),shade=new THREE.Color();
-    const clampX=(x:number)=>Math.max(0,Math.min(terrain.widthM,x)),clampZ=(z:number)=>Math.max(0,Math.min(terrain.depthM,z));
-    const push=(x:number,y:number,z:number,colour:THREE.Color,vary:number)=>{const noise=.9+.2*(((Math.sin(x*12.9898+z*78.233)*43758.5453)%1+1)%1);shade.copy(colour).multiplyScalar(1+(noise-1)*vary);positions.push(x,y,z);colours.push(shade.r,shade.g,shade.b);return positions.length/3-1;};
+    const {terrain}=this.context,positions:number[]=[],colours:number[]=[],index:number[]=[];
+    const grass=new THREE.Color(this.context.groundColor).lerp(new THREE.Color('#7b7440'),.35),worn=new THREE.Color(this.context.soilColor).lerp(new THREE.Color('#7d776b'),.4),rim=worn.clone().lerp(grass,.6);
+    const clampX=(x:number)=>Math.max(0,Math.min(terrain.widthM,x)),clampZ=(z:number)=>Math.max(0,Math.min(terrain.depthM,z)),hash=(a:number,b:number)=>((Math.sin(a*12.9898+b*78.233)*43758.5453)%1+1)%1;
+    const push=(x:number,y:number,z:number,colour:THREE.Color)=>{positions.push(x,y,z);colours.push(colour.r,colour.g,colour.b);return positions.length/3-1;};
     for(const yard of yards){
       const cos=Math.cos(yard.yaw),sin=Math.sin(yard.yaw),world=(lx:number,lz:number):[number,number]=>[yard.x+lx*cos+lz*sin,yard.z-lx*sin+lz*cos];
-      const nx=Math.max(2,Math.ceil(yard.halfX*2/6)),nz=Math.max(2,Math.ceil(yard.halfZ*2/6)),grid:number[][]=[];
-      for(let j=0;j<=nz;j++){const row:number[]=[];for(let i=0;i<=nx;i++){const [x,z]=world(-yard.halfX+2*yard.halfX*i/nx,-yard.halfZ+2*yard.halfZ*j/nz);row.push(push(x,yard.y,z,gravel,1));}grid.push(row);}
-      for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const a=grid[j]![i]!,b=grid[j]![i+1]!,c=grid[j+1]![i]!,d=grid[j+1]![i+1]!;index.push(a,c,b,b,c,d);}
-      // The bank: from each edge point outward and down until it meets the ground.
-      const edge:{lx:number;lz:number}[]=[];
-      for(let i=0;i<nx;i++)edge.push({lx:-yard.halfX+2*yard.halfX*i/nx,lz:-yard.halfZ});
-      for(let j=0;j<nz;j++)edge.push({lx:yard.halfX,lz:-yard.halfZ+2*yard.halfZ*j/nz});
-      for(let i=nx;i>0;i--)edge.push({lx:-yard.halfX+2*yard.halfX*i/nx,lz:yard.halfZ});
-      for(let j=nz;j>0;j--)edge.push({lx:-yard.halfX,lz:-yard.halfZ+2*yard.halfZ*j/nz});
-      const corner=(point:{lx:number;lz:number})=>({ox:Math.abs(point.lx)===yard.halfX?Math.sign(point.lx):0,oz:Math.abs(point.lz)===yard.halfZ?Math.sign(point.lz):0});
-      const ring=edge.map(point=>{
-        const out=corner(point),length=Math.hypot(out.ox,out.oz)||1,ox=out.ox/length,oz=out.oz/length;let reach=1.2,ground=yard.y;
-        for(let pass=0;pass<3;pass++){const [x,z]=world(point.lx+ox*reach,point.lz+oz*reach);ground=terrain.sample(clampX(x),clampZ(z)).elevationM;reach=1.2+Math.max(0,yard.y-ground)*1.7;}
-        const [tx,tz]=world(point.lx,point.lz),[bx,bz]=world(point.lx+ox*reach,point.lz+oz*reach);
-        return {top:push(tx,yard.y,tz,gravel,1),foot:push(clampX(bx),Math.min(yard.y,ground)-.35,clampZ(bz),bank,.6)};
+      // A rounded rectangle walked once, a point every 4 m or so, each nudged in or out by up to 0.8 m.
+      const radius=Math.min(6,yard.halfX*.35,yard.halfZ*.35),outline:{lx:number;lz:number;nx:number;nz:number}[]=[];
+      const side=(ax:number,az:number,bx:number,bz:number,nx:number,nz:number)=>{const steps=Math.max(1,Math.round(Math.hypot(bx-ax,bz-az)/4));for(let i=0;i<steps;i++)outline.push({lx:ax+(bx-ax)*i/steps,lz:az+(bz-az)*i/steps,nx,nz});};
+      const arc=(cx:number,cz:number,from:number)=>{for(let i=0;i<4;i++){const angle=from+i/4*Math.PI/2;outline.push({lx:cx+Math.cos(angle)*radius,lz:cz+Math.sin(angle)*radius,nx:Math.cos(angle),nz:Math.sin(angle)});}};
+      const hx=yard.halfX,hz=yard.halfZ;
+      side(-hx+radius,-hz,hx-radius,-hz,0,-1);arc(hx-radius,-hz+radius,-Math.PI/2);side(hx,-hz+radius,hx,hz-radius,1,0);arc(hx-radius,hz-radius,0);
+      side(hx-radius,hz,-hx+radius,hz,0,1);arc(-hx+radius,hz-radius,Math.PI/2);side(-hx,hz-radius,-hx,-hz+radius,-1,0);arc(-hx+radius,-hz+radius,Math.PI);
+      const centre=push(yard.x,yard.y,yard.z,worn);
+      const rings=outline.map((point,at)=>{
+        const nudge=(hash(yard.x+at*1.7,yard.z-at*.9)-.5)*1.6,ex=point.lx+point.nx*nudge,ez=point.lz+point.nz*nudge;
+        let reach=1,ground=yard.y;
+        for(let pass=0;pass<3;pass++){const [x,z]=world(ex+point.nx*reach,ez+point.nz*reach);ground=terrain.sample(clampX(x),clampZ(z)).elevationM;reach=1+Math.max(0,yard.y-ground)*1.7;}
+        const [ix,iz]=world(ex-point.nx*3,ez-point.nz*3),[tx,tz]=world(ex,ez),[bx,bz]=world(ex+point.nx*reach,ez+point.nz*reach);
+        return {inner:push(ix,yard.y,iz,worn),edge:push(tx,yard.y,tz,rim),foot:push(clampX(bx),Math.min(yard.y,ground)-.35,clampZ(bz),grass)};
       });
-      for(let i=0;i<ring.length;i++){const a=ring[i]!,b=ring[(i+1)%ring.length]!;index.push(a.top,b.top,a.foot,b.top,b.foot,a.foot);}
+      for(let i=0;i<rings.length;i++){
+        const a=rings[i]!,b=rings[(i+1)%rings.length]!;
+        index.push(centre,b.inner,a.inner,a.inner,b.inner,a.edge,b.inner,b.edge,a.edge,a.edge,b.edge,a.foot,b.edge,b.foot,a.foot);
+      }
     }
     const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));geometry.setIndex(index);geometry.computeVertexNormals();
-    const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));
-    mesh.name='works-yards';mesh.material.name='works-yard';mesh.receiveShadow=true;mesh.castShadow=false;mesh.matrixAutoUpdate=false;mesh.userData.noReflection=true;return mesh;
+    const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});material.name='works-yard';
+    // Grain without a texture: two octaves of value noise over the world position.
+    material.onBeforeCompile=shader=>{
+      shader.vertexShader=shader.vertexShader.replace('void main() {','varying vec2 vRfYard;\nvoid main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n\tvRfYard=(modelMatrix*vec4(transformed,1.0)).xz;');
+      shader.fragmentShader=shader.fragmentShader.replace('void main() {',`varying vec2 vRfYard;
+float rfYardHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float rfYardNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(rfYardHash(i),rfYardHash(i+vec2(1.0,0.0)),f.x),mix(rfYardHash(i+vec2(0.0,1.0)),rfYardHash(i+vec2(1.0,1.0)),f.x),f.y);}
+void main() {`).replace('#include <color_fragment>','#include <color_fragment>\n\tdiffuseColor.rgb*=.7+.34*rfYardNoise(vRfYard*.22)+.24*rfYardNoise(vRfYard*1.9)+.1*rfYardNoise(vRfYard*7.0);');
+    };
+    material.customProgramCacheKey=()=>'rf-works-yard-v1';
+    const mesh=new THREE.Mesh(geometry,material);mesh.name='works-yards';mesh.receiveShadow=true;mesh.castShadow=false;mesh.matrixAutoUpdate=false;mesh.userData.noReflection=true;return mesh;
   }
 
   diagnostics():WorksDiagnostics {
@@ -284,7 +306,7 @@ export class WorksRenderer {
   }
   private attachProbe():void {
     const probe=(globalThis as {__railProbe?:{works?:WorksProbe}}).__railProbe;if(!probe)return;this.probed=true;
-    this.probe={force:(id,mode)=>this.force(id,mode),sites:()=>this.siteReports(),diagnostics:()=>this.diagnostics()};probe.works=this.probe;
+    this.probe={force:(id,mode)=>this.force(id,mode),sites:()=>this.siteReports(),diagnostics:()=>this.diagnostics(),look:(target,offset)=>{this.context.controlsTarget().set(target.x,target.y,target.z);this.context.camera.position.set(target.x+offset.x,target.y+offset.y,target.z+offset.z);},instances:()=>this.batches.flatMap(item=>item.slots.map(slot=>({model:item.model,siteId:slot.instance.siteId,x:slot.position.x,y:slot.position.y,z:slot.position.z})))};probe.works=this.probe;
   }
 
   private release():void {

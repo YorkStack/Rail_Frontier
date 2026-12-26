@@ -61,19 +61,19 @@ const quay=(props:readonly WorksProp[]):WorksGroup=>({ground:'shore',main:[{mode
 const bulk=(at:readonly [number,number],cargo:CargoKind,yaw=Math.PI/2):WorksProp=>({model:'shared-stockpile-bulk',at,yaw,fill:cargo,tint:cargo});
 
 export const worksSites:readonly WorksSite[]=[
-  {definitionId:'forest',regions:['norway'],groups:[{ground:'land',main:[{model:'norway-forestry-1900-1'}],halfM:[10.4,7.3],yardM:[19,17],props:[
+  {definitionId:'forest',regions:['norway'],groups:[{ground:'land',main:[{model:'norway-forestry-1900-1'}],halfM:[10.4,7.3],yardM:[17.5,16],props:[
     {model:'shared-forestry-log-pile',at:[-10,12.5],fill:'timber'},{model:'shared-forestry-log-pile',at:[-1,12.8],yaw:.08,fill:'timber'},
     {model:'shared-forestry-stumps',at:[-27,-9],onTerrain:true},{model:'shared-forestry-stumps',at:[25,-13],yaw:1.9,onTerrain:true},{model:'shared-forestry-stumps',at:[4,-27],yaw:.7,onTerrain:true},
     {model:'shared-forestry-feller-1900',at:[-24,-5],yaw:2.4,onTerrain:true,figure:true},{model:'shared-forestry-feller-1900',at:[22,-9],yaw:-1.1,onTerrain:true,figure:true},
     {model:'shared-forestry-horse-team-1900',at:[9,13],yaw:Math.PI/2,figure:true},worker('worker_1'),worker('worker_2','shared-forestry-feller-1900')]}]},
-  {definitionId:'sawmill',regions:['norway'],groups:[{ground:'land',main:[{model:'norway-sawmill-1900-1'},{model:'norway-sawmill-1900-2',minLevel:2}],halfM:[20.9,14],yardM:[30,25],props:[
-    {model:'shared-lumber-stack',at:[-19,19],fill:'lumber'},{model:'shared-lumber-stack',at:[-11.5,19],fill:'lumber'},{model:'shared-lumber-stack',at:[-4,19.3],yaw:.05,fill:'lumber'},
-    {model:'shared-forestry-log-pile',at:[10,19.5],fill:'timber'},{model:'shared-forestry-log-pile',at:[20,19],yaw:-.06,fill:'timber'},
+  {definitionId:'sawmill',regions:['norway'],groups:[{ground:'land',main:[{model:'norway-sawmill-1900-1'},{model:'norway-sawmill-1900-2',minLevel:2}],halfM:[20.9,14],yardM:[25,21.5],props:[
+    {model:'shared-lumber-stack',at:[-18.5,17],fill:'lumber'},{model:'shared-lumber-stack',at:[-11.5,17.2],fill:'lumber'},{model:'shared-lumber-stack',at:[-4.5,17],yaw:.05,fill:'lumber'},
+    {model:'shared-forestry-log-pile',at:[12,17.4],yaw:-.04,fill:'timber'},
     worker('worker_1'),worker('worker_2','shared-yard-porter')]}]},
-  {definitionId:'brickworks',regions:['rhine','tyne'],groups:[{ground:'land',main:[{model:'shared-brickworks-1900-1'}],mainFill:'materials',halfM:[25.7,17.2],yardM:[31,28],props:[worker('worker_1'),worker('worker_2','shared-yard-porter')]}]},
+  {definitionId:'brickworks',regions:['rhine','tyne'],groups:[{ground:'land',main:[{model:'shared-brickworks-1900-1'}],mainFill:'materials',halfM:[25.7,17.2],yardM:[29,26],props:[worker('worker_1'),worker('worker_2','shared-yard-porter')]}]},
   {definitionId:'iron-mine',regions:['rhine'],groups:[{ground:'land',main:[{model:'rhine-mine-1900-1'}],halfM:[13.7,16.4],yardM:[28,26],props:[bulk([-21,5],'ore'),bulk([-21,-9],'ore'),worker('worker_1'),worker('worker_2')]}]},
   {definitionId:'coal-mine',regions:['tyne'],groups:[{ground:'land',main:[{model:'tyne-colliery-1900-1'}],halfM:[24.1,25.1],yardM:[37,33],props:[bulk([-30.5,10],'coal'),bulk([-30.5,-5],'coal'),worker('worker_1'),worker('worker_2','shared-yard-porter')]}]},
-  {definitionId:'steelworks',regions:['rhine','tyne'],groups:[{ground:'land',main:[{model:'shared-steelworks-1900-1'}],halfM:[55.5,29.3],yardM:[69,37],props:[bulk([-62.5,12],'coal'),bulk([-62.5,-3],'ore'),bulk([-62.5,-18],'ore'),worker('worker_1'),worker('worker_2')]}]},
+  {definitionId:'steelworks',regions:['rhine','tyne'],groups:[{ground:'land',main:[{model:'shared-steelworks-1900-1'}],halfM:[55.5,29.3],yardM:[57.5,31],props:[{...bulk([-64,13],'coal'),onTerrain:true},{...bulk([-64,-2],'ore'),onTerrain:true},{...bulk([-64,-17],'ore'),onTerrain:true},worker('worker_1'),worker('worker_2')]}]},
   // The Rhine coal wharf lands coal from barges: a quay at the bank, the stock yard at the halt.
   {definitionId:'coal-terminal',regions:['rhine'],groups:[
     {ground:'land',main:[{model:'shared-goods-shed-1900-1'}],halfM:[10.3,4.7],yardM:[22,18],props:[bulk([-13,-11.5],'coal',0),bulk([0,-11.5],'coal',0),bulk([13,-11.5],'coal',0),{model:'shared-yard-crane-1900',at:[15.5,2]},worker('worker_1','shared-yard-porter')]},

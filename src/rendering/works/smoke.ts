@@ -9,7 +9,7 @@ import type {RealismShared} from '../realism/shared.js';
 import type {WorkUniforms} from './work-motion.js';
 
 export const SMOKE_CAP=96;
-const PUFFS=6,REACH_M=1500,SMOKE_LIFE_S=11,STEAM_LIFE_S=3.2;
+const PUFFS=8,REACH_M=1500,SMOKE_LIFE_S=11,STEAM_LIFE_S=3.2;
 /** Fixed wind in metres per second: all smoke of a region leans the same way. */
 export const WORK_WIND=new THREE.Vector3(2.1,0,.9);
 
@@ -38,10 +38,10 @@ void main(){
   if(kind<1.5){
     age=fract(rfWorkTime/life+puffA.x);
     float born=rfWorkTime-age*life,seconds=age*life,steam=step(.5,kind),hash=fract(sin(puffA.x*91.7)*43758.5);
-    centre+=vec3(0.0,mix(2.3,3.4,steam)*seconds*(1.0-.4*age),0.0)+rfWind*(seconds*(.3+.7*age))+vec3(sin(puffA.x*40.0+seconds*.7),0.0,cos(puffA.x*23.0+seconds*.5))*(.22*seconds);
-    size*=mix(.5,mix(3.4,2.2,steam),pow(age,.7));spin=age*1.4*(hash-.5);
+    centre+=vec3(0.0,mix(1.7,3.2,steam)*seconds*(1.0-.4*age),0.0)+rfWind*(seconds*(.25+.75*age))+vec3(sin(puffA.x*40.0+seconds*.7),0.0,cos(puffA.x*23.0+seconds*.5))*(.22*seconds);
+    size*=mix(.7,mix(2.6,2.0,steam),pow(age,.7));spin=age*1.4*(hash-.5);
     // Steam leaves in bursts; smoke is steady.
-    alpha=step(puffB.x,born)*step(born,puffB.y)*smoothstep(0.0,.1,age)*pow(1.0-age,1.5)*mix(.6,.8*step(.4,fract(born*.19+hash)),steam);
+    alpha=step(puffB.x,born)*step(born,puffB.y)*smoothstep(0.0,.07,age)*pow(1.0-age,1.15)*mix(.92,.8*step(.4,fract(born*.19+hash)),steam);
   }
   float angle=puffA.x*6.2832+spin,c=cos(angle),s=sin(angle);
   vec4 mvPosition=viewMatrix*vec4(centre,1.0);
@@ -60,7 +60,7 @@ void main(){
   if(soft*vPuff.x<.004)discard;
   float lump=.76+.24*sin(vPuffUv.x*4.6+vPuff.w*17.0)*sin(vPuffUv.y*4.1-vPuff.w*11.0);
   float lamp=step(1.5,vPuff.y),steam=step(.5,vPuff.y)*(1.0-lamp);
-  vec3 colour=mix(mix(vec3(.13,.125,.12),vec3(.4,.39,.385),vPuff.z),vec3(.9,.91,.92),steam)*rfSmokeLight;
+  vec3 colour=mix(mix(vec3(.07,.068,.066),vec3(.3,.295,.29),vPuff.z),vec3(.9,.91,.92),steam)*rfSmokeLight;
   colour=mix(colour,vec3(1.0,.74,.4)*4.0,lamp);
   float alpha=mix(soft*lump,soft*soft,lamp)*vPuff.x;
   #ifdef USE_FOG
