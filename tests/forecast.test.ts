@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {vehicleDefinition} from '../src/content/vehicles.js';
 import type {GameState} from '../src/domain/model.js';
 import {RailNetwork} from '../src/rail/graph.js';
 import {consistFigures,forecastShuttle,paybackMonths,recommendedConsist} from '../src/simulation/forecast.js';
@@ -11,7 +12,7 @@ for(const [region,lastMonth,expected] of [['norway',3,34_500],['tyne',4,35_600],
 test(`${region}: the forecast of the opening line stays cautious but close to the simulated monthly profit`,t=>{
   const world=plannedOpening(region),figures=world.figures(),forecast=figures.forecast!;
   assert.ok(forecast,'the planned line joins two stations');assert.equal(forecast.towns,2);assert.equal(figures.stationIds.length,2);
-  assert.ok(Math.abs(figures.monthlyProfit/100-expected)<expected*.03,`forecast ${figures.monthlyProfit/100}`);
+  assert.ok(Math.abs(forecast.profit/100-expected)<expected*.03,`forecast ${forecast.profit/100}`);assert.equal(figures.monthlyProfit,forecast.profit+(figures.freight?.profit??0));
   // The plan is priced by the build rules themselves: the line as quoted, the recommended train, both halts as own share.
   assert.equal(figures.buildCost,world.choice.cost);assert.equal(figures.cost,figures.buildCost+figures.trainCost);assert.equal(figures.projectCost,figures.cost+figures.paidShare);
   assert.equal(figures.paidShare,world.game.snapshot().stations.reduce((sum,station)=>sum+station.constructionCost,0));
@@ -20,11 +21,12 @@ test(`${region}: the forecast of the opening line stays cautious but close to th
   const built=world.dispatch(world.plan(world.choice).build!);assert.equal(built.ok,true,JSON.stringify(built));
   const offer=quickServicePlan(world.game.snapshot()) as QuickServiceOffer;
   // The bank assumes the train the office recommends.
-  assert.deepEqual({locomotiveId:offer.locomotiveId,vehicleIds:Array<string>(offer.wagonCount).fill(offer.wagonId)},figures.consist);assert.equal(offer.cost,figures.trainCost);
+  assert.deepEqual({locomotiveId:offer.locomotiveId,vehicleIds:Array<string>(offer.wagonCount).fill(offer.wagonId)},figures.consist);assert.equal(offer.cost,figures.trainCost-(figures.freight?vehicleDefinition(figures.freight.wagonId)!.purchaseCost:0));
   assert.equal(runQuickService(offer,world.dispatch).ok,true);
   const state=runDays(structuredClone(world.game.snapshot()) as GameState,(lastMonth+1)*30),months=monthlyOperatingProfit(state);
   let simulated=0;for(let month=1;month<=lastMonth;month++)simulated+=months.get(month)??0;simulated/=lastMonth;
-  const ratio=figures.monthlyProfit/simulated;t.diagnostic(`${region}: forecast ${Math.round(figures.monthlyProfit/100)}, simulated ${Math.round(simulated/100)} a month, ratio ${ratio.toFixed(2)}, payback ${figures.paybackMonths} months`);
+  // The recommended train carries passengers and mail; building material needs the extra wagon and is forecast separately.
+  const ratio=forecast.profit/simulated;t.diagnostic(`${region}: freight ${figures.freight?`${figures.freight.kind} ${Math.round(figures.freight.profit/100)}`:'none'}, forecast ${Math.round(forecast.profit/100)}, simulated ${Math.round(simulated/100)} a month, ratio ${ratio.toFixed(2)}, payback ${figures.paybackMonths} months`);
   assert.ok(ratio>=.5&&ratio<=1.1,`ratio ${ratio}`);
   // With the first train running, a second one on the same pair is forecast from what the first leaves behind.
   const after=world.game.snapshot(),second=forecastShuttle(after,new RailNetwork(after.railway),{from:figures.stationIds[0]!,to:figures.stationIds[1]!,consist:figures.consist!,upkeepPerDay:consistFigures(figures.consist!).maintenancePerDay})!;

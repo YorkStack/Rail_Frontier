@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {extendTrainStatus} from '../src/application/extend-train.js';
 import {createNorwayGameState} from '../src/content/industries.js';
+import {vehicleInCampaign} from '../src/content/vehicles.js';
 import {createNorwayPreviewState} from '../src/content/norway-preview.js';
 import {norway} from '../src/content/norway.js';
 import type {GameState} from '../src/domain/model.js';
@@ -25,8 +26,8 @@ function assertAllowed(state:Readonly<GameState>,list:readonly Opportunity[]):vo
     assert.ok(Object.hasOwn(languages.en.messages,item.reason.key)&&Object.hasOwn(languages.de.messages,item.reason.key),item.reason.key);assert.ok(!translate(item.reason.key,{...item.reason.params,...item.reason.money,per:'',term:''}).includes('{'),item.reason.key);
     assert.ok(Number.isSafeInteger(item.cost)&&item.cost>=0);
     if(item.action.type==='extend-train'){const status=extendTrainStatus(state,item.action.trainId,[item.action.vehicleId]);assert.ok(status.ok||status.blocked==='moving'||status.blocked==='cash',`${item.id}: ${status.blocked}`);assert.equal(status.cost,item.cost);}
-    if(item.action.type==='buy-train'){const stops=item.action.stationIds.map(id=>state.stations.find(station=>station.id===id)!),consist=recommendedConsist(state,shortestPlatformM(stops))!;assert.ok(consist);assert.equal(consistFigures(consist).purchaseCost,item.cost);assert.ok(network.findPath(stops[0]!.nodeId,stops[1]!.nodeId));}
-    if(item.action.type==='plan-line'){const stations=item.action.townIds.map(id=>state.stations.find(station=>station.id===coverage.get(id)));assert.ok(!(stations[0]&&stations[1]&&network.findPath(stations[0].nodeId,stations[1].nodeId)),`${item.id} is already connected`);assert.equal(item.estimated,true);}
+    if(item.action.type==='buy-train'){const stops=item.action.stationIds.map(id=>state.stations.find(station=>station.id===id)!),consist=recommendedConsist(state,shortestPlatformM(stops))!;assert.ok(consist);if(!item.action.wagonId)assert.equal(consistFigures(consist).purchaseCost,item.cost);else assert.ok(vehicleInCampaign(item.action.wagonId,state.campaignId));assert.ok(network.findPath(stops[0]!.nodeId,stops[1]!.nodeId));}
+    if(item.action.type==='plan-line'&&item.action.townIds.length===2){const stations=item.action.townIds.map(id=>state.stations.find(station=>station.id===coverage.get(id)));assert.ok(!(stations[0]&&stations[1]&&network.findPath(stations[0].nodeId,stations[1].nodeId)),`${item.id} is already connected`);assert.equal(item.estimated,true);}
   }
 }
 
@@ -34,7 +35,7 @@ test('a fresh company: the line between the two nearest towns leads, as an estim
   const state=createNorwayGameState(),list=advise(state,terrain);for(const item of list)t.diagnostic(say(item));
   assert.ok(list.length>=1&&list.length<=5);assertAllowed(state,list);
   const top=list[0]!;assert.deepEqual([top.id,top.kind,top.estimated,top.funding,top.warning],['connect-towns:town:2:town:3','connect-towns',true,'cash',false]);
-  assert.deepEqual(top.action,{type:'plan-line',townIds:['town:2','town:3'],stationIds:[],needsStation:'town:2'});
+  assert.deepEqual(top.action,{type:'plan-line',townIds:['town:2','town:3'],stationIds:[],needsStation:'town:2',stationAt:null});
   // Sorted by how fast the money comes back.
   const paybacks=list.filter(item=>item.kind==='connect-towns').map(item=>item.paybackMonths!);assert.deepEqual(paybacks,[...paybacks].sort((a,b)=>a-b));
   assert.match(say(top),/^Strecke Sundvik–Granli: 3\.050 Einwohner ohne Anschluss · etwa 827\.000 NOK \(Schätzung\), zahlt sich in 24 Monaten aus$/);
@@ -68,7 +69,7 @@ test('the Norway preview company: its one train is full, so a coach is the tip, 
 test('after the first line: its forecast matched the simulation, the next line is the tip, and the bank can quote the adviser',t=>{
   const world=plannedOpening('norway'),before=world.game.snapshot(),first=advise(before,world.game.terrain)[0]!;
   // Both halts exist: the tip opens the planner between them, and the bank finds the adviser's view of the planned line.
-  assert.deepEqual(first.action,{type:'plan-line',townIds:['town:2','town:3'],stationIds:before.stations.map(station=>station.id),needsStation:null});
+  assert.deepEqual(first.action,{type:'plan-line',townIds:['town:2','town:3'],stationIds:before.stations.map(station=>station.id),needsStation:null,stationAt:null});
   assert.equal(adviceForStations(advise(before,world.game.terrain),before,world.figures().stationIds)?.id,first.id);
   // The estimate and the certified plan agree on what the line earns.
   assert.ok(Math.abs(first.monthlyProfit!-world.figures().monthlyProfit)<world.figures().monthlyProfit*.1,`${first.monthlyProfit} against ${world.figures().monthlyProfit}`);
