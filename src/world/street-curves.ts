@@ -35,7 +35,8 @@ export function growCurve(points:readonly PathPoint[],width:number,bendM:number,
  let target=path.map((p,i)=>{
   if(!i||i===last)return p;
   const a=path[Math.max(0,i-3)]!,b=path[Math.min(last,i+3)]!,l=distance(a,b)||1,s=along[i]!,ends=Math.min(1,Math.min(s,total-s)/16);
-  const offset=amplitude*ends*(wander(s/44+seed*97,seed)*.95+wander(s/19+seed*31,seed+.5)*.32);
+  // Noise alone can be flat for a while; the slow swing keeps every stretch bending.
+  const offset=amplitude*ends*(Math.sin((s/84+seed)*Math.PI*2)*.62+wander(s/44+seed*97,seed)*.7+wander(s/19+seed*31,seed+.5)*.3);
   return {x:p.x-(b.z-a.z)/l*offset,z:p.z+(b.x-a.x)/l*offset};
  });
  for(let round=0;round<9;round++)target=target.map((p,i)=>!i||i===last?p:{x:(target[i-1]!.x+2*p.x+target[i+1]!.x)/4,z:(target[i-1]!.z+2*p.z+target[i+1]!.z)/4});
@@ -48,11 +49,37 @@ export function growCurve(points:readonly PathPoint[],width:number,bendM:number,
  out.push(path[last]!);return out;
 }
 
+/** Longest stretch within 40 cm of a straight line, metres. */
+export function straightestM(points:readonly PathPoint[]):number {
+ let longest=0;
+ for(let i=0;i<points.length;i++)for(let j=points.length-1;j>i;j--){
+  const a=points[i]!,b=points[j]!,l=distance(a,b);if(l<=longest)break;let bent=false;
+  for(let k=i+1;k<j&&!bent;k++){const p=points[k]!;bent=Math.abs((b.x-a.x)*(p.z-a.z)-(b.z-a.z)*(p.x-a.x))/l>.4;}
+  if(!bent){longest=l;break;}
+ }
+ return longest;
+}
+/** No old street runs straight for longer than this (docs/studio/TOWN_GROWTH_DESIGN.md, 4.2). */
+export const STRAIGHT_LIMIT_M=60;
+/** Like `growCurve`, but tries other swings where houses leave a stretch too straight. */
+export function growStreet(points:readonly PathPoint[],width:number,bendM:number,seed:number,check:CorridorCheck):PathPoint[] {
+ let best=growCurve(points,width,bendM,seed,check);if(bendM<2)return best;
+ let straight=straightestM(best);
+ for(let attempt=1;attempt<6&&straight>STRAIGHT_LIMIT_M-4;attempt++){const other=growCurve(points,width,bendM*(1+attempt*.14),(seed+attempt*.381)%1,check),s=straightestM(other);if(s<straight){best=other;straight=s;}}
+ return best;
+}
+
 /** Widest corridor at every point, up to `wanted`. A street narrows between two houses and opens again. */
 export function fitWidths(points:readonly PathPoint[],wanted:number,minimum:number,check:CorridorCheck):number[] {
  const steps=[1,.88,.77,.67,.58].map(f=>wanted*f).filter(w=>w>minimum),widths=points.map(()=>wanted);
  for(let i=1;i<points.length;i++){const w=steps.find(s=>check(points[i-1]!,points[i]!,s))??minimum;widths[i-1]=Math.min(widths[i-1]!,w);widths[i]=Math.min(widths[i]!,w);}
- for(let i=1;i<points.length;i++)widths[i]=Math.min(widths[i]!,widths[i-1]!+distance(points[i-1]!,points[i]!)*.22);
- for(let i=points.length-2;i>=0;i--)widths[i]=Math.min(widths[i]!,widths[i+1]!+distance(points[i]!,points[i+1]!)*.22);
- return widths.map(w=>Math.round(w*100)/100);
+ // Narrow gradually. On uneven ground a tapered width can fail where a wider and a narrower one pass; such a stretch falls back to the minimum.
+ for(let round=0;round<8;round++){
+  for(let i=1;i<points.length;i++)widths[i]=Math.min(widths[i]!,widths[i-1]!+distance(points[i-1]!,points[i]!)*.22);
+  for(let i=points.length-2;i>=0;i--)widths[i]=Math.min(widths[i]!,widths[i+1]!+distance(points[i]!,points[i+1]!)*.22);
+  let sound=true;for(let i=0;i<widths.length;i++)widths[i]=Math.max(minimum,Math.round(widths[i]!*100)/100);
+  for(let i=1;i<points.length;i++)if(!check(points[i-1]!,points[i]!,Math.min(widths[i-1]!,widths[i]!))){widths[i-1]=widths[i]=minimum;sound=false;}
+  if(sound)return widths;
+ }
+ return points.map(()=>minimum);
 }

@@ -1,6 +1,6 @@
 import type {Terrain} from './terrain.js';
 import {textHash} from './road-look.js';
-import {fitWidths,growCurve} from './street-curves.js';
+import {fitWidths,growCurve,growStreet} from './street-curves.js';
 
 export interface PathPoint {x:number;z:number}
 export interface PathObstacle extends PathPoint {id:string;halfX:number;halfZ:number;rotationY:number}
@@ -207,7 +207,7 @@ export function connectSettlementPaths(terrain:Terrain,obstacles:readonly PathOb
    * They also prefer a street to a neighbour's garden path. */
   const goals=(id:string):PathGoal[]=>{const slant=style.joinPull[0]+(style.joinPull[1]-style.joinPull[0])*textHash(id+':join');return network.map(n=>({x:n.x,z:n.z,cost:n.hubM*slant+(n.foot?6:0)}));};
   const street=(points:PathPoint[],id:string,role:RoadRole,wanted:number,bendM:number):{points:PathPoint[];shape:Shape}=>{
-   const curved=growCurve(points,STREET_CLEAR_M,bendM,textHash(id),valid),widths=fitWidths(curved,wanted,STREET_CLEAR_M,valid),width=Math.max(...widths);
+   const curved=growStreet(points,STREET_CLEAR_M,bendM,textHash(id),valid),widths=fitWidths(curved,wanted,STREET_CLEAR_M,valid),width=Math.max(...widths);
    return {points:curved,shape:{width,kind:'street',id,role,...(widths.some(w=>w!==width)?{widths}:{})}};
   };
   const root=(p:PathPoint)=>{hubs[townId]={x:p.x,z:p.z};insert({x:p.x,z:p.z,hubM:0,foot:false});};
