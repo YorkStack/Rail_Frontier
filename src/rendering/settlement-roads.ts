@@ -28,8 +28,9 @@ const groups=new WeakMap<THREE.Object3D,RoadGroup>(),groupOf=new WeakMap<readonl
 /** Streets and paths of all towns, one mesh per town. Corridors come checked from the planner
  * and are drawn as they are; a curve added here could cut through a house.
  * With `town` every road gets its own era. Without it the passed surface names decide. */
-export function createVillageRoads(terrain:Terrain,roads:readonly VillageRoad[],southwest=false,town?:TownRoadState):THREE.Group {
+export function createVillageRoads(terrain:Terrain,planned:readonly VillageRoad[],southwest=false,town?:TownRoadState):THREE.Group {
  const group=new THREE.Group();group.name='village-roads';
+ const roads=planned.flatMap(road=>[road,...(roadDetail(road.points)?.islands??[]).map(i=>({points:i.points,width:i.width,surface:road.surface}))]);
  const region=roads.map(r=>roadDetail(r.points)?.region).find(r=>r!==undefined)??(southwest?'arizona':'norway');
  groups.set(group,{terrain,roads,region,signature:'',towns:[]});for(const road of roads)groupOf.set(road.points,group);
  dressVillageRoads(group,town);return group;

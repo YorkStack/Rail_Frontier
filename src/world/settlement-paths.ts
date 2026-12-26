@@ -27,7 +27,12 @@ export interface SettlementPath {
 }
 /** Open ground where streets meet: an irregular polygon around the town hub. */
 export interface TownSquare {townId:string;center:PathPoint;corners:PathPoint[];kind:'square'|'green'}
-export interface SettlementPaths {squares?:TownSquare[];paths:SettlementPath[];access:Record<string,'connected'|'blocked'|'remote'>;hubs:Record<string,PathPoint>}
+export interface SettlementPaths {
+ squares?:TownSquare[];
+ /** Streets of a neighbourhood that a railway cuts off from the town hub. Drawn, but no access:
+  * they are not part of `paths`, the navigation graph or any connection status. */
+ islands?:SettlementPath[];
+ paths:SettlementPath[];access:Record<string,'connected'|'blocked'|'remote'>;hubs:Record<string,PathPoint>}
 /** A wished street. Points in houses, water or rails are moved, bypassed or dropped. */
 export interface PathSeed {townId:string;points:PathPoint[];id?:string;role?:RoadRole;width?:number;bendM?:number}
 export interface TownStyle {
@@ -56,7 +61,7 @@ export interface PathValidator {
  effort(ix:number,iz:number,dx:number,dz:number,width:number):number;
  /** Ground that failed searches have already walked: a start inside it that is not clearly
   * closer to its goal is cut off as well. */
- readonly deadEnds:{natural:boolean;width:number;reach:number;cells:ReadonlySet<number>}[];
+ readonly deadEnds:{natural:boolean;margin:number;width:number;reach:number;cells:ReadonlySet<number>}[];
 }
 export const ROUTE_CELL_M=4;
 export function pathValidator(terrain:Terrain,obstacles:readonly PathObstacle[],rails:readonly PathPoint[][]):PathValidator {
@@ -118,18 +123,18 @@ const EIGHT=[-1,0,1].flatMap(dz=>[-1,0,1].map(dx=>[dx,dz] as const)).filter(([dx
 const SIXTEEN=[...EIGHT,...[-2,-1,1,2].flatMap(dz=>[-2,-1,1,2].map(dx=>[dx,dz] as const)).filter(([dx,dz])=>Math.abs(dx)!==Math.abs(dz))];
 /** Bounded A* with exact checked end connectors and line-of-sight simplification.
  * `natural` keeps the line that follows the land instead of pulling it straight. */
-export function routeSettlementPath(start:PathPoint,goals:readonly PathGoal[],valid:RouteCheck,width=3.4,natural=false):PathPoint[]|null {
+export function routeSettlementPath(start:PathPoint,goals:readonly PathGoal[],valid:RouteCheck,width=3.4,natural=false,margin=64):PathPoint[]|null {
  const candidates=lowest(goals,g=>pathDistance(start,g)+(g.cost??0),12);if(!candidates.length)return null;
  for(const goal of candidates)if(valid(start,goal,width))return [start,{x:goal.x,z:goal.z}];
  const reach=Math.min(...candidates.map(p=>pathDistance(start,p)));if(reach>650)return null;
- const cell=ROUTE_CELL_M,margin=64,minX=Math.floor((Math.min(start.x,...candidates.map(p=>p.x))-margin)/cell)*cell,minZ=Math.floor((Math.min(start.z,...candidates.map(p=>p.z))-margin)/cell)*cell;
+ const cell=ROUTE_CELL_M,minX=Math.floor((Math.min(start.x,...candidates.map(p=>p.x))-margin)/cell)*cell,minZ=Math.floor((Math.min(start.z,...candidates.map(p=>p.z))-margin)/cell)*cell;
  const cols=Math.ceil((Math.max(start.x,...candidates.map(p=>p.x))+margin-minX)/cell)+1,rows=Math.ceil((Math.max(start.z,...candidates.map(p=>p.z))+margin-minZ)/cell)+1;
  if(cols*rows>70000)return null;
  const originX=minX/cell,originZ=minZ/cell,at=(id:number)=>({x:minX+(id%cols)*cell,z:minZ+Math.floor(id/cols)*cell}),heuristic=(p:PathPoint)=>{let best=Infinity;for(const g of candidates)best=Math.min(best,pathDistance(p,g)+(g.cost??0));return best;},queue=new Queue(),cost=new Map<number,number>(),prev=new Map<number,number>(),closed=new Set<number>();
  const sx=Math.round((start.x-minX)/cell),sz=Math.round((start.z-minZ)/cell);
  for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){if(sx+dx<0||sz+dz<0||sx+dx>=cols||sz+dz>=rows)continue;const id=(sz+dz)*cols+sx+dx,p=at(id);if(valid(start,p,width)){cost.set(id,pathDistance(start,p));queue.push(id,cost.get(id)!+heuristic(p));prev.set(id,-1);}}
  const worldCell=(id:number)=>(originZ+Math.floor(id/cols)+2048)*65536+originX+id%cols+2048;
- for(const area of valid.deadEnds??[])if(area.natural===natural&&area.width===width&&reach>area.reach-40)for(const id of cost.keys())if(area.cells.has(worldCell(id)))return null;
+ for(const area of valid.deadEnds??[])if(area.natural===natural&&area.margin===margin&&area.width===width&&reach>area.reach-40)for(const id of cost.keys())if(area.cells.has(worldCell(id)))return null;
  const {step,effort}=valid,moves=natural&&effort?SIXTEEN:EIGHT;let iterations=0;
  for(let item=queue.pop();item&&iterations++<18000;item=queue.pop()){
   if(closed.has(item.id))continue;closed.add(item.id);const p=at(item.id);
@@ -143,7 +148,7 @@ export function routeSettlementPath(start:PathPoint,goals:readonly PathGoal[],va
    cost.set(id,next);prev.set(id,item.id);queue.push(id,next+heuristic(at(id)));
   }
  }
- if(closed.size>400)valid.deadEnds?.push({natural,width,reach,cells:new Set([...closed].map(worldCell))});
+ if(closed.size>400)valid.deadEnds?.push({natural,margin,width,reach,cells:new Set([...closed].map(worldCell))});
  return null;
 }
 /** The `count` items with the lowest score, best first; ties keep their order. */
@@ -181,7 +186,7 @@ type Shape=Omit<SettlementPath,'points'|'townId'>;
  * The order is a promise: seeds, lanes to outlying houses, doors in the order given, stations,
  * late houses, short cuts. A house added later therefore adds its own path and moves no street. */
 export function connectSettlementPaths(terrain:Terrain,obstacles:readonly PathObstacle[],rails:readonly PathPoint[][],entrances:readonly PathEntrance[],seeds:readonly PathSeed[],styles:Readonly<Record<string,TownStyle>>={}):SettlementPaths {
- const paths:SettlementPath[]=[],access:SettlementPaths['access']={},hubs:Record<string,PathPoint>={},squares:TownSquare[]=[],valid=pathValidator(terrain,obstacles,rails);
+ const paths:SettlementPath[]=[],access:SettlementPaths['access']={},hubs:Record<string,PathPoint>={},squares:TownSquare[]=[],islands:SettlementPath[]=[],valid=pathValidator(terrain,obstacles,rails);
  for(const townId of [...new Set(entrances.filter(e=>e.kind==='house').map(e=>e.townId))]){
   const houses=entrances.filter(e=>e.townId===townId&&e.kind==='house'),founding=houses.some(h=>!h.late)?houses.filter(h=>!h.late):houses,style=styles[townId]??defaultTownStyle;
   const network:NetworkPoint[]=[],buckets=new Map<number,NetworkPoint[]>(),bucket=(x:number,z:number)=>(Math.floor(z/32)+4096)*65536+Math.floor(x/32)+4096;
@@ -206,30 +211,36 @@ export function connectSettlementPaths(terrain:Terrain,obstacles:readonly PathOb
    return {points:curved,shape:{width,kind:'street',id,role,...(widths.some(w=>w!==width)?{widths}:{})}};
   };
   const root=(p:PathPoint)=>{hubs[townId]={x:p.x,z:p.z};insert({x:p.x,z:p.z,hubM:0,foot:false});};
-  const connectRun=(run:PathPoint[],id:string,role:RoadRole,width:number,bendM:number)=>{
+  const cutOff:SettlementPath[]=[],stations=entrances.filter(e=>e.townId===townId&&e.kind==='station');
+  const connectRun=(run:PathPoint[],id:string,role:RoadRole,width:number,bendM:number):boolean=>{
    const own=run.length>1?street(run,id,role,width,bendM):null;
    if(!network.length){
     // The first street carries the town hub, at the point closest to the middle of the houses.
     const points=own?.points??run;let hub=0;points.forEach((p,i)=>{if(pathDistance(p,centre)<pathDistance(points[hub]!,centre))hub=i;});
-    root(points[hub]!);if(own)append(points,hub,0,own.shape);return;
+    root(points[hub]!);if(own)append(points,hub,0,own.shape);return true;
    }
    if(own)for(let i=1;i<own.points.length;i++)for(const path of paths)if(path.townId===townId)for(let j=1;j<path.points.length;j++){
     // Streets that already cross need no extra link.
-    const hit=crossingOf(own.points[i-1]!,own.points[i]!,path.points[j-1]!,path.points[j]!);if(hit){append(own.points,i,nearest(hit).point.hubM,own.shape);return;}
+    const hit=crossingOf(own.points[i-1]!,own.points[i]!,path.points[j-1]!,path.points[j]!);if(hit){append(own.points,i,nearest(hit).point.hubM,own.shape);return true;}
    }
    const ends=run.length>1?[run.at(-1)!,run[0]!].sort((a,b)=>nearest(a).distance-nearest(b).distance):[run[0]!],options=goals(id);
    for(const end of ends){
-    if(run.length<2&&nearest(end).distance<.05)return;
+    if(run.length<2&&nearest(end).distance<.05)return true;
     const link=routeSettlementPath(end,options,valid,STREET_CLEAR_M,true);if(!link)continue;
     const rest=run.length<2?[]:end===run[0]?[...run].reverse().slice(0,-1):run.slice(0,-1),built=street([...rest,...link],id,role,width,bendM);
-    append(built.points,built.points.length-1,nearest(built.points.at(-1)!).point.hubM,built.shape);return;
+    append(built.points,built.points.length-1,nearest(built.points.at(-1)!).point.hubM,built.shape);return true;
    }
+   if(own)cutOff.push({points:own.points,townId,...own.shape});return false;
   };
   seeds.filter(s=>s.townId===townId).forEach((seed,index)=>{
    const id=seed.id??`${townId}:seed:${index}`,role=seed.role??'lane',bendM=seed.bendM??style.bendM,width=seed.width??STREET_CLEAR_M;
    if(seed.points.length===1){const p=settle(seed.points[0]!,valid);if(p)connectRun([p],id,role,width,bendM);return;}
    const runs=layStreet(seed.points,valid),away=(run:PathPoint[])=>Math.min(...run.map(p=>pathDistance(p,centre)));
-   if(!network.length)runs.sort((a,b)=>away(a)-away(b));
+   if(!network.length){
+    runs.sort((a,b)=>away(a)-away(b));
+    // A railway may cut the main street in two. The part on the station's side is the town centre.
+    const station=role==='main'&&runs.length>1?stations[0]:undefined,served=station&&runs.findIndex(run=>routeSettlementPath(station.approach,run,valid,FOOT_CLEAR_M)!==null);if(served)runs.unshift(...runs.splice(Math.max(0,served),1));
+   }
    runs.forEach((run,i)=>connectRun(run,i?`${id}:part:${i}`:id,role,width,bendM));
   });
   if(!network.length){const p=houses.find(h=>valid(h.approach,h.approach,STREET_CLEAR_M))?.approach;if(p)root(p);else {for(const h of houses)access[h.id]='blocked';continue;}}
@@ -243,23 +254,30 @@ export function connectSettlementPaths(terrain:Terrain,obstacles:readonly PathOb
     const built=street(link,id,'lane',style.laneWidth*(.86+.28*textHash(id)),style.bendM);append(built.points,built.points.length-1,nearest(built.points.at(-1)!).point.hubM,built.shape);lanes++;
    }
   }
-  const attach=(e:PathEntrance)=>{
+  const attach=(e:PathEntrance,far=false)=>{
    if(nearest(e.approach).distance>650){access[e.id]='remote';return;}
    if(!valid(e.door,e.approach,FOOT_CLEAR_M,e.id)){access[e.id]='blocked';return;}
    const kind=e.kind==='station'?'station' as const:'door' as const,id=`${townId}:${kind}:${e.id}`,options=goals(id),role:RoadRole=kind==='station'?'station':'footpath',extra=e.site?{site:true}:{};
    // A station gets a street where one fits, houses a path. The pleasant way may be too long to find; any safe way still counts as access.
    const wide=kind==='station'&&style.laneWidth>STREET_CLEAR_M?routeSettlementPath(e.approach,options,valid,STREET_CLEAR_M,true):null;
-   const route=wide??routeSettlementPath(e.approach,options,valid,FOOT_CLEAR_M,true)??routeSettlementPath(e.approach,network,valid,FOOT_CLEAR_M);if(!route){access[e.id]='blocked';return;}
+   const route=wide??routeSettlementPath(e.approach,options,valid,FOOT_CLEAR_M,true)??routeSettlementPath(e.approach,network,valid,FOOT_CLEAR_M)??(far?routeSettlementPath(e.approach,network,valid,FOOT_CLEAR_M,false,190):null);if(!route){access[e.id]='blocked';return;}
    if(pathDistance(route[0]!,route.at(-1)!)>.01){
     const clear=wide?STREET_CLEAR_M:FOOT_CLEAR_M,points=growCurve(route,clear,Math.min(1.1,style.bendM),textHash(id),valid),widths=wide?fitWidths(points,4.4,clear,valid):null,width=widths?Math.max(...widths):FOOT_CLEAR_M;
     append(points,points.length-1,nearest(points.at(-1)!).point.hubM,{width,kind,id,role,entranceId:e.id,...(widths?.some(w=>w!==width)?{widths}:{}),...extra});
    }
    append([e.door,e.approach],1,nearest(e.approach).point.hubM,{width:FOOT_CLEAR_M,kind,id:id+':step',role,entranceId:e.id,...extra});access[e.id]='connected';
   };
-  const order=[...founding,...entrances.filter(e=>e.townId===townId&&e.kind==='station'),...houses.filter(h=>!founding.includes(h))];
+  const order=[...founding,...stations,...houses.filter(h=>!founding.includes(h))];
   for(const e of order)attach(e);
-  // A neighbour's path may have come within reach since.
-  for(const e of order)if(access[e.id]==='blocked')attach(e);
+  // A neighbour's path may have come within reach since, or the way leads around the end of a railway.
+  for(const e of order)if(access[e.id]==='blocked')attach(e,true);
+  if(cutOff.length){
+   const ground=cutOff.flatMap(path=>path.points);islands.push(...cutOff);
+   for(const e of order){
+    if(access[e.id]!=='blocked'||!valid(e.door,e.approach,FOOT_CLEAR_M,e.id))continue;const id=`${townId}:door:${e.id}`,route=routeSettlementPath(e.approach,ground,valid,FOOT_CLEAR_M,true);if(!route)continue;
+    islands.push({points:growCurve(route,FOOT_CLEAR_M,Math.min(1.1,style.bendM),textHash(id),valid),width:FOOT_CLEAR_M,kind:'door',townId,id,role:'footpath'},{points:[e.door,e.approach],width:FOOT_CLEAR_M,kind:'door',townId,id:id+':step',role:'footpath'});
+   }
+  }
   // Short cuts: where a lane ends close to another street, people wear a path across.
   let cuts=0;
   for(const path of paths.filter(p=>p.townId===townId&&p.role==='lane'))for(const end of [path.points[0]!,path.points.at(-1)!]){
@@ -270,7 +288,7 @@ export function connectSettlementPaths(terrain:Terrain,obstacles:readonly PathOb
   }
   if(style.square){const square=openSquare(terrain,townId,hubs[townId]!,style.square,valid);if(square)squares.push(square);}
  }
- for(const e of entrances)access[e.id]??='remote';return {paths,access,hubs,...(squares.length?{squares}:{})};
+ for(const e of entrances)access[e.id]??='remote';return {paths,access,hubs,...(squares.length?{squares}:{}),...(islands.length?{islands}:{})};
 }
 
 /** The wished point itself, or free ground nearby with room for a street on both sides. */

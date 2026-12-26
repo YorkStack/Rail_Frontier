@@ -34,7 +34,9 @@ export function generateSettlementAccess(terrain:GridTerrain,state:Readonly<Game
  const farms=new Set<string>(state.towns.filter((_,i)=>isFarmTown(region,i)).map(t=>t.id)),shown=new Set<string>();
  for(const path of result.paths){
   const role=path.role??(path.kind==='street'?shown.has(path.townId)?'lane':'main':path.kind==='station'?'station':'footpath'),id=path.id??`${path.townId}:${path.kind}:${path.entranceId??path.points[0]!.x.toFixed(1)}`,first=path.kind==='street'&&!shown.has(path.townId);if(first)shown.add(path.townId);
-  describeRoad({path,id,role,region,farm:farms.has(path.townId),square:first?result.squares?.find(q=>q.townId===path.townId)??null:null});
+  const farm=farms.has(path.townId),islands=first?(result.islands??[]).filter(i=>i.townId===path.townId):[];
+  for(const island of islands)describeRoad({path:island,id:island.id!,role:island.role!,region,farm,square:null});
+  describeRoad({path,id,role,region,farm,...(islands.length?{islands}:{}),square:first?result.squares?.find(q=>q.townId===path.townId)??null:null});
  }
  return {...result,forecourts,navigation};
 }

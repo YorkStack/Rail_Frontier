@@ -67,7 +67,9 @@ export function roadLook(role:RoadRole,era:RoadEra,region:RoadRegion,farm=false,
 }
 
 /** What the road mesh and the street furniture need beyond the centre line. */
-export interface RoadDetail {readonly path:SettlementPath;readonly id:string;readonly role:RoadRole;readonly region:RoadRegion;readonly farm:boolean;readonly square:TownSquare|null}
+export interface RoadDetail {readonly path:SettlementPath;readonly id:string;readonly role:RoadRole;readonly region:RoadRegion;readonly farm:boolean;readonly square:TownSquare|null;
+ /** Streets cut off from the hub, listed once with the town's first road. */
+ readonly islands?:readonly SettlementPath[]}
 /** FjordRenderer hands on only points, width and surface. The rest is found again by the point
  * list itself, which planner and renderer share and never copy. */
 const details=new WeakMap<readonly PathPoint[],RoadDetail>();
