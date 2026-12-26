@@ -974,6 +974,23 @@
     "tunnel.help.auto": "Ein Zug bleibt im Berg sichtbar, solange er unter der Erde fährt.",
     "tunnel.help.always": "Alle Tunnel und Züge im Berg sind auf der Karte markiert.",
     "tunnel.help.off": "Züge verschwinden im Berg.",
-    "tunnel.status": "Im Tunnel · noch {metres} m"
+    "tunnel.status": "Im Tunnel · noch {metres} m",
+    "route.basis.cutting": "Einschnitt bis {depth} m",
+    "route.basis.embankment": "Damm bis {height} m",
+    "route.basis.level": "folgt dem Gelände",
+    "route.basis.tunnel": "{length} m Tunnel",
+    "route.basis.bridge": "{length} m Brücke",
+    "route.reason.ground-default": "Auf dem Gelände · der günstigste Weg ohne Tunnel und Brücke",
+    "route.reason.ground-alternative": "Auf dem Gelände · ein weiterer Weg ohne Tunnel und Brücke",
+    "route.reason.structure-required": "Hier passt keine Strecke auf dem Gelände: Berg oder Wasser überschreiten die Grenzen für Steigung, Einschnitt und Damm",
+    "route.reason.tunnel.shorter-dearer": "Tunnel · kürzer, teurer",
+    "route.reason.tunnel.longer-dearer": "Tunnel · teurer",
+    "route.reason.tunnel.cheaper": "Tunnel · günstiger als die Strecke auf dem Gelände",
+    "route.reason.bridge.shorter-dearer": "Brücke · kürzer, teurer",
+    "route.reason.bridge.longer-dearer": "Brücke · teurer",
+    "route.reason.bridge.cheaper": "Brücke · günstiger als die Strecke auf dem Gelände",
+    "route.reason.mixed.shorter-dearer": "Brücke und Tunnel · kürzer, teurer",
+    "route.reason.mixed.longer-dearer": "Brücke und Tunnel · teurer",
+    "route.reason.mixed.cheaper": "Brücke und Tunnel · günstiger als die Strecke auf dem Gelände"
   }
 }

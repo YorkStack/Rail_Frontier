@@ -1,8 +1,8 @@
 import type {CubicCurve,Vec3} from '../domain/model.js';
 import type {CorridorAlternativeRequest} from './corridor-alternatives.js';
-import {MIN_TUNNEL_COVER_M} from '../content/engineering-rules.js';
+import {MAX_CUTTING_DEPTH_M,MAX_EMBANKMENT_HEIGHT_M} from '../content/engineering-rules.js';
 import {pointAt} from './geometry.js';
-import {horizontalDistance,simplifyWishPath} from './wish-path.js';
+import {distanceToSegment,horizontalDistance,simplifyWishPath} from './wish-path.js';
 import {elevationEnvelopes} from './elevation-envelope.js';
 
 /** Equal-distance stations make the search independent of pointer event density. */
@@ -82,6 +82,7 @@ export function searchOrderedCorridor(request:CorridorAlternativeRequest):Ordere
   const width=Math.max(0,Math.min(300,request.maxOffsetM??60)),limits=request.trackClass.constraints,budget=Math.max(0,Math.min(20_000,Math.floor(request.searchExpansionBudget??6000))),beam=48,start=request.anchors[0]!,end=request.anchors.at(-1)!,terrain=request.terrain;
   if(!Number.isFinite(budget)||!Number.isFinite(width))return empty;
   const offsets=width>0?[-width*.9,-width*.45,0,width*.45,width*.9]:[0];
+  const reach=width*.93,distanceToGuide=(x:number,z:number)=>{let best=Infinity;for(let i=1;i<guide.length;i++)best=Math.min(best,distanceToSegment({x,y:0,z},guide[i-1]!,guide[i]!));return best;};
   // Sample each lateral corridor once. Water asks for clearance, not a descent
   // to the riverbed. Out-of-map offsets have no speculative height profile.
   const corridors=new Map<number,number[][]>();
@@ -128,7 +129,10 @@ export function searchOrderedCorridor(request:CorridorAlternativeRequest):Ordere
           const samples=Math.max(2,Math.ceil(distance/40));
           for(let s=1;s<=samples;s++){
             const t=s/samples,x=current.point.x+(p.x-current.point.x)*t,z=current.point.z+(p.z-current.point.z)*t,y=current.point.y+(p.y-current.point.y)*t;
-            try{const sample=terrain.sample(x,z),clearance=y-sample.elevationM;regime=(sample.waterLevelM!==null&&sample.elevationM<=sample.waterLevelM+.001)||clearance>6?1:clearance< -MIN_TUNNEL_COVER_M?2:0;capital+=(regime===1?5.2:regime===2?6.4:1+Math.abs(clearance)*.08)/samples;}catch{valid=false;break;}
+            // A chord between two offset nodes cuts the inside of a sketch bend. Keep the
+            // whole primitive inside the drawn corridor, or the intent check discards the path.
+            if(width>0&&s<samples&&distanceToGuide(x,z)>reach){valid=false;break;}
+            try{const sample=terrain.sample(x,z),clearance=y-sample.elevationM;regime=(sample.waterLevelM!==null&&sample.elevationM<=sample.waterLevelM+.001)||clearance>MAX_EMBANKMENT_HEIGHT_M?1:clearance< -MAX_CUTTING_DEPTH_M?2:0;capital+=(regime===1?5.2:regime===2?6.4:1+Math.abs(clearance)*.08)/samples;}catch{valid=false;break;}
           }
           if(!valid)continue;
           const deviation=width?node.offset/width:0,cost=current.cost+distance*(capital+.3+.35*deviation*deviation+2*turn*turn+Math.abs(grade)*8+Math.abs(grade-current.grade)*15)+(regime===current.regime?0:step*.2);

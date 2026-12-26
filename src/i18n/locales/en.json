@@ -974,6 +974,23 @@
     "tunnel.help.auto": "A train stays visible through the mountain while it is underground.",
     "tunnel.help.always": "Every tunnel and every underground train is marked on the map.",
     "tunnel.help.off": "Trains disappear inside the mountain.",
-    "tunnel.status": "In tunnel · {metres} m to go"
+    "tunnel.status": "In tunnel · {metres} m to go",
+    "route.basis.cutting": "cutting up to {depth} m",
+    "route.basis.embankment": "embankment up to {height} m",
+    "route.basis.level": "follows the ground",
+    "route.basis.tunnel": "{length} m tunnel",
+    "route.basis.bridge": "{length} m bridge",
+    "route.reason.ground-default": "On the ground · the cheapest way without a tunnel or bridge",
+    "route.reason.ground-alternative": "On the ground · another way without a tunnel or bridge",
+    "route.reason.structure-required": "No ground route fits here: the hill or water exceeds the limits for grade, cutting and embankment",
+    "route.reason.tunnel.shorter-dearer": "Tunnel · shorter, more expensive",
+    "route.reason.tunnel.longer-dearer": "Tunnel · more expensive",
+    "route.reason.tunnel.cheaper": "Tunnel · cheaper than the ground route",
+    "route.reason.bridge.shorter-dearer": "Bridge · shorter, more expensive",
+    "route.reason.bridge.longer-dearer": "Bridge · more expensive",
+    "route.reason.bridge.cheaper": "Bridge · cheaper than the ground route",
+    "route.reason.mixed.shorter-dearer": "Bridge and tunnel · shorter, more expensive",
+    "route.reason.mixed.longer-dearer": "Bridge and tunnel · more expensive",
+    "route.reason.mixed.cheaper": "Bridge and tunnel · cheaper than the ground route"
   }
 }

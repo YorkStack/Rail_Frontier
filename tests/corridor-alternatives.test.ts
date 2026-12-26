@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Heightfield} from '../src/world/terrain.js';
-import {findCorridorAlternatives} from '../src/rail/corridor-alternatives.js';
+import {findCorridorAlternatives,type CorridorAlternative} from '../src/rail/corridor-alternatives.js';
 import {trackClasses} from '../src/content/track-classes.js';
 
 const flatTerrain=()=>new Heightfield(41,41,50,new Float64Array(41*41));
@@ -28,7 +28,10 @@ test('cooperative live-terrain review returns the same certified choices and pri
   let yields=0;const scheduled=await evaluateCorridorAlternativesInSlices(candidates,terrain,standard,{isCurrent:()=>true,yieldToInput:async()=>{yields++;}});
   assert.ok(yields>0);assert.deepEqual(scheduled,evaluateCorridorAlternatives(candidates,terrain,standard,true));
   const all=await evaluateCorridorAlternativesInSlices(candidates,terrain,standard,{isCurrent:()=>true,keepAll:true});
-  assert.deepEqual(all,candidates.flatMap(candidate=>evaluateCorridorAlternatives([candidate],terrain,standard,true)));
+  // A lone candidate cannot know whether a ground route exists beside it; everything else must match exactly.
+  const withoutRole=(items:readonly CorridorAlternative[])=>items.map(item=>({...item,basis:{...item.basis!,role:null}}));
+  assert.deepEqual(withoutRole(all!),withoutRole(candidates.flatMap(candidate=>evaluateCorridorAlternatives([candidate],terrain,standard,true))));
+  assert.ok(all!.some(item=>item.basis!.kind==='ground')&&all!.every(item=>item.basis!.kind==='ground'?item.basis!.role==='ground-alternative':item.basis!.role==='structure-alternative'));
 });
 
 test('superseded cooperative reviews publish no partial or stale prices',async()=>{
