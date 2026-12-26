@@ -2095,6 +2095,174 @@
           "maxBytes": 45000
         }
       ]
+    },
+    {
+      "id": "tyne-house-1930-a",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "footprint_nw",
+        "footprint_se",
+        "entrance",
+        "entrance_outward"
+      ],
+      "maxDimensionsM": [
+        21,
+        15,
+        15
+      ],
+      "lods": [
+        {
+          "path": "/models/tyne/tyne-house-1930-a_lod0.glb",
+          "maxTriangles": 2800,
+          "maxBytes": 400000
+        },
+        {
+          "path": "/models/tyne/tyne-house-1930-a_lod1.glb",
+          "maxTriangles": 600,
+          "maxBytes": 60000
+        }
+      ]
+    },
+    {
+      "id": "tyne-shop-1930",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "footprint_nw",
+        "footprint_se",
+        "entrance",
+        "entrance_outward"
+      ],
+      "maxDimensionsM": [
+        21,
+        15,
+        15
+      ],
+      "lods": [
+        {
+          "path": "/models/tyne/tyne-shop-1930_lod0.glb",
+          "maxTriangles": 2800,
+          "maxBytes": 400000
+        },
+        {
+          "path": "/models/tyne/tyne-shop-1930_lod1.glb",
+          "maxTriangles": 600,
+          "maxBytes": 60000
+        }
+      ]
+    },
+    {
+      "id": "tyne-house-1960-a",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "footprint_nw",
+        "footprint_se",
+        "entrance",
+        "entrance_outward"
+      ],
+      "maxDimensionsM": [
+        21,
+        15,
+        15
+      ],
+      "lods": [
+        {
+          "path": "/models/tyne/tyne-house-1960-a_lod0.glb",
+          "maxTriangles": 2800,
+          "maxBytes": 400000
+        },
+        {
+          "path": "/models/tyne/tyne-house-1960-a_lod1.glb",
+          "maxTriangles": 600,
+          "maxBytes": 60000
+        }
+      ]
+    },
+    {
+      "id": "tyne-shop-1960",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "footprint_nw",
+        "footprint_se",
+        "entrance",
+        "entrance_outward"
+      ],
+      "maxDimensionsM": [
+        21,
+        15,
+        15
+      ],
+      "lods": [
+        {
+          "path": "/models/tyne/tyne-shop-1960_lod0.glb",
+          "maxTriangles": 2800,
+          "maxBytes": 400000
+        },
+        {
+          "path": "/models/tyne/tyne-shop-1960_lod1.glb",
+          "maxTriangles": 600,
+          "maxBytes": 60000
+        }
+      ]
+    },
+    {
+      "id": "tyne-house-1990-a",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "footprint_nw",
+        "footprint_se",
+        "entrance",
+        "entrance_outward"
+      ],
+      "maxDimensionsM": [
+        21,
+        15,
+        15
+      ],
+      "lods": [
+        {
+          "path": "/models/tyne/tyne-house-1990-a_lod0.glb",
+          "maxTriangles": 2800,
+          "maxBytes": 400000
+        },
+        {
+          "path": "/models/tyne/tyne-house-1990-a_lod1.glb",
+          "maxTriangles": 600,
+          "maxBytes": 60000
+        }
+      ]
+    },
+    {
+      "id": "tyne-shop-1990",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "footprint_nw",
+        "footprint_se",
+        "entrance",
+        "entrance_outward"
+      ],
+      "maxDimensionsM": [
+        21,
+        15,
+        15
+      ],
+      "lods": [
+        {
+          "path": "/models/tyne/tyne-shop-1990_lod0.glb",
+          "maxTriangles": 2800,
+          "maxBytes": 400000
+        },
+        {
+          "path": "/models/tyne/tyne-shop-1990_lod1.glb",
+          "maxTriangles": 600,
+          "maxBytes": 60000
+        }
+      ]
     }
   ],
   "textures": [

@@ -39,33 +39,6 @@
    "glassMesh": "RF_Window",
    "glassMaterial": "RF_Glass_tyne",
    "gamma": 0.85,
-   "glass": {
-    "mode": "light",
-    "minValue": 0.42,
-    "maxChroma": 0.13,
-    "grid": [
-     2,
-     2
-    ],
-    "bar": 0.03,
-    "minW": 0.5,
-    "maxW": 2.4,
-    "minH": 0.6,
-    "maxH": 2.4,
-    "minZ": 0.8,
-    "maxZ": 14,
-    "inset": 0.12,
-    "fill": 0.5,
-    "diagonal": true,
-    "step": 0.06
-   },
-   "glassLod1": {
-    "grid": [
-     1,
-     1
-    ],
-    "bar": 0
-   },
    "rebakeNear": {
     "voxel": 0.09,
     "reach": 0.25
@@ -92,12 +65,12 @@
      0
     ],
     "entrance": [
-     0,
+     0.3,
      -4.0,
      0
     ],
     "entrance_outward": [
-     0,
+     0.3,
      -5.0,
      0
     ]
@@ -114,7 +87,79 @@
     15,
     15
    ],
-   "beside": "assets/runtime/models/tyne/tyne-brick-house_lod0.glb"
+   "beside": "assets/runtime/models/tyne/tyne-brick-house_lod0.glb",
+   "openings": {
+    "front": [
+     [
+      -4.66,
+      -2.86,
+      3.65,
+      4.75,
+      4,
+      1
+     ],
+     [
+      -4.66,
+      -2.86,
+      1.11,
+      2.21,
+      4,
+      1
+     ],
+     [
+      2.78,
+      4.58,
+      3.65,
+      4.75,
+      4,
+      1
+     ],
+     [
+      2.78,
+      4.58,
+      1.11,
+      2.21,
+      4,
+      1
+     ],
+     [
+      0.49,
+      1.04,
+      3.7,
+      4.7,
+      1,
+      2
+     ]
+    ],
+    "right": [],
+    "back": [
+     [
+      -3.98,
+      -3.43,
+      3.7,
+      4.7,
+      2,
+      2
+     ],
+     [
+      -1.08,
+      -0.53,
+      3.7,
+      4.7,
+      2,
+      2
+     ],
+     [
+      3.37,
+      3.92,
+      3.7,
+      4.7,
+      2,
+      2
+     ]
+    ],
+    "left": []
+   }
   }
  ]
 }

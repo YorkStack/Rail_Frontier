@@ -39,33 +39,6 @@
    "glassMesh": "RF_Window",
    "glassMaterial": "RF_Glass_AZ",
    "gamma": 0.85,
-   "glass": {
-    "mode": "light",
-    "minValue": 0.42,
-    "maxChroma": 0.13,
-    "grid": [
-     2,
-     2
-    ],
-    "bar": 0.03,
-    "minW": 0.5,
-    "maxW": 2.4,
-    "minH": 0.6,
-    "maxH": 2.4,
-    "minZ": 0.8,
-    "maxZ": 14,
-    "inset": 0.12,
-    "fill": 0.5,
-    "diagonal": true,
-    "step": 0.06
-   },
-   "glassLod1": {
-    "grid": [
-     1,
-     1
-    ],
-    "bar": 0
-   },
    "rebakeNear": {
     "voxel": 0.09,
     "reach": 0.25
@@ -114,7 +87,65 @@
     15,
     15
    ],
-   "beside": "assets/runtime/models/arizona/arizona-timber-house-gable_lod0.glb"
+   "beside": "assets/runtime/models/arizona/arizona-timber-house-gable_lod0.glb",
+   "openings": {
+    "front": [
+     [
+      -3.49,
+      -2.39,
+      1.13,
+      2.73,
+      3,
+      3
+     ],
+     [
+      2.39,
+      3.49,
+      1.13,
+      2.73,
+      3,
+      3
+     ]
+    ],
+    "right": [
+     [
+      -0.37,
+      0.73,
+      1.13,
+      2.73,
+      3,
+      3
+     ]
+    ],
+    "back": [
+     [
+      -3.49,
+      -2.39,
+      1.13,
+      2.73,
+      3,
+      3
+     ],
+     [
+      2.35,
+      3.45,
+      1.13,
+      2.73,
+      3,
+      3
+     ]
+    ],
+    "left": [
+     [
+      -0.73,
+      0.37,
+      1.13,
+      2.73,
+      3,
+      3
+     ]
+    ]
+   }
   }
  ]
 }

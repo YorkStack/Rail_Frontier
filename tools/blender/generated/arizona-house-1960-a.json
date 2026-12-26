@@ -38,34 +38,7 @@
    "material": "RF_HF_arizona_house_1960_a",
    "glassMesh": "RF_Window",
    "glassMaterial": "RF_Glass_AZ",
-   "gamma": 0.85,
-   "glass": {
-    "mode": "light",
-    "minValue": 0.42,
-    "maxChroma": 0.13,
-    "grid": [
-     2,
-     2
-    ],
-    "bar": 0.03,
-    "minW": 0.5,
-    "maxW": 2.4,
-    "minH": 0.6,
-    "maxH": 2.4,
-    "minZ": 0.8,
-    "maxZ": 14,
-    "inset": 0.12,
-    "fill": 0.5,
-    "diagonal": true,
-    "step": 0.06
-   },
-   "glassLod1": {
-    "grid": [
-     1,
-     1
-    ],
-    "bar": 0
-   },
+   "gamma": 1.05,
    "rebakeNear": {
     "voxel": 0.09,
     "reach": 0.25
@@ -92,12 +65,12 @@
      0
     ],
     "entrance": [
-     0,
+     0.6,
      -5.0,
      0
     ],
     "entrance_outward": [
-     0,
+     0.6,
      -6.0,
      0
     ]
@@ -114,7 +87,82 @@
     15,
     15
    ],
-   "beside": "assets/runtime/models/arizona/arizona-timber-house-gable_lod0.glb"
+   "beside": "assets/runtime/models/arizona/arizona-timber-house-gable_lod0.glb",
+   "openings": {
+    "front": [
+     [
+      -3.6,
+      -2.3,
+      1.2,
+      2.35,
+      2,
+      1
+     ]
+    ],
+    "right": [
+     [
+      -2.45,
+      -1.3,
+      1.2,
+      2.25,
+      2,
+      1
+     ],
+     [
+      1.95,
+      3.2,
+      1.2,
+      2.25,
+      2,
+      1
+     ]
+    ],
+    "back": [
+     [
+      -3.6,
+      -2.3,
+      1.2,
+      2.3,
+      2,
+      1
+     ],
+     [
+      -0.5,
+      0.5,
+      1.6,
+      2.3,
+      1,
+      1
+     ],
+     [
+      2.25,
+      3.55,
+      1.2,
+      2.3,
+      2,
+      1
+     ]
+    ],
+    "left": [
+     [
+      -3.2,
+      -2,
+      1.2,
+      2.25,
+      2,
+      1
+     ],
+     [
+      1.3,
+      2.5,
+      1.2,
+      2.25,
+      2,
+      1
+     ]
+    ]
+   },
+   "saturation": 0.7
   }
  ]
 }

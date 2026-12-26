@@ -118,7 +118,7 @@ assert.ok(decodedTextureBytes<=128*1024*1024,"Norway external + embedded texture
 assert.ok(arizonaDecodedTextureBytes<=40*1024*1024,"Arizona external + embedded textures exceed 40 MiB");
 const europeResults=[];
 for(const region of ['rhine','tyne']){
- const regional=packSchema.parse(JSON.parse(readFileSync(`assets/runtime/packs/${region}.json`,'utf8'))),ids=new Set(regional.assets.map(a=>a.id));assert.equal(ids.size,81);assert.equal(regional.assets.filter(a=>a.kind==='vehicle').length,12);
+ const regional=packSchema.parse(JSON.parse(readFileSync(`assets/runtime/packs/${region}.json`,'utf8'))),ids=new Set(regional.assets.map(a=>a.id));assert.equal(ids.size,87);assert.equal(regional.assets.filter(a=>a.kind==='vehicle').length,12);
  const textures=new Set<string>();let textureBytes=0,embeddedBytes=0;
  for(const t of regional.textures??[]){assert.ok(!textures.has(t.id));textures.add(t.id);const png=readFileSync(`assets/runtime${t.path}`);assert.deepEqual([...png.subarray(0,8)],[137,80,78,71,13,10,26,10]);textureBytes+=Math.ceil(png.readUInt32BE(16)*png.readUInt32BE(20)*4*4/3);}
  assert.ok(textureBytes<16*1024*1024);for(const binding of regional.materialBindings??[])for(const id of [binding.map,binding.normalMap,binding.roughnessMap])assert.ok(textures.has(id));
