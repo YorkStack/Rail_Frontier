@@ -118,7 +118,7 @@ Residents also grow without construction by `population * 15 / 100,000` a day wh
 
 **Town store.** A station's town accepts building material until it holds 120 units, enough for three buildings. This replaces `lumberDemand`. The town never buys more than it can use, so deliveries cannot become an endless source of money.
 
-**Local supply.** If a town's station also covers a factory that makes its building material, carts bring up to 4 units a day from the factory's store. The railway earns nothing for this. In Norway it supplies Sundvik from the sawmill.
+**Local supply.** If a town's station also covers a factory that makes its building material, carts bring up to 4 units a day from the factory's store. The carts always leave 14 units, so a train is served first. The railway earns nothing for this. In Norway it supplies Sundvik from the sawmill.
 
 ### 3.5 Which cargo
 
@@ -148,6 +148,8 @@ I recommend one new cargo and no more. Separate bricks, cement and steel would t
 
 New buildings after the first connection take free slots nearest the station first, up to half of the new buildings. This forms the station district. The preference needs the station position, so it applies to the choice of a free slot at the moment a site opens. The chosen slot must therefore be saved per new building (`slot` in section 3.9). If a later track blocks it, rule 3 applies.
 
+**As built:** the simulation knows no positions, so `slot` always equals `ordinal`: a new building takes the lowest free number, and a replacement keeps its slot. The station preference is therefore the presentation's job. It orders the slots from `startingBuildings` upward by distance to the first station that serves the town. That station never moves, so the order is stable.
+
 ### 3.7 Eras
 
 Buildings use the existing boundaries from `settlementEra`.
@@ -163,10 +165,10 @@ Buildings use the existing boundaries from `settlementEra`.
 
 - A site replaces an old building when the town is at its cap. Below the cap, every third site is a replacement if a suitable building exists.
 - Suitable means at least 40 years old and from an earlier era. Buildings that exist at the start get a fixed age between 10 and 60 years from the seed.
-- Order: near the station first, then oldest, then lowest ordinal.
-- One building in five is protected forever, chosen by hash. Old towns keep a visible past.
-- A replacement skips the staked stage and shows 3 days of demolition first. The old residents stay counted. The new building adds 10 residents.
-- At most 5% of a town's buildings are replaced per game year.
+- Order: oldest first, then lowest ordinal. The simulation knows no distances.
+- One building in five is protected forever, chosen by hash of ordinal and generation, so every era leaves some houses. Old towns keep a visible past.
+- A replacement skips the staked stage and shows 3 days of demolition first: `replaces && stage === 0 && quarterDays < 12`. Its foundation then runs from 12 to 36 quarter-days. `siteProgress(site)` in `simulation/town-development.ts` returns the step, the progress from 0 to 1 and whether the site waits. The old residents stay counted. The new building adds 10 residents.
+- At most 5% of a town's buildings are replaced per calendar year.
 
 **Shops.** Every sixth building is a shop, fixed by ordinal. Its trade follows the era: general store, smith or baker in 1900; grocer or bicycle shop in 1930; self-service shop or petrol station in 1960; supermarket or café in 1990. The trade changes only the sign and window, not the rules.
 
@@ -178,7 +180,7 @@ Buildings use the existing boundaries from `settlementEra`.
 | 120 days | 5 h | 15 h |
 | 60 days | 2.5 h | 7.5 h |
 
-Most players would never see an era change with today's calendar. I recommend an option for new companies, "Epochentempo: gemütlich / zügig", with 360 or 60 days a year. Only the year display, vehicle dates and eras would change. Days, trains, costs and growth stay the same. Limits "per year" in this document mean 360 days.
+Most players would never see an era change with today's calendar. **Decided:** the owner approved a 60-day year as an option; 360 days stays the default. The recommendation was an option for new companies, "Epochentempo: gemütlich / zügig", with 360 or 60 days a year. Only the year display, vehicle dates and eras would change. Days, trains, costs and growth stay the same. Limits "per year" in this document mean 360 days.
 
 With 60-day years, buildings would reach 40 years in 2,400 days. Building age therefore uses calendar years, and the 5% limit uses days.
 
@@ -242,7 +244,8 @@ interface TownDevelopment {
 }
 ```
 
-- `lumberDemand` is removed. `lumberReceivedToday` and `lumberDelivered` are renamed to material totals.
+- `townEconomy` keeps its field names, because the interface reads them. `lumberDemand` now means the free space in the store; `lumberReceivedToday` and `lumberDelivered` count the region's building material.
+- `daysPerYear` (360 or 60) is part of the same schema.
 - `CargoKind` gains `materials`. `delivered.materials` is optional.
 - Saves go from schema 12 to 13 with one migration. It sets points, stock and satisfaction to 0, keeps population, sets the phase from population and starts without sites. Served towns receive the 500 starting points.
 - Existing Rhine and Tyne saves have no brickworks. Their towns grow at cart speed. Adding a factory to a running world could collide with the player's tracks, so I advise against it.
