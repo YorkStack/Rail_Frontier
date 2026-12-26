@@ -30,7 +30,7 @@ test('start with a bank loan: the first line is planned, financed, built, and tw
   // Twelve instalments are too few for this line; 24 work and cost more each time.
   await expect(card.locator('#bank-terms button').first()).toBeDisabled();await card.locator('#bank-terms button').nth(1).click();
   await expect(card.locator('#bank-facts')).toContainText('24 Monate');await card.locator('#bank-terms button').nth(2).click();await expect(card.locator('#bank-verdict')).toContainText('36-mal');
-  await card.locator('#bank-why summary').click();await expect(card.locator('#bank-schedule')).toContainText('Restschuld');await expect(card.locator('#bank-rules')).toContainText('Mindestens 30 % zahlst du selbst');await shoot(page,'bank-offer-details');
+  await card.locator('#bank-why summary').click();await expect(card.locator('#bank-schedule')).toContainText('Restschuld');await expect(card.locator('#bank-rules .bank-advice')).toContainText('Der Berater sagt: Strecke Sundvik–Granli');await expect(card.locator('#bank-rules')).toContainText('Mindestens 30 % zahlst du selbst');await shoot(page,'bank-offer-details');
   await card.locator('#bank-accept').click();await expect(card).toBeHidden();await expect(page.locator('#planner')).toBeHidden();
   await expect(page.locator('#toast')).toContainText('Kredit unterschrieben: ');
   let state=await page.evaluate(()=>window.__railProbe.snapshot());
@@ -47,6 +47,9 @@ test('start with a bank loan: the first line is planned, financed, built, and tw
   await page.getByRole('button',{name:'Pause',exact:true}).click();if(await page.locator('#operations-panel').isVisible())await page.locator('#close-operations').click();
   await page.locator('#company-office').click();const office=page.locator('#bank-office');await expect(office).toBeVisible();await office.scrollIntoViewIfNeeded();
   await expect(office.locator('.bank-loan h4')).toHaveText('Sundvik ↔ Granli');await expect(office.locator('.bank-loan')).toContainText('Restschuld');await expect(office.locator('.bank-loan')).toContainText('Noch zu zahlen34 Raten');
+  // The adviser sits above the bank with one primary action.
+  const advisor=page.locator('#advisor-office');await expect(advisor).toBeVisible();await expect(advisor.locator('#advisor-top-text')).toHaveText(/Strecke Granli–Fjellhavn|Wagen anhängen Sundvik–Granli/);await expect(advisor.locator('button.gold')).toHaveCount(1);
+  await advisor.scrollIntoViewIfNeeded();await shoot(page,'bank-advisor');await office.scrollIntoViewIfNeeded();
   await expect(office.locator('#bank-rating')).toContainText('Bonität: gut');await expect(office.locator('#bank-line')).toContainText('Betriebskredit');await shoot(page,'bank-loans');
   await office.locator('.bank-repay').click();await expect(office.locator('[data-repay=all]')).toBeVisible();await expect(office.locator('[data-repay=part]')).toHaveText(/10\.000\sNOK zurückzahlen/);await shoot(page,'bank-repay');
   const paused=await page.evaluate(()=>window.__railProbe.snapshot());await office.locator('[data-repay=part]').click();const after=await page.evaluate(()=>window.__railProbe.snapshot());
@@ -73,7 +76,7 @@ test('a plan the bank cannot carry is refused with its reason, and the founder l
 test('the guided introduction never shows the bank',async({page})=>{
   test.setTimeout(120000);const errors=watch(page);
   await page.goto('/?lang=de');await page.waitForFunction(()=>window.__railProbe?.ready);await page.locator('#choose-new-game').click();await page.locator('#new-game').click();await expect(page.locator('#main-menu')).toBeHidden({timeout:30000});
-  await expect(page.locator('#ask-bank')).toBeHidden();await expect(page.locator('#bank-card')).toBeHidden();
-  await page.locator('#company-office').click();await expect(page.locator('#company-report')).toBeVisible();await expect(page.locator('#bank-office')).toBeHidden();
+  await expect(page.locator('#ask-bank')).toBeHidden();await expect(page.locator('#bank-card')).toBeHidden();await expect(page.locator('#advisor-hint')).toBeHidden();
+  await page.locator('#company-office').click();await expect(page.locator('#company-report')).toBeVisible();await expect(page.locator('#bank-office')).toBeHidden();await expect(page.locator('#advisor-office')).toBeHidden();
   expect(errors).toEqual([]);
 });

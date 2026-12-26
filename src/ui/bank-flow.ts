@@ -13,7 +13,7 @@ import {financeStatus} from '../simulation/finance.js';
 import {starterAidStatus} from '../simulation/starter-aid.js';
 import {bankNotices,bankSnapshot,type BankSnapshot} from './bank-notices.js';
 import {adviceForStations,type Opportunity} from '../simulation/advisor.js';
-import {opportunityText,type AdvisorWords} from './bank-advisor-text.js';
+import {disclosure,opportunityText,type AdvisorWords} from './bank-advisor-text.js';
 import type {QuickServiceOffer} from './quick-service.js';
 import './bank.css';
 
@@ -217,7 +217,7 @@ export function createBankFlow(host:BankFlowHost) {
 
   // ---- running loans in the office -------------------------------------------------------------------
   const office=make('div',{id:'bank-office',class:'office-section','data-no-translate':''},make('p',{class:'office-heading'}),make('p',{id:'bank-rating'}),make('p',{id:'bank-line'}),make('div',{id:'bank-loans'}),make('p',{id:'bank-month'}),
-    make('details',{id:'bank-help'},make('summary'),make('p')));
+    disclosure('bank-help',make('p')));
   el('#company-report').closest('.office-section')!.before(office);
   let repayFor:Id<'loan'>|null=null,officeKey='';
   const loanTitle=(loan:Loan)=>loan.kind==='founder'?t('bank.loan.founder'):loan.stationIds.length>=2?lineName(loan.stationIds):t('bank.loan.plain');
@@ -247,7 +247,7 @@ export function createBankFlow(host:BankFlowHost) {
       return row;
     }):[make('p',{class:'bank-empty'},t('bank.office.none'))]));
     const month=accountOfMonth(state);put(el('#bank-month'),bank.loans.length||month.interest>0?t('bank.office.month',{interest:money(month.interest),principal:money(month.principal),debt:money(bank.loans.reduce((sum,loan)=>sum+loanOwed(loan),0))}):'');
-    put(office.querySelector('#bank-help summary')!,t('bank.help.title'));put(office.querySelector('#bank-help p')!,t('bank.help.copy',{share:Math.round(terms.ownShare*100),loans:terms.maxProjectLoans}));
+    put(office.querySelector('#bank-help button')!,t('bank.help.title'));put(office.querySelector('#bank-help p')!,t('bank.help.copy',{share:Math.round(terms.ownShare*100),loans:terms.maxProjectLoans}));
   }
   const accountOfMonth=(state:Readonly<GameState>)=>{const start=state.tick-PERIOD_TICKS;let interest=0,principal=0;
     for(let index=state.company.ledger.length-1;index>=0;index--){const entry=state.company.ledger[index]!;if(entry.tick<start)break;if(entry.category==='interest')interest-=entry.amount;else if(entry.category==='loan-repayment')principal-=entry.amount;}

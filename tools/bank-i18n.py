@@ -145,13 +145,22 @@ m("Founder loan paid out","Founder loan paid out","Gründerkredit ausgezahlt")
 m("Loan interest","Loan interest","Kreditzinsen")
 m("Loan repayment","Loan repayment","Kredittilgung")
 m("Credit line interest","Credit line interest","Zinsen Betriebskredit")
+# Wiring for the town simulation: goal names, the calendar choice and the new cargo.
+m("New buildings","New buildings","Neue Häuser")
+m("A town moves up","A town moves up","Ein Ort steigt auf")
+m("Length of a year","Length of a year","Länge eines Jahres")
+m("Normal year · 360 days","Normal year · 360 days","Normales Jahr · 360 Tage")
+m("Short year · 60 days","Short year · 60 days","Kurzes Jahr · 60 Tage")
+m("With the short year, eras and new vehicles arrive six times faster. For shorter evenings. The first ride always uses the normal year.","With the short year, eras and new vehicles arrive six times faster. For shorter evenings. The first ride always uses the normal year.","Mit dem kurzen Jahr kommen Epochen und neue Fahrzeuge sechsmal schneller. Für kürzere Spielabende. Die Erste Fahrt nutzt immer das normale Jahr.")
+m("Brickworks","Brickworks","Ziegelei")
+m("cargo.materials","{count} building material","{count} Baustoffe")
 try:
     exec(open('tools/advisor-i18n.py').read())
 except FileNotFoundError:
     pass
 for lang,i in (('en',0),('de',1)):
     p=f'src/i18n/locales/{lang}.json';d=json.load(open(p),object_pairs_hook=collections.OrderedDict)
-    for k in [k for k in d['messages'] if k.startswith('bank.') or k.startswith('advisor.')]:del d['messages'][k]
+    for k in [k for k in d['messages'] if k.startswith('bank.') or k.startswith('advisor.') or k in M]:del d['messages'][k]
     for k,v in M.items():d['messages'][k]=v[i]
     text=json.dumps(d,ensure_ascii=False,indent=2)
     open(p,'w').write(text+'\n')

@@ -54,3 +54,11 @@ Version 1 earthworks could end in a vertical step at the patch border, which sho
 Schema 13 adds `operations.townDevelopment`, one record per town: growth points, building material in store and received in total, passenger satisfaction, passengers boarded today, town phase, up to four construction sites, and the buildings finished during the game. The starting town is not stored; its size follows from the region. The cargo kind `materials` is new. `daysPerYear` (360 or 60) fixes the company's calendar.
 
 The migration keeps population, cash, cargo and `townEconomy`. Existing companies receive the 360-day year. The phase follows from the population, and there are no sites or finished buildings yet. Towns that are served in the old save receive 500 growth points, so their first site opens within days. Loading rejects missing towns, duplicate building ordinals, more than four sites and more than 1,000 buildings per town. Older formats pass through the same chain.
+
+### Schema 13 → 14: the bank
+
+`state.company.bank` is `{loans, loansRepaid, lastMissedMonth, onTimeStreak, founderLoanUsed}`. A loan is `{id: "loan:N", kind: "project"|"founder", principal, balance, interestDue, arrears, rateBp, termMonths, instalment, startTick, firstDueMonth, monthsPaid, missedInRow, rescue, stationIds}`. Months here are the bank's fixed 30-day periods since tick 0. The ledger gains the categories `loan-draw`, `loan-repayment` and `interest`; schema 13 rejects them.
+
+The migration adds an empty bank: no loans, the neutral grade B, `founderLoanUsed: false`. Whether the starter aid was used still follows from the `grant` ledger entry of older saves. The credit line is derived from the monthly accounts, so nothing is saved for it and its smallest size equals the old overdraft.
+
+Validation: at most 16 loans (checked before full parsing); loan IDs are unique among all entities and below the ID counter; `balance ≤ principal`; `0 < balance + interestDue ≤ 1.5 × principal`; `arrears ≤ balance + interestDue`; every loan has exactly one `loan-draw` ledger entry with its ID, amount and start tick; station references exist; at most one founder loan and only when `founderLoanUsed` is true; `lastMissedMonth` is not in the future. Saves stay small: a loan is about 300 bytes, and interest and repayment entries are merged per month like other operating entries.

@@ -6,7 +6,7 @@ import {advise,type Opportunity} from '../simulation/advisor.js';
 import {ECONOMY_INTERVAL_TICKS} from '../simulation/clock.js';
 import type {Terrain} from '../world/terrain.js';
 import {suggestRoute,type RouteSuggestion} from './suggest-route.js';
-import {opportunityText,type AdvisorWords} from './bank-advisor-text.js';
+import {disclosure,opportunityText,type AdvisorWords} from './bank-advisor-text.js';
 import './bank.css';
 
 export interface AdvisorHost {
@@ -32,7 +32,7 @@ export function createAdvisorFlow(host:AdvisorHost,words:()=>AdvisorWords) {
   const t=translate,open=()=>host.state().learning?.status!=='active';
   const office=make('div',{id:'advisor-office',class:'office-section','data-no-translate':''},make('p',{class:'office-heading'}),make('p',{id:'advisor-intro'}),
     make('article',{id:'advisor-top'},make('p',{id:'advisor-top-text'}),make('p',{id:'advisor-top-funding'}),make('button',{type:'button',id:'advisor-top-action',class:'gold'})),
-    make('details',{id:'advisor-more'},make('summary'),make('ul',{id:'advisor-list'})));
+    disclosure('advisor-more',make('ul',{id:'advisor-list'})));
   el('#company-report').closest('.office-section')!.before(office);
   const bulb=make('button',{type:'button',id:'advisor-hint','data-no-translate':'',hidden:''},make('span',{'aria-hidden':'true'},'💡'),make('b'));el('.session-tools').prepend(bulb);
   let list:Opportunity[]=[],key='',shownKey='',session:object|null=null,seenTop:string|null=null,pending:{trainId:Id<'train'>;vehicleId:string}|null=null;
@@ -73,7 +73,7 @@ export function createAdvisorFlow(host:AdvisorHost,words:()=>AdvisorWords) {
     const describe=(item:Opportunity,text:HTMLElement,funding:HTMLElement,button:HTMLButtonElement)=>{put(text,opportunityText(item,host.money,words()));text.classList.toggle('warning',item.warning);
       put(funding,item.funding==='unknown'||item.cost===0?'':t(`advisor.funding.${item.funding}`));funding.dataset.funding=item.funding;put(button,actionLabel(item));button.onclick=()=>{act(item);render();};};
     if(top)describe(top,el('#advisor-top-text'),el('#advisor-top-funding'),el<HTMLButtonElement>('#advisor-top-action'));
-    put(el('#advisor-more summary'),t('advisor.more',{count:rest.length}));
+    put(el('#advisor-more>button'),t('advisor.more',{count:rest.length}));
     el('#advisor-list').replaceChildren(...rest.map(item=>{const text=make('p'),funding=make('small'),button=make('button',{type:'button'}),row=make('li',{'data-kind':item.kind},text,funding,button);describe(item,text,funding,button);return row;}));
   }
   bulb.onclick=()=>{el<HTMLButtonElement>('#company-office').click();office.scrollIntoView({block:'start'});el<HTMLButtonElement>('#advisor-top-action').focus({preventScroll:true});};

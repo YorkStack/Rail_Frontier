@@ -25,7 +25,9 @@
 #bank-terms button:disabled,#bank-amount button:disabled{opacity:.4;cursor:not-allowed}
 #bank-amount{display:flex;align-items:center;gap:8px;margin-left:auto}#bank-amount button{min-width:44px;font-size:1.25rem;line-height:1}
 #bank-amount output{min-width:7.5em;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
-#bank-why{margin:12px 0 0;border-top:1px solid var(--line);padding-top:10px}#bank-why summary,#bank-help summary{min-height:32px;cursor:pointer;color:#f0dfae;font-size:var(--t-small)}
+#bank-why{margin:12px 0 0;border-top:1px solid var(--line);padding-top:10px}#bank-why summary{min-height:32px;cursor:pointer;color:#f0dfae;font-size:var(--t-small)}
+#bank-office .bank-disclosure,#advisor-office .bank-disclosure{width:auto;min-height:44px;padding:0;border:0;background:none;color:#f0dfae;font-size:var(--t-small);font-weight:400;text-align:left}
+.bank-disclosure:before{content:'▸ '}.bank-disclosure[aria-expanded=true]:before{content:'▾ '}
 #bank-rules{margin:8px 0 0;padding-left:18px;color:#d4dfcf;font-size:var(--t-small);line-height:1.5}#bank-rules li+li{margin-top:4px}
 #bank-schedule{width:100%;margin-top:12px;border-collapse:collapse;font-size:var(--t-small);font-variant-numeric:tabular-nums}
 #bank-schedule caption{padding-bottom:4px;text-align:left;color:var(--gold);font-size:var(--t-meta);letter-spacing:.03em}
@@ -48,7 +50,7 @@
 #bank-office button{min-height:44px;padding:0 12px;border:1px solid var(--line-strong);border-radius:var(--r-s);background:none;color:var(--ink);font-size:var(--t-small);font-weight:600}
 #bank-office button:disabled{opacity:.45;cursor:not-allowed}
 .bank-repay-actions{display:flex;flex-wrap:wrap;gap:8px}.bank-repay-actions button{flex:1 1 140px}
-#bank-help p{margin-top:6px!important}
+#bank-help p{margin-top:6px!important}#bank-office .bank-disclosure:hover,#advisor-office .bank-disclosure:hover{background:none!important;color:#fff0c4}
 
 /* The adviser */
 #advisor-office[hidden],#advisor-office [hidden],#advisor-hint[hidden]{display:none!important}
@@ -62,8 +64,9 @@
 #advisor-office button{width:100%;min-height:44px;padding:0 12px;border:1px solid var(--line-strong);border-radius:var(--r-s);background:none;color:var(--ink);font-size:var(--t-small);font-weight:600}
 #advisor-office button.gold{border-color:#e0c58d;background:#e0c58d;color:#294238}#advisor-office button.gold:hover{background:#ebd79f}#advisor-office button:not(.gold):hover{background:#dce4ce1a}
 #advisor-office button:focus-visible,#advisor-office summary:focus-visible,#advisor-hint:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-#advisor-more summary{min-height:32px;cursor:pointer;color:#f0dfae;font-size:var(--t-small)}
+
 #advisor-list{margin:6px 0 0;padding:0;list-style:none}#advisor-list li{padding:10px 0;border-top:1px solid var(--line)}#advisor-list small{display:block;margin:0 0 8px;font-size:var(--t-meta)}
 #advisor-hint{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--gold);border-radius:var(--r-s);background:var(--panel);color:#f0dfae;font-size:var(--t-small)}
 #advisor-hint b{font-weight:600}@media(max-width:1300px){#advisor-hint b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 #bank-rules .bank-advice{color:#f1eedc}
+#year-length-choice{display:grid;gap:6px;margin-top:14px;color:var(--ink);font-size:var(--t-small)}#year-length-choice select{min-height:44px;padding:0 10px;border:1px solid var(--line-strong);border-radius:var(--r-s);background:var(--panel);color:var(--ink);font-size:var(--t-body)}#year-length-choice small{color:var(--muted);font-size:var(--t-meta);line-height:1.4}

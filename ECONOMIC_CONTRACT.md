@@ -46,6 +46,39 @@ At each day boundary, `compactLedger()` merges operating entries older than the 
 
 `claimStarterAid` pays a one-time grant, posted in the ledger category `grant`. It is available only while the company has no train that can earn and too little cash to continue. If two towns are already connected, it raises cash to the price of the cheapest passenger train. Otherwise it raises cash to a regional target: 800,000 whole units in Norway, 3,700,000 on the Tyne and 15,000,000 on the Rhine. A grant counts as neither revenue nor capital expenditure. The ledger entry itself records that the aid was used.
 
+## Forecast, bank and adviser
+
+All three read the same model. `forecastRun` in `src/simulation/forecast.ts` is the only place that turns daily demand, fares, running costs and upkeep into an expected result. It is stated per 30 economic days in every calendar: run time = length / (0.95 × the lower of train and track speed) + 28 s, load per run = waiting demand between two departures capped by seats and by seven days, forecast = 0.9 × income − running cost − upkeep. Trains already running between two stops take their seats first. `planFigures` (`src/application/bank-plan.ts`) prices a plan with the real build and purchase handlers on a trial copy of the state, so the planner's forecast line, the bank's offer and the command that pays a loan out see identical numbers. Constants are in `src/content/bank.ts`, one entry per region.
+
+The bank counts in fixed periods of 30 economic days, also with the 60-day year. Terms are 12, 24, 36 or 60 instalments. Interest per period is floor(balance × yearly rate in basis points / 120,000), integers only; the level instalment is computed once at signing, rounded up to a whole currency unit and saved. The last instalment is whatever is still owed.
+
+`evaluateLoan(plan, applicant, request, terms)` is pure. With cost = track plus train still to pay and project = cost plus already built stations of the line:
+
+| Rule | Value |
+|---|---|
+| Own share | the loan is at most 70 % of the project |
+| Reserve | 60 days of operating costs (company and plan) stay in cash after building |
+| Coverage | (plan forecast + average operating profit of the last 90 days − existing instalments) ≥ 1.3 × new instalment |
+| Collateral | all loans together ≤ 75 % of cash plus assets, counted after the project is built: loan ≤ 3 × (cash + assets) − 4 × open debt |
+| Project loans | at most 3 side by side; the founder loan does not count |
+| Rate | base rate of the year (4.0 % until 1914, 5.5 %, 3.0 % from 1940, 5.0 % from 1960, 11.0 % from 1980, 6.0 % from 1995) plus 1.5 points in grade A, 2.0 in B, 3.5 in C; none in D |
+
+The answer is an offer, a counter-offer (the first longer term that carries the amount, otherwise a smaller amount that still pays for the plan and is at least 40 % of the request; a request below what the plan needs is raised) or a rejection with one reason and one way out. When the planner's list holds a ground route that would be financed or that the player can pay alone, the rejection names it.
+
+`acceptLoan {plan, amount, termMonths, expectedInstalment}` prices the plan again, repeats the decision against the current company and pays out only an unchanged offer. It then builds the track, or buys the train, on the same working copy: a failure anywhere discards the whole command, so there is never a loan without its purchase. For a new line the money for the recommended train stays in cash. `repayLoan {loanId, amount}` repays early without a fee, in full or from 10,000; the instalment stays and the term shortens.
+
+Ledger categories: `loan-draw` (+, never merged by compaction), `loan-repayment` (−) and `interest` (−). None of them is revenue, operating cost or capital cost; `interest` is reported on its own line below the operating profit. Company value = cash + assets − open debt.
+
+At a day boundary the order is upkeep, bank, compaction, monthly accounts. Every 30 days each loan past its first due date charges interest and asks for its instalment, from cash only. If the cash covers the instalment but not older arrears, the instalment counts as paid on time and the arrears stay. Otherwise: first miss, the amount moves on without a fee; from the second miss in a row the arrears cost 2 points more and the bank lends nothing new; the third starts a rescue plan, in which the schedule rests and the bank takes half of the last 30 days' operating profit (nothing without profit) until the arrears are gone. A loan never grows beyond 1.5 times the amount paid out. Nothing is seized and no train stops. The first instalment falls on the first period start at least 30 days after signing.
+
+Credit grade: D in a rescue plan; C with arrears or a miss in the last 12 periods; A after a repaid loan, 12 instalments on time or 12 profitable periods; otherwise B.
+
+The fixed overdraft is replaced by a working-capital line. Its limit is the average operating profit of 30 days over the last 90, never below 25,000 (`OVERDRAFT_LIMIT`) and at most 250,000, derived from the monthly accounts and not saved. Only running costs and the line's own interest may use it; costs beyond it are waived as before. Used money costs base rate + 4 points a year, charged per day.
+
+`claimStarterAid` now pays a founder loan of the same amount: 2 % a year, 60 instalments, the first after 360 days. During the guided introduction it still pays the grant, and a save that received a grant keeps it. The optional start "Mit Bankkredit gründen" (Norway) begins with 300,000.
+
+`advise(state, terrain)` in `src/simulation/advisor.ts` ranks at most five opportunities with expected result per 30 days, cost, payback and a reason: a line between towns no track joins (cost estimated from the map: distance × 175 per metre, raised by rough ground, plus 1,600 per metre where the straight line needs a structure), a coach or a train where passengers stay behind, material for building towns, unconnected industries, and a warning for a line that loses money. Each carries the action that opens the right tool and whether the player's cash or the bank would pay for it. The bank's answer quotes the adviser's sentence for the planned line.
+
 ## Atomic commands
 
 GameApplication receives CommandEnvelope, sequence exactly lastCommandSequence+1. Validate prerequisites, IDs, availability, capacity, graph revision and cash on a working copy; commit state and sequence only on success. Failed commands leave the live state byte-equivalent. Retry of an already successful sequence cannot charge again. Success returns allocated IDs for follow-up UI selection. Handler allocates ownership/entity IDs; UI rail anchors express existing nodes or new positions, not arbitrary entity ownership.
