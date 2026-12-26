@@ -3,6 +3,7 @@
 // and the terrain are inputs and never change.
 import {sampleDistance,type TrackGeometry} from '../../rail/geometry.js';
 import type {Terrain} from '../../world/terrain.js';
+import {EngineeredTerrain} from '../../world/engineered-terrain.js';
 
 /** Bed coordinates used by the shader: shoulder edge, toe, and the end of the strip that carries stray stones. */
 export const BED_SHOULDER=1.68,BED_TOE=2.4,BED_REACH=3.9;
@@ -34,7 +35,10 @@ export function rightOf(geometry:TrackGeometry,distanceM:number):[number,number]
 export function bedSection(geometry:TrackGeometry,terrain:Terrain,distanceM:number):BedSection {
   const p=sampleDistance(geometry,distanceM),[rightX,rightZ]=rightOf(geometry,distanceM);
   const ground=(offset:number)=>terrain.sample(p.x+rightX*offset,p.z+rightZ*offset).elevationM-p.y;
-  const middle=terrain.sample(p.x,p.z),centre=middle.elevationM-p.y,wet=middle.waterLevelM!==null&&middle.elevationM<middle.waterLevelM,natural=!wet&&centre>=-BRIDGE_CLEARANCE_M&&centre<.6;
+  const middle=terrain.sample(p.x,p.z),centre=middle.elevationM-p.y,wet=middle.waterLevelM!==null&&middle.elevationM<middle.waterLevelM;
+  // Graded ground carries the bed at formation level. Where it lies deeper, an embankment runs out under the first metres of a bridge.
+  const graded=terrain instanceof EngineeredTerrain&&Math.abs(terrain.base.sample(p.x,p.z).elevationM-middle.elevationM)>.01;
+  const natural=!wet&&centre>=(graded?FORMATION-.6:-BRIDGE_CLEARANCE_M)&&centre<.6;
   const toe:[number,number]=[2.3,2.3],bank:[number,number]=[0,0];
   if(natural)for(const index of [0,1] as const){
     // Loose stone rests at about 1:1.5. Where that slope reaches the ground, or the formation, is the toe.

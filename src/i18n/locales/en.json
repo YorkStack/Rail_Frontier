@@ -991,6 +991,7 @@
     "route.reason.bridge.cheaper": "Bridge · cheaper than the ground route",
     "route.reason.mixed.shorter-dearer": "Bridge and tunnel · shorter, more expensive",
     "route.reason.mixed.longer-dearer": "Bridge and tunnel · more expensive",
-    "route.reason.mixed.cheaper": "Bridge and tunnel · cheaper than the ground route"
+    "route.reason.mixed.cheaper": "Bridge and tunnel · cheaper than the ground route",
+    "shell.keyTunnel": "Tunnel view: automatic, always, off"
   }
 }

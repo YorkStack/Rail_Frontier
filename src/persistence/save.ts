@@ -67,7 +67,7 @@ const boundsSchema=z.strictObject({minX:finite,minZ:finite,maxX:finite,maxZ:fini
 const earthworkSectionSchema=z.strictObject({startM:finite.nonnegative(),endM:finite.positive(),kind:z.enum(['cut','fill','formation']),maxDepthM:finite.nonnegative(),crossSectionAreaM2:finite.nonnegative(),volumeM3:finite.nonnegative()});
 const terrainOperationSchema=z.discriminatedUnion('kind',[
   z.strictObject({id:z.string().min(1).max(160),kind:z.literal('station-pad'),version:z.literal(1),sequence:integer.positive(),stationId:id('station'),center:vec,orientationRad:finite,lengthM:finite.positive(),widthM:finite.positive(),targetElevationM:finite,bounds:boundsSchema}),
-  z.strictObject({id:z.string().min(1).max(160),kind:z.literal('alignment'),version:z.literal(1),sequence:integer.positive(),sourceId:z.string().min(1).max(80),curve:z.strictObject({p0:vec,p1:vec,p2:vec,p3:vec}),formationWidthM:finite.positive(),shoulderWidthM:finite.positive(),sections:z.array(earthworkSectionSchema),bounds:boundsSchema})
+  z.strictObject({id:z.string().min(1).max(160),kind:z.literal('alignment'),version:z.union([z.literal(1),z.literal(2)]),sequence:integer.positive(),sourceId:z.string().min(1).max(80),curve:z.strictObject({p0:vec,p1:vec,p2:vec,p3:vec}),formationWidthM:finite.positive(),shoulderWidthM:finite.positive(),sections:z.array(earthworkSectionSchema),bounds:boundsSchema})
 ]);
 const terrainEngineeringSchema=z.strictObject({revision:nonnegative,patchGeneratorVersion:z.literal(1),operations:z.array(terrainOperationSchema)});
 const operationsSchema=operationsV7Schema.extend({terrain:terrainEngineeringSchema});

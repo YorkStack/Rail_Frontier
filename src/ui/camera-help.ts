@@ -5,7 +5,7 @@ const seenKey='rail-frontier:camera-help:v1';
 const gestures:readonly {id:'turn'|'pan'|'zoom';icon:IconName;key:string}[]=[
   {id:'turn',icon:'mouseLeft',key:'shell.cameraTurn'},{id:'pan',icon:'mouseRight',key:'shell.cameraPan'},{id:'zoom',icon:'mouseWheel',key:'shell.cameraZoom'}
 ];
-const keys:readonly [string,string][]=[['W A S D','shell.keyMove'],['R','shell.keyOverview'],['F','shell.keyFollow'],['','shell.keyPause'],['Esc','shell.keyClose'],['?','shell.keyHelp']];
+const keys:readonly [string,string][]=[['W A S D','shell.keyMove'],['R','shell.keyOverview'],['F','shell.keyFollow'],['T','shell.keyTunnel'],['','shell.keyPause'],['Esc','shell.keyClose'],['?','shell.keyHelp']];
 
 /** Adds zoom and rotate buttons, the help button and the first-start card. Presentation only. */
 export function installCameraHelp(options:{canvas:HTMLElement;menu:HTMLElement;storage:Storage|null;camera:()=>CameraControls;localize:(root:ParentNode)=>void}):void {

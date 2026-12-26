@@ -991,6 +991,7 @@
     "route.reason.bridge.cheaper": "Brücke · günstiger als die Strecke auf dem Gelände",
     "route.reason.mixed.shorter-dearer": "Brücke und Tunnel · kürzer, teurer",
     "route.reason.mixed.longer-dearer": "Brücke und Tunnel · teurer",
-    "route.reason.mixed.cheaper": "Brücke und Tunnel · günstiger als die Strecke auf dem Gelände"
+    "route.reason.mixed.cheaper": "Brücke und Tunnel · günstiger als die Strecke auf dem Gelände",
+    "shell.keyTunnel": "Tunnelsicht: automatisch, immer, aus"
   }
 }
