@@ -60,7 +60,7 @@ export function chainDistance(chain:LineChain,edgeId:Id<'edge'>,edgeDistanceM:nu
 }
 
 /** Nearest point of any open line to a map position, within `maxDistanceM` on the ground plan. */
-export function nearestLinePoint(state:NetworkView,geometry:Geometry,point:{x:number;z:number},maxDistanceM=TURNOUT_RULES.snapDistanceM):{edgeId:Id<'edge'>;edgeDistanceM:number;position:Vec3;distanceM:number}|null {
+export function nearestLinePoint(state:NetworkView,geometry:Geometry,point:{x:number;z:number},maxDistanceM:number=TURNOUT_RULES.snapDistanceM):{edgeId:Id<'edge'>;edgeDistanceM:number;position:Vec3;distanceM:number}|null {
   const {internal}=stationNodes(state);let best:{edgeId:Id<'edge'>;edgeDistanceM:number;position:Vec3;distanceM:number}|null=null;
   for(const edge of state.railway.edges) {
     if(internal.has(edge.id))continue;const track=geometry.get(edge.id);if(!track)continue;
@@ -176,7 +176,9 @@ export interface LoopPlan {
   ok:true;template:TurnoutTemplate;side:1|-1;curves:CubicCurve[];quotes:EngineeringQuote[];cost:number;turnoutCost:number;
   nodeA:{edgeId:Id<'edge'>;edgeDistanceM:number;position:Vec3};nodeB:{edgeId:Id<'edge'>;edgeDistanceM:number;position:Vec3};
   usableLengthM:number;clearM:number;centre:Vec3;
-  /** Chain direction of the loop track: the main track runs the other way. */
+  /** The loop's centre as an edge position: a build command with this anchor needs no sliding. */
+  anchor:{edgeId:Id<'edge'>;edgeDistanceM:number};
+  /** Metres the centre was moved along the line from the requested point. */
   movedM:number;
 }
 export type LoopResult=LoopPlan|{ok:false;reason:TurnoutRefusal};
@@ -199,8 +201,8 @@ export function planPassingLoop(state:Pick<GameState,'railway'|'stations'|'opera
       if(curves.some(curve=>!certifyCurve(curve,limits).valid)){first??='curve';continue;}
       const quotes=curves.map(curve=>quoteTrack(compileCurve(curve),terrain,limits,definition.costMultiplier));
       if(quotes.some(quote=>!quote.valid||quote.intervals.some(interval=>interval.kind!=='ground'))){first??='terrain';continue;}
-      const track=quotes.reduce((sum,quote)=>sum+quote.cost,0),a=chainPoint(chain,geometry,from),b=chainPoint(chain,geometry,to);
-      const plan:LoopPlan={ok:true,template,side:hand,curves,quotes,turnoutCost:2*template.price,cost:track+2*template.price,nodeA:{edgeId:a.edgeId,edgeDistanceM:a.edgeDistanceM,position:a.position},nodeB:{edgeId:b.edgeId,edgeDistanceM:b.edgeDistanceM,position:b.position},usableLengthM:profile.lengthM-2*clear-CLEAR_STOP_MARGIN_M,clearM:clear,centre:chainPoint(chain,geometry,(from+to)/2).position,movedM:offset};
+      const track=quotes.reduce((sum,quote)=>sum+quote.cost,0),a=chainPoint(chain,geometry,from),b=chainPoint(chain,geometry,to),middle=chainPoint(chain,geometry,(from+to)/2);
+      const plan:LoopPlan={ok:true,template,side:hand,curves,quotes,turnoutCost:2*template.price,cost:track+2*template.price,nodeA:{edgeId:a.edgeId,edgeDistanceM:a.edgeDistanceM,position:a.position},nodeB:{edgeId:b.edgeId,edgeDistanceM:b.edgeDistanceM,position:b.position},usableLengthM:profile.lengthM-2*clear-CLEAR_STOP_MARGIN_M,clearM:clear,centre:middle.position,anchor:{edgeId:middle.edgeId,edgeDistanceM:middle.edgeDistanceM},movedM:offset};
       if(!best||plan.cost<best.cost)best=plan;
     }
     if(best)return best;
