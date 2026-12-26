@@ -11,7 +11,7 @@ import {trackClasses} from '../src/content/track-classes.js';
 import type {Vec3} from '../src/domain/model.js';
 import {evaluateCorridorAlternatives,type CorridorAlternative} from '../src/rail/corridor-alternatives.js';
 import {deriveEarthworkSections} from '../src/rail/earthworks.js';
-import {bestStationOrientation,surveyStationSite} from '../src/rail/station-layout.js';
+import {suggestedStationOrientation,surveyStationSite} from '../src/rail/station-layout.js';
 import {captureTerrainWindow,hydrateTerrainWindow} from '../src/rail/terrain-window.js';
 import {generateWishCandidates} from '../src/rail/wish-corridor.js';
 import {suggestRoute} from '../src/ui/suggest-route.js';
@@ -21,24 +21,25 @@ export function openingWorld(name:'norway'|'rhine'|'tyne'){
   const norwegian=name==='norway',campaign=norwegian?norway:europeCampaigns[name],terrain=campaignContentRegistry.resolve({campaignId:campaign.id,campaignVersion:campaign.version,world:campaign.world}).worldGenerator.generate(campaign.world);
   const state=norwegian?createNorwayGameState(campaign):addRegionalIndustries(createInitialState(campaign),terrain),game=new RailFrontierGame(state,terrain,{initialSpeed:0}),halt=stationDefinition('rural-halt')!;
   const dispatch=(command:GameCommand)=>game.dispatch({sequence:game.snapshot().operations.lastCommandSequence+1,command});
-  for(const town of campaign.towns.slice(0,2)){
-    const orientationRad=norwegian?55*Math.PI/180:bestStationOrientation(game.terrain,town.position,halt.platformLengthM)??0,site=surveyStationSite(game.terrain,town.position,orientationRad,halt.platformLengthM);
+  for(const [index,town] of campaign.towns.slice(0,2).entries()){
+    const orientationRad=norwegian?55*Math.PI/180:suggestedStationOrientation(game.terrain,town.position,halt.platformLengthM,index===0?campaign.towns[1]!.position:game.snapshot().railway.nodes.find(node=>node.id===game.snapshot().stations[0]!.nodeId)!.position)??0,site=surveyStationSite(game.terrain,town.position,orientationRad,halt.platformLengthM);
     const built=dispatch({type:'placeStation',position:town.position,orientationRad,classId:halt.id,expectedRevision:game.snapshot().railway.revision,quotedCost:halt.purchaseCost+site.earthworkCost});if(!built.ok)throw new Error(JSON.stringify(built));
   }
   const state2=game.snapshot(),suggestion=suggestRoute(state2)!;
   const outward=(stationId:string,point:{x:number;z:number})=>{const station=state2.stations.find(item=>item.id===stationId)!;if(station.layout.kind!=='single-platform')throw new Error('No platform');return station.layout.ports.find(port=>{const node=state2.railway.nodes.find(item=>item.id===port.nodeId)!;return Math.hypot(node.position.x-point.x,node.position.z-point.z)<.001;})!.outward;};
   const start=outward(suggestion.from.stationId,suggestion.from.point),end=outward(suggestion.to.stationId,suggestion.to.point);
-  return {game,from:suggestion.from.point,to:suggestion.to.point,tangents:{start,end:{x:-end.x,z:-end.z}}};
+  const tangentsFor=(points:readonly Vec3[])=>{const all=state2.stations.flatMap(station=>station.layout.kind==='single-platform'?station.layout.ports:[]),at=(point:Vec3)=>all.find(port=>{const node=state2.railway.nodes.find(item=>item.id===port.nodeId)!;return Math.hypot(node.position.x-point.x,node.position.z-point.z)<.001;})!.outward,a=at(points[0]!),b=at(points.at(-1)!);return {start:a,end:{x:-b.x,z:-b.z}};};
+  return {game,state:state2,suggestion,from:suggestion.from.point,to:suggestion.to.point,tangents:{start,end:{x:-end.x,z:-end.z}},tangentsFor};
 }
 
 /** The request the interface sends: worker candidates on a terrain window, live re-quote, narrow search
  * first, wide only when nothing fits. `chosen` applies the interface's default rule (src/main.ts): the
  * first option, unless another one is more than 10 % cheaper. */
 export function planLikeInterface(world:ReturnType<typeof openingWorld>,anchors:Vec3[],classId:keyof typeof trackClasses='local'){
-  const terrain=world.game.terrain,trackClass=trackClasses[classId];
+  const terrain=world.game.terrain,trackClass=trackClasses[classId],tangents=world.tangentsFor(anchors);
   for(const wide of [false,true]){
     const window=hydrateTerrainWindow(captureTerrainWindow(terrain,anchors,wide?1400:850));
-    const candidates=generateWishCandidates({anchors,tangents:world.tangents,terrain:window,trackClass,candidateBudget:wide?15:9,maxOffsetM:wide?300:60,searchExpansionBudget:wide?12_000:6_000});
+    const candidates=generateWishCandidates({anchors,tangents,terrain:window,trackClass,candidateBudget:wide?15:9,maxOffsetM:wide?300:60,searchExpansionBudget:wide?12_000:6_000});
     const alternatives=evaluateCorridorAlternatives(candidates,terrain,trackClass,true);
     if(alternatives.length){const cheapest=alternatives.reduce((best,item)=>item.cost<best.cost?item:best),chosen=cheapest.cost<alternatives[0]!.cost*.9?cheapest:alternatives[0]!;return {wide,candidates:candidates.length,alternatives,chosen};}
   }
