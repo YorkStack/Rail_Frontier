@@ -39,10 +39,11 @@ const make=<K extends keyof HTMLElementTagNameMap>(tag:K,attributes:Record<strin
 /** "Build passing loop": a box in the railway office beside the busy-line note and one in the
  * track planner. First click shows the place and the price on the map; the second builds. */
 export function createPassingLoopUi(host:PassingLoopHost) {
-  const boxes=[['#assign-route .office-action','before'],['#commit-track','after']].flatMap(([selector,where])=>{
-    const anchor=document.querySelector(selector!);if(!anchor)return [];
+  // In the office the box appears when a line is full; in the planner it is always at hand.
+  const boxes=[{selector:'#assign-route .office-action',office:true},{selector:'#route-ports',office:false}].flatMap(({selector,office})=>{
+    const anchor=document.querySelector(selector);if(!anchor)return [];
     const box=make('div',{class:'loop-offer','data-no-translate':'',hidden:''}),copy=make('p',{role:'status'}),build=make('button',{type:'button',class:'loop-build'}),cancel=make('button',{type:'button',class:'loop-cancel',hidden:''});
-    box.append(copy,build,cancel);if(where==='before')anchor.before(box);else anchor.after(box);return [{box,copy,build,cancel,office:where==='before'}];
+    box.append(copy,build,cancel);anchor.before(box);return [{box,copy,build,cancel,office}];
   });
   let cache:{key:string;routeId:Id<'route'>;proposal:Proposal;at:number}|null=null,confirming:{routeId:Id<'route'>;command:Extract<GameCommand,{type:'buildPassingLoop'}>;name:string;lengthM:number}|null=null,lastSync=0;
   const routeFor=(state:Readonly<GameState>):Id<'route'>|null=>{
@@ -60,7 +61,7 @@ export function createPassingLoopUi(host:PassingLoopHost) {
     const state=host.state(),routeId=host.guided()?null:routeFor(state);
     if(confirming&&(confirming.command.expectedRevision!==state.railway.revision||confirming.routeId!==routeId))stopConfirming();
     for(const item of boxes) {
-      const facts=routeId?lineDelay(state).find(entry=>entry.routeId===routeId):undefined,wanted=routeId!==null&&(!item.office||Boolean(facts&&facts.trains>=facts.capacity));
+      const facts=routeId?lineDelay(state).find(entry=>entry.routeId===routeId):undefined,planning=document.querySelector<HTMLElement>('#planner')?.dataset.phase,wanted=routeId!==null&&(item.office?Boolean(facts&&facts.trains>=facts.capacity):confirming!==null||planning===undefined||planning==='start');
       item.box.hidden=!wanted;if(!wanted||!routeId)continue;
       const proposal=proposalFor(state,routeId),capacity=facts?translate('net.loop.capacity',{count:facts.capacity})+' ':'';
       if(confirming){

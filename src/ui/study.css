@@ -139,7 +139,7 @@ body.construction-practice :is(.field-notes,.chapter,.objective-card){display:no
 .route-port.label-collapsed span{visibility:hidden}
 
 /* Branch marker on an open line: a gold diamond where a turnout fits, a hatched one where it does not. */
-.route-line-snap{position:absolute;top:0;left:0;width:22px;height:22px;margin:-11px 0 0 -11px;rotate:45deg;border:3px solid var(--gold);background:oklch(30% .035 155);box-shadow:0 0 0 3px oklch(30% .035 155 / .8);pointer-events:none}
+.route-line-snap{position:absolute;top:0;left:0;width:22px;height:22px;margin:-11px 0 0 -11px;z-index:3;border:3px solid var(--gold);background:oklch(30% .035 155);box-shadow:0 0 0 3px oklch(30% .035 155 / .8);pointer-events:none}
 .route-line-snap.invalid{border-color:oklch(68% .15 35);border-style:dashed;background:repeating-linear-gradient(90deg,oklch(30% .035 155) 0 4px,oklch(48% .12 35) 4px 7px)}
 /* Passing-loop offer in the railway office and the track planner. */
 .loop-offer{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;gap:8px 10px;align-items:center;margin:10px 0 0;padding:10px 12px;border:1px solid #e0c58d80;border-radius:4px}

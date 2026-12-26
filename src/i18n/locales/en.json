@@ -1200,8 +1200,8 @@
     "advisor.hud": "New tip from your adviser",
     "net.turnouts.one": "{count} turnout",
     "net.turnouts.other": "{count} turnouts",
-    "net.branch.here": "Branch here · click to start the new line on this track",
-    "net.branch.join": "Join the line here · release or click",
+    "net.branch.here": "Branch here · click to start",
+    "net.branch.join": "Join here · release or click",
     "net.branch.moved": "The turnout goes here instead. {reason}",
     "Branch on the line": "Branch on the line",
     "net.refusal.station": "No turnout inside a station. Branch off the line outside it.",
@@ -1246,6 +1246,7 @@
     "The new line runs too close beside existing track.": "The new line runs too close beside existing track.",
     "A line cannot leave and rejoin the same piece of track. Build a passing loop instead.": "A line cannot leave and rejoin the same piece of track. Build a passing loop instead.",
     "Turnout geometry has changed": "The turnout no longer fits. Draw the branch again.",
-    "Passing loop geometry has changed": "The passing loop no longer fits here."
+    "Passing loop geometry has changed": "The passing loop no longer fits here.",
+    "net.turnouts.included": "Includes {turnouts} for {cost}."
   }
 }

@@ -182,7 +182,7 @@ export class RoutePlannerController {
       const c = this.cursor,tip = screens.at(-1),ghost = svg.querySelector('.route-cursor path')!,hint = root.querySelector<HTMLElement>('.route-cursor-hint')!;
       ghost.setAttribute('d', c?.point && tip?.visible && !this.draft.complete && !this.gesture ? pathData([tip, this.a.project(c.port?.point ?? (c.line?.ok ? c.line.point : c.point))]) : '');
       const lineMark = root.querySelector<HTMLElement>('.route-line-snap')!,line = c?.line && !this.gesture?.index ? c.line : null,lineScreen = line ? this.a.project(line.point) : null;
-      lineMark.hidden = !lineScreen?.visible;lineMark.classList.toggle('invalid', Boolean(line && !line.ok));if (lineScreen) lineMark.style.transform = `translate(${lineScreen.x}px,${lineScreen.y}px)`;
+      lineMark.hidden = !lineScreen?.visible;lineMark.classList.toggle('invalid', Boolean(line && !line.ok));if (lineScreen) lineMark.style.transform = `translate(${lineScreen.x}px,${lineScreen.y}px) rotate(45deg)`;
       const text = line ? line.message : c?.port && !this.draft.complete ? this.draft.points.length ? 'Release or click to connect' : 'Click or start drawing' : c?.segment !== null && this.draft.complete ? 'Drag here to reshape' : this.draft.points.length && !this.draft.complete ? 'Click or drag to continue' : '';
       hint.hidden = !c || !text || Boolean(this.gesture?.index !== null && this.gesture);setText(hint, text);
       if (c) hint.style.transform = `translate(${Math.min(c.x + 18, innerWidth - 290)}px,${Math.min(c.y + 26, innerHeight - 55)}px)`;
