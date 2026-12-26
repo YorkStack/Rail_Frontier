@@ -82,7 +82,9 @@ export function searchOrderedCorridor(request:CorridorAlternativeRequest):Ordere
   const width=Math.max(0,Math.min(300,request.maxOffsetM??60)),limits=request.trackClass.constraints,budget=Math.max(0,Math.min(20_000,Math.floor(request.searchExpansionBudget??6000))),beam=48,start=request.anchors[0]!,end=request.anchors.at(-1)!,terrain=request.terrain;
   if(!Number.isFinite(budget)||!Number.isFinite(width))return empty;
   const offsets=width>0?[-width*.9,-width*.45,0,width*.45,width*.9]:[0];
-  const reach=width*.93,distanceToGuide=(x:number,z:number)=>{let best=Infinity;for(let i=1;i<guide.length;i++)best=Math.min(best,distanceToSegment({x,y:0,z},guide[i-1]!,guide[i]!));return best;};
+  // Only the guide legs around the current layer can be the nearest ones; a long sketch must not pay for all of them.
+  const guideLengths=[0];for(let i=1;i<guide.length;i++)guideLengths.push(guideLengths[i-1]!+horizontalDistance(guide[i-1]!,guide[i]!));
+  const reach=width*.93,distanceToGuide=(x:number,z:number,fromM:number,toM:number)=>{let best=Infinity;for(let i=1;i<guide.length;i++){if(guideLengths[i]!<fromM||guideLengths[i-1]!>toM)continue;best=Math.min(best,distanceToSegment({x,y:0,z},guide[i-1]!,guide[i]!));}return best;};
   // Sample each lateral corridor once. Water asks for clearance, not a descent
   // to the riverbed. Out-of-map offsets have no speculative height profile.
   const corridors=new Map<number,number[][]>();
@@ -131,7 +133,7 @@ export function searchOrderedCorridor(request:CorridorAlternativeRequest):Ordere
             const t=s/samples,x=current.point.x+(p.x-current.point.x)*t,z=current.point.z+(p.z-current.point.z)*t,y=current.point.y+(p.y-current.point.y)*t;
             // A chord between two offset nodes cuts the inside of a sketch bend. Keep the
             // whole primitive inside the drawn corridor, or the intent check discards the path.
-            if(width>0&&s<samples&&distanceToGuide(x,z)>reach){valid=false;break;}
+            if(width>0&&s<samples&&distanceToGuide(x,z,(layer-2)*step-width,(layer+1)*step+width)>reach){valid=false;break;}
             try{const sample=terrain.sample(x,z),clearance=y-sample.elevationM;regime=(sample.waterLevelM!==null&&sample.elevationM<=sample.waterLevelM+.001)||clearance>MAX_EMBANKMENT_HEIGHT_M?1:clearance< -MAX_CUTTING_DEPTH_M?2:0;capital+=(regime===1?5.2:regime===2?6.4:1+Math.abs(clearance)*.08)/samples;}catch{valid=false;break;}
           }
           if(!valid)continue;

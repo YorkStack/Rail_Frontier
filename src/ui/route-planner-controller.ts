@@ -43,6 +43,8 @@ export class RoutePlannerController {
   redo() {this.cancel();if(this.history.redo())this.emit();}
   private editableMidpoint() {if (this.draft.complete && this.draft.points.length === 2) {const [a, b] = this.draft.points as [Vec3, Vec3],x = (a.x + b.x) / 2,z = (a.z + b.z) / 2;this.draft.points.splice(1, 0, { x, z, y: this.a.surface(x, z) });}}
   connect(point: Vec3) {if (this.draft.complete) return;const before = structuredClone(this.draft);if (!this.draft.points.length) this.draft.points.push({ ...point });else if (horizontalDistance(point, this.draft.points[0]!) > 10) {this.draft.points.push({ ...point });this.draft.complete = true;} else return;this.editableMidpoint();this.save(before);this.emit();}
+  /** Replaces the draft with a finished sketch from one rail end to another, as one undo step. */
+  sketch(points:readonly Vec3[]) {if(points.length<2||points.length>64||horizontalDistance(points[0]!,points.at(-1)!)<=10)return;this.cancel();const before=structuredClone(this.draft);this.draft.points=points.map(point=>({...point}));this.draft.complete=true;this.editableMidpoint();this.save(before);this.emit();}
   focusPoint(index:number) {
     this.a.overlay.querySelector<HTMLButtonElement>(`[data-route-handle="${index}"]`)?.focus({preventScroll:true});
   }

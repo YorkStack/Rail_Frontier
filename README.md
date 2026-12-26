@@ -251,7 +251,7 @@ The new images come from the running game. Recreate them with `npx tsx tools/cap
 
 The panel follows **Start → Draw path → Build**. Track standards sit under settings, and the purchase summary appears after choosing a destination. Named endpoints remain on the map; station selection keeps the camera in place. The first proposal and build button remain visible at 1280×720.
 
-New normal companies start with **NOK 5 million** in Norway, 40 million Mark on the Middle Rhine and GBP 10 million on Tyne & Wear. Drawing practices start with **NOK 10 million before buying the two prepared stations**. Existing companies keep their current cash.
+New normal companies start with **NOK 5 million** in Norway, 20 million Mark on the Middle Rhine and GBP 10 million on Tyne & Wear. Drawing practices start with **NOK 10 million before buying the two prepared stations**. Existing companies keep their current cash.
 
 Try four construction exercises in order: **valley → inlet → mountain ridge → highlands**. After connecting the stations, continue to the next exercise in a new company; your current railway is saved first. Other exercises are also available under **Construction school / Bauschule** in the main menu. These are construction exercises on the real map, not completed campaign progression.
 

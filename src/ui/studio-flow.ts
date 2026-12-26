@@ -30,7 +30,8 @@ export interface StudioFlowHost {
   /** Moves keyboard focus to the current step of the detailed service forms. */
   focusOffice():void;
   focus(position:Vec3):void;followTrain(trainId:Id<'train'>):void;
-  suggest(from:Vec3,to:Vec3):void;
+  /** Draws the suggested wish path between the two stations; the host decides whether it follows the terrain. */
+  suggest(suggestion:RouteSuggestion):void;
   serviceStarted(trainId:Id<'train'>,routeId:Id<'route'>):void;
   practiceScope():boolean;
   startPractice():void;
@@ -99,7 +100,7 @@ export function createStudioFlow(host:StudioFlowHost) {
     const visible=suggestion!==null&&(planner.dataset.phase==='start'||planner.dataset.phase==='drawing');show(suggestBox,visible);if(!visible||!suggestion)return;
     put(suggestButton.querySelector('span')!,translate('flow.suggest.action'));put(suggestButton.querySelector('small')!,`${stationLabel(suggestion.from.stationId)} ↔ ${stationLabel(suggestion.to.stationId)}`);
   }
-  suggestButton.onclick=()=>{if(!suggestion)return;host.suggest(suggestion.from.point,suggestion.to.point);sync();el('#commit-track').scrollIntoView({block:'nearest'});};
+  suggestButton.onclick=()=>{if(!suggestion)return;host.suggest(suggestion);sync();el('#commit-track').scrollIntoView({block:'nearest'});};
 
   // ---- one-click train ---------------------------------------------------------------------------
   const office=el('#operations-panel'),workflow=el('.service-workflow');

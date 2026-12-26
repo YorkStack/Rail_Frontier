@@ -64,6 +64,7 @@ import { samePlanningIdentity, type CorridorPlanningIdentity, type CorridorWorke
 import { missingRouteLegs, previewConsist } from './ui/service-builder.js';
 import { createFirstRailwayLearning } from './ui/tutorial.js';
 import { createStudioFlow } from './ui/studio-flow.js';
+import { suggestSketch } from './ui/suggest-route.js';
 
 const preferenceStorage = (() => {try {return window.localStorage;} catch {return null;}})(),initialPreferences = readPresentationPreferences(preferenceStorage, navigator.language);const requestedLanguage = new URLSearchParams(location.search).get('lang');if (requestedLanguage) initialPreferences.language = setLanguage(requestedLanguage);setLanguage(initialPreferences.language);applyPresentationPreferences(document.documentElement, initialPreferences);
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -645,7 +646,7 @@ if(selectedStation)element<HTMLSelectElement>('#station-class').value=selectedSt
     openOffice: () => toggleOperations(true), closeOffice: () => toggleOperations(false), focusOffice: () => focusServiceStep(),
     focus: (position) => view.focus(position),
     followTrain: (id) => {selectWorld({ kind: 'train', id }, false);toggleContext(false);view.followTrain(id);},
-    suggest: (from, to) => {resetFreeDraft();routeInput.connect(from);routeInput.connect(to);frameDrawing([from, to]);},
+    suggest: (suggestion) => {const sketch=suggestSketch(state,sessionHost.terrain,suggestion,trackClass(element<HTMLSelectElement>('#track-class').value).constraints);resetFreeDraft();routeInput.sketch(sketch.points);frameDrawing(sketch.points);},
     serviceStarted: (trainId, routeId) => {serviceFlowTrainId = trainId;serviceFlowRouteId = routeId;routeDraft.length = 0;if (!element('#operations-panel').hidden) renderOperations();},
     practiceScope: () => practiceServiceScope, startPractice: () => void startDrawingPractice('inlet'),
     stationCost: () => stationPosition && stationQuotedCost > 0 ? stationQuotedCost : null, trackCost: () => preview ? preview.cost : null,

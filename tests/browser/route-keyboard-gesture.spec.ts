@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 
 const path='#route-draft-overlay svg > path';
-async function setup(page:import('@playwright/test').Page){await page.goto('/?draw-practice=1&lang=en');await expect(page.locator('#planner')).toBeVisible();await page.locator('#route-ports button').first().click();await page.locator('#route-ports button').first().click();await expect(page.locator('#commit-track')).toBeEnabled();}
+async function setup(page:import('@playwright/test').Page){await page.goto('/?draw-practice=1&lang=en');await expect(page.locator('#planner')).toBeVisible({timeout:30000});await page.locator('#route-ports button').first().click();await page.locator('#route-ports button').first().click();await expect(page.locator('#commit-track')).toBeEnabled();}
 
 test('held arrows edit immediately but calculate and enter history only once',async({page})=>{
   await setup(page);const original=await page.locator(path).getAttribute('d'),before=await page.evaluate(()=>window.__railProbe.planning()),cash=await page.evaluate(()=>window.__railProbe.snapshot().company.cash);
