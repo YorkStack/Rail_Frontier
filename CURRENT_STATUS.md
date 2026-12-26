@@ -33,8 +33,8 @@ The branch joins the work of the simulation, interface, graphics and art teams. 
 
 ## What is verified
 
-- `npm run check` clean; NODE_TESTS Node tests pass.
-- Full browser suite on the integrated build: BROWSER_RESULT. The machine ran two other agents during the run.
+- `npm run check` clean; 312 Node tests pass; `npm run validate:assets` reports no error.
+- Full browser suite on the integrated build, 95 tests in 48 files: 93 passed and 2 failed in the last complete run (23 minutes). `passenger.spec.ts` failed on a race with the success card, was fixed and passed when rerun alone. `study.spec.ts` "runtime asset, camera, alignment" still fails: it drives the old corridor study through controls that have changed. The machine ran two other agents during the run.
 - New specs: `first-ride` (whole level at 1440x900 in English and 1210x900 in German, plus the wrong-station recovery), `starter-aid`, `region-opening` (Rhine and Tyne), `graphics-setting`. New Node tests: first ride, quick service, rewards, finance notices, first-line affordability per region.
 - Screenshots of the first ride, the starter aid offer, the Rhine opening and the menu pictures were looked at by the integration programmer at both sizes.
 - Pass split of the fixed Norway views at preset high: the view draws 1.1 to 1.7 million triangles and 50 to 127 calls; see `PERFORMANCE.md`.

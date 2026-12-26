@@ -216,7 +216,7 @@ export function createStudioFlow(host:StudioFlowHost) {
     else if(event.kind==='first-train')celebrate(translate('flow.cheer.train'),true);
     else if(event.kind==='first-fare')celebrate(translate('flow.cheer.fare',{amount:host.money(event.amount)}));
     else if(event.kind==='objective')celebrate(translate('flow.cheer.objective',{objective:objectiveName(event.objectiveId)}));
-    else {won={amount:event.amount,passengers:event.passengers};resumeSpeed=host.speed()===0?1:host.speed();host.setSpeed(0);success.hidden=false;renderSuccess();el('#first-ride-continue').focus();}
+    else {won={amount:event.amount,passengers:event.passengers};resumeSpeed=host.speed()===0?1:host.speed();if(host.speed()!==0)host.setSpeed(0);success.hidden=false;renderSuccess();el('#first-ride-continue').focus();}
   }
   function renderRewards():void {
     const now=rewardSnapshot(host.state());
