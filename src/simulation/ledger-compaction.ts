@@ -13,10 +13,10 @@ export function compactLedger(state:GameState):void {
   const {ledger}=state.company,learning=state.learning;
   // An active lesson with a nonzero baseline addresses entries by position.
   if(learning?.status==='active'&&learning.baseline.ledgerEntries>0)return;
-  const month=accountingMonth(state.tick),today=Math.floor(state.tick/ECONOMY_INTERVAL_TICKS),detailedFrom=ledger.length>DETAILED_LEDGER_ENTRIES?month:month-1;
+  const month=accountingMonth(state,state.tick),today=Math.floor(state.tick/ECONOMY_INTERVAL_TICKS),detailedFrom=ledger.length>DETAILED_LEDGER_ENTRIES?month:month-1;
   const keyOf=(entry:Transaction):string|null=>{
     if(entry.category==='construction'||entry.category==='vehicle'||entry.category==='grant')return null;
-    const entryMonth=accountingMonth(entry.tick);if(entryMonth<detailedFrom)return `${entryMonth}|${entry.category}`;
+    const entryMonth=accountingMonth(state,entry.tick);if(entryMonth<detailedFrom)return `${entryMonth}|${entry.category}`;
     // Older saves hold one running-cost entry for nearly every tick.
     const day=Math.floor(entry.tick/ECONOMY_INTERVAL_TICKS);
     return entry.description===RUNNING_COST_DESCRIPTION&&day<today?`${day}|${entry.entityId}|running`:null;
@@ -25,7 +25,7 @@ export function compactLedger(state:GameState):void {
   for(const entry of ledger) {
     const key=keyOf(entry),position=key===null?undefined:positions.get(key);
     if(position===undefined){if(key!==null)positions.set(key,result.length);result.push(entry);continue;}
-    const merged=result[position]!,amount=merged.amount+entry.amount,monthly=accountingMonth(entry.tick)<detailedFrom;
+    const merged=result[position]!,amount=merged.amount+entry.amount,monthly=accountingMonth(state,entry.tick)<detailedFrom;
     if(!Number.isSafeInteger(amount))throw new Error('Ledger summary exceeds finance range');
     result[position]={...merged,amount,...(monthly?{entityId:MONTHLY_SUMMARY_ENTITY,description:'Monthly summary'}:{})};
   }
