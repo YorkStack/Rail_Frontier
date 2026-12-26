@@ -11,6 +11,9 @@
 import * as THREE from 'three';
 import {tierAtLeast} from '../graphics-quality.js';
 import type {RealismContext,RealismShared,RealismTechnique} from './shared.js';
+import {createBallastTexture} from './ballast-texture.js';
+import {createTrackCover} from './track-cover.js';
+import {terrainLook} from './terrain-look.js';
 import {disposeTrackMaterials} from './track-material.js';
 
 export const DETAIL_NOISE_SIZE=256;
@@ -99,32 +102,38 @@ function detailTexture(name:string,data:Uint8Array,size:number,anisotropy:number
 
 /** Uniform objects shared by the terrain material (rebuilt on earthworks) and the track materials. */
 export interface DetailUniforms {readonly rtNoise:{value:THREE.Texture|null};readonly rtRelief:{value:THREE.Texture|null};
+  /** Crushed stone for the ballast bed, see ballast-texture.ts. */
+  readonly rtStones:{value:THREE.Texture|null};
+  /** Meadow, dry and lush grass of the region, for track embankments. */
+  readonly rtTurf:{value:THREE.Color[]};
   /** World metres covered by one CSS pixel at one metre view distance. */
   readonly rtPixelAngle:{value:number}}
 const detailUniforms=new WeakMap<RealismShared,DetailUniforms>();
 
 export function terrainDetailUniforms(shared:RealismShared):DetailUniforms {
   let uniforms=detailUniforms.get(shared);
-  if(!uniforms){uniforms={rtNoise:{value:null},rtRelief:{value:null},rtPixelAngle:{value:.00085}};detailUniforms.set(shared,uniforms);}
+  if(!uniforms){uniforms={rtNoise:{value:null},rtRelief:{value:null},rtStones:{value:null},rtTurf:{value:[new THREE.Color(),new THREE.Color(),new THREE.Color()]},rtPixelAngle:{value:.00085}};detailUniforms.set(shared,uniforms);}
   return uniforms;
 }
 
 export function createTerrainDetail(context:RealismContext,shared:RealismShared):RealismTechnique {
-  const uniforms=terrainDetailUniforms(shared);
-  const release=()=>{for(const uniform of [uniforms.rtNoise,uniforms.rtRelief]){uniform.value?.dispose();uniform.value=null;}};
+  const uniforms=terrainDetailUniforms(shared),{colors}=terrainLook(context.profile);
+  uniforms.rtTurf.value=[colors.meadow,colors.dryGrass,colors.lushGrass].map(value=>new THREE.Color(value));
+  const release=()=>{for(const uniform of [uniforms.rtNoise,uniforms.rtRelief,uniforms.rtStones]){uniform.value?.dispose();uniform.value=null;}};
   const apply=()=>{
     if(!tierAtLeast(shared.quality.terrainDetail,'medium')){release();return;}
     if(uniforms.rtNoise.value)return;
     noiseData??=detailNoiseData();reliefData??=rockReliefData();
     uniforms.rtNoise.value=detailTexture('terrain-detail-noise',noiseData,DETAIL_NOISE_SIZE,4);
-    uniforms.rtRelief.value=detailTexture('terrain-rock-relief',reliefData,ROCK_RELIEF_SIZE,8);
+    uniforms.rtRelief.value=detailTexture('terrain-rock-relief',reliefData,ROCK_RELIEF_SIZE,8);uniforms.rtStones.value=createBallastTexture();
   };
-  const size=new THREE.Vector2();
+  const size=new THREE.Vector2(),cover=createTrackCover(context,shared);
   apply();
   return {
-    update(){uniforms.rtPixelAngle.value=2*Math.tan(context.camera.fov*Math.PI/360)/Math.max(1,context.renderer.getSize(size).y);},
-    qualityChanged:apply,
-    diagnostics:()=>({detailTextures:uniforms.rtNoise.value?2:0,detailTextureKB:uniforms.rtNoise.value?Math.round((DETAIL_NOISE_SIZE**2+ROCK_RELIEF_SIZE**2)*4*4/3/1024):0}),
-    dispose(){release();disposeTrackMaterials(shared);}
+    worldChanged(state,paths){cover.worldChanged!(state,paths);},
+    update(frame){cover.update!(frame);uniforms.rtPixelAngle.value=2*Math.tan(context.camera.fov*Math.PI/360)/Math.max(1,context.renderer.getSize(size).y);},
+    qualityChanged(quality){apply();cover.qualityChanged!(quality);},
+    diagnostics:()=>({...cover.diagnostics!(),detailTextures:uniforms.rtNoise.value?3:0,detailTextureKB:uniforms.rtNoise.value?Math.round((DETAIL_NOISE_SIZE**2+ROCK_RELIEF_SIZE**2*2)*4*4/3/1024):0}),
+    dispose(){cover.dispose();release();disposeTrackMaterials(shared);}
   };
 }

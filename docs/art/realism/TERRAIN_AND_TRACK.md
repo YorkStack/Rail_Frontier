@@ -17,6 +17,8 @@ Files: `terrain-detail-shader.ts` (GLSL), `terrain-look.ts` (colours and thresho
 
 ## Track
 
+The ballast bed was replaced later, see [BALLAST.md](BALLAST.md).
+
 - Ballast and both rails are one mesh per edge, sleepers one instanced mesh. That is two draw calls per edge instead of four. All edges share materials, which ignore `dispose()` from the renderer's track rebuild and are released with the pipeline.
 - The railhead stays at the saved path height. The bed has shoulders; sleepers vary in tint, offset and skew.
 - Beyond roughly 0.4 m per pixel rails and sleepers fold away. The bed never gets narrower than 3.6 CSS pixels and turns into a light ribbon with dark edges.

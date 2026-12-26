@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { sampleDistance,type TrackGeometry } from '../rail/geometry.js';
 import type { Terrain } from '../world/terrain.js';
-import {BALLAST_HALF_WIDTH,createDetailedTrackMaterials,createTrackMaterials,detailedTrack} from './realism/track-material.js';
+import {createDetailedTrackMaterials,createTrackMaterials,detailedTrack} from './realism/track-material.js';
+import {BED_REACH,BED_SHOULDER,bedCoordinate,bedSection,rightOf} from './realism/ballast-bed.js';
 import type {RealismShared} from './realism/shared.js';
 
 /** Track of one railway edge. The look follows the terrain detail tier: when the player moves
@@ -13,7 +14,7 @@ export function createTrack(geometry:TrackGeometry,terrain:Terrain,realism?:Real
   let detailed=false,swapping=false,unsubscribe=()=>{};
   const build=()=>{
     detailed=detailedTrack(realism);
-    if(detailed)addDetailedTrack(group,geometry,realism);else addFlatTrack(group,geometry,realism);
+    if(detailed)addDetailedTrack(group,geometry,terrain,realism);else addFlatTrack(group,geometry,realism);
     // The deck is .9 m deep below the railhead; detailed piers end under it.
     addPiers(group,geometry,terrain,createTrackMaterials(realism).bridge,detailed?.9:0);
     // The owner disposes the geometries of a discarded track group; stop listening then.
@@ -26,12 +27,6 @@ export function createTrack(geometry:TrackGeometry,terrain:Terrain,realism?:Real
     build();
   });
   return group;
-}
-
-/** Unit vector to the right of the track in world XZ. */
-function rightOf(geometry:TrackGeometry,distanceM:number):[number,number] {
-  const next=sampleDistance(geometry,Math.min(geometry.lengthM,distanceM+1)),prev=sampleDistance(geometry,Math.max(0,distanceM-1)),dx=next.x-prev.x,dz=next.z-prev.z,norm=Math.hypot(dx,dz);
-  return [dz/norm,-dx/norm];
 }
 
 function addSleepers(group:THREE.Group,geometry:TrackGeometry,material:THREE.Material,box:THREE.BoxGeometry,offsetY:number):THREE.InstancedMesh {
@@ -55,10 +50,9 @@ function addFlatTrack(group:THREE.Group,geometry:TrackGeometry,realism?:RealismS
   addSleepers(group,geometry,materials.sleeper,new THREE.BoxGeometry(2.6,.16,.23),-.13);
 }
 
-/** Cross sections as [offset, height above railhead, bed coordinate], left to right. The
- * railhead stays at height 0, exactly where trains run. */
-const BALLAST_PROFILE=[[-BALLAST_HALF_WIDTH,-.78,-BALLAST_HALF_WIDTH],[-1.62,-.16,-1.62],[-.55,-.19,-.55],[.55,-.19,.55],[1.62,-.16,1.62],[BALLAST_HALF_WIDTH,-.78,BALLAST_HALF_WIDTH]] as const;
-const RAIL_PROFILE=[[-.085,-.17,-2],[-.065,-.04,-1.1],[-.065,0,-1],[.065,0,1],[.065,-.04,1.1],[.085,-.17,2]] as const;
+/** Rail cross section as [offset, height above railhead, coordinate for the shader], left to
+ * right. The railhead stays at height 0, exactly where trains run. */
+const RAIL_PROFILE=[[-.085,-.17,-2],[-.052,-.04,-1.1],[-.052,0,-1],[.052,0,1],[.052,-.04,1.1],[.085,-.17,2]] as const;
 
 /** The underside lies in the ballast and is left out: thousands of sleepers, two triangles each. */
 function sleeperBox():THREE.BoxGeometry {
@@ -85,7 +79,7 @@ function thinned(geometry:TrackGeometry):TrackGeometry['samples'] {
 }
 
 /** Ballast and both rails in one mesh, so an edge costs two draw calls instead of four. */
-function addDetailedTrack(group:THREE.Group,geometry:TrackGeometry,realism:RealismShared):void {
+function addDetailedTrack(group:THREE.Group,geometry:TrackGeometry,terrain:Terrain,realism:RealismShared):void {
   const materials=createDetailedTrackMaterials(realism),samples=thinned(geometry),positions:number[]=[],normals:number[]=[],sides:number[]=[],bed:number[]=[],indices:number[]=[];
   const extrude=(profile:readonly (readonly [number,number,number])[],centre:number,rail:number):void=>{
     const segments=profile.length-1,start=positions.length/3,stride=segments*2;
@@ -96,14 +90,31 @@ function addDetailedTrack(group:THREE.Group,geometry:TrackGeometry,realism:Reali
         for(const point of [a,b]){
           // The railhead is slightly crowned, which spreads the sun over it.
           const crown=rail===1&&Math.abs(point[2])===1&&a[2]===-1&&b[2]===1?point[2]*.22:out;
-          positions.push(p.x+nx*(centre+point[0]),p.y+point[1],p.z+nz*(centre+point[0]));normals.push(nx*crown,up,nz*crown);sides.push(nx,nz,point[0],rail);bed.push(point[2],sample.distanceM);
+          positions.push(p.x+nx*(centre+point[0]),p.y+point[1],p.z+nz*(centre+point[0]));normals.push(nx*crown,up,nz*crown);sides.push(nx,nz,point[0],rail);bed.push(point[2],sample.distanceM,0);
         }
         if(row>0){const c=start+(row-1)*stride+s*2,d=c+stride;indices.push(c,d,c+1,c+1,d,d+1);}
       }
     });
   };
-  extrude(BALLAST_PROFILE,0,0);extrude(RAIL_PROFILE,-.7175,1);extrude(RAIL_PROFILE,.7175,1);
-  const mesh=new THREE.BufferGeometry();mesh.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));mesh.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));mesh.setAttribute('rtSide',new THREE.Float32BufferAttribute(sides,4));mesh.setAttribute('rtBed',new THREE.Float32BufferAttribute(bed,2));mesh.setIndex(indices);
+  // The bed follows the ground at every sample: a slumped shoulder, then a strip on the
+  // terrain on which the shader leaves only stray stones. Normals are smooth across it.
+  let previous=-1;
+  for(const sample of geometry.samples){
+    const section=bedSection(geometry,terrain,sample.distanceM);
+    const half=(side:0|1)=>{const toe=section.toe[side],bank=section.bank[side],end=section.natural?Math.max(BED_REACH,toe+.5,bank+.8):toe;return [1.3,BED_SHOULDER,(BED_SHOULDER+toe)/2,toe,...(bank?[toe+(bank-toe)*.33,toe+(bank-toe)*.68,bank]:[toe+(end-toe)*.25,toe+(end-toe)*.5,toe+(end-toe)*.75]),end];};
+    // How much earth shows where no stone lies: only on the slope of an embankment.
+    const earth=(side:0|1)=>section.bank[side]?[0,0,.4,1,1,1,.55,0]:[0,0,0,0,0,0,0,0],soil=[...earth(0).reverse(),0,...earth(1)];
+    const offsets=[...half(0).reverse().map(value=>-value),0,...half(1)],heights=offsets.map(offset=>section.height(offset)),start=positions.length/3;
+    offsets.forEach((offset,column)=>{
+      const a=Math.max(0,column-1),b=Math.min(offsets.length-1,column+1),run=offsets[b]!-offsets[a]!,slope=run>.01?(heights[b]!-heights[a]!)/run:0,length=Math.hypot(slope,1);
+      positions.push(section.x+section.rightX*offset,section.y+heights[column]!,section.z+section.rightZ*offset);normals.push(-section.rightX*slope/length,1/length,-section.rightZ*slope/length);
+      sides.push(section.rightX,section.rightZ,offset,section.natural?0:-1);bed.push(bedCoordinate(section,offset),sample.distanceM,soil[column]!);
+      if(previous>=0&&column>0){const c=previous+column-1,d=start+column-1;indices.push(c,d,c+1,c+1,d,d+1);}
+    });
+    previous=start;
+  }
+  extrude(RAIL_PROFILE,-.7175,1);extrude(RAIL_PROFILE,.7175,1);
+  const mesh=new THREE.BufferGeometry();mesh.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));mesh.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));mesh.setAttribute('rtSide',new THREE.Float32BufferAttribute(sides,4));mesh.setAttribute('rtBed',new THREE.Float32BufferAttribute(bed,3));mesh.setIndex(indices);
   // The shader widens the ribbon at a distance, so culling needs some slack.
   mesh.computeBoundingSphere();mesh.boundingSphere!.radius+=40;
   const way=new THREE.Mesh(mesh,materials.way);way.name='track-permanent-way';way.receiveShadow=true;group.add(way);
