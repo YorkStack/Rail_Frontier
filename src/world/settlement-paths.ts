@@ -3,8 +3,23 @@ import type {Terrain} from './terrain.js';
 export interface PathPoint {x:number;z:number}
 export interface PathObstacle extends PathPoint {id:string;halfX:number;halfZ:number;rotationY:number}
 export interface PathEntrance {id:string;townId:string;door:PathPoint;approach:PathPoint;kind:'house'|'station'}
-export interface SettlementPath {points:PathPoint[];width:number;kind:'street'|'door'|'station';townId:string;entranceId?:string}
-export interface SettlementPaths {paths:SettlementPath[];access:Record<string,'connected'|'blocked'|'remote'>;hubs:Record<string,PathPoint>}
+/** main: the high street · lane: side street · back: narrow lane behind houses · track: unpaved
+ * way out of town · station: from the forecourt to the streets · footpath: doors and short cuts. */
+export type RoadRole='main'|'lane'|'back'|'track'|'station'|'footpath';
+export interface SettlementPath {
+ points:PathPoint[];
+ /** Widest corridor of this path, including pavements, metres. */
+ width:number;kind:'street'|'door'|'station';townId:string;entranceId?:string;
+ /** Stable name of the road; era changes and later growth refer to it. */
+ id?:string;role?:RoadRole;
+ /** Checked width at each point where a street narrows between houses. Never above `width`. */
+ widths?:number[];
+ /** Leads to a building site: drawn as churned earth in every era. */
+ site?:boolean;
+}
+/** Open ground where streets meet: an irregular polygon around the town hub. */
+export interface TownSquare {townId:string;center:PathPoint;corners:PathPoint[];kind:'square'|'green'}
+export interface SettlementPaths {squares?:TownSquare[];paths:SettlementPath[];access:Record<string,'connected'|'blocked'|'remote'>;hubs:Record<string,PathPoint>}
 export const pathDistance=(a:PathPoint,b:PathPoint)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function localToWorld(origin:PathPoint,rotation:number,x:number,z:number):PathPoint {return {x:origin.x+Math.cos(rotation)*x+Math.sin(rotation)*z,z:origin.z-Math.sin(rotation)*x+Math.cos(rotation)*z};}
 const segmentDistance=(p:PathPoint,a:PathPoint,b:PathPoint)=>{const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(p.x-a.x-t*dx,p.z-a.z-t*dz);};

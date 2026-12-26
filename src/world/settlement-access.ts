@@ -5,7 +5,8 @@ import {compileGraph} from '../rail/graph.js';
 import {placedBuildingAccess,placedStationAccess,type BuildingAccess} from './building-access.js';
 import {connectSettlementPaths,type PathObstacle,type PathEntrance,type SettlementPaths} from './settlement-paths.js';
 import {surveyStationForecourt,type StationForecourt} from './station-forecourt.js';
-import {villageRoadSeeds} from './village-road-seeds.js';
+import {isFarmTown,roadRegion,villageRoadSeeds} from './village-road-seeds.js';
+import {describeRoad} from './road-look.js';
 import {currentYear} from '../simulation/calendar.js';
 
 export interface AccessPlot {id:string;assetId:string;townId:string|null;x:number;z:number;rotationY:number;scale:number;footprintRadiusM:number}
@@ -21,5 +22,10 @@ export function generateSettlementAccess(terrain:GridTerrain,state:Readonly<Game
  const navigation=buildSettlementNavigation(result.paths,entrances,result.hubs,result.access),navigator=new SettlementNavigator(navigation);
  // Connected means a real route to this town hub, not only a painted local segment.
  for(const entrance of entrances)if(result.access[entrance.id]==='connected'&&!navigator.routeToTown(entrance.id)){result.access[entrance.id]='blocked';navigation.entrances[entrance.id]!.nodeId=null;}
+ const region=roadRegion(state.world.biomeId,southwest),farms=new Set<string>(state.towns.filter((_,i)=>isFarmTown(region,i)).map(t=>t.id)),shown=new Set<string>();
+ for(const path of result.paths){
+  const role=path.role??(path.kind==='street'?shown.has(path.townId)?'lane':'main':path.kind==='station'?'station':'footpath'),id=path.id??`${path.townId}:${path.kind}:${path.entranceId??path.points[0]!.x.toFixed(1)}`,first=path.kind==='street'&&!shown.has(path.townId);if(first)shown.add(path.townId);
+  describeRoad({path,id,role,region,farm:farms.has(path.townId),square:first?result.squares?.find(q=>q.townId===path.townId)??null:null});
+ }
  return {...result,forecourts,navigation};
 }

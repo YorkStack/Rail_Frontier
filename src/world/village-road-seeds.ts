@@ -1,10 +1,15 @@
+import type {RoadRegion} from './road-look.js';
 import type {GameState} from '../domain/model.js';
 export interface Plot {x:number;z:number;townId:string|null;footprintRadiusM?:number}
 export type RoadSurface=import('./settlement-era.js').SurfaceKind;
 interface Point {x:number;z:number}
-export interface VillageRoad {points:Point[];width:number;surface:RoadSurface;townId?:string}
+export interface VillageRoad {points:Point[];width:number;surface:RoadSurface;townId?:string;id?:string;role?:import('./settlement-paths.js').RoadRole;bendM?:number}
 /** Art-direction eras: paving reaches town streets first; farm access remains unpaved. */
-export {settlementEra as streetEra} from './settlement-era.js';
+/** Changes whenever streets may look different; the renderer compares it to decide on a rebuild. */
+export {roadEraKey as streetEra} from './road-look.js';
+export function roadRegion(biomeId:string|undefined,southwest=false):RoadRegion {return southwest||biomeId==='southwest'?'arizona':biomeId==='rhine'||biomeId==='tyne'?biomeId:'norway';}
+/** Granli and its like: farms around yards, lanes stay unpaved. */
+export const isFarmTown=(region:RoadRegion,townIndex:number):boolean=>region==='norway'&&townIndex===1;
 export function villageRoadSeeds(state:Pick<GameState,'towns'>&Partial<Pick<GameState,'world'>>,plots:readonly Plot[],southwest:boolean,year:number):VillageRoad[]{
  const roads:VillageRoad[]=[],modern=year>=1960;
  for(const [index,town] of state.towns.entries()){
