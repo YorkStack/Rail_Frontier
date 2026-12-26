@@ -16,6 +16,7 @@ import {surveyStationSite} from '../src/rail/station-layout.js';
 import {stationDefinition} from '../src/content/stations.js';
 import {generateSettlementAccess} from '../src/world/settlement-access.js';
 import {generateNorwaySettlements} from '../src/rendering/settlement-placement.js';
+import {planTownLayout} from '../src/rendering/town/layout.js';
 
 test('forecourt meets the doorway and ground with solid support; buried or submerged sites are rejected',()=>{
  const terrain=new Heightfield(2,2,1000,new Float64Array([10,10,10,10])),center={x:100,y:10.55,z:100};
@@ -33,7 +34,7 @@ for(const southwest of [false,true])test(`access preview matches actual construc
  for(const angle of [0,55,180]){
   const game=new RailFrontierGame(state,base),position=state.towns[0]!.position,definition=stationDefinition('rural-halt')!,site=surveyStationSite(game.terrain,position,angle*Math.PI/180,definition.platformLengthM),quotedCost=definition.purchaseCost+site.earthworkCost,request={requestId:angle,state:structuredClone(state),assets:[...assets],position,orientationRad:site.orientationRad,classId:definition.id,quotedCost};
   const preview=previewStationAccess(request,base);assert.equal(JSON.stringify(state),before);assert.deepEqual(base.sample(position.x,position.z),ground);
-  const result=game.dispatch({sequence:1,command:{type:'placeStation',position,orientationRad:site.orientationRad,classId:definition.id,quotedCost,expectedRevision:state.railway.revision}});assert.ok(result.ok);const built=game.snapshot(),actual=generateSettlementAccess(game.terrain,built,generate(game.terrain,built),assets,southwest);assert.deepEqual(actual,preview.network);assert.equal(preview.stationId,result.createdIds[0]);assert.ok(preview.court.valid);assert.equal(preview.status,'connected');
+  const result=game.dispatch({sequence:1,command:{type:'placeStation',position,orientationRad:site.orientationRad,classId:definition.id,quotedCost,expectedRevision:state.railway.revision}});assert.ok(result.ok);const built=game.snapshot(),actual=planTownLayout(game.terrain,built,assets,southwest).access;assert.deepEqual(actual,preview.network);assert.equal(preview.stationId,result.createdIds[0]);assert.ok(preview.court.valid);assert.equal(preview.status,'connected');
   assert.equal(game.snapshot().company.cash,state.company.cash-quotedCost);
  }
 });

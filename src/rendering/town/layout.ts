@@ -16,7 +16,7 @@ import {pathDistance,pathValidator,routeSettlementPath,type PathEntrance,type Pa
 import {buildSettlementNavigation,SettlementNavigator} from '../../world/settlement-navigation.js';
 import {placedBuildingAccess,placedStationAccess,type BuildingAccess} from '../../world/building-access.js';
 import {baselineAvailable,buildingEras,type AssetAvailable,type BuildingEra} from './catalogue.js';
-import {listPlots,plotRecord,railMask,resolveTownPlots,spareSlots,type BuildingRef,type PendingPlacement,type PlanSlot,type RailMask,type ResolveState,type TownPlot} from './plots.js';
+import {entryRecord,placeEntry,plotRecord,railMask,resolveTownPlots,type PlanSlot,type RailMask,type ResolvedPlots,type ResolveState,type TownPlot} from './plots.js';
 import {readTownViews,type TownSiteView,type TownView} from './town-state.js';
 
 export interface SitePlacement {readonly id:string;readonly plot:TownPlot;readonly site:TownSiteView;readonly era:BuildingEra;readonly large:boolean;readonly connected:boolean}
@@ -25,7 +25,14 @@ export interface TownReport {
   relocated:number;unplaced:number;unconnected:number;shops:number;eras:Record<BuildingEra,number>;
 }
 /** The part that only changes with railway, stations or terrain. */
-export interface TownBase {readonly key:string;readonly plots:TownPlot[];readonly access:SettlementAccess}
+export interface TownBase {
+  readonly key:string;readonly plots:TownPlot[];readonly access:SettlementAccess;
+  /** Placements of earlier layouts on this base, by town. Placing is sequential, so as long
+   * as a town's entries begin the same way their plots and paths are reused without a search. */
+  readonly memo:Map<string,MemoEntry[]>;
+}
+interface Routed {obstacle:PathObstacle;entrance:PathEntrance|null;paths:SettlementPath[]}
+interface MemoEntry {key:string;slot:number;assetId:string;relocated:boolean;result:Routed|null;rerouted:boolean;blocked:number[]}
 export interface TownLayout {
   /** Finished buildings and fixtures: what is drawn, and `group.userData.roadPlots`. */
   readonly plots:TownPlot[];
@@ -60,17 +67,25 @@ function clearOf(extra:readonly PathObstacle[]){
   };
 }
 
+/** Day-one buildings that stand on their own plot, and the fixtures, in their old order. */
+function standingPlots(terrain:GridTerrain,resolved:ResolvedPlots):TownPlot[] {
+  const fixtures=new Map(resolved.fixtures.map(item=>[item.id,item])),out:TownPlot[]=[],listed=new Set<string>();
+  const stand=(townIndex:number,ordinal:number)=>{const town=resolved.towns[townIndex]!,slot=town.town.slots[ordinal];if(!slot||ordinal>=town.town.initialCount||town.blocked.has(slot.slot)||listed.has(`${townIndex}:${ordinal}`))return;listed.add(`${townIndex}:${ordinal}`);out.push(plotRecord(terrain,resolved.plan,town.town,slot,{ordinal,generation:0,year:0},resolved.seed,resolved.available));};
+  for(const entry of resolved.plan.order){if('town' in entry)stand(entry.town,entry.slot);else{const fixture=fixtures.get(resolved.plan.fixtures[entry.fixture]!.id);if(fixture)out.push(fixture);}}
+  resolved.towns.forEach((town,index)=>{for(let ordinal=0;ordinal<town.town.initialCount;ordinal++)stand(index,ordinal);});
+  return out;
+}
 /** Step 1 alone: plots and paths of the day-one town under the current railway. */
 export function planTownBase(terrain:GridTerrain,state:LayoutState,assets:ReadonlyMap<string,BuildingAccess>,southwest:boolean,options:LayoutOptions={}):TownBase {
-  const resolved=resolveTownPlots(terrain,state,{mask:options.mask??railMask(state),available:options.available??baselineAvailable,...(options.norwayHousesPerTown===undefined?{}:{norwayHousesPerTown:options.norwayHousesPerTown})}),plots=listPlots(resolved);
-  return {key:townBaseKey(state),plots,access:generateSettlementAccess(terrain,state as Readonly<GameState>,plots,assets as Map<string,BuildingAccess>,southwest)};
+  const resolved=resolveTownPlots(terrain,state,{mask:options.mask??railMask(state),available:options.available??baselineAvailable,...(options.norwayHousesPerTown===undefined?{}:{norwayHousesPerTown:options.norwayHousesPerTown})}),plots=standingPlots(terrain,resolved);
+  return {key:townBaseKey(state),plots,access:generateSettlementAccess(terrain,state as Readonly<GameState>,plots,assets as Map<string,BuildingAccess>,southwest),memo:new Map()};
 }
 
 export function planTownLayout(terrain:GridTerrain,state:LayoutState,assets:ReadonlyMap<string,BuildingAccess>,southwest:boolean,options:LayoutOptions={}):TownLayout {
   const views=options.views??readTownViews(state),mask=options.mask??railMask(state),available=options.available??(assets.size?((id:string)=>assets.has(id)||baselineAvailable(id)):baselineAvailable);
   const shared={mask,available,...(options.norwayHousesPerTown===undefined?{}:{norwayHousesPerTown:options.norwayHousesPerTown})};
   const base=options.base&&options.base.key===townBaseKey(state)?options.base:planTownBase(terrain,state,assets,southwest,shared);
-  const resolved=resolveTownPlots(terrain,state,{...shared,views}),{plan}=resolved,basePlots=new Map(base.plots.map(plot=>[plot.id,plot])),seed=state.world.seed;
+  const resolved=resolveTownPlots(terrain,state,{...shared,views}),basePlots=new Map(base.plots.map(plot=>[plot.id,plot]));
   const plots:TownPlot[]=[],sites:SitePlacement[]=[],growthPaths:SettlementPath[]=[],access:Record<string,'connected'|'blocked'|'remote'>={...base.access.access},reports:TownReport[]=[];
   // Obstacles and entrances as the road planner saw them.
   const obstacles:PathObstacle[]=[],entrances:PathEntrance[]=[];
@@ -79,79 +94,102 @@ export function planTownLayout(terrain:GridTerrain,state:LayoutState,assets:Read
   let baseValid:ReturnType<typeof pathValidator>|null=null;
   const rerouted=new Set<string>(),extraObstacles:PathObstacle[]=[],extraEntrances:PathEntrance[]=[];
   let grew=false;
+  const crosses=(a:PathPoint,b:PathPoint)=>{for(const line of mask.lines)for(let i=1;i<line.length;i++){const c=line[i-1]!,d=line[i]!,r={x:b.x-a.x,z:b.z-a.z},q={x:d.x-c.x,z:d.z-c.z},denominator=r.x*q.z-r.z*q.x;if(Math.abs(denominator)<1e-9)continue;const t=((c.x-a.x)*q.z-(c.z-a.z)*q.x)/denominator,u=((c.x-a.x)*r.z-(c.z-a.z)*r.x)/denominator;if(t>=0&&t<=1&&u>=0&&u<=1)return true;}return false;};
 
   for(const town of resolved.towns){
     const {townId}=town.town,view=town.view,report:TownReport={townId,phase:view?.phase??1,plots:town.town.slots.length,free:0,blocked:town.blocked.size,buildings:0,initial:town.town.initialCount,sites:0,stalled:0,demolitions:0,relocated:0,unplaced:0,unconnected:0,shops:0,eras:Object.fromEntries(buildingEras.map(era=>[era,0])) as Record<BuildingEra,number>};
     const hub=base.access.hubs[townId]??null,network:PathPoint[]=[];
-    const ensureNetwork=()=>{if(network.length||!hub)return;network.push(hub);for(const path of base.access.paths)if(path.townId===townId&&!(path.kind==='door'&&rerouted.has(path.entranceId??'')))sampleInto(network,path.points);for(const path of growthPaths)if(path.townId===townId)sampleInto(network,path.points);};
+    const ensureNetwork=()=>{if(network.length||!hub)return;network.push(hub);for(const path of base.access.paths)if(path.townId===townId)sampleInto(network,path.points);for(const path of growthPaths)if(path.townId===townId)sampleInto(network,path.points);};
     const onRoad=(slot:PlanSlot)=>{ensureNetwork();const reach=slot.footprintRadiusM+NETWORK_STEP_M/2+1.7;return network.some(point=>Math.hypot(point.x-slot.x,point.z-slot.z)<reach);};
-    type Routed={obstacle:PathObstacle;entrance:PathEntrance|null;paths:SettlementPath[]};
-    /** Checked door stub and route to the network, or null when there is none. Changes nothing. */
-    const route=(plot:TownPlot):Routed|null=>{
-      const asset=assets.get(plot.assetId);
-      if(!asset)return {obstacle:{id:plot.id,x:plot.x,z:plot.z,halfX:plot.footprintRadiusM,halfZ:plot.footprintRadiusM,rotationY:plot.rotationY},entrance:null,paths:[]};
-      const placed=placedBuildingAccess(plot,asset),entrance=placed.entrance;if(!entrance||!hub)return {obstacle:placed.obstacle,entrance,paths:[]};
-      ensureNetwork();baseValid??=pathValidator(terrain,obstacles,mask.lines as PathPoint[][]);
-      const extra=clearOf([...extraObstacles,placed.obstacle]),ground=baseValid,valid=(a:PathPoint,b:PathPoint,width:number,ignore?:string)=>ground(a,b,width,ignore)&&extra(a,b,width,ignore);
+    const cutCache=new Map<number,boolean>(),cut=(slot:PlanSlot)=>{if(!hub)return false;let value=cutCache.get(slot.slot);if(value===undefined){value=crosses(slot,hub);cutCache.set(slot.slot,value);}return value;};
+    const validFor=(extra:readonly PathObstacle[])=>{baseValid??=pathValidator(terrain,obstacles,mask.lines as PathPoint[][]);const ground=baseValid,clear=clearOf(extra);return (a:PathPoint,b:PathPoint,width:number,ignore?:string)=>ground(a,b,width,ignore)&&clear(a,b,width,ignore);};
+    /** Threshold of the model that stands on the plot, joined to `meet`. Null if a wall or water is in the way. */
+    const threshold=(plot:TownPlot,meet:PathPoint):{entrance:PathEntrance;paths:SettlementPath[]}|null=>{
+      const asset=assets.get(plot.assetId),entrance=asset?placedBuildingAccess(plot,asset).entrance:null;if(!entrance)return null;
+      const valid=validFor(extraObstacles.filter(item=>item.id!==plot.id)),paths:SettlementPath[]=[];
       if(!valid(entrance.door,entrance.approach,2.2,plot.id))return null;
-      // Only the network close by is a sensible goal for a house path.
-      const goals=network.filter(point=>Math.hypot(point.x-entrance.approach.x,point.z-entrance.approach.z)<260);if(!goals.length)return null;
-      const found=routeSettlementPath(entrance.approach,goals,valid,2.2);if(!found)return null;
-      return {obstacle:placed.obstacle,entrance,paths:[{points:found,width:2.2,kind:'door',townId,entranceId:plot.id},{points:[entrance.door,entrance.approach],width:2.2,kind:'door',townId,entranceId:plot.id}]};
+      if(pathDistance(entrance.approach,meet)>.05){if(!valid(entrance.approach,meet,2.2,plot.id))return null;paths.push({points:[entrance.approach,meet],width:2.2,kind:'door',townId,entranceId:plot.id});}
+      paths.push({points:[entrance.door,entrance.approach],width:2.2,kind:'door',townId,entranceId:plot.id});return {entrance,paths};
     };
-    const commit=(plot:TownPlot,result:Routed)=>{
-      extraObstacles.push(result.obstacle);if(result.entrance)extraEntrances.push(result.entrance);
-      for(const path of result.paths){growthPaths.push(path);if(network.length)sampleInto(network,path.points);}
-      if(result.entrance)access[plot.id]=result.paths.length?'connected':hub?'blocked':'remote';
+    /** Lane from the plot's street side to the network, then the threshold. The lane depends
+     * on the plot alone, not on the model, so a replacement never changes it. Changes nothing. */
+    const route=(plot:TownPlot,slot:PlanSlot):Routed|null=>{
+      const half=(slot.roomy?Math.max(slot.footprintRadiusM,9.6):slot.footprintRadiusM)*.9,frontage=plot.frontage??{x:0,z:1},obstacle:PathObstacle={id:plot.id,x:slot.x,z:slot.z,halfX:half,halfZ:half,rotationY:Math.atan2(frontage.x,frontage.z)};
+      if(!assets.has(plot.assetId)||!hub)return {obstacle,entrance:null,paths:[]};
+      ensureNetwork();
+      const meet={x:slot.x+frontage.x*(half+3.6),z:slot.z+frontage.z*(half+3.6)},valid=validFor([...extraObstacles.filter(item=>item.id!==plot.id),obstacle]);
+      // Only the network close by is a sensible goal for a house path.
+      const goals=network.filter(point=>Math.hypot(point.x-meet.x,point.z-meet.z)<260);if(!goals.length)return null;
+      const lane=routeSettlementPath(meet,goals,valid,2.2);if(!lane)return null;
+      // The plot is good if the lane is; a model whose threshold does not fit is reported as unconnected.
+      const door=threshold(plot,meet);
+      return {obstacle,entrance:door?.entrance??null,paths:[{points:lane,width:2.2,kind:'door',townId,entranceId:plot.id},...(door?.paths??[])]};
+    };
+    const commit=(plot:TownPlot,result:Routed,solid=true)=>{
+      if(solid)extraObstacles.push(result.obstacle);if(result.entrance)extraEntrances.push(result.entrance);
+      // Only the lane is something later buildings may join; thresholds belong to their model.
+      for(const [index,path] of result.paths.entries()){growthPaths.push(path);if(solid&&index===0&&network.length)sampleInto(network,path.points);}
+      if(result.entrance)access[plot.id]=result.paths.length?'connected':hub?'blocked':'remote';else delete access[plot.id];
       grew=true;
     };
-    const finish=(plot:TownPlot,site:TownSiteView|null)=>{
-      if(site)sites.push({id:`site:${townId}:${site.ordinal}`,plot,site,era:plot.era??'steam',large:plot.footprint==='large',connected:false});
-      else plots.push(plot);
-    };
-    /** Moves a building or site to the nearest spare plot that has a path. */
-    const relocate=(item:PendingPlacement):void=>{
-      const building:BuildingRef={ordinal:item.ordinal,generation:item.generation,year:item.year};
-      for(const slot of spareSlots(town,item)){
-        if(onRoad(slot))continue;
-        const plot=plotRecord(terrain,plan,town.town,slot,building,seed,available,{relocated:true,...(item.site?{underConstruction:true}:{})}),result=route(plot);if(!result)continue;
-        town.taken.add(slot.slot);commit(plot,result);finish(plot,item.site);report.relocated++;return;
+    const memo=base.memo.get(townId)??[],next:MemoEntry[]=[];let replay=true,misses=0;
+    town.entries.forEach((entry,index)=>{
+      const key=`${entry.ordinal}`,known=replay?memo[index]:undefined;let plot:TownPlot|null=null;
+      if(known&&known.key===key){
+        // Same beginning as last time: same plot, same path.
+        for(const slot of known.blocked)town.blocked.add(slot);
+        if(known.slot>=0){
+          const slot=town.town.slots[known.slot]!;town.taken.add(known.slot);plot=entryRecord(terrain,resolved,town,entry,slot,known.relocated);
+          if(known.assetId===plot.assetId){if(known.rerouted)rerouted.add(plot.id);if(known.result)commit(plot,known.result,!known.rerouted);next.push(known);}
+          else{
+            // Another model on the same plot (a site became a house, a house was replaced): the lane stays, the threshold is new.
+            const basePlot=basePlots.get(plot.id),standing=!known.relocated&&basePlot!==undefined&&basePlot.slot===plot.slot,lane=!standing&&known.result?.paths[0]?known.result.paths[0]:null;
+            const old=standing?assets.get(basePlot.assetId):undefined,meet=lane?lane.points[0]:old?placedBuildingAccess(basePlot!,old).entrance?.approach:undefined;
+            if(standing&&basePlot.assetId===plot.assetId&&basePlot.rotationY===plot.rotationY)next.push({...known,assetId:plot.assetId,result:null,rerouted:false});
+            else{
+              const door=meet?threshold(plot,meet):null,result:Routed|null=known.result&&!standing?{obstacle:known.result.obstacle,entrance:door?.entrance??null,paths:[...(lane?[lane]:[]),...(door?.paths??[])]}:door?{obstacle:{id:plot.id,x:slot.x,z:slot.z,halfX:0,halfZ:0,rotationY:0},entrance:door.entrance,paths:door.paths}:null;
+              if(standing&&result)rerouted.add(plot.id);if(result)commit(plot,result,!standing);
+              next.push({...known,assetId:plot.assetId,result,rerouted:standing&&result!==null});
+            }
+          }
+        }else next.push(known);
+      }else{
+        replay=false;const before=new Set(town.blocked);let routed:Routed|null=null,again=false;
+        // Two buildings in a row found no plot with a path: the reachable part of the town is full.
+        if(misses>=2&&entry.ordinal>=town.town.initialCount){next.push({key,slot:-1,assetId:'',relocated:false,result:null,rerouted:false,blocked:[]});report.unplaced++;return;}
+        // A plot with a track between it and the town is not worth a search.
+        if(entry.home&&!town.blocked.has(entry.home.slot)&&entry.ordinal>=town.town.initialCount&&cut(entry.home))town.blocked.add(entry.home.slot);
+        plot=placeEntry(terrain,resolved,town,entry,(candidate,slot,relocated)=>{
+          const basePlot=basePlots.get(candidate.id),standing=!relocated&&basePlot!==undefined&&basePlot.slot===candidate.slot;
+          // An untouched day-one building is part of the street plan already.
+          if(standing&&basePlot.assetId===candidate.assetId&&basePlot.rotationY===candidate.rotationY)return true;
+          if(relocated&&onRoad(slot))return false;
+          if(standing){
+            // Replaced on its own plot: the street and the lane stay; the new threshold joins the old lane's end.
+            const old=assets.get(basePlot.assetId),meet=old?placedBuildingAccess(basePlot,old).entrance?.approach:undefined,door=meet?threshold(candidate,meet):null;
+            if(door){again=true;routed={obstacle:{id:candidate.id,x:slot.x,z:slot.z,halfX:0,halfZ:0,rotationY:0},entrance:door.entrance,paths:door.paths};rerouted.add(candidate.id);commit(candidate,routed,false);}
+            return true;
+          }
+          const result=route(candidate,slot);if(!result)return false;
+          routed=result;commit(candidate,result);return true;
+        },cut);
+        next.push({key,slot:plot?.slot??-1,assetId:plot?.assetId??'',relocated:plot?.relocated===true,result:routed,rerouted:again,blocked:[...town.blocked].filter(slot=>!before.has(slot))});
       }
-      report.unplaced++;
-    };
-    // Fixed order: by ordinal, a site after the building it replaces.
-    const steps:{order:number;run:()=>void}[]=[];
-    for(const building of town.settled){
-      const basePlot=basePlots.get(building.plot.id);
-      if(basePlot&&basePlot.assetId===building.plot.assetId&&basePlot.slot===building.plot.slot){plots.push(building.plot);continue;}
-      steps.push({order:building.ordinal,run:()=>{
-        const result=route(building.plot);
-        if(basePlot&&basePlot.slot===building.plot.slot){
-          // Replaced on its own plot: the streets stay; only the door path follows the new door.
-          if(result?.paths.length){rerouted.add(building.plot.id);commit(building.plot,result);}
-          plots.push(building.plot);return;
-        }
-        if(result){commit(building.plot,result);plots.push(building.plot);return;}
-        town.blocked.add(building.home.slot);relocate({...building,origin:building.home,site:null});
-      }});
-    }
-    for(const {site,plot,home} of town.sites)steps.push({order:site.ordinal+.5,run:()=>{
-      const result=route(plot),basePlot=basePlots.get(plot.id);
-      if(basePlot&&basePlot.slot===plot.slot){if(result?.paths.length){rerouted.add(plot.id);commit(plot,result);}finish(plot,site);return;}
-      if(result){commit(plot,result);finish(plot,site);return;}
-      town.blocked.add(home.slot);relocate({ordinal:site.ordinal,generation:plot.generation??0,year:site.year,origin:home,site});
-    }});
-    for(const item of town.pending)steps.push({order:item.ordinal+(item.site?.5:0),run:()=>relocate(item)});
-    steps.sort((a,b)=>a.order-b.order);for(const step of steps)step.run();
+      if(!plot){report.unplaced++;misses++;return;}
+      misses=0;
+      if(plot.relocated)report.relocated++;
+      if(entry.site)sites.push({id:`site:${townId}:${entry.ordinal}`,plot,site:entry.site,era:plot.era??'steam',large:plot.footprint==='large',connected:false});else plots.push(plot);
+    });
+    base.memo.set(townId,next);
     report.free=town.town.slots.filter(slot=>!town.taken.has(slot.slot)&&!town.blocked.has(slot.slot)).length;
     reports.push(report);
   }
-  // A rerouted door leaves its old path behind; a building that left the base (site, relocation) too.
-  const present=new Set([...plots.map(plot=>plot.id),...sites.map(site=>site.plot.id)]),dropped=(id:string|undefined)=>id!==undefined&&basePlots.has(id)&&basePlots.get(id)!.ordinal!==undefined&&(rerouted.has(id)||!present.has(id));
+  // A replaced building gets a new threshold and lane. The old lane stays: neighbours may have joined it.
+  const present=new Set([...plots.map(plot=>plot.id),...sites.map(site=>site.plot.id)]),gone=(id:string)=>basePlots.get(id)?.ordinal!==undefined&&!present.has(id);
   let result:SettlementAccess=base.access;
-  if(grew||base.access.paths.some(path=>path.kind==='door'&&dropped(path.entranceId))){
-    const kept=base.access.paths.filter(path=>!(path.kind==='door'&&dropped(path.entranceId))),paths=[...kept,...growthPaths],extraIds=new Set(extraEntrances.map(entrance=>entrance.id)),all=[...entrances.filter(entrance=>!extraIds.has(entrance.id)&&!dropped(entrance.id)),...extraEntrances];
-    for(const id of basePlots.keys())if(dropped(id)&&!extraIds.has(id))delete access[id];
+  if(grew||[...basePlots.keys()].some(gone)){
+    const paths=[...base.access.paths,...growthPaths],extraIds=new Set(extraEntrances.map(entrance=>entrance.id)),all=[...entrances.filter(entrance=>!extraIds.has(entrance.id)&&!gone(entrance.id)),...extraEntrances];
+    for(const id of basePlots.keys())if(gone(id))delete access[id];
     const navigation=buildSettlementNavigation(paths,all,base.access.hubs,access),navigator=new SettlementNavigator(navigation);
     // Connected means a real route to the town hub, as in the road planner.
     for(const entrance of extraEntrances)if(access[entrance.id]==='connected'&&!navigator.routeToTown(entrance.id)){access[entrance.id]='blocked';navigation.entrances[entrance.id]!.nodeId=null;}
