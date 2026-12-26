@@ -1,0 +1,223 @@
+{
+ "source": "norway-shop-1990",
+ "job": "b935d7c1-e70a-4557-941e-3be18341589d",
+ "model": "tripo_3d",
+ "prompt": "A small Norwegian supermarket building from 1990, long single-storey rectangular building almost twice as long as deep, light grey metal panel and red-brown timber walls, glazed entrance with sliding doors under a small gable canopy in the middle of the long front, large shop windows on both sides, low pitched dark metal roof, plain blank fascia, realistic, no signs, no lettering, neutral even lighting, clean game asset, isolated building",
+ "negative_prompt": "text, sign, lettering, logo, people, ground, trees, vehicles, shopping carts",
+ "outputs": [
+  {
+   "region": "norway",
+   "id": "norway-shop-1990",
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 2780,
+   "lod1": 580,
+   "texture": [
+    384,
+    64
+   ],
+   "maxTriangles": [
+    2800,
+    600
+   ],
+   "maxBytes": [
+    400000,
+    60000
+   ],
+   "rotate": [
+    0,
+    0,
+    -90
+   ],
+   "size": [
+    18.4,
+    10.6,
+    5.2
+   ],
+   "mesh": "RF_Body",
+   "material": "RF_HF_norway_shop_1990",
+   "glassMesh": "RF_Window",
+   "glassMaterial": "RF_Glass",
+   "gamma": 0.85,
+   "rebakeNear": {
+    "voxel": 0.09,
+    "reach": 0.25
+   },
+   "rebake": {
+    "voxel": 0.13,
+    "reach": 0.35,
+    "crumbs": 0.02
+   },
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "footprint_nw": [
+     -9.0,
+     -5.0,
+     0
+    ],
+    "footprint_se": [
+     9.0,
+     5.0,
+     0
+    ],
+    "entrance": [
+     3.8,
+     -5.0,
+     0
+    ],
+    "entrance_outward": [
+     3.8,
+     -6.0,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "footprint_nw",
+    "footprint_se",
+    "entrance",
+    "entrance_outward"
+   ],
+   "maxDimensionsM": [
+    21,
+    15,
+    15
+   ],
+   "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
+   "openings": {
+    "front": [
+     [
+      -8.1,
+      -6.1,
+      0.95,
+      2.7,
+      3,
+      2
+     ],
+     [
+      -5.2,
+      -3.6,
+      0.95,
+      2.7,
+      3,
+      2
+     ],
+     [
+      -2.8,
+      -0.8,
+      0.95,
+      2.7,
+      3,
+      2
+     ],
+     [
+      0.25,
+      1.6,
+      0.95,
+      2.7,
+      2,
+      2
+     ],
+     [
+      2.9,
+      4.7,
+      0.35,
+      2.45,
+      4,
+      1
+     ],
+     [
+      6.0,
+      8.1,
+      0.95,
+      2.7,
+      3,
+      2
+     ]
+    ],
+    "right": [
+     [
+      -3.6,
+      -0.5,
+      0.95,
+      2.7,
+      5,
+      2
+     ]
+    ],
+    "back": [
+     [
+      -8.1,
+      -6.2,
+      0.95,
+      2.7,
+      3,
+      2
+     ],
+     [
+      -5.1,
+      -2.6,
+      0.95,
+      2.7,
+      4,
+      2
+     ],
+     [
+      -1.6,
+      -0.2,
+      0.95,
+      2.7,
+      2,
+      2
+     ],
+     [
+      0.8,
+      2.7,
+      0.95,
+      2.7,
+      3,
+      2
+     ],
+     [
+      3.7,
+      5.2,
+      0.95,
+      2.7,
+      3,
+      2
+     ],
+     [
+      6.1,
+      8.1,
+      0.95,
+      2.7,
+      3,
+      2
+     ]
+    ],
+    "left": [
+     [
+      -4.2,
+      -1.8,
+      0.95,
+      2.7,
+      4,
+      2
+     ],
+     [
+      0.5,
+      3.6,
+      0.95,
+      2.7,
+      5,
+      2
+     ]
+    ]
+   }
+  }
+ ]
+}

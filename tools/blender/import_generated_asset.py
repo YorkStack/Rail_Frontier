@@ -313,6 +313,16 @@ def rebake(obj, rgb, target, size, angle, rule):
     near = obj; far = obj.copy(); far.data = obj.data.copy(); bpy.context.collection.objects.link(far)
     while far.data.uv_layers: far.data.uv_layers.remove(far.data.uv_layers[0])
     reach = rule['reach']; activate(far); solid = far.modifiers.new('solid', 'REMESH'); solid.mode = 'VOXEL'; solid.voxel_size = rule['voxel']; solid.adaptivity = 0; bpy.ops.object.modifier_apply(modifier=solid.name)   # one closed skin decimates freely
+    if rule.get('crumbs'):                                          # drop skin islands below this share of the vertices: remains of ropes and thin poles
+        mesh = bmesh.new(); mesh.from_mesh(far.data); mesh.verts.ensure_lookup_table(); left = set(mesh.verts); loose = []
+        while left:
+            stack = [left.pop()]; island = [stack[0]]
+            while stack:
+                for edge in stack.pop().link_edges:
+                    for other in edge.verts:
+                        if other in left: left.discard(other); stack.append(other); island.append(other)
+            if len(island) < len(far.data.vertices) * rule['crumbs']: loose += island
+        bmesh.ops.delete(mesh, geom=loose, context='VERTS'); mesh.to_mesh(far.data); mesh.free()
     decimate(far, target); shade(far, angle); far.data.validate()
     activate(far); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=.006); bpy.ops.object.mode_set(mode='OBJECT')
     h, w, _ = rgb.shape; source = bpy.data.images.new('near', w, h); source.pixels.foreach_set(np.concatenate([rgb, np.ones((h, w, 1))], axis=2)[::-1].astype(np.float32).ravel()); source.update(); flat = bpy.data.materials.new('near'); flat.use_nodes = True; tex = flat.node_tree.nodes.new('ShaderNodeTexImage'); tex.image = source; flat.node_tree.links.new(tex.outputs['Color'], flat.node_tree.nodes['Principled BSDF'].inputs['Base Color']); near.data.materials.clear(); near.data.materials.append(flat)
@@ -320,6 +330,91 @@ def rebake(obj, rgb, target, size, angle, rule):
     scene = bpy.context.scene; scene.render.engine = 'CYCLES'; scene.cycles.samples = 1; scene.cycles.device = 'CPU'; bpy.ops.object.select_all(action='DESELECT'); near.select_set(True); far.select_set(True); bpy.context.view_layer.objects.active = far
     bpy.ops.object.bake(type='DIFFUSE', pass_filter={'COLOR'}, use_selected_to_active=True, cage_extrusion=reach, max_ray_distance=reach * 2.5, margin=8); baked = pixels(result); far.data.materials.clear(); bpy.data.objects.remove(near)
     return far, baked
+
+
+def swatch(rgb, colour):
+    """UV of the calmest texture block close to a wanted colour, so added parts need no texture of their own."""
+    h, w, _ = rgb.shape; block = max(4, w // 48); small = rgb[:h // block * block, :w // block * block].reshape(h // block, block, w // block, block, 3); mean, noise = small.mean(axis=(1, 3)), small.std(axis=(1, 3)).max(axis=2); at = np.abs(mean - np.array(colour)).sum(axis=2) + noise * 1.5; row, column = np.unravel_index(int(at.argmin()), at.shape)
+    return ((column + .5) * block / w, 1 - (row + .5) * block / h)
+
+
+def open_roof(obj, rgb, rule, lod):
+    """Untiled stretch of a building-site roof: dark sheathing over the generated tiles, rafters and battens on top.
+    `axis` is the ridge direction, `from`/`to` the stretch along it, `ridge` and `eave` the distance from the ridge line."""
+    ray = sampler(obj, rgb); axis = rule['axis']; across = 1 - axis; a, b = rule['from'], rule['to']; near, far = rule['ridge'], rule['eave']; centre = rule.get('centre', 0); dark, wood = swatch(rgb, rule.get('dark', (.20, .15, .11))), swatch(rgb, rule.get('wood', (.72, .58, .38))); verts, faces, uv = [], [], []
+    def quad(corners, at): base = len(verts); verts.extend(corners); faces.append((base, base + 1, base + 2, base + 3)); uv.extend([at] * 4)
+    for side in rule.get('sides', (-1, 1)):
+        def height(t): hits = [ray(Vector((*((u, centre + side * t) if axis == 0 else (centre + side * t, u)), 60)), Vector((0, 0, -1))) for u in np.linspace(a, b, 9)]; return float(np.median([h[0].z for h in hits if h]))
+        t0, t1 = near + (far - near) * .2, near + (far - near) * .8; slope = (height(t1) - height(t0)) / (t1 - t0); base_z = height(t0) - slope * t0; up = Vector((0, 0, 1)); fall = Vector((0, 0, slope)); fall[across] = side; normal = Vector((0, 0, 1)); normal[across] = -slope * side; normal.normalize()
+        def point(u, t, lift): p = Vector((0, 0, base_z + slope * t)); p[axis] = u; p[across] = centre + side * t; return p + normal * lift
+        def strip(u0, u1, t0, t1, low, high, at):
+            c = [point(u0, t0, high), point(u1, t0, high), point(u1, t1, high), point(u0, t1, high)]; d = [point(u0, t0, low), point(u1, t0, low), point(u1, t1, low), point(u0, t1, low)]; turn = (c[1] - c[0]).cross(c[2] - c[0]).dot(normal) < 0
+            for q in (c, [d[0], d[1], c[1], c[0]], [d[1], d[2], c[2], c[1]], [d[2], d[3], c[3], c[2]], [d[3], d[0], c[0], c[3]]):
+                quad(q if ((q[1] - q[0]).cross(q[2] - q[0]).dot(sum(q, Vector()) / 4 - sum(d, Vector()) / 4) > 0) else q[::-1], at)
+        strip(a, b, near, far, -.15, .09, dark)
+        count = max(2, round((b - a) / rule.get('rafter', .9))); rows = rule.get('battens', 5)
+        for i in range(count + 1): u = a + .09 + (b - a - .18) * i / count; strip(u - .08, u + .08, near, far + .12, .05, .20, wood)
+        for i in range(rows if not lod else 0): t = near + (far - near) * (i + .5) / rows; strip(a, b, t - .045, t + .045, .16, .25, wood)
+    mesh = bpy.data.meshes.new('open'); mesh.from_pydata(verts, [], faces); layer = mesh.uv_layers.new(name=obj.data.uv_layers.active.name)
+    for loop in mesh.loops: layer.data[loop.index].uv = uv[loop.vertex_index]
+    part = bpy.data.objects.new('open', mesh); bpy.context.collection.objects.link(part); return part
+
+
+def scaffolding(obj, rgb, rule, lod):
+    """Pole scaffolding in front of a wall: text-to-3D scaffolds eat the triangle budget and melt, these stay straight.
+    Each run is {axis, at, out, from, to, lifts}: the wall runs along `axis`, `at` is the wall face, `out` the side it stands on."""
+    plank, pole = swatch(rgb, rule['plank']), swatch(rgb, rule['pole']); verts, faces, uv = [], [], []; rise = rule.get('rise', 2.0); depth = rule.get('depth', 1.0); thick = rule.get('thick', .11)
+    def bar(a, b, size, at):                                        # three-sided pole
+        a, b = Vector(a), Vector(b); axis = (b - a).normalized(); u = axis.cross(Vector((0, 0, 1)) if abs(axis.z) < .9 else Vector((1, 0, 0))).normalized(); v = axis.cross(u); off = [(u * math.cos(t) + v * math.sin(t)) * size * .62 for t in (0, math.tau / 3, math.tau * 2 / 3)]
+        for i in range(3): j = (i + 1) % 3; base = len(verts); verts.extend([a + off[i], a + off[j], b + off[j], b + off[i]]); faces.append((base, base + 1, base + 2, base + 3)); uv.extend([at] * 4)
+    def deck(low, high, at):
+        x0, y0, z0 = low; x1, y1, z1 = high
+        for q in ([(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)], [(x0, y1, z0), (x1, y1, z0), (x1, y0, z0), (x0, y0, z0)], [(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)], [(x1, y1, z0), (x0, y1, z0), (x0, y1, z1), (x1, y1, z1)], [(x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1)], [(x0, y1, z0), (x0, y0, z0), (x0, y0, z1), (x0, y1, z1)]): base = len(verts); verts.extend(q); faces.append((base, base + 1, base + 2, base + 3)); uv.extend([at] * 4)
+    if 'frame' in rule:                                             # raw timber storey on top of the generated masonry
+        x, y, low, high = rule['frame']; deck((-x - .12, -y - .12, low - .06), (x + .12, y + .12, low + .1), plank); bays = max(2, round(2 * x / (1.5 if not lod else 8))); rows = max(2, round(2 * y / 1.6)) if not lod else 1
+        for side in (-1, 1):
+            for i in range(bays + 1): u = -x + 2 * x * i / bays; bar((u, side * y, low), (u, side * y, high), .17, pole)
+            for i in range(1, rows): v = -y + 2 * y * i / rows; bar((side * x, v, low), (side * x, v, high), .17, pole)
+            for z in (high,) if lod else ((low + high) / 2, high): bar((-x - .1, side * y, z), (x + .1, side * y, z), .18, pole); bar((side * x, -y - .1, z), (side * x, y + .1, z), .18, pole)
+            if not lod:
+                for a, b in ((-x, -x + 2 * x / bays), (x, x - 2 * x / bays)): bar((a, side * y, low + .1), (b, side * y, high), .14, pole)
+        for i in range(bays + 1): u = -x + 2 * x * i / bays; bar((u, -y - .3, high + .14), (u, y + .3, high + .14), .16, pole)
+    for run in rule['runs'][:1] if lod else rule['runs']:
+        axis, side = run['axis'], 1 - run['axis']; inner, outer = run['at'] + run['out'] * .12, run['at'] + run['out'] * (.12 + depth); a, b, lifts = run['from'], run['to'], run['lifts']; count = max(1, round((b - a) / rule.get('bay', 2.6))); top = lifts * rise + 1.0
+        def at(u, t, z): p = [0, 0, z]; p[axis] = u; p[side] = t; return tuple(p)
+        for i in range(0, count + 1, 2 if lod else 1):
+            u = a + (b - a) * i / count; bar(at(u, outer, 0), at(u, outer, top), thick, pole)
+            if not lod:
+                for k in range(1, lifts + 1): bar(at(u, inner, k * rise - .1), at(u, outer + run['out'] * .15, k * rise - .1), thick * .8, pole)
+        for k in range(1, lifts + 1):
+            low, high = at(a - .15, min(inner, outer), k * rise - .04), at(b + .15, max(inner, outer), k * rise + .03); deck(low, high, plank)
+            if not lod: bar(at(a - .1, outer, k * rise + .9), at(b + .1, outer, k * rise + .9), thick * .8, pole)
+        if not lod:
+            for i in range(0, count, 2): u0, u1 = a + (b - a) * i / count, a + (b - a) * (i + 1) / count; bar(at(u0, outer + run['out'] * .06, .1), at(u1, outer + run['out'] * .06, lifts * rise), thick * .8, pole)
+            u = b - .9                                               # one ladder
+            for shift in (0, .42): bar(at(u + shift, outer + run['out'] * .8, 0), at(u + shift, outer + run['out'] * .1, rise + .8), .07, plank)
+            for step in range(1, 7): f = step / 7; bar(at(u, outer + run['out'] * (.8 - .7 * f), f * (rise + .8)), at(u + .42, outer + run['out'] * (.8 - .7 * f), f * (rise + .8)), .05, plank)
+    mesh = bpy.data.meshes.new('scaffold'); mesh.from_pydata(verts, [], faces); layer = mesh.uv_layers.new(name=obj.data.uv_layers.active.name)
+    for loop in mesh.loops: layer.data[loop.index].uv = uv[loop.vertex_index]
+    part = bpy.data.objects.new('scaffold', mesh); bpy.context.collection.objects.link(part); return part
+
+
+def disc_wheels(obj, rgb, rule):
+    """Plain wheels [x, y, radius, width] that survive where spokes and tyres are too thin for the triangle target."""
+    tyre, hub = swatch(rgb, rule.get('tyre', (.10, .10, .10))), swatch(rgb, rule.get('hub', (.35, .33, .30))); verts, faces, uv = [], [], []; sides = rule.get('sides', 8)
+    for x, y, radius, width in rule['at']:
+        ring = [(math.cos(math.tau * (i + .5) / sides) * radius, math.sin(math.tau * (i + .5) / sides) * radius) for i in range(sides)]; reach = radius * math.cos(math.pi / sides)
+        for i in range(sides): a, b = ring[i], ring[(i + 1) % sides]; base = len(verts); verts.extend([(x - width / 2, y + a[0], reach + a[1]), (x + width / 2, y + a[0], reach + a[1]), (x + width / 2, y + b[0], reach + b[1]), (x - width / 2, y + b[0], reach + b[1])]); faces.append((base, base + 1, base + 2, base + 3)); uv.extend([tyre] * 4)
+        for end in (-1, 1):
+            if end * x < 0 and width > .2: continue                 # behind a broad tyre the inner face is never seen
+            base = len(verts); verts.extend([(x + end * width / 2, y + a[0], reach + a[1]) for a in (ring if end > 0 else ring[::-1])]); faces.append(tuple(range(base, base + sides))); uv.extend([hub] * sides)
+    mesh = bpy.data.meshes.new('wheels'); mesh.from_pydata(verts, [], faces); layer = mesh.uv_layers.new(name=obj.data.uv_layers.active.name)
+    for loop in mesh.loops: layer.data[loop.index].uv = uv[loop.vertex_index]
+    part = bpy.data.objects.new('wheels', mesh); bpy.context.collection.objects.link(part); return part
+
+
+def join(obj, part):
+    if part: activate(obj); part.select_set(True); bpy.ops.object.join()
 
 
 def snap_lamps(obj, rgb, lamps):
@@ -360,6 +455,25 @@ def glass_panes(obj, rgb, rule):
             u0, u1, v0, v1 = us[a0] - step / 2 + inset, us[a1 - 1] + step / 2 - inset, vs[b0] - step / 2 + inset, vs[b1 - 1] + step / 2 - inset
             for column in range(cols):
                 for row in range(rows): panes.append((axis, sign, u0 + (u1 - u0) * column / cols + bar, u0 + (u1 - u0) * (column + 1) / cols - bar, v0 + (v1 - v0) * row / rows + bar, v0 + (v1 - v0) * (row + 1) / rows - bar, depth))
+    return panes
+
+
+def opening_panes(obj, rgb, openings, far):
+    """Windows listed per facade as [left, right, sill, head, columns, rows] in metres, seen from outside (right is positive)."""
+    ray = sampler(obj, rgb); lo, hi = bounds(obj); panes = []
+    for name, (axis, sign, flip) in {'front': (1, -1, 1), 'right': (0, 1, 1), 'back': (1, 1, -1), 'left': (0, -1, -1)}.items():
+        side = 1 - axis; direction = Vector((0, 0, 0)); direction[axis] = -sign
+        for left, right, sill, head, cols, rows in openings.get(name, []):
+            depths = []
+            for u in np.linspace(left, right, 7):
+                for v in np.linspace(sill, head, 7):
+                    origin = Vector((0, 0, v)); origin[side] = u * flip; origin[axis] = (hi if sign > 0 else lo)[axis] + sign; hit = ray(origin, direction)
+                    if hit and abs(hit[1][axis]) > .35: depths.append(hit[0][axis] * sign)
+            if not depths: print('RF_NO_WALL', name, left, sill); continue
+            depth = (float(np.percentile(depths, 85)) + .04) * sign; bar = 0 if far else .035
+            if far: cols = rows = 1
+            for c in range(cols):
+                for r in range(rows): a, b = sorted(flip * (left + (right - left) * (c + k) / cols) for k in (0, 1)); panes.append((axis, sign, a + bar, b - bar, sill + (head - sill) * r / rows + bar, sill + (head - sill) * (r + 1) / rows - bar, depth))
     return panes
 
 
@@ -410,14 +524,19 @@ def build(out, lod):
     for obj in parts: obj.select_set(True)
     if len(parts) > 1: bpy.ops.object.join()
     obj = bpy.context.object
-    panes = glass_panes(obj, rgb, {**out['glass'], **(out.get('glassLod1', {}) if lod else {})}) if 'glass' in out else [tuple(pane) for pane in out.get('panes', [])]; lamps_at = snap_lamps(obj, rgb, out.get('lamps', [])); rgb = grade(rgb, out)
+    panes = glass_panes(obj, rgb, {**out['glass'], **(out.get('glassLod1', {}) if lod else {})}) if 'glass' in out else opening_panes(obj, rgb, out['openings'], lod) if 'openings' in out else [tuple(pane) for pane in out.get('panes', [])]; lamps_at = snap_lamps(obj, rgb, out.get('lamps', [])); rgb = grade(rgb, out)
     if 'thin' in out: thin(obj, out['thin'], lod)
     alpha = None
+    if lod and 'openRoof' in out: join(obj, open_roof(obj, rgb, out['openRoof'], lod))   # the far skin bakes the rafters like everything else
     if lod and 'cards' in out: obj, rgb, alpha = tree_cards(obj, rgb, out['cards'])
     elif lod and 'row' in out: obj, rgb, alpha = row_cards(obj, rgb, out['row'])
     elif not lod and 'rebakeNear' in out: obj, rgb = rebake(obj, rgb, out['lod0'] - len(panes) * 2, out['texture'][0], out.get('smooth', 60), out['rebakeNear'])
     elif lod and 'rebake' in out: obj, rgb = rebake(obj, rgb, out['lod1'] - len(panes) * 2, out['texture'][1], out.get('smooth', 60), out['rebake'])
     else: decimate(obj, out['lod%d' % lod] - len(panes) * 2)
+    if 'openings' in out: panes = opening_panes(obj, rgb, out['openings'], lod)   # measured again: panes must sit on the reduced wall, not inside it
+    if not lod and 'openRoof' in out: join(obj, open_roof(obj, rgb, out['openRoof'], lod))   # authored parts come on top of the lod0/lod1 targets
+    if 'wheels' in out and (lod or out['wheels'].get('near')): join(obj, disc_wheels(obj, rgb, out['wheels']))
+    if 'scaffold' in out: join(obj, scaffolding(obj, rgb, out['scaffold'], lod))
     if alpha is None: shade(obj, out.get('smooth', 60)); obj.data.validate()
     if out['kind'] == 'vehicle':                                    # reduction shaves extremities; restore the exact contract length
         low, high = bounds(obj); fix = out['size'][1] / (high[1] - low[1]); obj.data.transform(Matrix.Diagonal((1, fix, 1, 1)) @ Matrix.Translation((0, -(low[1] + high[1]) / 2, 0)))
@@ -432,7 +551,7 @@ def build(out, lod):
         lamp.data.materials.append(bpy.data.materials.get('RF_Lamp_Head') or material('RF_Lamp_Head', colour=(.95, .86, .62), roughness=.3))
     if 'keep' in out: keep_parts(out, lod)
     for name, position in {**old_nodes(out.get('compare', out['id'])), **out.get('nodes', {})}.items(): empty(name, position)
-    path = ROOT / out.get('directory', f"assets/runtime/models/{out['region']}") / f"{out['id']}_lod{lod}.glb"
+    path = ROOT / out.get('directory', f"assets/runtime/models/{out.get('folder', out['region'])}") / f"{out['id']}_lod{lod}.glb"
     path.parent.mkdir(parents=True, exist_ok=True); bpy.ops.export_scene.gltf(filepath=str(path), export_format='GLB', export_yup=True, export_animations=False, export_cameras=False, export_lights=False)
     webp(path, out.get('quality', 82), 128 if out['kind'] == 'station' else None)
     total = sum(triangles(o) for o in bpy.context.scene.objects if o.type == 'MESH'); print('RF_GENERATED', out['id'], 'lod', lod, 'triangles', total, 'bytes', path.stat().st_size, 'panes', len(panes)); return path
@@ -440,7 +559,7 @@ def build(out, lod):
 
 def sheet(out, old):
     """New LOD0, new LOD1, old LOD0: 3/4 view and side view at one common scale."""
-    reset(); paths = [ROOT / out.get('directory', f"assets/runtime/models/{out['region']}") / f"{out['id']}_lod{lod}.glb" for lod in (0, 1)] + ([old] if old else []); x = 0; top = 0; first = 0
+    reset(); paths = [ROOT / out.get('directory', f"assets/runtime/models/{out.get('folder', out['region'])}") / f"{out['id']}_lod{lod}.glb" for lod in (0, 1)] + ([old] if old else []); x = 0; top = 0; first = 0
     for path in paths:
         for turn in (math.radians(out.get('sheetYaw', 35)), math.radians(out.get('sheetYaw', 35) + 90)):
             before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=str(path)); new = [o for o in bpy.data.objects if o not in before and o.type == 'MESH']
@@ -466,8 +585,8 @@ for out in SPEC['outputs']:
     manifest_path = ROOT / f"assets/runtime/packs/{out['region']}.json"; manifest = json.loads(manifest_path.read_text()); entry = next((a for a in manifest['assets'] if a['id'] == out['id']), None)
     lods = [build(out, lod) for lod in (0, 1)]
     if out.get('manifest', True):
-        fresh = {'id': out['id'], 'kind': out['kind'], 'requiredNodes': entry['requiredNodes'] if entry else out['requiredNodes'], 'maxDimensionsM': entry['maxDimensionsM'] if entry else out['maxDimensionsM'], 'lods': [{'path': f"/models/{out['region']}/{p.name}", 'maxTriangles': out['maxTriangles'][i], 'maxBytes': out['maxBytes'][i]} for i, p in enumerate(lods)]}
+        fresh = {'id': out['id'], 'kind': out['kind'], 'requiredNodes': entry['requiredNodes'] if entry else out['requiredNodes'], 'maxDimensionsM': entry['maxDimensionsM'] if entry else out['maxDimensionsM'], 'lods': [{'path': f"/models/{out.get('folder', out['region'])}/{p.name}", 'maxTriangles': out['maxTriangles'][i], 'maxBytes': out['maxBytes'][i]} for i, p in enumerate(lods)]}
         if entry: entry.update(fresh)
         else: manifest['assets'].append(fresh)
         manifest['generator']['generatedAssetScript'] = 'tools/blender/import_generated_asset.py'; manifest_path.write_text(json.dumps(manifest, indent=2) + '\n')
-    if '--no-sheet' not in ARGS: old = RAW / 'old' / f"{out.get('compare', out['id'])}_lod0.glb"; sheet(out, old if old.exists() else None)
+    if '--no-sheet' not in ARGS: old = ROOT / out['beside'] if 'beside' in out else RAW / 'old' / f"{out.get('compare', out['id'])}_lod0.glb"; sheet(out, old if old.exists() else None)

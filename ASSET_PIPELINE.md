@@ -53,6 +53,32 @@ Decoded-texture budgets in `tools/validate-assets.ts` (external plus embedded, w
 
 Still authored on purpose: El 1 (the generation was a three-axle shunter), Di 4 (rounded nose instead of the documented angular cab), Rhine V 100 (no centre cab), Tyne class 91, the Arizona windpump (thin lattice does not survive generation), yucca and grass, and the interwar and modern Rhine and Tyne stations.
 
+### Building sites and era buildings (2026-12-26)
+
+Site models live in `assets/runtime/models/site/` and are registered in all four packs under the same ids. `tools/share-generated-assets.ts` copies the entries, so run it after changing one. Generated models come from the specs in `tools/blender/generated/`; `tools/blender/generate_site_props.py` authors the two cranes, scaffold module, hoarding, brick pile, timber stack and lorry, because thin or repeating parts did not survive generation.
+
+Two plot classes, front towards runtime +Z, origin at the plot centre on the ground:
+
+| Class | Footprint | Largest model | Used by |
+|---|---|---|---|
+| small | about 9 x 12 m (`footprint_nw` to `footprint_se`; wide houses 10 to 11.5 x 8 to 11 m) | 13.1 x 13.1 m | `site-small-*`, all `-house-` ids except `norway-house-1960-b`, `rhine-shop-1960` |
+| large | 18 x 10 m | 20 x 12.2 m | `site-large-*`, the other `-shop-` ids, `norway-house-1960-b` |
+
+`x` of the footprint nodes tells the classes apart: a footprint wider than 15 m is large. Sites and buildings carry `ground_origin`, `footprint_nw`, `footprint_se`, `entrance` and `entrance_outward`.
+
+Stage order: `-foundation`, `-frame` (until 1959) or `-frame-modern` (from 1960), `-roofing`, then the finished building. Demolition uses `site-rubble-small` and `site-rubble-large`.
+
+Animation pivots, runtime axes in metres. Both cranes turn about +Y through the origin of `jib`; the boom points to +Z at angle 0. `hook` is a child of `jib`, so its position is relative to the jib origin. The rope and hook block are part of the `jib` mesh.
+
+| Model | `mast` | `jib` origin | `hook` in `jib` space | Reach |
+|---|---|---|---|---|
+| `site-derrick-1900` | static, origin 0, 0, 0 | 0, 9.15, 0 | 0, -0.70, 6.20 | 6.2 m |
+| `site-tower-crane-1960` | static, origin 0, 0, 0 | 0, 18.25, 0 | 0, -6.92, 10.00 | 14 m, trolley at 10 m |
+
+Both jibs clear their masts through 360 degrees. LOD1 has the same nodes and positions. `site-scaffold-module` repeats every 2.5 m along X and every 2.0 m upwards, wall side towards -Z. `site-hoarding-fence` repeats every 2.5 m along X, street side +Z.
+
+To make room for these models, far LODs that still had 256 px opaque textures were reduced to 128 px, rocks, hay cart and timber yard to 256 px, and the Arizona headframe, freight shed, depot and gabled timber house to 512 px. Decoded textures are now 127.7 MiB (Norway), 126.8 (Rhine), 121.5 (Tyne) and 39.7 (Arizona). New models need further reductions first; the eight Norwegian houses at 1024 px are the largest reserve (768 px would free 18.7 MiB).
+
 ### Texture format
 
 Opaque textures inside GLBs are WebP through the required glTF extension `EXT_texture_webp`, which the installed Three.js `GLTFLoader` reads natively. `tools/blender/glb_webp.py` does the conversion; the importer calls it after every export, and it can be run on existing files (`--edge N` also shrinks them, `--tiles N` limits small repeating tiles). Cutout foliage stays PNG, because lossy WebP discards the colour under transparent texels and gives dark fringes. Validation accepts both formats.

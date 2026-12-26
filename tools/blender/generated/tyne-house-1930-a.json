@@ -1,0 +1,165 @@
+{
+ "source": "tyne-house-1930-a",
+ "job": "47f2ed47-feae-4ead-a76e-9a8b9328fdcc",
+ "model": "tripo_3d",
+ "prompt": "A pair of English semi-detached houses from the 1930s, two storeys, red-brown brick ground floor and pale pebble-dash render upper floor, two curved two-storey bay windows with white frames and small gables on the front, two front doors with arched porches, hipped roof with red-brown clay tiles, central brick chimney stack, windows on all four sides, realistic, no signs, neutral even lighting, clean game asset, isolated building",
+ "negative_prompt": "text, sign, lettering, people, ground, trees, vehicles",
+ "outputs": [
+  {
+   "region": "tyne",
+   "id": "tyne-house-1930-a",
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 2780,
+   "lod1": 580,
+   "texture": [
+    512,
+    64
+   ],
+   "maxTriangles": [
+    2800,
+    600
+   ],
+   "maxBytes": [
+    400000,
+    60000
+   ],
+   "rotate": [
+    0,
+    0,
+    -90
+   ],
+   "size": [
+    12.6,
+    8.6,
+    9.6
+   ],
+   "mesh": "RF_Body",
+   "material": "RF_HF_tyne_house_1930_a",
+   "glassMesh": "RF_Window",
+   "glassMaterial": "RF_Glass_tyne",
+   "gamma": 0.85,
+   "rebakeNear": {
+    "voxel": 0.09,
+    "reach": 0.25
+   },
+   "rebake": {
+    "voxel": 0.13,
+    "reach": 0.35,
+    "crumbs": 0.02
+   },
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "footprint_nw": [
+     -5.75,
+     -4.0,
+     0
+    ],
+    "footprint_se": [
+     5.75,
+     4.0,
+     0
+    ],
+    "entrance": [
+     0.3,
+     -4.0,
+     0
+    ],
+    "entrance_outward": [
+     0.3,
+     -5.0,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "footprint_nw",
+    "footprint_se",
+    "entrance",
+    "entrance_outward"
+   ],
+   "maxDimensionsM": [
+    21,
+    15,
+    15
+   ],
+   "beside": "assets/runtime/models/tyne/tyne-brick-house_lod0.glb",
+   "openings": {
+    "front": [
+     [
+      -4.66,
+      -2.86,
+      3.65,
+      4.75,
+      4,
+      1
+     ],
+     [
+      -4.66,
+      -2.86,
+      1.11,
+      2.21,
+      4,
+      1
+     ],
+     [
+      2.78,
+      4.58,
+      3.65,
+      4.75,
+      4,
+      1
+     ],
+     [
+      2.78,
+      4.58,
+      1.11,
+      2.21,
+      4,
+      1
+     ],
+     [
+      0.49,
+      1.04,
+      3.7,
+      4.7,
+      1,
+      2
+     ]
+    ],
+    "right": [],
+    "back": [
+     [
+      -3.98,
+      -3.43,
+      3.7,
+      4.7,
+      2,
+      2
+     ],
+     [
+      -1.08,
+      -0.53,
+      3.7,
+      4.7,
+      2,
+      2
+     ],
+     [
+      3.37,
+      3.92,
+      3.7,
+      4.7,
+      2,
+      2
+     ]
+    ],
+    "left": []
+   }
+  }
+ ]
+}
