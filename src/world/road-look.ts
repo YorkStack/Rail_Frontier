@@ -75,3 +75,11 @@ export interface RoadDetail {readonly path:SettlementPath;readonly id:string;rea
 const details=new WeakMap<readonly PathPoint[],RoadDetail>();
 export const describeRoad=(detail:RoadDetail):void=>{details.set(detail.path.points,detail);};
 export const roadDetail=(points:readonly PathPoint[]):RoadDetail|undefined=>details.get(points);
+/** Garden paths that at least two later paths join have become lanes: everybody behind them walks here. */
+export function troddenLanes(paths:readonly SettlementPath[]):Set<SettlementPath> {
+ const lanes=new Set<SettlementPath>(),touches=(p:PathPoint,points:readonly PathPoint[])=>points.some((b,i)=>{if(!i)return false;const a=points[i-1]!,dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/l));return Math.hypot(p.x-a.x-t*dx,p.z-a.z-t*dz)<.05;});
+ // The first point of the step at a door is the door itself; only real ways count.
+ const ways=paths.filter(path=>path.kind==='door'&&!path.points.some((p,i)=>i>0&&path.points.length===2&&Math.hypot(p.x-path.points[0]!.x,p.z-path.points[0]!.z)<6));
+ for(const way of ways){let joined=0;for(const other of ways)if(other!==way&&other.townId===way.townId&&touches(other.points.at(-1)!,way.points)&&!touches(way.points.at(-1)!,other.points))joined++;if(joined>=2)lanes.add(way);}
+ return lanes;
+}

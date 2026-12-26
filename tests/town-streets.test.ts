@@ -9,7 +9,7 @@ import {pathValidator,STREET_CLEAR_M,type PathObstacle,type SettlementPath} from
 import {placedBuildingAccess} from '../src/world/building-access.js';
 import {generateSettlementAccess} from '../src/world/settlement-access.js';
 import {SettlementNavigator} from '../src/world/settlement-navigation.js';
-import {roadDetail,roadEra,roadEraKey,roadEras,roadLook,type RoadRegion} from '../src/world/road-look.js';
+import {roadDetail,roadEra,roadEraKey,roadEras,roadLook,troddenLanes,type RoadRegion} from '../src/world/road-look.js';
 import {createVillageRoads,dressVillageRoads,dressedTowns} from '../src/rendering/settlement-roads.js';
 import {furnitureGeometry,placeFurniture,FURNITURE_LIMITS} from '../src/rendering/town/roads-furniture.js';
 import {collectBlockedGround} from '../src/rendering/realism/blocked-ground.js';
@@ -117,4 +117,9 @@ test('lamps and fences stand beside streets, clear of walls, carriageways and tr
    const {body,heads}=furnitureGeometry(terrain,items);assert.ok(heads&&body);assert.ok(body!.getAttribute('position').count/3<30000);
   }
  }
+});
+
+test('a garden path that neighbours join becomes a lane, a lonely one stays a path',()=>{
+ const door=(id:string,points:[number,number][]):SettlementPath=>({points:points.map(([x,z])=>({x,z})),width:2.2,kind:'door',townId:'town:1',entranceId:id}),first=door('a',[[0,0],[60,0]]),paths=[first,door('b',[[20,20],[20,0]]),door('c',[[40,20],[45,0]]),door('d',[[70,20],[70,-10]])];
+ assert.deepEqual([...troddenLanes(paths)],[first]);assert.equal(troddenLanes(paths.slice(0,2)).size,0);
 });

@@ -23,6 +23,14 @@ const eraOfSurface=(surface:RoadSurface):RoadEra=>surface==='asphalt'?'motor':su
 const meshSurface=(look:RoadLook):RoadSurface=>look.surface==='setts'?'cobbles':look.surface==='earth'?'dirt':look.surface==='tar'?'asphalt':look.surface;
 export interface DressedTown {readonly townId:string;readonly region:RoadRegion;readonly roads:readonly FurnitureRoad[]}
 interface RoadGroup {readonly terrain:Terrain;readonly roads:readonly VillageRoad[];readonly region:RoadRegion;signature:string;towns:DressedTown[]}
+/** Last mesh data of each town, found by its first road. A house built in one town leaves the
+ * roads of the others alone; their data goes to the GPU again without being computed again. */
+const kept=new WeakMap<readonly PathPoint[],{terrain:Terrain;roads:readonly FurnitureRoad[];geometry:THREE.BufferGeometry|null}>();
+function townGeometry(terrain:Terrain,roads:readonly FurnitureRoad[]):THREE.BufferGeometry|null {
+ const key=roads[0]!.points,old=kept.get(key);
+ if(old&&old.terrain===terrain&&old.roads.length===roads.length&&old.roads.every((road,i)=>{const now=roads[i]!;return road.points===now.points&&road.width===now.width&&road.role===now.role&&road.square===now.square&&JSON.stringify(road.look)===JSON.stringify(now.look);}))return old.geometry;
+ const geometry=roadGeometry(terrain,roads);kept.set(key,{terrain,roads,geometry});return geometry;
+}
 const groups=new WeakMap<THREE.Object3D,RoadGroup>(),groupOf=new WeakMap<readonly PathPoint[],THREE.Group>();
 
 /** Streets and paths of all towns, one mesh per town. Corridors come checked from the planner
@@ -52,7 +60,7 @@ export function dressVillageRoads(group:THREE.Group,town?:TownRoadState):boolean
  for(const child of [...group.children]){group.remove(child);if(child instanceof THREE.Mesh)child.geometry.dispose();}
  entry.towns=[...byTown].map(([townId,list])=>({townId,region:entry.region,roads:list}));
  for(const [townId,list] of byTown){
-  const geometry=roadGeometry(entry.terrain,list);if(!geometry)continue;
+  const geometry=townGeometry(entry.terrain,list);if(!geometry)continue;
   const principal=list.find(r=>r.role==='main')??list.find(r=>r.role!=='footpath')??list[0]!,mesh=new THREE.Mesh(geometry,roadSurfaceMaterial(entry.region==='arizona'));
   mesh.name='village-road-'+meshSurface(principal.look);mesh.userData.townId=townId;mesh.receiveShadow=true;mesh.renderOrder=-1;group.add(mesh);
  }
