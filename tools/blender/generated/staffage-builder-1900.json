@@ -1,0 +1,67 @@
+{
+ "source": "staffage-builder-1900",
+ "job": "5c368665-fea0-4cae-b56f-f9808115b7ae",
+ "model": "tripo_3d",
+ "prompt": "A standing construction worker from 1900, flat cap, rolled up white shirt sleeves, brown waistcoat, dusty trousers, heavy boots, carrying one short wooden plank on his shoulder, upright pose, realistic proportions, clean low poly game character, isolated",
+ "negative_prompt": "text, base, pedestal, ground",
+ "outputs": [
+  {
+   "region": "norway",
+   "id": "staffage-builder-1900",
+   "kind": "infrastructure",
+   "smooth": 60,
+   "lod0": 790,
+   "lod1": 230,
+   "texture": [
+    256,
+    64
+   ],
+   "maxTriangles": [
+    800,
+    240
+   ],
+   "maxBytes": [
+    130000,
+    45000
+   ],
+   "rotate": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    null,
+    null,
+    1.78
+   ],
+   "material": "RF_Generated_builder_1900",
+   "roughness": 0.9,
+   "rebake": {
+    "voxel": 0.022,
+    "reach": 0.06
+   },
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "forward_probe": [
+     0,
+     1,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "forward_probe"
+   ],
+   "maxDimensionsM": [
+    1.8,
+    2,
+    1.8
+   ],
+   "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb"
+  }
+ ]
+}

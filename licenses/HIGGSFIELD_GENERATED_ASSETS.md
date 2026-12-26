@@ -632,3 +632,347 @@ Every file was post-processed in Blender 4.0.2 by `tools/blender/import_generate
 - Files: `assets/runtime/models/rhine/rhine-vine_lod0.glb`, `_lod1.glb`
 - Model: `tripo_3d`, job `7f21295e-0869-40dc-bce7-8a4fe62c606e`
 - Prompt: One straight row of grape vines in a vineyard, evenly spaced thin wooden stakes with gnarled brown vine stems and bright green vine leaves forming a narrow leafy hedge, realistic natural colours, clean game asset, isolated object without ground
+
+# Town growth assets
+
+Generated on 2026-12-26 with the same account, model (`tripo_3d`) and rules as above, for construction sites, demolition, buildings of 1930, 1960 and 1990, and site workers. The library file name lets the owner find and download each raw result again. `tools/blender/generate_site_props.py` authors the cranes, scaffold module, hoarding, brick pile, timber stack and lorry without generated input.
+
+## site-small-frame
+
+- Files: `assets/runtime/models/site/site-small-frame_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `eeb5e50d-1035-48a4-9b76-9cf4eb001511`
+- Library file: `hf_20261226_093750_eeb5e50d-1035-48a4-9b76-9cf4eb001511.glb`
+- Prompt: A small house under construction, early 1900s building site: half-built brick ground floor walls with empty door and window openings, raw timber upper floor frame of vertical studs and beams without roof, wooden pole scaffolding with plank walkways around the walls, two wooden ladders, rectangular footprint, realistic, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, vehicles, finished roof, glass
+
+## norway-house-1930-a
+
+- Files: `assets/runtime/models/norway/norway-house-1930-a_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `ba8fde5a-7a88-4cac-a73e-2e301f9c1591`
+- Library file: `hf_20261226_093756_ba8fde5a-7a88-4cac-a73e-2e301f9c1591.glb`
+- Prompt: A Norwegian wooden town house from the 1930s, two storeys, compact box shape, smooth horizontal timber cladding painted pale yellow, functionalist corner windows with white frames, low hipped roof with dark tiles, small flat canopy over the front door in the middle of the front, plain concrete foundation, one chimney, windows on all four sides, realistic, no signs, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, ground, trees, vehicles
+
+## norway-shop-1960
+
+- Files: `assets/runtime/models/norway/norway-shop-1960_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `f9218796-a7b1-43da-ae73-846cac727985`
+- Library file: `hf_20261226_093759_f9218796-a7b1-43da-ae73-846cac727985.glb`
+- Prompt: A Norwegian cooperative grocery shop building from 1960, long two-storey rectangular block, white painted concrete ground floor with a wide row of large shop windows and a glass door under a thin flat canopy across the whole long front, upper floor clad in vertical dark brown timber with a row of plain windows, low pitched gable roof, realistic, no signs, no lettering, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, logo, people, ground, trees, vehicles
+
+## staffage-builder-1900
+
+- Files: `assets/runtime/models/norway/staffage-builder-1900_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `5c368665-fea0-4cae-b56f-f9808115b7ae`
+- Library file: `hf_20261226_093801_5c368665-fea0-4cae-b56f-f9808115b7ae.glb`
+- Prompt: A standing construction worker from 1900, flat cap, rolled up white shirt sleeves, brown waistcoat, dusty trousers, heavy boots, carrying one short wooden plank on his shoulder, upright pose, realistic proportions, clean low poly game character, isolated
+- Negative prompt: text, base, pedestal, ground
+
+## site-small-foundation
+
+- Files: `assets/runtime/models/site/site-small-foundation_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `9247d4a3-ee6d-40e3-b2d6-b43e92494b89`
+- Library file: `hf_20261226_094113_9247d4a3-ee6d-40e3-b2d6-b43e92494b89.glb`
+- Prompt: A small house building plot at the start of construction, 1900s: low rectangular brick and stone foundation walls knee high with the room layout visible, open earth trench around them, flat bare brown earth base in a rectangle, corner stakes with string, small pile of bricks, small stack of timber planks, heap of sand, realistic, neutral even lighting, clean game asset, isolated diorama
+- Negative prompt: text, sign, people, vehicles, finished house, roof, grass, trees
+
+## site-large-foundation
+
+- Files: `assets/runtime/models/site/site-large-foundation_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `10062170-98cd-4bb8-abc7-8ba60014de77`
+- Library file: `hf_20261226_094116_10062170-98cd-4bb8-abc7-8ba60014de77.glb`
+- Prompt: A long rectangular building plot at the start of construction, 1900s, almost twice as long as deep: low rectangular brick and stone foundation walls knee high with several room divisions, open earth trench around them, flat bare brown earth base in a long rectangle, corner stakes with string, pile of bricks, stack of timber planks, heap of sand, realistic, neutral even lighting, clean game asset, isolated diorama
+- Negative prompt: text, sign, people, vehicles, finished house, roof, grass, trees
+
+## site-large-frame
+
+- Files: `assets/runtime/models/site/site-large-frame_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `1197fefb-717e-425d-a762-ad1e10999672`
+- Library file: `hf_20261226_094120_1197fefb-717e-425d-a762-ad1e10999672.glb`
+- Prompt: A long two-storey building under construction, early 1900s building site, almost twice as long as deep: half-built brick ground floor walls with empty door and window openings, raw timber upper floor frame of vertical studs and beams without roof, sturdy wooden pole scaffolding with plank walkways along the long front, wooden ladders, realistic, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, vehicles, finished roof, glass
+
+## site-large-roofing, site-small-roofing
+
+- Files: `assets/runtime/models/site/site-large-roofing_lod0.glb`, `_lod1.glb`, `assets/runtime/models/site/site-small-roofing_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `5c00e931-ab4b-4bbd-b1f6-e0915db609f1`
+- Library file: `hf_20261226_094122_5c00e931-ab4b-4bbd-b1f6-e0915db609f1.glb`
+- Prompt: A small two-storey brick house under construction, early 1900s, walls complete up to the eaves with empty dark window and door openings, gable roof with exposed raw timber rafters on one half and brown roof tiles already laid on the other half, wooden pole scaffolding with plank walkway along the front, one wooden ladder, realistic, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, vehicles, glass
+
+## site-small-frame-modern
+
+- Files: `assets/runtime/models/site/site-small-frame-modern_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `9cc59af0-9106-40cb-8874-828c19357c34`
+- Library file: `hf_20261226_094125_9cc59af0-9106-40cb-8874-828c19357c34.glb`
+- Prompt: A small two-storey house under construction in the 1960s, walls of light grey concrete blocks up to the first floor with empty window and door openings, concrete floor slab, half-raised upper block walls without roof, galvanised steel tube scaffolding with plank walkways around the front and side, metal ladder, realistic, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, vehicles, finished roof, glass
+
+## site-sand-heap
+
+- Files: `assets/runtime/models/site/site-sand-heap_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `c720cc97-cf85-456b-a068-0313f5cde642`
+- Library file: `hf_20261226_094155_c720cc97-cf85-456b-a068-0313f5cde642.glb`
+- Prompt: A heap of pale yellow building sand with a shovel stuck in it, low cone shape, realistic, neutral even lighting, clean game asset, isolated object without ground
+- Negative prompt: text, people, bucket
+
+## staffage-builder-1960
+
+- Files: `assets/runtime/models/norway/staffage-builder-1960_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `5f5647c5-f83b-44cd-8a17-31ae9a7f748f`
+- Library file: `hf_20261226_094208_5f5647c5-f83b-44cd-8a17-31ae9a7f748f.glb`
+- Prompt: A standing construction worker from 1960, plain yellow safety helmet, blue work overalls, checked shirt, heavy boots, holding a shovel upright beside him, upright pose, realistic proportions, clean low poly game character, isolated
+- Negative prompt: text, logo, base, pedestal, ground
+
+## staffage-surveyor
+
+- Files: `assets/runtime/models/norway/staffage-surveyor_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `07fdcb80-3623-4bb8-bec6-1ee800fe3db6`
+- Library file: `hf_20261226_094211_07fdcb80-3623-4bb8-bec6-1ee800fe3db6.glb`
+- Prompt: A standing land surveyor from the early 1900s in a brown tweed jacket, knee breeches, boots and a flat hat, looking through a brass theodolite on a wooden tripod directly in front of him, realistic proportions, clean low poly game character, isolated
+- Negative prompt: text, base, pedestal, ground
+
+## norway-house-1930-b
+
+- Files: `assets/runtime/models/norway/norway-house-1930-b_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `063afabf-4545-43bf-b296-fa2799956d6a`
+- Library file: `hf_20261226_094233_063afabf-4545-43bf-b296-fa2799956d6a.glb`
+- Prompt: A Norwegian wooden family house from the 1930s, one and a half storeys, horizontal timber cladding painted muted blue-grey, steep plain gable roof with red clay tiles, simple white framed windows on all four sides, small white wooden entrance porch at the front gable end with a brown door, concrete foundation, one brick chimney, realistic, no signs, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, ground, trees, vehicles
+
+## norway-shop-1930
+
+- Files: `assets/runtime/models/norway/norway-shop-1930_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `878f9a30-ebb8-4633-90ca-fac075e00b16`
+- Library file: `hf_20261226_094237_878f9a30-ebb8-4633-90ca-fac075e00b16.glb`
+- Prompt: A Norwegian functionalist shop building from the 1930s, long two-storey rectangular block almost twice as long as deep, pale cream smooth plaster walls with one rounded front corner, ground floor with a row of large shop windows with thin dark steel frames and two glass doors on the long front under a thin flat concrete canopy, upper floor with horizontal bands of windows, flat roof, realistic, no signs, no lettering, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, logo, people, ground, trees, vehicles
+
+## norway-house-1960-a
+
+- Files: `assets/runtime/models/norway/norway-house-1960-a_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `880a735a-6a58-47f0-ba47-9ae4f5df8e91`
+- Library file: `hf_20261226_094238_880a735a-6a58-47f0-ba47-9ae4f5df8e91.glb`
+- Prompt: A plain Norwegian post-war family house from 1960, two storeys, compact rectangular, vertical timber cladding painted dark red-brown on the upper floor and white painted concrete lower floor, wide plain windows without glazing bars on all four sides, low pitched gable roof with grey tiles, front door with small concrete steps in the middle of the front, small balcony, one chimney, realistic, no signs, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, ground, trees, vehicles
+
+## norway-house-1960-b
+
+- Files: `assets/runtime/models/norway/norway-house-1960-b_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `62f72a38-5e4a-4d8d-8eff-ec806621bf13`
+- Library file: `hf_20261226_094241_62f72a38-5e4a-4d8d-8eff-ec806621bf13.glb`
+- Prompt: A small plain Norwegian apartment house from 1960, three storeys, compact rectangular block, light grey rendered concrete walls, regular rows of plain white framed windows on all four sides, two stacked balconies with pale green panels on the front, entrance door with flat canopy in the middle of the front, low hipped dark grey roof, realistic, no signs, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, ground, trees, vehicles
+
+## norway-house-1990-a
+
+- Files: `assets/runtime/models/norway/norway-house-1990-a_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `ced5f924-f966-494a-bd59-3db8abc98fa0`
+- Library file: `hf_20261226_094243_ced5f924-f966-494a-bd59-3db8abc98fa0.glb`
+- Prompt: A modern Norwegian timber family house from 1990, two storeys, horizontal timber cladding painted light sand beige with white corner boards, gable roof with black tiles and a cross gable over the entrance, white framed windows on all four sides, small timber balcony, brown front door in the middle of the front, realistic, no signs, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, ground, trees, vehicles
+
+## site-cement-mixer
+
+- Files: `assets/runtime/models/site/site-cement-mixer_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `75c8943c-40b0-400f-afbd-30016f97dce0`
+- Library file: `hf_20261226_094453_75c8943c-40b0-400f-afbd-30016f97dce0.glb`
+- Prompt: An old 1930s portable cement mixer on two iron spoked wheels, tilting round steel drum, small engine box, tow bar, dusty faded green paint with cement stains, realistic, no signs, neutral even lighting, clean game asset, isolated object
+- Negative prompt: text, logo, people, ground
+
+## site-handcart-1900
+
+- Files: `assets/runtime/models/site/site-handcart-1900_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `c4c337ef-0f70-4734-ba98-527ec033f0c6`
+- Library file: `hf_20261226_094457_c4c337ef-0f70-4734-ba98-527ec033f0c6.glb`
+- Prompt: An old wooden builder's handcart from 1900, two large spoked wooden wheels, flat open wooden tray with low sides loaded with a few cement sacks, two long pull handles, weathered brown wood, realistic, neutral even lighting, clean game asset, isolated object
+- Negative prompt: text, people, ground
+
+## site-rubble-large, site-rubble-small
+
+- Files: `assets/runtime/models/site/site-rubble-large_lod0.glb`, `_lod1.glb`, `assets/runtime/models/site/site-rubble-small_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `5dbb768a-da5c-4c48-8d37-b69e70e1bd61`
+- Library file: `hf_20261226_094506_5dbb768a-da5c-4c48-8d37-b69e70e1bd61.glb`
+- Prompt: Rubble of a long demolished building, low flat heap almost twice as long as deep of broken bricks, plaster lumps, splintered roof beams and roof tiles, two broken low wall stumps with half a window opening still standing, realistic, neutral even lighting, clean game asset, isolated object
+- Negative prompt: text, people, vehicles, grass, trees, fire
+
+## norway-house-1990-b
+
+- Files: `assets/runtime/models/norway/norway-house-1990-b_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `20ae73f8-3086-43df-8789-ee86ac9f97e1`
+- Library file: `hf_20261226_094509_20ae73f8-3086-43df-8789-ee86ac9f97e1.glb`
+- Prompt: A modern Norwegian timber house from 1990, one and a half storeys, vertical timber cladding stained dark moss green with white trim, asymmetrical steep gable roof with dark red tiles and two dormers, large triangular gable window, glazed entrance porch at the front, white framed windows on all four sides, realistic, no signs, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, ground, trees, vehicles
+
+## norway-shop-1990
+
+- Files: `assets/runtime/models/norway/norway-shop-1990_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `b935d7c1-e70a-4557-941e-3be18341589d`
+- Library file: `hf_20261226_094512_b935d7c1-e70a-4557-941e-3be18341589d.glb`
+- Prompt: A small Norwegian supermarket building from 1990, long single-storey rectangular building almost twice as long as deep, light grey metal panel and red-brown timber walls, glazed entrance with sliding doors under a small gable canopy in the middle of the long front, large shop windows on both sides, low pitched dark metal roof, plain blank fascia, realistic, no signs, no lettering, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, logo, people, ground, trees, vehicles, shopping carts
+
+## site-large-frame-modern
+
+- Files: `assets/runtime/models/site/site-large-frame-modern_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `cffca464-4d2b-45a4-b79e-321674b8d25a`
+- Library file: `hf_20261226_094727_cffca464-4d2b-45a4-b79e-321674b8d25a.glb`
+- Prompt: A two-storey commercial building shell under construction in the 1960s, wide and deep rectangular block, open top without any roof, light grey concrete block walls only half built on the upper floor with an uneven stepped top edge and visible rooms inside, large empty openings on the ground floor, galvanised steel tube scaffolding with wooden plank walkways standing in front of the long front, realistic, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, vehicles, roof, roof slab, glass
+
+## rhine-house-1930-a
+
+- Files: `assets/runtime/models/rhine/rhine-house-1930-a_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `c1c2127a-c20e-4814-81d1-1951092fcb21`
+- Library file: `hf_20261226_094730_c1c2127a-c20e-4814-81d1-1951092fcb21.glb`
+- Prompt: A German town house from the 1930s in the Rhineland, two storeys, smooth pale ochre plaster walls with a dark stone base, steep hipped slate roof with one small dormer, white framed windows with dark green wooden shutters on all four sides, round-arched wooden front door with stone steps in the middle of the front, one chimney, realistic, no signs, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, ground, trees, vehicles
+
+## rhine-shop-1930
+
+- Files: `assets/runtime/models/rhine/rhine-shop-1930_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `5dbef65c-4dab-4935-8c03-74bba23c674d`
+- Library file: `hf_20261226_094733_5dbef65c-4dab-4935-8c03-74bba23c674d.glb`
+- Prompt: A German small town shop building from the 1930s, long two-storey block almost twice as long as deep, light grey-beige plaster walls, ground floor with a row of wide shop windows framed in dark travertine stone and two wooden glazed doors on the long front, upper floor with a regular row of white framed windows, hipped dark slate roof with small dormers, realistic, no signs, no lettering, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, logo, people, ground, trees, vehicles
+
+## rhine-house-1960-a
+
+- Files: `assets/runtime/models/rhine/rhine-house-1960-a_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `1c1a4f72-30d0-4a0e-b8a9-58645a0f5da0`
+- Library file: `hf_20261226_094736_1c1a4f72-30d0-4a0e-b8a9-58645a0f5da0.glb`
+- Prompt: A plain West German post-war apartment house from 1960, three storeys, compact block, smooth pale mint and cream plaster walls, regular plain wide windows with thin white frames on all four sides, small balconies with metal railings on one side, glazed front door with thin concrete canopy in the middle of the front, low pitched red-brown tiled gable roof, realistic, no signs, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, ground, trees, vehicles
+
+## rhine-house-1990-a
+
+- Files: `assets/runtime/models/rhine/rhine-house-1990-a_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `e6126f52-85c1-465e-952d-bacaab8cc632`
+- Library file: `hf_20261226_094746_e6126f52-85c1-465e-952d-bacaab8cc632.glb`
+- Prompt: A German infill town house from 1990, three storeys, white and terracotta plaster walls, steep gable roof with red clay tiles and a glazed dormer, tall windows with grey frames on all four sides, postmodern triangular bay window above the glass front door in the middle of the front, small French balconies, realistic, no signs, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, ground, trees, vehicles
+
+## rhine-shop-1990
+
+- Files: `assets/runtime/models/rhine/rhine-shop-1990_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `59c86a0f-f10b-4baf-b855-f1df43045519`
+- Library file: `hf_20261226_094857_59c86a0f-f10b-4baf-b855-f1df43045519.glb`
+- Prompt: A small German supermarket and shop building from 1990, long single-storey building almost twice as long as deep, white plaster and red brick piers, large glazed shop windows and an automatic glass entrance under a pitched glass canopy in the middle of the long front, low hipped roof with red-brown tiles, realistic, no signs, no lettering, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, logo, people, ground, trees, vehicles, shopping carts
+
+## tyne-house-1930-a
+
+- Files: `assets/runtime/models/tyne/tyne-house-1930-a_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `47f2ed47-feae-4ead-a76e-9a8b9328fdcc`
+- Library file: `hf_20261226_094953_47f2ed47-feae-4ead-a76e-9a8b9328fdcc.glb`
+- Prompt: A pair of English semi-detached houses from the 1930s, two storeys, red-brown brick ground floor and pale pebble-dash render upper floor, two curved two-storey bay windows with white frames and small gables on the front, two front doors with arched porches, hipped roof with red-brown clay tiles, central brick chimney stack, windows on all four sides, realistic, no signs, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, ground, trees, vehicles
+
+## tyne-shop-1930
+
+- Files: `assets/runtime/models/tyne/tyne-shop-1930_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `964d6ad2-d3ed-4fc2-8f37-e73a84cf016b`
+- Library file: `hf_20261226_094959_964d6ad2-d3ed-4fc2-8f37-e73a84cf016b.glb`
+- Prompt: An English parade of three small shops from the 1930s, long two-storey dark red brick building almost twice as long as deep, ground floor with three wide shop windows with green and cream tiled frames and three recessed doors on the long front, upper floor with white framed metal windows, small stepped brick parapet over the middle, slate roof behind, realistic, no signs, no lettering, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, logo, people, ground, trees, vehicles
+
+## tyne-house-1960-a
+
+- Files: `assets/runtime/models/tyne/tyne-house-1960-a_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `65ed5928-8005-4665-9f52-2b76c33a49bc`
+- Library file: `hf_20261226_095001_65ed5928-8005-4665-9f52-2b76c33a49bc.glb`
+- Prompt: A pair of plain English council houses from 1960, two storeys, compact rectangular block, light buff-brown brick walls with pale grey render panels between wide white framed windows, two simple front doors with flat concrete canopies, low pitched gable roof with dark grey concrete tiles, one low chimney, windows on front and rear, realistic, no signs, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, ground, trees, vehicles
+
+## tyne-shop-1960
+
+- Files: `assets/runtime/models/tyne/tyne-shop-1960_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `b3a3e9e0-d3c8-4834-92e3-6fc384576888`
+- Library file: `hf_20261226_095003_b3a3e9e0-d3c8-4834-92e3-6fc384576888.glb`
+- Prompt: An English parade of shops with maisonettes above from 1960, long three-storey flat-roofed block almost twice as long as deep, ground floor with four plain aluminium framed shop windows and glass doors under a continuous flat concrete canopy on the long front, upper two storeys in light brown brick with coloured pale blue panels and wide windows, realistic, no signs, no lettering, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, logo, people, ground, trees, vehicles
+
+## tyne-house-1990-a
+
+- Files: `assets/runtime/models/tyne/tyne-house-1990-a_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `33b61bd2-1025-4226-a907-9a640fde4ab9`
+- Library file: `hf_20261226_095005_33b61bd2-1025-4226-a907-9a640fde4ab9.glb`
+- Prompt: An English brick estate house from 1990, detached, two storeys, bright orange-red brick walls with a band of yellow brick, white plastic framed windows on all four sides, small tiled porch canopy over the front door in the middle of the front, one gabled front projection, steep gable roof with brown concrete tiles, realistic, no signs, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, ground, trees, vehicles
+
+## rhine-shop-1960
+
+- Files: `assets/runtime/models/rhine/rhine-shop-1960_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `c154e139-df11-480a-ba03-762642f29dc2`
+- Library file: `hf_20261226_095106_c154e139-df11-480a-ba03-762642f29dc2.glb`
+- Prompt: A West German corner shop block from around 1960, two storeys, twice as long as deep, smooth white plaster walls, ground floor almost entirely large glass shop windows in thin brass coloured frames on the long front with a glass door, slightly projecting upper floor clad in small pastel yellow tiles with six wide windows, thin curved flat canopy, dark grey flat bitumen roof with a low rim, realistic, no signs, no lettering, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, logo, people, ground, trees, vehicles, blue walls
+
+## tyne-shop-1990
+
+- Files: `assets/runtime/models/tyne/tyne-shop-1990_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `e6064e6a-cfb6-4553-9f5f-0b2be66e4049`
+- Library file: `hf_20261226_095416_e6064e6a-cfb6-4553-9f5f-0b2be66e4049.glb`
+- Prompt: A small English neighbourhood shop building from 1990, long single-storey red brick building almost twice as long as deep, three wide shop windows with dark green metal frames and glass doors on the long front under a tiled canopy roof on brick piers, hipped brown concrete tile roof with a small central gable, realistic, no signs, no lettering, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, logo, people, ground, trees, vehicles, shopping carts
+
+## arizona-house-1930-a
+
+- Files: `assets/runtime/models/arizona/arizona-house-1930-a_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `c6261a5c-8a58-4675-a667-b54b87d8ff51`
+- Library file: `hf_20261226_095420_c6261a5c-8a58-4675-a667-b54b87d8ff51.glb`
+- Prompt: An American craftsman bungalow from the 1930s in Arizona, single storey, tan wooden shingle and stucco walls, wide covered front porch with two tapered stone columns, low pitched brown shingle gable roof with deep eaves, wooden front door in the middle, white framed windows on all four sides, stone chimney, realistic, no signs, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, ground, cactus, vehicles
+
+## arizona-shop-1930
+
+- Files: `assets/runtime/models/arizona/arizona-shop-1930_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `c951c3a9-a23b-437c-a31d-63996e11dcd3`
+- Library file: `hf_20261226_095422_c951c3a9-a23b-437c-a31d-63996e11dcd3.glb`
+- Prompt: An American art deco main street shop building from the 1930s in the southwest desert, long single-storey block with a high stepped parapet almost twice as long as deep, smooth cream stucco with vertical fluted pilasters and turquoise and terracotta tile bands, large shop windows and two recessed glass doors on the long front under a thin flat metal canopy, windows on the side walls, flat roof, realistic, no signs, no lettering, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, logo, people, ground, cactus, vehicles
+
+## arizona-house-1960-a
+
+- Files: `assets/runtime/models/arizona/arizona-house-1960-a_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `b87cdc92-aac4-437f-b9a7-a1f842428851`
+- Library file: `hf_20261226_095424_b87cdc92-aac4-437f-b9a7-a1f842428851.glb`
+- Prompt: A small American ranch house from 1960 in Arizona, single storey, compact rectangular, pale pink painted block walls with a panel of tan stone at the front, wide low windows with thin aluminium frames on all four sides, turquoise front door, flat carport roof on slim posts at one side, very low pitched white gravel gable roof with wide eaves, realistic, no signs, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, ground, cactus, vehicles
+
+## arizona-shop-1960
+
+- Files: `assets/runtime/models/arizona/arizona-shop-1960_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `772b90f3-9397-4182-9635-5a2454961a41`
+- Library file: `hf_20261226_095426_772b90f3-9397-4182-9635-5a2454961a41.glb`
+- Prompt: An American roadside diner and shop building from 1960, long single-storey building almost twice as long as deep, white and red striped metal panels, continuous band of large windows along the long front, glass entrance door in the middle, bold upswept angular flat roof with wide overhang, stone clad end wall, realistic, no signs, no lettering, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, logo, neon, people, ground, cactus, vehicles
+
+## arizona-house-1990-a
+
+- Files: `assets/runtime/models/arizona/arizona-house-1990-a_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `6949cba9-7f56-496c-8ead-d8c63ad6911f`
+- Library file: `hf_20261226_095428_6949cba9-7f56-496c-8ead-d8c63ad6911f.glb`
+- Prompt: An American southwestern stucco house from 1990, two storeys, compact, warm beige stucco walls, arched entrance porch with a brown front door in the middle of the front, low pitched hipped roof with terracotta barrel tiles, white framed windows on all four sides, small first floor balcony, realistic, no signs, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, ground, cactus, vehicles
+
+## arizona-shop-1990
+
+- Files: `assets/runtime/models/arizona/arizona-shop-1990_lod0.glb`, `_lod1.glb`
+- Model: `tripo_3d`, job `e740148d-112d-414f-b7c7-0e3bcf9bc06e`
+- Library file: `hf_20261226_095431_e740148d-112d-414f-b7c7-0e3bcf9bc06e.glb`
+- Prompt: An American strip mall unit from 1990 in Arizona, long single-storey building almost twice as long as deep, sand coloured stucco walls, covered arcade with square stucco columns along the long front, four glazed shop fronts with glass doors behind it, a raised blank gable in the middle, terracotta tiled canopy edge, flat roof behind parapet, realistic, no signs, no lettering, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, logo, people, ground, cactus, vehicles
+
+## Generated but not used
+
+| Job | Library file | Reason |
+|---|---|---|
+| `dc17296f-9da2-4cf3-b904-a27d539bea73` | `hf_20261226_094124_dc17296f-9da2-4cf3-b904-a27d539bea73.glb` | site-large-roofing: walls tore at the triangle limit; replaced by a lengthened site-small-roofing |
+| `f617c1cc-d57f-443d-a70e-85f6b22a82c5` | `hf_20261226_094127_f617c1cc-d57f-443d-a70e-85f6b22a82c5.glb` | site-large-frame-modern, first attempt: far too long and narrow, closed roof |
+| `a215eb09-e24f-47d2-8946-dd253c7eaa6d` | `hf_20261226_094149_a215eb09-e24f-47d2-8946-dd253c7eaa6d.glb` | site-brick-pile: a dozen giant bricks; authored in Blender instead |
+| `3bc28578-a80f-4855-a4a6-2db4ff663453` | `hf_20261226_094152_3bc28578-a80f-4855-a4a6-2db4ff663453.glb` | site-timber-stack: planks melted into one block; authored in Blender instead |
+| `bebd113e-e21d-4d5a-9f84-ba26f518cfd4` | `hf_20261226_094459_bebd113e-e21d-4d5a-9f84-ba26f518cfd4.glb` | site-lorry-1960: cab and wheels melted at 800 triangles; authored in Blender instead |
+| `52b03c50-ecfc-4571-9a0d-30a2c5c4dafc` | `hf_20261226_094503_52b03c50-ecfc-4571-9a0d-30a2c5c4dafc.glb` | site-rubble-small: bricks half a metre long; replaced by one end of site-rubble-large |
+| `b67751ae-af05-457c-8e65-57eb08391d28` | `hf_20261226_094742_b67751ae-af05-457c-8e65-57eb08391d28.glb` | rhine-shop-1960, first attempt: blue on every side including the roof |

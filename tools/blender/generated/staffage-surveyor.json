@@ -1,0 +1,67 @@
+{
+ "source": "staffage-surveyor",
+ "job": "07fdcb80-3623-4bb8-bec6-1ee800fe3db6",
+ "model": "tripo_3d",
+ "prompt": "A standing land surveyor from the early 1900s in a brown tweed jacket, knee breeches, boots and a flat hat, looking through a brass theodolite on a wooden tripod directly in front of him, realistic proportions, clean low poly game character, isolated",
+ "negative_prompt": "text, base, pedestal, ground",
+ "outputs": [
+  {
+   "region": "norway",
+   "id": "staffage-surveyor",
+   "kind": "infrastructure",
+   "smooth": 60,
+   "lod0": 790,
+   "lod1": 230,
+   "texture": [
+    256,
+    64
+   ],
+   "maxTriangles": [
+    800,
+    240
+   ],
+   "maxBytes": [
+    130000,
+    45000
+   ],
+   "rotate": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    null,
+    null,
+    1.8
+   ],
+   "material": "RF_Generated_surveyor",
+   "roughness": 0.9,
+   "rebake": {
+    "voxel": 0.022,
+    "reach": 0.06
+   },
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "forward_probe": [
+     0,
+     1,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "forward_probe"
+   ],
+   "maxDimensionsM": [
+    1.8,
+    2,
+    1.8
+   ],
+   "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb"
+  }
+ ]
+}

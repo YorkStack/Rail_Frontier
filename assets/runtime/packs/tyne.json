@@ -1493,6 +1493,776 @@
           "maxBytes": 60000
         }
       ]
+    },
+    {
+      "id": "site-small-foundation",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "footprint_nw",
+        "footprint_se",
+        "entrance",
+        "entrance_outward"
+      ],
+      "maxDimensionsM": [
+        21,
+        14,
+        15
+      ],
+      "lods": [
+        {
+          "path": "/models/site/site-small-foundation_lod0.glb",
+          "maxTriangles": 2000,
+          "maxBytes": 220000
+        },
+        {
+          "path": "/models/site/site-small-foundation_lod1.glb",
+          "maxTriangles": 400,
+          "maxBytes": 40000
+        }
+      ]
+    },
+    {
+      "id": "site-small-frame",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "footprint_nw",
+        "footprint_se",
+        "entrance",
+        "entrance_outward"
+      ],
+      "maxDimensionsM": [
+        21,
+        14,
+        15
+      ],
+      "lods": [
+        {
+          "path": "/models/site/site-small-frame_lod0.glb",
+          "maxTriangles": 2000,
+          "maxBytes": 220000
+        },
+        {
+          "path": "/models/site/site-small-frame_lod1.glb",
+          "maxTriangles": 400,
+          "maxBytes": 40000
+        }
+      ]
+    },
+    {
+      "id": "site-small-frame-modern",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "footprint_nw",
+        "footprint_se",
+        "entrance",
+        "entrance_outward"
+      ],
+      "maxDimensionsM": [
+        21,
+        14,
+        15
+      ],
+      "lods": [
+        {
+          "path": "/models/site/site-small-frame-modern_lod0.glb",
+          "maxTriangles": 2000,
+          "maxBytes": 220000
+        },
+        {
+          "path": "/models/site/site-small-frame-modern_lod1.glb",
+          "maxTriangles": 400,
+          "maxBytes": 40000
+        }
+      ]
+    },
+    {
+      "id": "site-small-roofing",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "footprint_nw",
+        "footprint_se",
+        "entrance",
+        "entrance_outward"
+      ],
+      "maxDimensionsM": [
+        21,
+        14,
+        15
+      ],
+      "lods": [
+        {
+          "path": "/models/site/site-small-roofing_lod0.glb",
+          "maxTriangles": 2000,
+          "maxBytes": 220000
+        },
+        {
+          "path": "/models/site/site-small-roofing_lod1.glb",
+          "maxTriangles": 400,
+          "maxBytes": 40000
+        }
+      ]
+    },
+    {
+      "id": "site-large-foundation",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "footprint_nw",
+        "footprint_se",
+        "entrance",
+        "entrance_outward"
+      ],
+      "maxDimensionsM": [
+        21,
+        14,
+        15
+      ],
+      "lods": [
+        {
+          "path": "/models/site/site-large-foundation_lod0.glb",
+          "maxTriangles": 2000,
+          "maxBytes": 220000
+        },
+        {
+          "path": "/models/site/site-large-foundation_lod1.glb",
+          "maxTriangles": 400,
+          "maxBytes": 40000
+        }
+      ]
+    },
+    {
+      "id": "site-large-frame",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "footprint_nw",
+        "footprint_se",
+        "entrance",
+        "entrance_outward"
+      ],
+      "maxDimensionsM": [
+        21,
+        14,
+        15
+      ],
+      "lods": [
+        {
+          "path": "/models/site/site-large-frame_lod0.glb",
+          "maxTriangles": 2000,
+          "maxBytes": 220000
+        },
+        {
+          "path": "/models/site/site-large-frame_lod1.glb",
+          "maxTriangles": 400,
+          "maxBytes": 40000
+        }
+      ]
+    },
+    {
+      "id": "site-large-frame-modern",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "footprint_nw",
+        "footprint_se",
+        "entrance",
+        "entrance_outward"
+      ],
+      "maxDimensionsM": [
+        21,
+        14,
+        15
+      ],
+      "lods": [
+        {
+          "path": "/models/site/site-large-frame-modern_lod0.glb",
+          "maxTriangles": 2000,
+          "maxBytes": 220000
+        },
+        {
+          "path": "/models/site/site-large-frame-modern_lod1.glb",
+          "maxTriangles": 400,
+          "maxBytes": 40000
+        }
+      ]
+    },
+    {
+      "id": "site-large-roofing",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "footprint_nw",
+        "footprint_se",
+        "entrance",
+        "entrance_outward"
+      ],
+      "maxDimensionsM": [
+        21,
+        14,
+        15
+      ],
+      "lods": [
+        {
+          "path": "/models/site/site-large-roofing_lod0.glb",
+          "maxTriangles": 2000,
+          "maxBytes": 220000
+        },
+        {
+          "path": "/models/site/site-large-roofing_lod1.glb",
+          "maxTriangles": 400,
+          "maxBytes": 40000
+        }
+      ]
+    },
+    {
+      "id": "site-derrick-1900",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "mast",
+        "jib",
+        "hook"
+      ],
+      "maxDimensionsM": [
+        6,
+        13,
+        13.5
+      ],
+      "lods": [
+        {
+          "path": "/models/site/site-derrick-1900_lod0.glb",
+          "maxTriangles": 600,
+          "maxBytes": 90000
+        },
+        {
+          "path": "/models/site/site-derrick-1900_lod1.glb",
+          "maxTriangles": 150,
+          "maxBytes": 30000
+        }
+      ]
+    },
+    {
+      "id": "site-tower-crane-1960",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "mast",
+        "jib",
+        "hook"
+      ],
+      "maxDimensionsM": [
+        6,
+        23,
+        20.5
+      ],
+      "lods": [
+        {
+          "path": "/models/site/site-tower-crane-1960_lod0.glb",
+          "maxTriangles": 1500,
+          "maxBytes": 90000
+        },
+        {
+          "path": "/models/site/site-tower-crane-1960_lod1.glb",
+          "maxTriangles": 280,
+          "maxBytes": 30000
+        }
+      ]
+    },
+    {
+      "id": "site-scaffold-module",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "module_next_x",
+        "module_next_y"
+      ],
+      "maxDimensionsM": [
+        2.8,
+        2.2,
+        1.4
+      ],
+      "lods": [
+        {
+          "path": "/models/site/site-scaffold-module_lod0.glb",
+          "maxTriangles": 160,
+          "maxBytes": 90000
+        },
+        {
+          "path": "/models/site/site-scaffold-module_lod1.glb",
+          "maxTriangles": 60,
+          "maxBytes": 30000
+        }
+      ]
+    },
+    {
+      "id": "site-hoarding-fence",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "module_next_x"
+      ],
+      "maxDimensionsM": [
+        2.7,
+        2.1,
+        1.3
+      ],
+      "lods": [
+        {
+          "path": "/models/site/site-hoarding-fence_lod0.glb",
+          "maxTriangles": 80,
+          "maxBytes": 90000
+        },
+        {
+          "path": "/models/site/site-hoarding-fence_lod1.glb",
+          "maxTriangles": 20,
+          "maxBytes": 30000
+        }
+      ]
+    },
+    {
+      "id": "site-brick-pile",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin"
+      ],
+      "maxDimensionsM": [
+        2.6,
+        1.5,
+        1.4
+      ],
+      "lods": [
+        {
+          "path": "/models/site/site-brick-pile_lod0.glb",
+          "maxTriangles": 240,
+          "maxBytes": 90000
+        },
+        {
+          "path": "/models/site/site-brick-pile_lod1.glb",
+          "maxTriangles": 20,
+          "maxBytes": 30000
+        }
+      ]
+    },
+    {
+      "id": "site-timber-stack",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin"
+      ],
+      "maxDimensionsM": [
+        2,
+        1.5,
+        5
+      ],
+      "lods": [
+        {
+          "path": "/models/site/site-timber-stack_lod0.glb",
+          "maxTriangles": 420,
+          "maxBytes": 90000
+        },
+        {
+          "path": "/models/site/site-timber-stack_lod1.glb",
+          "maxTriangles": 40,
+          "maxBytes": 30000
+        }
+      ]
+    },
+    {
+      "id": "site-sand-heap",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        3.6,
+        1.3,
+        3.6
+      ],
+      "lods": [
+        {
+          "path": "/models/site/site-sand-heap_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 90000
+        },
+        {
+          "path": "/models/site/site-sand-heap_lod1.glb",
+          "maxTriangles": 150,
+          "maxBytes": 25000
+        }
+      ]
+    },
+    {
+      "id": "site-cement-mixer",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1.7,
+        2,
+        1.7
+      ],
+      "lods": [
+        {
+          "path": "/models/site/site-cement-mixer_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 90000
+        },
+        {
+          "path": "/models/site/site-cement-mixer_lod1.glb",
+          "maxTriangles": 150,
+          "maxBytes": 25000
+        }
+      ]
+    },
+    {
+      "id": "site-handcart-1900",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1.8,
+        1.6,
+        3.3
+      ],
+      "lods": [
+        {
+          "path": "/models/site/site-handcart-1900_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 90000
+        },
+        {
+          "path": "/models/site/site-handcart-1900_lod1.glb",
+          "maxTriangles": 150,
+          "maxBytes": 25000
+        }
+      ]
+    },
+    {
+      "id": "site-lorry-1960",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        2.6,
+        2.4,
+        6.4
+      ],
+      "lods": [
+        {
+          "path": "/models/site/site-lorry-1960_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 90000
+        },
+        {
+          "path": "/models/site/site-lorry-1960_lod1.glb",
+          "maxTriangles": 150,
+          "maxBytes": 30000
+        }
+      ]
+    },
+    {
+      "id": "site-rubble-small",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        10,
+        4,
+        12
+      ],
+      "lods": [
+        {
+          "path": "/models/site/site-rubble-small_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 90000
+        },
+        {
+          "path": "/models/site/site-rubble-small_lod1.glb",
+          "maxTriangles": 150,
+          "maxBytes": 25000
+        }
+      ]
+    },
+    {
+      "id": "site-rubble-large",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        20,
+        4,
+        12
+      ],
+      "lods": [
+        {
+          "path": "/models/site/site-rubble-large_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 90000
+        },
+        {
+          "path": "/models/site/site-rubble-large_lod1.glb",
+          "maxTriangles": 150,
+          "maxBytes": 25000
+        }
+      ]
+    },
+    {
+      "id": "staffage-builder-1900",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1.8,
+        2,
+        1.8
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-builder-1900_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-builder-1900_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "staffage-builder-1960",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1.8,
+        2,
+        1.8
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-builder-1960_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-builder-1960_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "staffage-surveyor",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1.8,
+        2,
+        1.8
+      ],
+      "lods": [
+        {
+          "path": "/models/norway/staffage-surveyor_lod0.glb",
+          "maxTriangles": 800,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/norway/staffage-surveyor_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "tyne-house-1930-a",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "footprint_nw",
+        "footprint_se",
+        "entrance",
+        "entrance_outward"
+      ],
+      "maxDimensionsM": [
+        21,
+        15,
+        15
+      ],
+      "lods": [
+        {
+          "path": "/models/tyne/tyne-house-1930-a_lod0.glb",
+          "maxTriangles": 2800,
+          "maxBytes": 400000
+        },
+        {
+          "path": "/models/tyne/tyne-house-1930-a_lod1.glb",
+          "maxTriangles": 600,
+          "maxBytes": 60000
+        }
+      ]
+    },
+    {
+      "id": "tyne-shop-1930",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "footprint_nw",
+        "footprint_se",
+        "entrance",
+        "entrance_outward"
+      ],
+      "maxDimensionsM": [
+        21,
+        15,
+        15
+      ],
+      "lods": [
+        {
+          "path": "/models/tyne/tyne-shop-1930_lod0.glb",
+          "maxTriangles": 2800,
+          "maxBytes": 400000
+        },
+        {
+          "path": "/models/tyne/tyne-shop-1930_lod1.glb",
+          "maxTriangles": 600,
+          "maxBytes": 60000
+        }
+      ]
+    },
+    {
+      "id": "tyne-house-1960-a",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "footprint_nw",
+        "footprint_se",
+        "entrance",
+        "entrance_outward"
+      ],
+      "maxDimensionsM": [
+        21,
+        15,
+        15
+      ],
+      "lods": [
+        {
+          "path": "/models/tyne/tyne-house-1960-a_lod0.glb",
+          "maxTriangles": 2800,
+          "maxBytes": 400000
+        },
+        {
+          "path": "/models/tyne/tyne-house-1960-a_lod1.glb",
+          "maxTriangles": 600,
+          "maxBytes": 60000
+        }
+      ]
+    },
+    {
+      "id": "tyne-shop-1960",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "footprint_nw",
+        "footprint_se",
+        "entrance",
+        "entrance_outward"
+      ],
+      "maxDimensionsM": [
+        21,
+        15,
+        15
+      ],
+      "lods": [
+        {
+          "path": "/models/tyne/tyne-shop-1960_lod0.glb",
+          "maxTriangles": 2800,
+          "maxBytes": 400000
+        },
+        {
+          "path": "/models/tyne/tyne-shop-1960_lod1.glb",
+          "maxTriangles": 600,
+          "maxBytes": 60000
+        }
+      ]
+    },
+    {
+      "id": "tyne-house-1990-a",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "footprint_nw",
+        "footprint_se",
+        "entrance",
+        "entrance_outward"
+      ],
+      "maxDimensionsM": [
+        21,
+        15,
+        15
+      ],
+      "lods": [
+        {
+          "path": "/models/tyne/tyne-house-1990-a_lod0.glb",
+          "maxTriangles": 2800,
+          "maxBytes": 400000
+        },
+        {
+          "path": "/models/tyne/tyne-house-1990-a_lod1.glb",
+          "maxTriangles": 600,
+          "maxBytes": 60000
+        }
+      ]
+    },
+    {
+      "id": "tyne-shop-1990",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "footprint_nw",
+        "footprint_se",
+        "entrance",
+        "entrance_outward"
+      ],
+      "maxDimensionsM": [
+        21,
+        15,
+        15
+      ],
+      "lods": [
+        {
+          "path": "/models/tyne/tyne-shop-1990_lod0.glb",
+          "maxTriangles": 2800,
+          "maxBytes": 400000
+        },
+        {
+          "path": "/models/tyne/tyne-shop-1990_lod1.glb",
+          "maxTriangles": 600,
+          "maxBytes": 60000
+        }
+      ]
     }
   ],
   "textures": [

@@ -1,0 +1,90 @@
+{
+ "source": "site-small-frame",
+ "job": "eeb5e50d-1035-48a4-9b76-9cf4eb001511",
+ "model": "tripo_3d",
+ "prompt": "A small house under construction, early 1900s building site: half-built brick ground floor walls with empty door and window openings, raw timber upper floor frame of vertical studs and beams without roof, wooden pole scaffolding with plank walkways around the walls, two wooden ladders, rectangular footprint, realistic, neutral even lighting, clean game asset, isolated building",
+ "negative_prompt": "text, sign, lettering, people, vehicles, finished roof, glass",
+ "outputs": [
+  {
+   "region": "norway",
+   "folder": "site",
+   "id": "site-small-frame",
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 2000,
+   "lod1": 390,
+   "texture": [
+    256,
+    128
+   ],
+   "maxTriangles": [
+    2000,
+    400
+   ],
+   "maxBytes": [
+    220000,
+    40000
+   ],
+   "rotate": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    10.6,
+    13,
+    7.4
+   ],
+   "mesh": "RF_Site_Body",
+   "material": "RF_Site_small_frame",
+   "gamma": 0.85,
+   "saturation": 0.85,
+   "colours": 256,
+   "rebake": {
+    "voxel": 0.26,
+    "reach": 0.5,
+    "crumbs": 0.03
+   },
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "footprint_nw": [
+     -4.5,
+     -6.0,
+     0
+    ],
+    "footprint_se": [
+     4.5,
+     6.0,
+     0
+    ],
+    "entrance": [
+     0,
+     -6.0,
+     0
+    ],
+    "entrance_outward": [
+     0,
+     -7.0,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "footprint_nw",
+    "footprint_se",
+    "entrance",
+    "entrance_outward"
+   ],
+   "maxDimensionsM": [
+    21,
+    14,
+    15
+   ],
+   "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb"
+  }
+ ]
+}

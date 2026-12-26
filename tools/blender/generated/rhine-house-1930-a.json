@@ -1,0 +1,367 @@
+{
+ "source": "rhine-house-1930-a",
+ "job": "c1c2127a-c20e-4814-81d1-1951092fcb21",
+ "model": "tripo_3d",
+ "prompt": "A German town house from the 1930s in the Rhineland, two storeys, smooth pale ochre plaster walls with a dark stone base, steep hipped slate roof with one small dormer, white framed windows with dark green wooden shutters on all four sides, round-arched wooden front door with stone steps in the middle of the front, one chimney, realistic, no signs, neutral even lighting, clean game asset, isolated building",
+ "negative_prompt": "text, sign, lettering, people, ground, trees, vehicles",
+ "outputs": [
+  {
+   "region": "rhine",
+   "id": "rhine-house-1930-a",
+   "kind": "building",
+   "smooth": 30,
+   "lod0": 2780,
+   "lod1": 580,
+   "texture": [
+    384,
+    64
+   ],
+   "maxTriangles": [
+    2800,
+    600
+   ],
+   "maxBytes": [
+    400000,
+    60000
+   ],
+   "rotate": [
+    0,
+    0,
+    -90
+   ],
+   "size": [
+    11.8,
+    9.4,
+    10.4
+   ],
+   "mesh": "RF_Body",
+   "material": "RF_HF_rhine_house_1930_a",
+   "glassMesh": "RF_Window",
+   "glassMaterial": "RF_Glass_rhine",
+   "gamma": 0.85,
+   "rebakeNear": {
+    "voxel": 0.09,
+    "reach": 0.25
+   },
+   "rebake": {
+    "voxel": 0.13,
+    "reach": 0.35,
+    "crumbs": 0.02
+   },
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "footprint_nw": [
+     -5.25,
+     -4.25,
+     0
+    ],
+    "footprint_se": [
+     5.25,
+     4.25,
+     0
+    ],
+    "entrance": [
+     0,
+     -4.25,
+     0
+    ],
+    "entrance_outward": [
+     0,
+     -5.25,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "footprint_nw",
+    "footprint_se",
+    "entrance",
+    "entrance_outward"
+   ],
+   "maxDimensionsM": [
+    21,
+    15,
+    15
+   ],
+   "beside": "assets/runtime/models/rhine/rhine-half-timber_lod0.glb",
+   "openings": {
+    "front": [
+     [
+      -4.01,
+      -3.29,
+      4.19,
+      5.29,
+      2,
+      3
+     ],
+     [
+      -4.01,
+      -3.29,
+      1.55,
+      2.65,
+      2,
+      3
+     ],
+     [
+      -2.36,
+      -1.64,
+      4.19,
+      5.29,
+      2,
+      3
+     ],
+     [
+      -2.36,
+      -1.64,
+      1.55,
+      2.65,
+      2,
+      3
+     ],
+     [
+      1.64,
+      2.36,
+      4.19,
+      5.29,
+      2,
+      3
+     ],
+     [
+      1.64,
+      2.36,
+      1.55,
+      2.65,
+      2,
+      3
+     ],
+     [
+      3.29,
+      4.01,
+      4.19,
+      5.29,
+      2,
+      3
+     ],
+     [
+      3.29,
+      4.01,
+      1.55,
+      2.65,
+      2,
+      3
+     ],
+     [
+      -3.11,
+      -2.61,
+      6.77,
+      7.42,
+      2,
+      2
+     ],
+     [
+      -0.25,
+      0.25,
+      6.77,
+      7.42,
+      2,
+      2
+     ],
+     [
+      2.61,
+      3.11,
+      6.77,
+      7.42,
+      2,
+      2
+     ]
+    ],
+    "right": [
+     [
+      -2.19,
+      -1.47,
+      4.19,
+      5.29,
+      2,
+      3
+     ],
+     [
+      -2.19,
+      -1.47,
+      1.55,
+      2.65,
+      2,
+      3
+     ],
+     [
+      -0.26,
+      0.46,
+      4.19,
+      5.29,
+      2,
+      3
+     ],
+     [
+      -0.26,
+      0.46,
+      1.55,
+      2.65,
+      2,
+      3
+     ],
+     [
+      1.64,
+      2.36,
+      4.19,
+      5.29,
+      2,
+      3
+     ],
+     [
+      1.64,
+      2.36,
+      1.55,
+      2.65,
+      2,
+      3
+     ]
+    ],
+    "back": [
+     [
+      -3.96,
+      -3.24,
+      4.19,
+      5.29,
+      2,
+      3
+     ],
+     [
+      -3.96,
+      -3.24,
+      1.55,
+      2.65,
+      2,
+      3
+     ],
+     [
+      -2.36,
+      -1.64,
+      4.19,
+      5.29,
+      2,
+      3
+     ],
+     [
+      -2.36,
+      -1.64,
+      1.55,
+      2.65,
+      2,
+      3
+     ],
+     [
+      1.64,
+      2.36,
+      4.19,
+      5.29,
+      2,
+      3
+     ],
+     [
+      1.64,
+      2.36,
+      1.55,
+      2.65,
+      2,
+      3
+     ],
+     [
+      3.24,
+      3.96,
+      4.19,
+      5.29,
+      2,
+      3
+     ],
+     [
+      3.24,
+      3.96,
+      1.55,
+      2.65,
+      2,
+      3
+     ],
+     [
+      -3.11,
+      -2.61,
+      6.77,
+      7.42,
+      2,
+      2
+     ],
+     [
+      -0.25,
+      0.25,
+      6.77,
+      7.42,
+      2,
+      2
+     ],
+     [
+      2.61,
+      3.11,
+      6.77,
+      7.42,
+      2,
+      2
+     ]
+    ],
+    "left": [
+     [
+      -2.36,
+      -1.64,
+      4.19,
+      5.29,
+      2,
+      3
+     ],
+     [
+      -0.46,
+      0.26,
+      4.19,
+      5.29,
+      2,
+      3
+     ],
+     [
+      1.4,
+      2.12,
+      4.19,
+      5.29,
+      2,
+      3
+     ],
+     [
+      -2.36,
+      -1.64,
+      1.55,
+      2.65,
+      2,
+      3
+     ],
+     [
+      1.4,
+      2.12,
+      1.55,
+      2.65,
+      2,
+      3
+     ]
+    ]
+   }
+  }
+ ]
+}
