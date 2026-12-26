@@ -16,7 +16,7 @@ The planner works in a fixed order: main street, other seeds, lanes to houses th
 - Norway: the main street follows the rows of houses. Granli keeps one farm lane that wanders between the yards.
 - Middle Rhine: a narrow main street along the terrace, with short lanes forking off on both sides.
 - Tyne and Wear: a bent old main street and two nearly parallel terrace streets, turned away from the main axis.
-- Arizona: a surveyed grid with uneven blocks. A wagon road crosses it at a slant, and tracks lead out to the ranches.
+- Arizona: a surveyed grid with uneven blocks. A wagon road leaves its south end at a slant, and tracks lead out to the ranches.
 
 Door paths slant toward the town centre, because the planner counts part of the remaining walk when it picks the place where a path joins a street. Old streets in Norway and on the Rhine run straight for 60 m at most.
 
