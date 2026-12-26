@@ -7,7 +7,7 @@ import { industryCoverage,townCoverage } from '../src/simulation/coverage.js';
 import { Heightfield } from '../src/world/terrain.js';
 import { deserialize,serialize } from '../src/persistence/save.js';
 import { stationDefinitions } from '../src/content/stations.js';
-import { initialTownEconomy } from '../src/domain/operations.js';
+import { initialTownDevelopment,initialTownEconomy } from '../src/domain/operations.js';
 import {surveyStationSite} from '../src/rail/station-layout.js';
 
 const line=(p0:Vec3,p3:Vec3):CubicCurve=>({p0,p1:{x:(2*p0.x+p3.x)/3,y:(2*p0.y+p3.y)/3,z:(2*p0.z+p3.z)/3},p2:{x:(p0.x+2*p3.x)/3,y:(p0.y+2*p3.y)/3,z:(p0.z+2*p3.z)/3},p3});
@@ -40,7 +40,7 @@ test('station purchase posts once and duplicate node placement rejects atomicall
 });
 
 test('two oriented stations can be built before external track and survive save reload',()=>{
-  const state=createInitialState();state.towns=[{id:'town:2',name:'Testvik',position:{x:100,y:0,z:100},population:800}];state.operations.townEconomy=initialTownEconomy(state.towns);
+  const state=createInitialState();state.towns=[{id:'town:2',name:'Testvik',position:{x:100,y:0,z:100},population:800}];state.operations.townEconomy=initialTownEconomy(state.towns);state.operations.townDevelopment=initialTownDevelopment(state.towns);
   const game=new RailFrontierGame(state,terrain()),cost=stationDefinitions['rural-halt'].purchaseCost;
   assert.deepEqual(game.dispatch({sequence:1,command:{type:'placeStation',classId:'rural-halt',position:{x:100,z:100},orientationRad:Math.PI/2,expectedRevision:0,quotedCost:cost}}),{ok:true,createdIds:['station:5','node:6','node:7','node:8','edge:9','edge:10']});
   assert.deepEqual(game.dispatch({sequence:2,command:{type:'placeStation',classId:'rural-halt',position:{x:300,z:100},orientationRad:Math.PI/2,expectedRevision:1,quotedCost:cost}}),{ok:true,createdIds:['station:12','node:13','node:14','node:15','edge:16','edge:17']});
@@ -51,7 +51,7 @@ test('two oriented stations can be built before external track and survive save 
 });
 
 test('external track activates station coverage and train commissioning',()=>{
-  const state=createInitialState();state.towns=[{id:'town:2',name:'Testvik',position:{x:100,y:0,z:100},population:800},{id:'town:3',name:'Portvik',position:{x:300,y:0,z:100},population:700}];state.operations.townEconomy=initialTownEconomy(state.towns);
+  const state=createInitialState();state.towns=[{id:'town:2',name:'Testvik',position:{x:100,y:0,z:100},population:800},{id:'town:3',name:'Portvik',position:{x:300,y:0,z:100},population:700}];state.operations.townEconomy=initialTownEconomy(state.towns);state.operations.townDevelopment=initialTownDevelopment(state.towns);
   const game=new RailFrontierGame(state,terrain()),cost=stationDefinitions['rural-halt'].purchaseCost;
   assert.equal(game.dispatch({sequence:1,command:{type:'placeStation',classId:'rural-halt',position:{x:100,z:100},orientationRad:Math.PI/2,expectedRevision:0,quotedCost:cost}}).ok,true);
   assert.equal(game.dispatch({sequence:2,command:{type:'placeStation',classId:'rural-halt',position:{x:300,z:100},orientationRad:Math.PI/2,expectedRevision:1,quotedCost:cost}}).ok,true);

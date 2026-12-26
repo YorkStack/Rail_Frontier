@@ -3,7 +3,8 @@ import type {PlanningDraft} from '../rail/planning-draft.js';
 import {trackClasses} from '../content/track-classes.js';
 import type { GameState } from '../domain/model.js';
 import { compileGraph } from '../rail/graph.js';
-import { emptyOperations,initialTownEconomy } from '../domain/operations.js';
+import { emptyOperations,initialTownDevelopment,initialTownEconomy } from '../domain/operations.js';
+import { FIRST_SERVICE_POINTS,MAX_ACTIVE_SITES } from '../content/town-growth.js';
 import { industryDefinition } from '../content/industries.js';
 import { stationDefinition } from '../content/stations.js';
 import { vehicleDefinition,vehicleInCampaign } from '../content/vehicles.js';
@@ -13,7 +14,7 @@ import {RAIL_TO_FORMATION_M,STATION_MAX_RELIEF_M} from '../rail/station-layout.j
 
 export const SAVE_LIMITS=Object.freeze({
   bytes:20_000_000,nodes:25_000,edges:25_000,stations:5_000,trains:2_000,routes:5_000,towns:5_000,industries:5_000,ledger:160_000,
-  demand:50_000,reservations:25_000,monthlyAccounts:10_000,objectives:1_000,vehicleIdsPerTrain:128,pathEdgesPerTrain:25_000,cargoLotsPerEntity:2_048,stopsPerRoute:512,spansPerEdge:2_048,terrainOperations:50_000,earthworkSections:2_048
+  demand:50_000,reservations:25_000,monthlyAccounts:10_000,objectives:1_000,vehicleIdsPerTrain:128,pathEdgesPerTrain:25_000,cargoLotsPerEntity:2_048,stopsPerRoute:512,spansPerEdge:2_048,terrainOperations:50_000,earthworkSections:2_048,buildingsPerTown:1_000
 });
 const record=(value:unknown):Record<string,unknown>|null=>typeof value==='object'&&value!==null&&!Array.isArray(value)?value as Record<string,unknown>:null;
 const limitedArray=(owner:Record<string,unknown>|null,key:string,limit:number,label:string):unknown[]=>{
@@ -33,7 +34,7 @@ function preflightEnvelope(value:unknown):void {
   const routes=limitedArray(state,'routes',SAVE_LIMITS.routes,'route');
   limitedArray(state,'towns',SAVE_LIMITS.towns,'town');limitedArray(state,'industries',SAVE_LIMITS.industries,'industry');
   limitedArray(company,'ledger',SAVE_LIMITS.ledger,'ledger entry');limitedArray(operations,'demand',SAVE_LIMITS.demand,'demand record');limitedArray(operations,'reservations',SAVE_LIMITS.reservations,'reservation');limitedArray(operations,'monthlyAccounts',SAVE_LIMITS.monthlyAccounts,'monthly account');limitedArray(operations,'completedObjectives',SAVE_LIMITS.objectives,'completed objective');
-  limitedRecord(operations,'trainServices',SAVE_LIMITS.trains,'train service');limitedRecord(operations,'infrastructure',SAVE_LIMITS.edges,'infrastructure record');limitedRecord(operations,'industryCycleTicks',SAVE_LIMITS.industries,'industry cycle');limitedRecord(operations,'townEconomy',SAVE_LIMITS.towns,'town economy');limitedRecord(state,'objectiveProgress',SAVE_LIMITS.objectives,'objective progress');
+  limitedRecord(operations,'trainServices',SAVE_LIMITS.trains,'train service');limitedRecord(operations,'infrastructure',SAVE_LIMITS.edges,'infrastructure record');limitedRecord(operations,'industryCycleTicks',SAVE_LIMITS.industries,'industry cycle');limitedRecord(operations,'townEconomy',SAVE_LIMITS.towns,'town economy');for(const item of Object.values(limitedRecord(operations,'townDevelopment',SAVE_LIMITS.towns,'town development'))){limitedArray(record(item),'sites',MAX_ACTIVE_SITES,'construction site per town');limitedArray(record(item),'buildings',SAVE_LIMITS.buildingsPerTown,'building per town');}limitedRecord(state,'objectiveProgress',SAVE_LIMITS.objectives,'objective progress');
   for(const item of stations)limitedArray(record(item),'storage',SAVE_LIMITS.cargoLotsPerEntity,'station cargo lot');
   for(const item of trains){const train=record(item);limitedArray(train,'vehicleIds',SAVE_LIMITS.vehicleIdsPerTrain,'vehicles per train');limitedArray(record(train?.motion),'path',SAVE_LIMITS.pathEdgesPerTrain,'path edge per train');limitedArray(train,'cargo',SAVE_LIMITS.cargoLotsPerEntity,'train cargo lot');}
   for(const item of routes)limitedArray(record(item),'stops',SAVE_LIMITS.stopsPerRoute,'route stop');
@@ -96,15 +97,28 @@ const stateV6Schema=z.strictObject({
 const stateV7Schema=stateV6Schema.extend({operations:operationsV7Schema,stations:z.array(stationSchema)});
 const stateV8Schema=stateV7Schema.extend({operations:operationsSchema});
 const stateV11Schema=stateV8Schema.extend({learning:learningSchema});
-const cargoKinds=z.enum(['passengers','mail','timber','lumber','coal','ore','steel','oil']);
-const regionalCargo=cargo.extend({kind:cargoKinds});
+const cargoKindsV12=z.enum(['passengers','mail','timber','lumber','coal','ore','steel','oil']);
+const cargoV12=cargo.extend({kind:cargoKindsV12});
 const companySchema=stateV6Schema.shape.company;
-const stateSchema=stateV11Schema.extend({
+const stateV12Schema=stateV11Schema.extend({
  company:companySchema.extend({ledger:z.array(companySchema.shape.ledger.element.extend({category:z.enum([...companySchema.shape.ledger.element.shape.category.options,'grant'])}))}),
+ stations:z.array(stationSchema.extend({storage:z.array(cargoV12)})),
+ trains:z.array(stateV6Schema.shape.trains.element.extend({cargo:z.array(cargoV12)})),
+ industries:z.array(stateV6Schema.shape.industries.element.extend({inventory:z.partialRecord(cargoKindsV12,nonnegative)})),
+ operations:operationsSchema.extend({delivered:operationsV5Schema.shape.delivered.extend({coal:nonnegative.optional(),ore:nonnegative.optional(),steel:nonnegative.optional(),oil:nonnegative.optional()})})
+});
+const cargoKinds=z.enum([...cargoKindsV12.options,'materials']),regionalCargo=cargo.extend({kind:cargoKinds});
+const siteSchema=z.strictObject({ordinal:nonnegative,slot:nonnegative,stage:z.union([z.literal(0),z.literal(1),z.literal(2)]),quarterDays:nonnegative,supplied:z.boolean(),year:nonnegative,replaces:z.boolean()});
+const townDevelopmentSchema=z.record(id('town'),z.strictObject({
+  growthPoints:nonnegative,materialStock:nonnegative,materialReceived:nonnegative,satisfaction:integer.min(0).max(1000),boardedToday:nonnegative,phase:z.union([z.literal(1),z.literal(2),z.literal(3),z.literal(4)]),
+  sites:z.array(siteSchema),buildings:z.array(z.strictObject({ordinal:nonnegative,slot:nonnegative,year:nonnegative,generation:nonnegative}))
+}));
+const stateSchema=stateV12Schema.extend({
+ daysPerYear:z.union([z.literal(360),z.literal(60)]),
  stations:z.array(stationSchema.extend({storage:z.array(regionalCargo)})),
  trains:z.array(stateV6Schema.shape.trains.element.extend({cargo:z.array(regionalCargo)})),
  industries:z.array(stateV6Schema.shape.industries.element.extend({inventory:z.partialRecord(cargoKinds,nonnegative)})),
- operations:operationsSchema.extend({delivered:operationsV5Schema.shape.delivered.extend({coal:nonnegative.optional(),ore:nonnegative.optional(),steel:nonnegative.optional(),oil:nonnegative.optional()})})
+ operations:stateV12Schema.shape.operations.extend({townDevelopment:townDevelopmentSchema,delivered:stateV12Schema.shape.operations.shape.delivered.extend({materials:nonnegative.optional()})})
 }) satisfies z.ZodType<GameState>;
 const stateV5Schema=stateV6Schema.extend({operations:operationsV5Schema});
 const stateV4Schema=stateV5Schema.omit({startingYear:true});
@@ -129,7 +143,8 @@ const planningSchema=z.strictObject({version:z.literal(1),current:draftSchema,pa
 const versionNineEnvelope=z.strictObject({schemaVersion:z.literal(9),gameVersion:z.literal('0.9.0'),state:stateV11Schema});
 const versionTenEnvelope=z.strictObject({schemaVersion:z.literal(10),gameVersion:z.literal('0.10.0'),state:stateV11Schema,planning:planningSchema});
 const versionElevenEnvelope=versionTenEnvelope.extend({schemaVersion:z.literal(11),gameVersion:z.literal('0.11.0')});
-const envelope=versionElevenEnvelope.extend({schemaVersion:z.literal(12),gameVersion:z.literal('0.12.0'),state:stateSchema});
+const versionTwelveEnvelope=versionElevenEnvelope.extend({schemaVersion:z.literal(12),gameVersion:z.literal('0.12.0'),state:stateV12Schema});
+const envelope=versionTwelveEnvelope.extend({schemaVersion:z.literal(13),gameVersion:z.literal('0.13.0'),state:stateSchema});
 export interface SaveDocument {state:GameState;planning:PlanningDraft|null}
 function validatePlanning(value:unknown,state:GameState):PlanningDraft|null {
  const planning=planningSchema.parse(value);if(!planning)return null;
@@ -209,6 +224,11 @@ export function validateState(value: unknown): GameState {
   for(const town of state.towns) {
     const economy=state.operations.townEconomy[town.id]!;if(economy.lumberReceivedToday>economy.lumberDelivered)throw new Error('Invalid town economy');
   }
+  if(Object.keys(state.operations.townDevelopment).sort().join('|')!==townIds.join('|'))throw new Error('Town development records must match towns');
+  for(const {sites,buildings} of Object.values(state.operations.townDevelopment)) {
+    const unique=(values:number[])=>new Set(values).size===values.length;
+    if(!unique(sites.map(site=>site.ordinal))||!unique(buildings.map(building=>building.ordinal))||sites.some(site=>!site.replaces&&buildings.some(building=>building.ordinal===site.ordinal)))throw new Error('Duplicate town building');
+  }
   if(new Set(state.operations.completedObjectives).size!==state.operations.completedObjectives.length)throw new Error('Duplicate objective completion');
   if(state.learning){if(new Set(state.learning.completedStages).size!==state.learning.completedStages.length)throw new Error('Duplicate tutorial stage');if(state.learning.baseline.passengersDelivered>state.operations.delivered.passengers||state.learning.baseline.ledgerEntries>state.company.ledger.length)throw new Error('Invalid tutorial baseline');state.learning.bound.stationIds.forEach(requireRef);requireRef(state.learning.bound.trainId);requireRef(state.learning.bound.routeId);}
   let cash=state.company.openingCash;
@@ -216,7 +236,7 @@ export function validateState(value: unknown): GameState {
   if(cash!==state.company.cash) throw new Error('Ledger does not reconcile');
   return state;
 }
-const emptyVersionTwoOperations=()=>{const {townEconomy:_,terrain:___,delivered,...previous}=emptyOperations();const {mail:__,...legacyDelivered}=delivered;return {...previous,delivered:legacyDelivered};};
+const emptyVersionTwoOperations=()=>{const {townEconomy:_,townDevelopment:____,terrain:___,delivered,...previous}=emptyOperations();const {mail:__,...legacyDelivered}=delivered;return {...previous,delivered:legacyDelivered};};
 export const migrations=new Map<number,(value:unknown)=>unknown>([
   [1,(value)=>{const legacy=legacyEnvelope.parse(value);return {schemaVersion:2,gameVersion:'0.2.0',state:{...legacy.state,operations:emptyVersionTwoOperations()}};}],
   [2,(value)=>{const previous=versionTwoEnvelope.parse(value);return {schemaVersion:3,gameVersion:'0.3.0',state:{...previous.state,operations:{...previous.state.operations,townEconomy:initialTownEconomy(previous.state.towns)}}};}],
@@ -228,9 +248,15 @@ export const migrations=new Map<number,(value:unknown)=>unknown>([
   [8,(value)=>{const previous=versionEightEnvelope.parse(value);return {schemaVersion:9,gameVersion:'0.9.0',state:{...previous.state,learning:null}};}],
   [9,(value)=>{const previous=versionNineEnvelope.parse(value);return {...previous,schemaVersion:10,gameVersion:'0.10.0',planning:null};}],
   [10,(value)=>{const previous=versionTenEnvelope.parse(value);for(const operation of previous.state.operations.terrain.operations)if(operation.kind==='station-pad'){if(Math.abs(operation.targetElevationM-operation.center.y)>.001)throw new Error('Invalid legacy station terrain operation');operation.targetElevationM-=RAIL_TO_FORMATION_M;}return {...previous,schemaVersion:11,gameVersion:'0.11.0'};}],
-  [11,(value)=>({...versionElevenEnvelope.parse(value),schemaVersion:12,gameVersion:'0.12.0'})]
+  [11,(value)=>({...versionElevenEnvelope.parse(value),schemaVersion:12,gameVersion:'0.12.0'})],
+  [12,(value)=>{
+    const previous=versionTwelveEnvelope.parse(value),{operations,towns}=previous.state,townDevelopment=initialTownDevelopment(towns);
+    // A town that is served when the save is loaded starts close to its first building site.
+    for(const town of towns)if((operations.townEconomy[town.id]?.connectedDays??0)>0)townDevelopment[town.id]!.growthPoints=FIRST_SERVICE_POINTS;
+    return {...previous,schemaVersion:13,gameVersion:'0.13.0',state:{...previous.state,daysPerYear:360,operations:{...operations,townDevelopment}}};
+  }]
 ]);
-export function serialize(state:GameState,planning:PlanningDraft|null=null):string { return JSON.stringify({schemaVersion:12,gameVersion:'0.12.0',state:validateState(state),planning:validatePlanning(planning,state)}); }
+export function serialize(state:GameState,planning:PlanningDraft|null=null):string { return JSON.stringify({schemaVersion:13,gameVersion:'0.13.0',state:validateState(state),planning:validatePlanning(planning,state)}); }
 export function deserialize(json:string):GameState {return deserializeDocument(json).state;}
 export function deserializeDocument(json:string):SaveDocument {
   if(json.length>SAVE_LIMITS.bytes||new TextEncoder().encode(json).byteLength>SAVE_LIMITS.bytes) throw new Error('Save exceeds 20 MB limit');
@@ -238,7 +264,7 @@ export function deserializeDocument(json:string):SaveDocument {
   preflightEnvelope(value);
   const header=z.object({schemaVersion:integer.positive()});
   let version=header.parse(value).schemaVersion;
-  if(version>12) throw new Error('Save was created by a newer game');
-  while(version<12) {const migrate=migrations.get(version);if(!migrate)throw new Error('Missing migration');value=migrate(value);const next=header.parse(value).schemaVersion;if(next!==version+1)throw new Error('Migration must advance exactly one schema version');version=next;}
+  if(version>13) throw new Error('Save was created by a newer game');
+  while(version<13) {const migrate=migrations.get(version);if(!migrate)throw new Error('Missing migration');value=migrate(value);const next=header.parse(value).schemaVersion;if(next!==version+1)throw new Error('Migration must advance exactly one schema version');version=next;}
   const parsed=envelope.parse(value),state=validateState(parsed.state);return {state,planning:validatePlanning(parsed.planning,state)};
 }
