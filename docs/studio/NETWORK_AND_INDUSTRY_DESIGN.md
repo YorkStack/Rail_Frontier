@@ -618,3 +618,153 @@ Not to build:
 - Industry ownership, industry construction by the player, prices that follow supply and demand.
 - Closing industries or removing track as an event.
 - Road vehicles that carry cargo. Carts and lorries stay scenery.
+
+## H. Harbours, shipping and fishing (addendum)
+
+### H.1 What exists today
+
+- Rhine and Tyne each have three water-side industries: a coal wharf (Rhine only, a source), an oil terminal (source) and the export harbour `freight-port` (sink for steel and oil). `addRegionalIndustries` places them with a shore test: land 2 m above water, water within 200 m, slope below 16%.
+- The renderer draws them as a warehouse with crates, a static crane and a barge (`regional-placement.ts`). Nothing moves and no ship ever calls.
+- Boats exist only as staffage with the role `mooring`: rowing boat, steam launch, Rhine passenger steamer, Tyne tug (`staffage-placement.ts`). Water has reflection and waves.
+- Norway has no harbour and Arizona has no navigable water.
+- Section C adds the Tyne coal staith as the first Tyne chain and the `any` sink mode.
+
+### H.2 Design
+
+A harbour is an industry site on the shore where cargo leaves or enters the map. The railway serves it like any other industry. Ships are traffic the player watches and never controls.
+
+- Export quay: an `any` sink. It pays the normal freight fare plus an export bonus per unit, and its store limits how much it takes.
+- Import quay: a source for cargo the region lacks. It pays the plain freight fare when the railway delivers the cargo inland.
+- Fishing harbour: a source of the new cargo `fish`. Towns accept fish as food, one for one, in the food store of section C.3. Fish does not spoil in this version; the town's 7-day store is the only limit. A cannery (from 1920, P2) turns fish 10 into food 12.
+- Ships call in step with the cargo handled. A ship arrives on a fixed lane, moors, the cranes work, and it leaves. On the Rhine the same lane carries barges and the existing steamer as scenery between calls.
+
+Export and import sites are separate industry records that share one quay, as the Rhine wharf, terminal and harbour already are. The player sees one card, "Hafen Fjellhavn", with an export and an import list.
+
+| Region | Export (sink) | Import (source) | Fishing |
+|---|---|---|---|
+| Norway | Fjellhavn: lumber, stone, goods, later paper | Fjellhavn: coal, produce (grain) | Sundvik fishing harbour |
+| Middle Rhine | River port: steel, materials, goods (existing `freight-port`) | Coal wharf and oil terminal (exist), produce | none |
+| Tyne & Wear | Coal staith: coal. Harbour: steel, goods | Ore from 1960 (C.8), produce | North Shields fish quay |
+| Arizona | none | none | none |
+
+The first freight chain per region does not change: forest to sawmill in Norway, brickworks on the Rhine, colliery to staith on the Tyne. Harbours are the second step: they give lumber, steel and goods a buyer that does not depend on town size, and they feed towns that have no farm.
+
+### H.3 Rules
+
+Recipes at level 1, per cycle of 1,200 ticks:
+
+| Definition | Mode | Inputs taken | Outputs | Store |
+|---|---|---|---|---|
+| `harbour-export` | `any` | coal 20, ore 20, stone 20, lumber 14, steel 12, goods 8, materials 12, paper 10 (only the kinds in the region table) | | 600 |
+| `harbour-import` | | | per region table: coal 10, ore 10, produce 10 | 400 |
+| `fishing-harbour` | | | fish 14 | 300 |
+| `cannery` (P2) | `all` | fish 10 | food 12 | 300 |
+
+- Export bonus per delivered unit, added to the freight income of the same delivery: coal 6, ore 6, stone 4, materials 6, lumber 10, paper 14, steel 18, goods 20. The cap is the store: when it is full the harbour accepts nothing until the next cycle empties it.
+- Imports run at half the rate of a local producer and carry no bonus, so a local mine or farm stays the better source.
+- Levels follow C.7 with the cycle share as the score. Level 2 and 3 take and deliver 1.5 and 2.25 times as much and add a second and third berth.
+- Fish: towns count fish toward the food need `population / 200`. The delivery bonus is the food bonus of 10.
+- Wagons: `fish` rides in the covered van (24) and the Fjord freight wagon (30).
+- Ship calls are a function of a saved counter and need no state of their own. One shipload is 120 units. With `f = (totalHandled mod 120) / 120`, the lane is empty for `f < 0.4`, a ship approaches from 0.4 to 0.5, lies at the quay with working cranes from 0.5 to 1, and leaves when `f` wraps. A reload shows the same ship in the same place. If cargo stops, the ship waits at the quay.
+
+Siting, in `industry-siting.ts`:
+
+| Rule | Value |
+|---|---|
+| Quay strip | 120 by 25 m (fishing harbour 60 by 20 m), slope below 3%, 1.5 to 3 m above water |
+| Depth at the quay | at least 3 m (water level minus heightfield) along the quay line, 40 m out |
+| Shelter | open water in at most 150° of the horizon within 2 km; fishing harbours prefer bays |
+| Lane | a path over water cells at least 5 m deep (2 m for fishing boats and Rhine barges) from the quay to a map edge, found once by breadth-first search and cached; no lane, no harbour |
+| Rail access | a rail side of 150 by 12 m behind the quay, and a ground route without bridge or tunnel from it to the nearest town, tested with the terrain walk of "Suggest a route" |
+| Distance | 400 to 2,500 m from a town centre; 250 m from other sites, except the records of the same quay |
+
+Station relation: a harbour within a station's catchment is served there with the per-stop limit of B.4. The harbour siding is the private siding of section B ("Gleis anschließen", 240 units per stop) and ends on the quay's rail side.
+
+Eras:
+
+| Era | Ships | Cranes | Fishing |
+|---|---|---|---|
+| 1900 | Steam coaster, sailing ketch | Wooden derrick, hand hoist | Open boats, drying racks |
+| 1920 | Steam coaster | Steam crane on rails | Steam drifter, smokehouse, cannery |
+| 1960 | Motor coaster | Level-luffing portal crane | Trawler, ice works |
+| 1980 | Container feeder | Gantry; a level 3 harbour and a station freight yard beside it become a container terminal (per-stop limit 600 for goods and food) | Stern trawler |
+
+### H.4 Data and schema
+
+Schema 22 in the list of this document (merge order decides the real number). It adds `fish` to `CargoKind`, the four definitions, and a harbour record:
+
+```ts
+// operations.harbours
+{key:string;townId:Id<'town'>|null;industryIds:Id<'industry'>[];quayAngleRad:number;totalHandled:number}[]
+```
+
+`totalHandled` rises with every unit an export record consumes or an import or fishing record ships. Migration: on the Rhine and the Tyne the existing wharf, terminal and `freight-port` records get one harbour record each at their saved positions, and `freight-port` switches to the `harbour-export` recipe of its region. Norway and running companies get new sites through the migration siting of C.5. Lanes are derived from terrain and site and are not saved. No command is needed.
+
+### H.5 Rendering and assets
+
+- New `src/world/ship-lanes.ts` (pure lane search) and `src/rendering/works/harbour.ts`. A ship moves along its lane by one matrix write per frame, and only while it is under way; at most three ships move in a view. This is the one exception to the rule of no per-frame script, and it costs less than a train. Hull motion is the `bob` kind.
+- Cranes use the section D kinds: slew is `swing_jib`, luffing is `swing_boom`, hoist is `slide_hook`. They run while a ship lies at the quay and the harbour is active, and freeze otherwise.
+- Quay stockpiles use `reveal` with the export store. Fishing boats lie at the pier when the store is full and are out on the lane otherwise.
+- Budgets: ships 4,000 and 700 triangles, quay 6,000 and 900, one material each, 256 px textures. A harbour view adds at most 4 calls on top of D.4.
+
+| Priority | ID | Nodes | Credits |
+|---|---|---|---|
+| H-P1 | `shared-harbour-quay-1900-1` (quay wall, warehouse, 120 x 25 m) | `swing_door`, `reveal_pile_1` to `_4`, `rail_side` | 10 |
+| H-P1 | `shared-harbour-crane-1900` (number 29 of the P1 list; add `swing_boom`) | `swing_jib`, `swing_boom`, `slide_hook`, `steam_origin_1` | counted in P1 |
+| H-P1 | `shared-ship-coaster-1900` (45 m) | `bob_hull`, `smoke_origin_1` | 10 |
+| H-P1 | `norway-fishing-harbour-1900-1` (pier, sheds, drying racks) | `rail_side`, `smoke_origin_1` | 8 |
+| H-P1 | `tyne-fish-quay-1900-1` (brick sheds, slipway) | `rail_side`, `smoke_origin_1` | 8 |
+| H-P1 | `shared-fishing-boat-1900` | `bob_hull` | 8 |
+| H-P1 | `shared-fish-crates` | `reveal_pile_1` to `_3` | 6 |
+| H-P2 | `shared-ship-ketch-1900`, `shared-harbour-crane-1930` (steam), `shared-cannery-1930-1`, `shared-ship-coaster-1960`, `shared-trawler-1960` | | about 45 |
+| H-P3 | Container gantry, feeder ship, container stacks, stern trawler | | about 35 |
+
+H-P1 is 6 new models and about 50 to 60 credits with repeats. It comes out of the 250 left after P1, which leaves about 190 for P2. The Rhine reuses `rhine-barge`, `rhine-passenger-steamer` and `rhine-warehouse`; the Tyne reuses `tyne-steam-tug`.
+
+### H.6 Slice H1 "Hafen + Fischerei"
+
+| Part | Start | Owner | Files | Effort |
+|---|---|---|---|---|
+| H1a lanes, ship sequence, cranes | after D0, parallel to anything | Industry rendering | new `world/ship-lanes.ts`, `rendering/works/harbour.ts` | M |
+| H-P1 models | after P1 models 10 to 17 | Artist | specs, packs | M |
+| H1b simulation, siting, card, schema 22 | after I3 (needs `any` sinks, `food`, the siting module) | Industry sim | `content/industries.ts`, `industry-siting.ts`, `transfer.ts` (bonus, fish as food), `ui/industry-status.ts`, `save.ts` | M |
+
+The player can then carry lumber from the Sundvik sawmill to Fjellhavn harbour, watch a coaster come up the fjord, moor and be loaded by the crane, and bring fish from the fishing harbour to Granli as food. Tests: lane search is identical for the same seed and never crosses land; every harbour has a ground route; `any` export takes one cargo alone and stops at the store cap; bonus is paid once; ship phase is the same before and after save and load; fish fills the town food store and never exceeds it; migration keeps Rhine and Tyne positions and cash.
+
+Risks: no valid quay in a narrow fjord arm (the site is skipped and reported, as in C.5); exports make freight too rich (bonus is a balance value, checked in the 360-day run); ships clip the shore at low tiers (lane keeps 20 m from land cells).
+
+## I. Advisor hooks (addendum)
+
+The advisor of the bank stream ranks opportunities and feeds the loan decision. The systems of this document give it facts through pure functions. They read state, write nothing, return whole numbers, and each must stay below 1 ms so that the advisor can call all of them once a day. They quote costs but leave income to the advisor's forecast. Each lives in the file of its owner.
+
+Saved inputs they need: `operations.lineStats[routeId].heldTicks` (30 daily buckets, written by the dispatcher for the hold reasons `line` and `loop`; added to schema 15), `operations.stationStats` (schema 16), `operations.industryState` (schema 17) and `operations.harbours` (schema 22).
+
+```ts
+// src/simulation/dispatch-stats.ts (network programmer)
+lineDelay(state):{routeId:Id<'route'>;trains:number;capacity:number;heldTrainHours30d:number;worstSection:{from:Id<'node'>;to:Id<'node'>;lengthM:number}}[]
+passingLoopProposal(state,terrain,routeId):{edgeId:Id<'edge'>;atDistanceM:number;side:1|-1;usableLengthM:number;cost:Money}|{reason:string}
+// src/simulation/station-advice.ts (station programmer)
+stationTrackBenefit(state,terrain,stationId):{platformWaitTicks10d:number;trainsCalling:number;option:'track'|'bay'|null;cost:Money;reason:string|null}
+freightLeftBehind(state,stationId):{units10d:Partial<Record<CargoKind,number>>;limitPerStop:number;nextModule:'goods-shed'|'freight-yard'|null;cost:Money}
+sidingProposal(state,terrain,industryId):{lengthM:number;cost:Money;limitPerStop:240}|{reason:string}
+// src/simulation/industry-forecast.ts (industry-sim programmer)
+industryPotential(state,industryId):{level:1|2|3;score:number;served:boolean;producedPerDay:number;shippedPerDay:number;unservedPerDay:number;nextLevelPerDay:number|null;daysToNextLevel:number|null;blocker:'inputs'|'storage'|null}
+freightPotential(state,stationIds:Id<'station'>[]):{kind:CargoKind;unitsPerDay:number;farePerUnit:Money;limitedBy:'source'|'sink'|'wagons'}[]
+townSupplyGap(state,townId):{kind:'food'|'goods'|'materials';neededPerDay:number;deliveredPerDay:number}[]
+harbourCapacity(state,harbourKey):{exports:{kind:CargoKind;freePerDay:number;bonusPerUnit:Money}[];imports:{kind:CargoKind;availablePerDay:number}[]}
+```
+
+| Opportunity type | Facts used | Message to the player |
+|---|---|---|
+| `build-loop` | `lineDelay`, `passingLoopProposal` | "Zwischen Sundvik und Granli warten Züge 14 Stunden im Monat. Eine Ausweiche für 62.000 macht die Strecke frei." |
+| `expand-station-track` | `stationTrackBenefit` | "In Sundvik stehen Züge vor dem Bahnhof. Ein zweites Gleis für 85.000 lässt zwei Züge gleichzeitig halten." |
+| `add-freight-module` | `freightLeftBehind` | "In Granli blieben in 10 Tagen 140 Stämme liegen. Ein Güterschuppen für 40.000 verdoppelt die Ladung pro Halt." |
+| `connect-industry` | `industryPotential` (not served), `freightPotential` | "Das Sägewerk Sundvik hat keinen Bahnanschluss. Eine Strecke dorthin bringt bis zu 14 Bretter am Tag." |
+| `connect-siding` | `sidingProposal`, `freightLeftBehind` | "Ein Anschlussgleis zur Zeche für 48.000 lädt dreimal so viel pro Halt." |
+| `strengthen-line` | `industryPotential` (unserved output), `freightPotential` limited by wagons | "Im Wald Granli warten täglich 12 Stämme. Ein weiterer Güterwagen holt sie ab." |
+| `grow-industry` | `industryPotential` (days to next level) | "Das Stahlwerk erreicht in 20 Tagen Stufe 2, wenn die Kohle weiter pünktlich kommt." |
+| `supply-town` | `townSupplyGap`, `freightPotential` | "St. Goar fehlen täglich 12 Lebensmittel. Die Genossenschaft bei Boppard kann sie liefern." |
+| `export-via-harbour` | `harbourCapacity`, `industryPotential` | "Der Hafen Fjellhavn nimmt täglich 14 Bretter mehr ab und zahlt 10 Zuschlag je Stück." |
+| `import-for-town` | `harbourCapacity`, `townSupplyGap` | "Im Hafen liegt Getreide für Granli. Eine Güterlinie bringt es in die Stadt." |
+
+For the bank, `freightPotential` and `harbourCapacity` are the freight side of a loan plan, and `lineDelay` is a reason to finance a loop on a line that already earns. The advice cards of section B stay the place where the player first meets track 2 and the goods shed. Once the advisor ships, it takes over the wording and the ranking, and `stationAdvice` only supplies the facts above, so the player never gets the same hint from two voices.
