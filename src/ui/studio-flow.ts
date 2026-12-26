@@ -13,6 +13,7 @@ import {currentGoal,rewardEvents,rewardSnapshot,type RewardEvent,type RewardSnap
 import {suggestRoute,type RouteSuggestion} from './suggest-route.js';
 import {nextLessonTown,tutorialPrompt} from './tutorial.js';
 import {createBankFlow,type BankFlowHost} from './bank-flow.js';
+import {createAdvisorFlow} from './bank-advisor.js';
 import './studio-flow.css';
 
 /** Everything the beginner flow needs from the shell. The shell keeps owning state, tools and camera. */
@@ -154,7 +155,9 @@ export function createStudioFlow(host:StudioFlowHost) {
     if(plan.kind==='need-stations'){openStationTool();return;}if(plan.kind==='need-track'){host.openPlanner();sync();return;}
     const offer=offerOf(plan);if(offer&&offer.kind==='ready')startOffer(offer,host.dispatch);
   };
-  const bank=createBankFlow({...host,trainOffer:()=>!office.hidden&&office.dataset.mode!=='office'&&!quick.hidden?offerOf(plan):null,startService:startOffer});
+  // The adviser ranks what would pay; the bank quotes it. Both are silent during the guided introduction.
+  const advisor=createAdvisorFlow(host,()=>bank.words());
+  const bank=createBankFlow({...host,advice:()=>advisor.current(),trainOffer:()=>!office.hidden&&office.dataset.mode!=='office'&&!quick.hidden?offerOf(plan):null,startService:startOffer});
 
   // ---- money: starter aid, overdraft, busy line -------------------------------------------------
   const helpBox=(tool:string)=>make('div',{class:'money-help','data-tool':tool,'data-no-translate':'',hidden:''});
@@ -247,7 +250,7 @@ export function createStudioFlow(host:StudioFlowHost) {
   // ---- menu copy -----------------------------------------------------------------------------------
   setText(el('#new-game span'),'flow.menu.ride.title');setText(el('#new-game small'),'flow.menu.ride.copy');
 
-  function sync():void {host.refreshCash();renderCard();renderSuggest();renderQuick();bank.sync();renderMoney();renderRewards();renderGoals();}
+  function sync():void {host.refreshCash();renderCard();renderSuggest();renderQuick();bank.sync();advisor.sync();renderMoney();renderRewards();renderGoals();}
   const observer=new MutationObserver(()=>sync());for(const selector of ['#station-planner','#planner','#operations-panel'])observer.observe(el(selector),{attributes:true,attributeFilter:['hidden','data-phase','data-mode']});
   /** True when the action that is about to be announced has just earned a milestone banner: the banner is then the only voice. */
   const speaking=()=>{const before=spoken;renderRewards();return spoken!==before;};

@@ -33,7 +33,7 @@ export function bankNotices(before:BankSnapshot,after:BankSnapshot):BankNotice[]
     else if(now.missedInRow>was.missedInRow) {
       if(was.missedInRow<after.penaltyAt&&now.missedInRow>=after.penaltyAt)worst.push({kind:'penalty',amount:now.arrears,rest:now.owed});
       else if(was.missedInRow===0)worst.push({kind:'missed',amount:now.arrears,rest:now.owed});
-    } else if(now.monthsPaid>was.monthsPaid)paid+=Math.max(0,was.owed-now.owed)||now.instalment;
+    } else if(now.monthsPaid>was.monthsPaid)paid+=now.instalment*(now.monthsPaid-was.monthsPaid);
   }
   if(paid>0)notices.unshift({kind:'paid',amount:paid,rest});
   return [...notices,...worst];

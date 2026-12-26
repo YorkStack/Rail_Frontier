@@ -2,7 +2,7 @@ import {forecastRules} from '../content/bank.js';
 import {stationDefinition} from '../content/stations.js';
 import {unitFare} from '../content/tariffs.js';
 import {availableVehicles,vehicleDefinition} from '../content/vehicles.js';
-import type {GameState,Id,Money,Station} from '../domain/model.js';
+import type {GameState,Id,Money,Station,Town} from '../domain/model.js';
 import {dailyMailDemand} from '../domain/operations.js';
 import type {RailNetwork} from '../rail/graph.js';
 import {currentYear} from './calendar.js';
@@ -57,44 +57,60 @@ export interface ShuttleInput {
   from:Id<'station'>;to:Id<'station'>;consist:Consist;
   /** Daily upkeep this service adds: its train and whatever track and stations are new with it. */
   upkeepPerDay:Money;
-  /** Lets a caller that already knows which station serves which town skip the coverage rule (a line that is not built yet). */
-  coverage?:ReadonlyMap<Id<'town'>,Id<'station'>>;
-  /** Run length and speed limit for a line that is not built yet; otherwise the rail network gives them. */
-  run?:{lengthM:number;speedLimitMps:number};
+}
+export interface RunInput {
+  /** Towns at each end of the run. */
+  origins:readonly Town[];destinations:readonly Town[];
+  lengthM:number;
+  /** Seconds one run takes; see `runSeconds`. */
+  seconds:number;
+  consist:Consist;upkeepPerDay:Money;
+  /** Seats and mail space per day and direction that trains already running between the two ends offer. */
+  takenSeats?:number;takenMail?:number;
+}
+/** Seconds for one run over sections of the given length and speed limit, with this train. */
+export function runSeconds(sections:readonly {lengthM:number;speedLimitMps:number}[],consist:Consist):number {
+  const top=consistFigures(consist).maxSpeedMps;
+  return sections.reduce<number>((sum,section)=>sum+section.lengthM/(forecastRules.cruiseShare*Math.min(top,section.speedLimitMps)),forecastRules.turnaroundSeconds);
 }
 
-/** Expected monthly result of one train shuttling between two stations.
- * It reads the same daily demand, fares, running costs and upkeep the simulation charges and has no
- * random part. Returns null when no track joins the two stations and no planned run is given. */
-export function forecastShuttle(state:Readonly<GameState>,network:Pick<RailNetwork,'findPath'|'geometry'>|null,input:ShuttleInput):ShuttleForecast|null {
-  const from=state.stations.find(station=>station.id===input.from),to=state.stations.find(station=>station.id===input.to);
-  if(!from||!to||from.id===to.id)return null;
-  const train=consistFigures(input.consist);let lengthM=0,runSeconds=forecastRules.turnaroundSeconds;
-  if(input.run){lengthM=input.run.lengthM;runSeconds+=lengthM/(forecastRules.cruiseShare*Math.min(train.maxSpeedMps,input.run.speedLimitMps));}
-  else {
-    const path=network?.findPath(from.nodeId,to.nodeId);if(!path||path.length===0)return null;
-    for(const leg of path) {
-      const length=network!.geometry.get(leg.edgeId)!.lengthM,limit=state.railway.edges.find(edge=>edge.id===leg.edgeId)!.speedLimitMps;
-      lengthM+=length;runSeconds+=length/(forecastRules.cruiseShare*Math.min(train.maxSpeedMps,limit));
-    }
-  }
-  if(!(lengthM>0))return null;
+/**
+ * Expected result per 30 days of one train shuttling between two groups of towns. This is the one
+ * place that turns the demand model, the fares and the costs into a forecast: the planner's line, the
+ * bank and the adviser all call it. It has no random part.
+ */
+export function forecastRun(state:Readonly<GameState>,input:RunInput):ShuttleForecast {
+  const train=consistFigures(input.consist),{lengthM,origins,destinations}=input,seconds=input.seconds,takenSeats=input.takenSeats??0,takenMail=input.takenMail??0;
   // Forecasts are stated per 30 days in every calendar, like the bank's instalments.
-  const monthDays=FORECAST_DAYS,tripsPerMonth=monthDays*DAY_SECONDS/runSeconds,gapDays=Math.min(forecastRules.queueDays,2*runSeconds/DAY_SECONDS),runsPerDay=DAY_SECONDS/(2*runSeconds);
-  const coverage=input.coverage??townCoverage(state),townsAt=(station:Station)=>state.towns.filter(town=>coverage.get(town.id)===station.id),origins=townsAt(from),destinations=townsAt(to);
-  const daily=(a:typeof origins,b:typeof origins)=>a.reduce((sum,origin)=>{const allocation=dailyPassengerAllocations(origin,[...state.towns]);return sum+b.reduce((part,town)=>part+(allocation.get(town.id)??0),0);},0);
-  const dailyMail=(a:typeof origins,b:typeof origins)=>b.length===0?0:a.reduce((sum,town)=>sum+dailyMailDemand(town.population),0);
-  // Trains already running between the two stops take their share first.
-  let takenSeats=0,takenMail=0;
-  for(const other of state.trains){const route=state.routes.find(item=>item.id===other.routeId);if(!route||!route.stops.includes(from.id)||!route.stops.includes(to.id))continue;const figures=consistFigures(other);takenSeats+=figures.seats*runsPerDay;takenMail+=figures.mail*runsPerDay;}
+  const tripsPerMonth=FORECAST_DAYS*DAY_SECONDS/seconds,gapDays=Math.min(forecastRules.queueDays,2*seconds/DAY_SECONDS),runsPerDay=DAY_SECONDS/(2*seconds);
+  const daily=(a:readonly Town[],b:readonly Town[])=>a.reduce((sum,origin)=>{const allocation=dailyPassengerAllocations(origin,[...state.towns]);return sum+b.reduce((part,town)=>part+(allocation.get(town.id)??0),0);},0);
+  const dailyMail=(a:readonly Town[],b:readonly Town[])=>b.length===0?0:a.reduce((sum,town)=>sum+dailyMailDemand(town.population),0);
   const left=(demand:number,capacity:number)=>Math.max(0,demand-capacity),load=(demand:number,capacity:number,space:number)=>Math.min(space,left(demand,capacity)*gapDays);
   const out=daily(origins,destinations),back=daily(destinations,origins);
   const passengersPerTrip=(load(out,takenSeats,train.seats)+load(back,takenSeats,train.seats))/2;
   const mailPerTrip=(load(dailyMail(origins,destinations),takenMail,train.mail)+load(dailyMail(destinations,origins),takenMail,train.mail))/2;
   const income=Math.round(tripsPerMonth*(passengersPerTrip*unitFare('passengers',lengthM,state.campaignId)+mailPerTrip*unitFare('mail',lengthM,state.campaignId)));
-  const runningCost=Math.round(tripsPerMonth*lengthM/1000*train.runningCostPerKm),upkeep=monthDays*input.upkeepPerDay,cost=runningCost+upkeep;
+  const runningCost=Math.round(tripsPerMonth*lengthM/1000*train.runningCostPerKm),upkeep=FORECAST_DAYS*input.upkeepPerDay,cost=runningCost+upkeep;
   const dailyPassengers=left(out,takenSeats)+left(back,takenSeats),dailyLeftBehind=left(out,takenSeats+train.seats*runsPerDay)+left(back,takenSeats+train.seats*runsPerDay);
-  return {lengthM,runSeconds,tripsPerMonth,passengersPerTrip,mailPerTrip,dailyPassengers,dailyLeftBehind,income,runningCost,upkeep,cost,profit:Math.round(forecastRules.incomeCaution*income)-cost,towns:new Set([...origins,...destinations].map(town=>town.id)).size};
+  return {lengthM,runSeconds:seconds,tripsPerMonth,passengersPerTrip,mailPerTrip,dailyPassengers,dailyLeftBehind,income,runningCost,upkeep,cost,profit:Math.round(forecastRules.incomeCaution*income)-cost,towns:new Set([...origins,...destinations].map(town=>town.id)).size};
+}
+
+/** Seats and mail space per day and direction of the trains that already run between two stations, given one run's seconds. */
+export function servedCapacity(state:Readonly<GameState>,from:Id<'station'>,to:Id<'station'>,seconds:number,except:Id<'train'>|null=null):{seats:number;mail:number;trains:number} {
+  let seats=0,mail=0,trains=0;const runsPerDay=DAY_SECONDS/(2*seconds);
+  for(const other of state.trains){if(other.id===except)continue;const route=state.routes.find(item=>item.id===other.routeId);if(!route||!route.stops.includes(from)||!route.stops.includes(to))continue;const figures=consistFigures(other);seats+=figures.seats*runsPerDay;mail+=figures.mail*runsPerDay;trains++;}
+  return {seats,mail,trains};
+}
+
+/** Forecast for one more train between two stations that track already joins; null when it does not.
+ * A planned line is forecast on a trial copy of the state that contains it. `except` leaves one running train out, to ask what that train itself earns. */
+export function forecastShuttle(state:Readonly<GameState>,network:Pick<RailNetwork,'findPath'|'geometry'>,input:ShuttleInput,except:Id<'train'>|null=null):ShuttleForecast|null {
+  const from=state.stations.find(station=>station.id===input.from),to=state.stations.find(station=>station.id===input.to);
+  if(!from||!to||from.id===to.id)return null;
+  const path=network.findPath(from.nodeId,to.nodeId);if(!path||path.length===0)return null;
+  const sections=path.map(leg=>({lengthM:network.geometry.get(leg.edgeId)!.lengthM,speedLimitMps:state.railway.edges.find(edge=>edge.id===leg.edgeId)!.speedLimitMps})),seconds=runSeconds(sections,input.consist);
+  const coverage=townCoverage(state),townsAt=(station:Station)=>state.towns.filter(town=>coverage.get(town.id)===station.id),taken=servedCapacity(state,from.id,to.id,seconds,except);
+  return forecastRun(state,{origins:townsAt(from),destinations:townsAt(to),lengthM:sections.reduce((sum,section)=>sum+section.lengthM,0),seconds,consist:input.consist,upkeepPerDay:input.upkeepPerDay,takenSeats:taken.seats,takenMail:taken.mail});
 }
 
 /** Months until the cautious monthly result has earned back the price; null when it never does. */

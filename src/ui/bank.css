@@ -49,3 +49,21 @@
 #bank-office button:disabled{opacity:.45;cursor:not-allowed}
 .bank-repay-actions{display:flex;flex-wrap:wrap;gap:8px}.bank-repay-actions button{flex:1 1 140px}
 #bank-help p{margin-top:6px!important}
+
+/* The adviser */
+#advisor-office[hidden],#advisor-office [hidden],#advisor-hint[hidden]{display:none!important}
+#advisor-office p{margin:0 0 8px!important;color:#d4dfcf;font-size:var(--t-small)!important;line-height:1.45!important}
+#advisor-office p.office-heading{color:var(--gold)!important}
+#advisor-top{margin:0 0 10px;padding:12px;border:1px solid #e0c58d80;border-radius:var(--r-s);background:var(--panel-sunk)}
+#advisor-top #advisor-top-text{color:#f1eedc!important;font-size:var(--t-body)!important}
+#advisor-office .warning{color:#ffd2c0!important}
+#advisor-office [data-funding=loan],#advisor-office [data-funding=cash]{color:var(--good)!important}#advisor-office [data-funding=refused]{color:#ffd2c0!important}
+#advisor-office :is(#advisor-top-funding,small):empty{display:none}
+#advisor-office button{width:100%;min-height:44px;padding:0 12px;border:1px solid var(--line-strong);border-radius:var(--r-s);background:none;color:var(--ink);font-size:var(--t-small);font-weight:600}
+#advisor-office button.gold{border-color:#e0c58d;background:#e0c58d;color:#294238}#advisor-office button.gold:hover{background:#ebd79f}#advisor-office button:not(.gold):hover{background:#dce4ce1a}
+#advisor-office button:focus-visible,#advisor-office summary:focus-visible,#advisor-hint:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#advisor-more summary{min-height:32px;cursor:pointer;color:#f0dfae;font-size:var(--t-small)}
+#advisor-list{margin:6px 0 0;padding:0;list-style:none}#advisor-list li{padding:10px 0;border-top:1px solid var(--line)}#advisor-list small{display:block;margin:0 0 8px;font-size:var(--t-meta)}
+#advisor-hint{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--gold);border-radius:var(--r-s);background:var(--panel);color:#f0dfae;font-size:var(--t-small)}
+#advisor-hint b{font-weight:600}@media(max-width:1300px){#advisor-hint b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+#bank-rules .bank-advice{color:#f1eedc}

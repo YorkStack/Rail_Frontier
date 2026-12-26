@@ -12,6 +12,8 @@ import {ECONOMY_INTERVAL_TICKS} from '../simulation/clock.js';
 import {financeStatus} from '../simulation/finance.js';
 import {starterAidStatus} from '../simulation/starter-aid.js';
 import {bankNotices,bankSnapshot,type BankSnapshot} from './bank-notices.js';
+import {adviceForStations,type Opportunity} from '../simulation/advisor.js';
+import {opportunityText,type AdvisorWords} from './bank-advisor-text.js';
 import type {QuickServiceOffer} from './quick-service.js';
 import './bank.css';
 
@@ -32,6 +34,8 @@ export interface BankFlowHost {
   /** The train the office card offers right now, and a way to start it with another purchase step. */
   trainOffer():QuickServiceOffer|null;
   startService(offer:QuickServiceOffer,dispatch:(command:GameCommand)=>CommandResult):boolean;
+  /** The adviser's current list; the bank quotes its view of the planned line. */
+  advice():readonly Opportunity[];
 }
 
 const el=<T extends HTMLElement=HTMLElement>(selector:string)=>document.querySelector<T>(selector)!;
@@ -52,6 +56,9 @@ export function createBankFlow(host:BankFlowHost) {
   const monthly=()=>host.state().daysPerYear===360,per=()=>t(monthly()?'bank.per.month':'bank.per.days');
   const rateText=(rateBp:number)=>monthly()?t('bank.fact.rate.value',{rate:`${number(rateBp/100,{maximumFractionDigits:2})} %`}):t('bank.fact.rate.days',{rate:`${number(rateBp/1200,{maximumFractionDigits:2})} %`});
   const months=(count:number)=>t(monthly()?'bank.term.months':'bank.term.periods',{count});
+  const payback=(count:number)=>monthly()?count>36?t('bank.payback.years',{years:Math.round(count/12)}):t('bank.payback',{count}):t('bank.term.days',{count:count*30});
+  /** The words the adviser shares with the bank, so both speak of the same period. */
+  const words=():AdvisorWords=>({per:per(),term:payback});
   const lineName=(ids:readonly Id<'station'>[])=>ids.length>=2?ids.map(id=>host.stationName(id)).join(' ↔ '):'';
 
   // ---- pricing a plan, once per plan ------------------------------------------------------------
@@ -153,6 +160,7 @@ export function createBankFlow(host:BankFlowHost) {
       t('bank.rule.longest',{term:months(longest),most:money(limits.max[longest]!)}),
       t('bank.rule.growth')
     ].map(text=>make('li',{},text)));
+    const tip=application.kind==='track'?adviceForStations(host.advice(),state,figures.stationIds):null;if(tip)rules.prepend(make('li',{class:'bank-advice'},t('bank.rule.advisor',{reason:opportunityText(tip,money,words())})));
     const schedule=el('#bank-schedule');show(schedule,lending);
     if(decision.kind==='rejected') {
       put(el('#bank-verdict'),`${reasonText(decision,figures)} ${hintText(decision)}`);
@@ -257,5 +265,5 @@ export function createBankFlow(host:BankFlowHost) {
   function sync():void {renderAsk();renderCard();renderOffice();renderNotices();}
   /** The founder loan is the safety net: it is not offered beside a loan the bank would give for the open plan. */
   const prefersLoan=(tool:string)=>open()&&lends.get(tool)===true;
-  return {sync,prefersLoan,open};
+  return {sync,prefersLoan,open,words};
 }
