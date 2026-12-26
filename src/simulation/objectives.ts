@@ -1,7 +1,9 @@
 import { norway } from '../content/norway.js';
 import {europeCampaigns} from '../content/europe.js';
 import type { CampaignDefinition, GameState, Id } from '../domain/model.js';
+import { townPhaseFor } from '../domain/operations.js';
 import { townCoverage } from './coverage.js';
+import { completedBuildings } from './town-development.js';
 
 const fjordStudy:CampaignDefinition={...norway,id:'fjord-study',title:'The Northern Line'};
 const registry=new Map<string,CampaignDefinition>([norway,fjordStudy,europeCampaigns.rhine,europeCampaigns.tyne].map(campaign=>[`${campaign.id}@${campaign.version}`,campaign]));
@@ -21,8 +23,9 @@ function connectedCoveredTowns(state:GameState):number {
 export function evaluateObjectives(state:GameState):void {
   const campaign=registry.get(`${state.campaignId}@${state.campaignVersion}`);if(!campaign)return;
   const revenue=state.operations.monthlyAccounts.reduce((sum,account)=>sum+account.revenue,0),operating=state.operations.monthlyAccounts.reduce((sum,account)=>sum+account.operatingCost,0);
+  const towns=state.towns.filter(town=>state.operations.townDevelopment[town.id]);
   for(const objective of campaign.objectives) {
-    const progress=objective.type==='connectTowns'?connectedCoveredTowns(state):objective.type==='deliverPassengers'?state.operations.delivered.passengers:objective.type==='deliverFreight'?(['timber','lumber','coal','ore','steel','oil'] as const).reduce((sum,kind)=>sum+(state.operations.delivered[kind]??0),0):Math.max(0,revenue-operating);
+    const progress=objective.type==='connectTowns'?connectedCoveredTowns(state):objective.type==='deliverPassengers'?state.operations.delivered.passengers:objective.type==='deliverFreight'?(['timber','lumber','coal','ore','steel','oil','materials'] as const).reduce((sum,kind)=>sum+(state.operations.delivered[kind]??0),0):objective.type==='completeBuildings'?towns.reduce((sum,town)=>sum+completedBuildings(state,state.operations.townDevelopment[town.id]!),0):objective.type==='townPhase'?towns.reduce((sum,town)=>sum+Math.max(0,state.operations.townDevelopment[town.id]!.phase-townPhaseFor(campaign.towns.find(item=>item.id===town.id)?.population??town.population)),0):Math.max(0,revenue-operating);
     state.objectiveProgress[objective.id]=progress;
     if(progress>=objective.target&&!state.operations.completedObjectives.includes(objective.id))state.operations.completedObjectives.push(objective.id);
   }

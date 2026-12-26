@@ -4,7 +4,7 @@ import {norwayV2WorldProfile} from '../world/norway-v2.js';
 import {norwayV3WorldProfile} from '../world/norway-v3.js';
 import {norwayV2WorldGenerator,norwayV3WorldGenerator} from '../world/norway-generators.js';
 const seed=140919;
-const objectives:CampaignDefinition['objectives']=[{id:'first-connection',type:'connectTowns',target:2},{id:'first-passengers',type:'deliverPassengers',target:200},{id:'profitable-railway',type:'operatingProfit',target:1000000}];
+const objectives:CampaignDefinition['objectives']=[{id:'first-connection',type:'connectTowns',target:2},{id:'first-passengers',type:'deliverPassengers',target:200},{id:'profitable-railway',type:'operatingProfit',target:1000000},{id:'town-buildings',type:'completeBuildings',target:5},{id:'town-phase',type:'townPhase',target:1}];
 export const norwayV2:CampaignDefinition={
   id:'norwegian-fjords',version:2,title:'Norwegian Fjords',startingYear:1900,startingCash:250_000_000,
   world:{seed,widthM:norwayV2WorldProfile.widthM,depthM:norwayV2WorldProfile.depthM,cellM:norwayV2WorldProfile.cellM,generatorVersion:2,biomeId:norwayV2WorldProfile.biomeId},
