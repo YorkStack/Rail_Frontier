@@ -1,46 +1,85 @@
-import type {RoadRegion} from './road-look.js';
+import {textHash,type RoadRegion} from './road-look.js';
+import {defaultTownStyle,type RoadRole,type TownStyle} from './settlement-paths.js';
 import type {GameState} from '../domain/model.js';
-export interface Plot {x:number;z:number;townId:string|null;footprintRadiusM?:number}
+export interface Plot {
+ x:number;z:number;townId:string|null;footprintRadiusM?:number;y?:number;
+ /** Built after the founding of the town. Such plots never shape the street network. */
+ late?:boolean;
+}
 export type RoadSurface=import('./settlement-era.js').SurfaceKind;
 interface Point {x:number;z:number}
-export interface VillageRoad {points:Point[];width:number;surface:RoadSurface;townId?:string;id?:string;role?:import('./settlement-paths.js').RoadRole;bendM?:number}
+export interface VillageRoad {points:Point[];width:number;surface:RoadSurface;townId?:string;id?:string;role?:RoadRole;bendM?:number}
 /** Art-direction eras: paving reaches town streets first; farm access remains unpaved. */
 /** Changes whenever streets may look different; the renderer compares it to decide on a rebuild. */
 export {roadEraKey as streetEra} from './road-look.js';
 export function roadRegion(biomeId:string|undefined,southwest=false):RoadRegion {return southwest||biomeId==='southwest'?'arizona':biomeId==='rhine'||biomeId==='tyne'?biomeId:'norway';}
 /** Granli and its like: farms around yards, lanes stay unpaved. */
 export const isFarmTown=(region:RoadRegion,townIndex:number):boolean=>region==='norway'&&townIndex===1;
+export function townStyle(region:RoadRegion,farm:boolean):TownStyle {
+ switch(region){
+  case 'arizona':return {...defaultTownStyle,laneWidth:5,joinPull:[0,.14]};
+  case 'rhine':return {...defaultTownStyle,bendM:3.4,laneWidth:4,serveM:27,shortcuts:5,square:'square'};
+  case 'tyne':return {...defaultTownStyle,bendM:1.5,laneWidth:4.6,serveM:30,shortcuts:4,square:'square'};
+  default:return farm?{...defaultTownStyle,bendM:4.6,laneWidth:3.6,serveM:44,shortcuts:3,square:'green'}:{...defaultTownStyle,bendM:4.2,laneWidth:4,serveM:27,shortcuts:3,square:'square'};
+ }
+}
+const median=(values:readonly number[])=>[...values].sort((a,b)=>a-b)[Math.floor(values.length/2)]!;
+
+/** Middle of the houses as a line along their longest direction. The road planner later moves
+ * it around walls and lets it wander; here it only has to run where people live. */
+function spine(houses:readonly Plot[],centre:Point,turnRad:number,swingM:number,seed:number):{points:Point[];axis:Point} {
+ let xx=0,xz=0,zz=0;for(const h of houses){const x=h.x-centre.x,z=h.z-centre.z;xx+=x*x;xz+=x*z;zz+=z*z;}
+ const angle=(houses.length>2?.5*Math.atan2(2*xz,xx-zz):0)+turnRad,axis={x:Math.cos(angle),z:Math.sin(angle)};
+ const local=houses.map(h=>({s:(h.x-centre.x)*axis.x+(h.z-centre.z)*axis.z,c:-(h.x-centre.x)*axis.z+(h.z-centre.z)*axis.x})).sort((a,b)=>a.s-b.s);
+ // One remote farm or the church must not stretch the main street into the fields.
+ const from=local[Math.floor(local.length*.04)]!.s-16,to=local[Math.ceil(local.length*.96)-1]!.s+16,count=Math.max(3,Math.min(9,Math.round((to-from)/46)+1)),reach=(to-from)/(count-1);
+ const points=Array.from({length:count},(_,i)=>{
+  const s=from+(to-from)*i/(count-1),near=local.filter(p=>Math.abs(p.s-s)<reach*1.3).map(p=>p.c),c=(near.length?median(near)*.75:0)+swingM*Math.sin(i*1.25+seed*6.28);
+  return {x:centre.x+axis.x*s-axis.z*c,z:centre.z+axis.z*s+axis.x*c};
+ });
+ return {points,axis};
+}
+
+/** The streets a town wishes for: a main street through its houses and what the region adds.
+ * Lanes to the remaining houses are drawn by the road planner, which knows the ground. */
 export function villageRoadSeeds(state:Pick<GameState,'towns'>&Partial<Pick<GameState,'world'>>,plots:readonly Plot[],southwest:boolean,year:number):VillageRoad[]{
- const roads:VillageRoad[]=[],modern=year>=1960;
+ const roads:VillageRoad[]=[],modern=year>=1960,region=roadRegion(state.world?.biomeId,southwest);
  for(const [index,town] of state.towns.entries()){
-  const houses=plots.filter(p=>p.townId===town.id);if(!houses.length)continue;
-  const add=(points:Point[],width:number,central=false)=>roads.push({points,width,townId:town.id,surface:modern?'asphalt':central&&!southwest?'cobbles':'dirt'});
-  if(state.world?.biomeId==='rhine'||state.world?.biomeId==='tyne'){
-   const half=state.world.biomeId==='rhine'?118:155;
-   for(const side of [-1,1])for(let row=0;row<3;row++){const z=town.position.z+side*(28+row*28);add(Array.from({length:7},(_,i)=>({x:town.position.x-half+i*half/3,z:z+Math.sin(i*.45)*7})),row===0?6:4.5,row===0);}
-   for(const side of [-1,1])add([-96,-55,-28,28,55,96].map(z=>({x:town.position.x+side*(half+10),z:town.position.z+z})),5,true);
-   add([{x:town.position.x-48,z:town.position.z+22},{x:town.position.x-70,z:town.position.z+26},{x:town.position.x-half-10,z:town.position.z+28}],4,true);
-  }else if(southwest){
-   for(const offset of [0,-142,142])add([-330,-180,0,180,330].map((z,i)=>({x:town.position.x+offset+Math.sin(i*1.5)*3,z:town.position.z+z})),offset===0?11:6,true);
-   for(const offset of [-188,0,188])add([-200,-100,0,100,200].map((x,i)=>({x:town.position.x+x,z:town.position.z+offset+Math.sin(i*1.8)*2})),6);
-  }else if(index!==1){
-   const base=index===0?78:-112,spacing=index===0?38:42,rows=new Map<number,Plot[]>();
-   for(const house of houses){const row=Math.round((house.z-town.position.z-base)/spacing);const group=rows.get(row)??[];group.push(house);rows.set(row,group);}
-   const junctions:Point[]=[];
-   for(const [row,group] of [...rows].sort((a,b)=>a[0]-b[0])){
-    const z=town.position.z+base+row*spacing+(index===0?-17:17),minX=Math.min(...group.map(p=>p.x))-22,maxX=Math.max(...group.map(p=>p.x))+20;
-    add(Array.from({length:6},(_,i)=>({x:minX+(maxX-minX)*i/5,z:z+Math.sin(i*1.3+row)*2})),5.5,row===0);
-    junctions.push({x:minX-4,z});
-   }
-   if(junctions.length>1)add(junctions,4);
-   // A short winding approach ends at the town forecourt, not across its railway site.
-   const first=junctions[0]!;add([{x:town.position.x-48,z:town.position.z+22},{x:first.x-14,z:(town.position.z+first.z)/2},first],4);
-  }else{
-   // Farm courts are connected by a wandering lane, with compact loops between yards.
-   const centres=[{x:town.position.x-82,z:town.position.z-65},{x:town.position.x+94,z:town.position.z+18},{x:town.position.x-8,z:town.position.z+108}];
-   add([centres[0]!,{x:town.position.x-8,z:town.position.z-32},centres[1]!,{x:town.position.x+68,z:town.position.z+83},centres[2]!],4);
-   for(const c of centres)roads.push({points:Array.from({length:9},(_,i)=>({x:c.x+Math.cos(i/8*Math.PI*2)*17,z:c.z+Math.sin(i/8*Math.PI*2)*17})),width:3,townId:town.id,surface:'dirt'});
+  const all=plots.filter(p=>p.townId===town.id),founding=all.filter(p=>!p.late),houses=founding.length?founding:all;if(!houses.length)continue;
+  const {x,z}=town.position,seed=textHash(`${state.world?.seed??0}:${town.id}`);
+  const add=(name:string,role:RoadRole,points:Point[],width:number,bendM?:number)=>roads.push({points,width,townId:town.id,id:`${town.id}:${name}`,role,...(bendM===undefined?{}:{bendM}),surface:modern?'asphalt':role==='main'&&!southwest?'cobbles':'dirt'});
+  if(region==='arizona'){
+   // A surveyed grid with uneven blocks along a wide main street.
+   const line=(at:(t:number)=>Point,from:number,to:number)=>Array.from({length:Math.round((to-from)/47)+1},(_,i)=>at(from+47*i)),cross=[[-282,-141,47,235],[-235,-94,47,188],[-235,-141,0,141]][index%3]!;
+   add('main','main',line(t=>({x,z:z+t}),-305,306),11.5);
+   cross.forEach((offset,i)=>add(`cross:${i}`,'lane',line(t=>({x:x+t,z:z+offset}),i===1?-235:-188,i===2?211:165),7.5));
+   add('second','lane',line(t=>({x:x-81,z:z+t}),-282,283),6.5);
+   add('east','lane',line(t=>({x:x+82,z:z+t}),-282,283),6.5);
+   add('alley:0','back',line(t=>({x:x-142,z:z+t}),cross[0]!,283),4.2,.8);
+   add('alley:1','back',line(t=>({x:x+140,z:z+t}),-282,cross[3]!+1),4.2,.8);
+   // The wagon road is older than the survey and ignores it; tracks run on to the ranches.
+   const side=seed<.5?-1:1;
+   add('wagon','track',[{x,z:z+300},{x:x+side*44,z:z+338},{x:x+side*130,z:z+392},{x:x+side*250,z:z+430}],5,7);
+   add('ranch','track',[{x:x+140,z:z+cross[1]!},{x:x+188,z:z+cross[1]!-44},{x:x+226,z:z-216},{x:x+330,z:z-262}],3.6,5);
+   add('wash','track',[{x:x-142,z:z+cross[2]!},{x:x-205,z:z+cross[2]!+34},{x:x-300,z:z+cross[2]!+20},{x:x-390,z:z+cross[2]!+76}],3.6,7);
+   continue;
   }
+  if(isFarmTown(region,index)){
+   // Farm yards share one wandering lane; it was a path between farms before it was a street.
+   add('main','main',[{x:x-128,z:z-92},{x:x-82,z:z-65},{x:x-8,z:z-32},{x:x+62,z:z-8},{x:x+94,z:z+18},{x:x+68,z:z+83},{x:x-8,z:z+108},{x:x-70,z:z+150}],4.4,7);
+   continue;
+  }
+  // Houses high above or far from the town belong to other terraces; the main street stays on one level.
+  const level=houses.filter(h=>(h.y===undefined||Math.abs(h.y-town.position.y)<28)&&Math.hypot(h.x-x,h.z-z)<340),core=level.length>2?level:houses,centre={x:median(core.map(h=>h.x)),z:median(core.map(h=>h.z))};
+  if(region==='tyne'){
+   const {points,axis}=spine(core,centre,(seed<.5?-1:1)*(.14+.12*seed),7,seed);add('main','main',points,8);
+   // Terraces built in rows: nearly straight and parallel, but not square to the old street.
+   for(const [i,offset] of [-58,56].entries())add(`terrace:${i}`,'lane',Array.from({length:5},(_,j)=>{const s=-104+52*j,c=offset+s*.05*(i?1:-1);return {x:centre.x+axis.x*s-axis.z*c,z:centre.z+axis.z*s+axis.x*c};}),5,.9);
+   continue;
+  }
+  const {points}=spine(core,centre,0,region==='rhine'?8:7,seed);add('main','main',points,region==='rhine'?6.4:6);
+  // The way from the main street to the open ground where a station can stand.
+  if(region==='norway'){const first=points[Math.floor(points.length/2)]!,dx=x-first.x,dz=z-first.z,l=Math.hypot(dx,dz)||1;if(l>60)add('station-road','lane',[{x:x-dx/l*34,z:z-dz/l*34},{x:first.x+dx*.45-dz/l*13,z:first.z+dz*.45+dx/l*13},first],4.2);}
  }
  return roads;
 }
