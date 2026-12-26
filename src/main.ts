@@ -7,7 +7,7 @@ import {stationBearingDegrees} from './ui/station-direction.js';
 import {cargoSummary} from './ui/cargo-summary.js';
 import {railConnectionNodes,placeLabel,type LabelBox} from './ui/rail-connections.js';
 import {practiceService} from './ui/practice-service.js';
-import {comparisonBaseline,comparisonRange,routeDifference} from './ui/route-comparison.js';
+import {comparisonBaseline,comparisonRange,groundSwitch,routeChoiceReason,routeDifference,routeText} from './ui/route-comparison.js';
 import {diagnoseSketch,type SketchIssue} from './rail/sketch-diagnostics.js';
 import {sketchHelp} from './ui/route-help.js';
 import type {PlanningDraft} from './rail/planning-draft.js';
@@ -170,6 +170,7 @@ setHtml(app, `
     <p id="quote-kind"></p><p id="quote-valid" role="status"></p>
     <details id="engineering-review" class="engineering-review" hidden><summary><span>ENGINEERING PROFILE</span><b>Terrain & structure details</b></summary><div class="profile-chart"><svg id="engineering-profile" viewBox="0 0 360 112" role="img" aria-label="Longitudinal terrain and railway profile"></svg><div class="profile-legend"><span data-kind="ground">Ground</span><span data-kind="bridge">Bridge</span><span data-kind="tunnel">Tunnel</span></div></div><div id="engineering-metrics" class="engineering-metrics"></div><div id="engineering-costs" class="engineering-costs"></div></details>
     <div id="alignment-actions" class="planner-actions" hidden><button id="undo-waypoint" type="button">Undo point</button><button id="redo-waypoint" type="button">Redo</button><button id="clear-alignment" type="button">Discard</button></div>
+    <div id="route-ground-hint" data-no-translate hidden><p></p><button type="button"></button></div>
     <button id="commit-track" class="commit-button">Build this alignment</button><small class="disclosure">The live quote is recalculated before funds are committed.</small>
   </section>
   <section id="station-planner" class="floating-panel" hidden aria-label="Station placement">
@@ -260,7 +261,7 @@ setHtml(app, `
 `);
 app.addEventListener('submit', (event) => {if(!(event.target instanceof HTMLFormElement&&event.target.method==='dialog'))event.preventDefault();});
 const element = <T extends HTMLElement = HTMLElement,>(selector: string) => document.querySelector<T>(selector)!;
-const plannerBody = document.createElement('div');plannerBody.className = 'route-planner-body';const plannerPanel = element('#planner');for (const child of [...plannerPanel.children].slice(2)) plannerBody.append(child);plannerPanel.append(plannerBody);const purchaseBar = document.createElement('div');purchaseBar.className = 'route-purchase-bar';for (const selector of ['.quote-grid', '#quote-kind', '#quote-valid', '#commit-track']) purchaseBar.append(element(selector));plannerPanel.append(purchaseBar);
+const plannerBody = document.createElement('div');plannerBody.className = 'route-planner-body';const plannerPanel = element('#planner');for (const child of [...plannerPanel.children].slice(2)) plannerBody.append(child);plannerPanel.append(plannerBody);const purchaseBar = document.createElement('div');purchaseBar.className = 'route-purchase-bar';for (const selector of ['.quote-grid', '#quote-kind', '#quote-valid', '#route-ground-hint', '#commit-track']) purchaseBar.append(element(selector));plannerPanel.append(purchaseBar);
 const stationPanel = element('#station-planner');
 const stationBody = document.createElement('div');stationBody.className = 'station-planner-body';
 for (const child of [...stationPanel.children].slice(2)) stationBody.append(child);
@@ -440,7 +441,7 @@ if(selectedStation)element<HTMLSelectElement>('#station-class').value=selectedSt
     element('#engineering-markers').append(marker);obstacleMarkers.push({button:marker,point:issue.position,sketchIssue:true});
   }
   function updatePlanner(): void {
-    element('#route-comparison').hidden=true;
+    element('#route-comparison').hidden=true;element('#route-ground-hint').hidden=true;
     element('#route-help').hidden=true;delete element('#route-help').dataset.kind;
     obstacleMarkers = [];element('#engineering-markers').replaceChildren();element('#route-obstacles').replaceChildren();
     const mode = element<HTMLSelectElement>('#alignment').value,height = Number(element<HTMLInputElement>('#elevation').value),free = mode === 'free',standard = trackClass(element<HTMLSelectElement>('#track-class').value);
@@ -494,8 +495,11 @@ if(selectedStation)element<HTMLSelectElement>('#station-class').value=selectedSt
           setText(change,item===baseline?'Comparison price':delta.cost<0?`Save ${money(-delta.cost)}`:delta.cost>0?`${money(delta.cost)} more`:'Same price');
           change.dataset.costDifference=String(delta.cost);if(item===alternative)selectedRouteLabel=`✓ Selected · ${index+1} · ${name}`;
           setText(detail,`${formatNumber(item.lengthM / 1000, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} km · ${formatNumber(item.maxGrade * 100, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% ${translateSource('grade')} · ${bridge} m ${translateSource('bridge')} · ${tunnel} m ${translateSource('tunnel')}`);
-          detail.hidden=item!==alternative;button.append(title,price,change,detail);button.onclick = () => chooseAlternative(item.id);element('#route-choices').append(button);
+          const why=routeChoiceReason(item,alternatives,{maxGrade:standard.constraints.maxGrade,amount:(minor)=>formatNumber(minor/100,{notation:'compact',minimumFractionDigits:1,maximumFractionDigits:1})}),reason=document.createElement('span');reason.className='route-choice-reason';reason.dataset.noTranslate='';reason.hidden=!why;if(why){reason.textContent=routeText(why);reason.title=reason.textContent;}
+          detail.hidden=item!==alternative;button.append(title,reason,price,change,detail);button.onclick = () => chooseAlternative(item.id);element('#route-choices').append(button);
         }
+        const overLand=planningCache.scope?null:groundSwitch(alternative,alternatives),groundHint=element('#route-ground-hint');groundHint.hidden=!overLand;
+        if(overLand){groundHint.querySelector('p')!.textContent=translate('route.hint.ground',{price:money(overLand.cost)});const action=groundHint.querySelector('button')!;action.textContent=translate('route.hint.ground.action');action.onclick=()=>chooseAlternative(overLand.id);}
         curves = alternative.curves;selectedAlternative=alternative;
         if(shownChoice!==draftKey+alternative.id){shownChoice=draftKey+alternative.id;element<HTMLElement>('.route-choice[aria-pressed=true]')?.scrollIntoView({block:'nearest'});}
         for (const challenge of engineeringChallenges(curves, sessionHost.terrain, standard, alternative)) {
