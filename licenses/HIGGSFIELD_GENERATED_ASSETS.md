@@ -1120,3 +1120,17 @@ Generated on 2026-12-26 and 2026-12-27 with the same account, model (`tripo_3d`)
 - Library file: `hf_20261226_224501_026d0f2c-bb22-4963-a29a-638f1fe67dc6.glb`
 - Prompt: A small European factory workshop from 1900, single-storey red brick building with a sawtooth shed roof of four glazed north lights, tall iron-framed windows along the long front, wide double doors, small attached boiler house, realistic, no signs, neutral even lighting, clean game asset, isolated building
 - Negative prompt: text, sign, lettering, people, ground, trees, vehicles, tall chimney
+
+## rhine-cooperative-1900-1
+
+- Model: `tripo_3d`, job `3eac252e-2c99-4582-a0f0-e972a92edd9b`
+- Library file: `hf_20261226_224502_3eac252e-2c99-4582-a0f0-e972a92edd9b.glb`
+- Prompt: A Rhineland wine cooperative press house from 1900, two storeys, rough grey-brown slate stone walls, half-timbered upper gable, steep slate hipped roof with small dormers, large round-arched cellar gate and wooden double doors on the long front, small covered loading ramp, realistic, no signs, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, ground, trees, vines, vehicles
+
+## shared-farmstead-1900-1
+
+- Model: `tripo_3d`, job `c8a5eda7-aa53-4d6e-822c-00f164cd32e9`
+- Library file: `hf_20261226_224644_c8a5eda7-aa53-4d6e-822c-00f164cd32e9.glb`
+- Prompt: A European farmstead from 1900, large timber barn with open threshing doors joined at a right angle to a lower stable and a small two-storey farmhouse, whitewashed walls with weathered wooden upper boards, brown tiled gable roofs, compact courtyard group, realistic, no signs, neutral even lighting, clean game asset, isolated building group
+- Negative prompt: text, sign, lettering, people, animals, ground, trees, vehicles
