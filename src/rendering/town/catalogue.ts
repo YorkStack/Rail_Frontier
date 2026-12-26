@@ -14,7 +14,7 @@ export const eraArtYear:Readonly<Record<BuildingEra,1900|1930|1960|1990>>={steam
 
 const norwayFinishes=['red-white','ochre-white','white-red','charcoal-white','red-dark','ochre-cream','white-dark','charcoal-dark'];
 /** Houses of 1900, by region. Also the last fallback. */
-const classicHouses:Readonly<Record<TownRegion,readonly string[]>>={
+export const classicHouses:Readonly<Record<TownRegion,readonly string[]>>={
   norway:norwayFinishes.map(finish=>`norway-house-${finish}`),
   rhine:['rhine-half-timber','rhine-stone-house','rhine-brick-house','rhine-villa','rhine-terrace'],
   tyne:['tyne-terrace','tyne-brick-house','tyne-stone-house','tyne-terrace'],

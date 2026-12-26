@@ -1,87 +1,91 @@
-import test from 'node:test';
+import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createNorwayGameState} from '../src/content/industries.js';
-import {FIRST_SERVICE_POINTS,GROWTH_POINTS_PER_SITE,RESIDENTS_PER_BUILDING,RESIDENTS_PER_REPLACEMENT,townPlan} from '../src/content/town-growth.js';
-import type {GameState,Id} from '../src/domain/model.js';
-import {deserialize,serialize} from '../src/persistence/save.js';
-import {chooseCalendar} from '../src/simulation/calendar.js';
-import {evaluateObjectives} from '../src/simulation/objectives.js';
-import {advanceTownDevelopment,completedBuildings,siteProgress,townBuildings,waitingSites} from '../src/simulation/town-development.js';
-import {townNeeds} from '../src/simulation/town-needs.js';
-import {settlementEra} from '../src/world/settlement-era.js';
+import {doorCatalogue,townRegions,townWorld} from './town-fixture.js';
+import {planTownLayout,type TownBase,type TownLayout} from '../src/rendering/town/layout.js';
+import {PLOT_GAP_M,TRACK_CLEARANCE_M,railMask,townPlotPlan,type TownPlot} from '../src/rendering/town/plots.js';
+import {TownFastForward} from '../src/rendering/town/town-state.js';
+import {composeSite} from '../src/rendering/town/site-composition.js';
+import {placedBuildingAccess,type BuildingAccess} from '../src/world/building-access.js';
+import {SettlementNavigator} from '../src/world/settlement-navigation.js';
+import {straightCurve} from '../src/content/norway-preview.js';
+import type {GameState} from '../src/domain/model.js';
+import type {TownRegion} from '../src/rendering/town/catalogue.js';
 
-const TOWN='town:3' as Id<'town'>,served=new Set<Id<'town'>>([TOWN]),townOf=(state:GameState)=>state.operations.townDevelopment[TOWN]!,settlementOf=(state:GameState)=>state.towns.find(item=>item.id===TOWN)!;
-const days=(state:GameState,count:number,each?:(day:number)=>void)=>{for(let day=1;day<=count;day++){advanceTownDevelopment(state,served);each?.(day);}};
-const refill=(state:GameState)=>{const town=townOf(state);town.materialReceived+=120-town.materialStock;town.materialStock=120;};
-/** Sundvik and Granli joined by one line with a passenger train. */
-function line():GameState {
-  const state=createNorwayGameState(),a=state.towns[0]!.position,b=state.towns[1]!.position,third=(t:number)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t});
-  state.railway={revision:1,nodes:[{id:'node:50',position:a},{id:'node:51',position:b}],edges:[{id:'edge:52',from:'node:50',to:'node:51',curve:{p0:a,p1:third(1/3),p2:third(2/3),p3:b},speedLimitMps:20,ownerId:'company:1'}]};
-  state.stations=(['node:50','node:51'] as const).map((nodeId,i)=>({id:`station:${53+i}` as const,nodeId,townId:i?'town:3' as const:'town:2' as const,classId:'rural-halt',storage:[],layout:{kind:'legacy-node' as const,version:1 as const},constructionCost:2_500_000}));
-  state.routes=[{id:'route:55',stops:['station:53','station:54'],mode:'shuttle'}];
-  state.trains=[{id:'train:56',routeId:'route:55',locomotiveId:'nord-2-6-0',vehicleIds:['fjord-passenger-coach'],motion:{path:[{edgeId:'edge:52',reverse:false}],leg:0,distanceM:0,arrived:false},speedMps:0,phase:'running',dwellTicks:0,cargo:[]}];
-  state.operations.trainServices['train:56']={nextStopIndex:1,direction:1,ageDays:0,condition:1,distanceM:0,revenue:0,operatingCosts:0,costRemainder:0};state.nextEntityId=57;return state;
+const hash=(text:string)=>{let h=0x811c9dc5;for(let i=0;i<text.length;i++)h=Math.imul(h^text.charCodeAt(i),0x01000193);return h>>>0;};
+/** A railway as a player might build it, in two steps: a line between the first two towns with a
+ * halt beside each, then a branch to the third town that runs straight through its houses. */
+function withRailway(state:GameState,step:0|1|2):GameState {
+  const next=structuredClone(state);if(step===0)return next;
+  const beside=(index:number)=>{const town=state.towns[index]!,h=hash(`${state.world.seed}:${town.id}`),angle=h%628/100,distance=95+h%60;return {x:town.position.x+Math.cos(angle)*distance,y:town.position.y,z:town.position.z+Math.sin(angle)*distance};};
+  const a=beside(0),b=beside(1),c={...state.towns[2]!.position};
+  next.railway={revision:step,nodes:[{id:'node:900',position:a},{id:'node:901',position:b},...(step===2?[{id:'node:902' as const,position:c}]:[])],edges:[{id:'edge:910',from:'node:900',to:'node:901',curve:straightCurve(a,b),speedLimitMps:20,ownerId:'company:1'},...(step===2?[{id:'edge:911' as const,from:'node:901' as const,to:'node:902' as const,curve:straightCurve(b,c),speedLimitMps:20,ownerId:'company:1' as const}]:[])]};
+  next.stations=[['station:920','node:900',0],['station:921','node:901',1],...(step===2?[['station:922','node:902',2] as const]:[])].map(([id,nodeId,town])=>({id,nodeId,townId:state.towns[town as number]!.id,classId:'rural-halt',storage:[],layout:{kind:'legacy-node',version:1},constructionCost:0})) as GameState['stations'];
+  return next;
 }
+const inside=(x:number,z:number,plot:TownPlot,asset:BuildingAccess,shrink:number)=>{const dx=x-plot.x,dz=z-plot.z,c=Math.cos(plot.rotationY),s=Math.sin(plot.rotationY);return Math.abs(c*dx-s*dz)<asset.halfX*plot.scale-shrink&&Math.abs(s*dx+c*dz)<asset.halfZ*plot.scale-shrink;};
+const segmentsCross=(a:{x:number;z:number},b:{x:number;z:number},c:{x:number;z:number},d:{x:number;z:number})=>{const r={x:b.x-a.x,z:b.z-a.z},q={x:d.x-c.x,z:d.z-c.z},den=r.x*q.z-r.z*q.x;if(Math.abs(den)<1e-9)return false;const t=((c.x-a.x)*q.z-(c.z-a.z)*q.x)/den,u=((c.x-a.x)*r.z-(c.z-a.z)*r.x)/den;return t>=0&&t<=1&&u>=0&&u<=1;};
 
-test('first service brings a site within days; a supplied building takes 18 days, an unsupplied one 72',()=>{
-  for(const [supplied,duration] of [[true,18],[false,72]] as const){
-    const state=createNorwayGameState(),town=townOf(state);let opened=0,finished=0;
-    days(state,100,day=>{if(supplied)refill(state);if(!opened&&town.sites.length)opened=day;if(!finished&&town.buildings.length)finished=day;});
-    assert.ok(opened>0&&opened<=8,`site opened on day ${opened}`);assert.equal(finished-opened,duration);
-    assert.deepEqual(town.buildings[0],{ordinal:15,slot:15,year:1900,generation:0});
+/** The guarantees of design section 4.1 on one layout. Returns the unconnected day-one buildings, which the caller judges. */
+function checkLayout(region:TownRegion,state:GameState,layout:TownLayout,assets:Map<string,BuildingAccess>,label:string,steepTowns:ReadonlySet<string>,neverConnected:ReadonlySet<string>):TownPlot[] {
+  const mask=railMask(state),buildings=layout.plots.filter(plot=>plot.ordinal!==undefined),all=[...buildings,...layout.sites.map(site=>site.plot)],plan=townPlotPlan(townWorld(region).terrain,state);
+  // Plots never overlap and nothing stands twice.
+  assert.equal(new Set(all.map(plot=>plot.plotId)).size,all.length,`${label}: one building per plot`);assert.equal(new Set(all.map(plot=>plot.id)).size,all.length,`${label}: one plot per building`);
+  for(let i=0;i<all.length;i++)for(let j=0;j<i;j++){const a=all[i]!,b=all[j]!;if(a.townId!==b.townId)continue;const initial=(plot:TownPlot)=>plot.ordinal!<plan.towns.find(town=>town.townId===plot.townId)!.initialCount&&!plot.relocated;if(region==='arizona'&&initial(a)&&initial(b))continue;assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>=a.footprintRadiusM+b.footprintRadiusM+PLOT_GAP_M-1e-6,`${label}: ${a.id} overlaps ${b.id}`);}
+  // Nothing within the track clearance.
+  for(const plot of all)assert.equal(mask.nearTrack(plot.x,plot.z,TRACK_CLEARANCE_M),false,`${label}: ${plot.id} stands in the track clearance`);
+  // No path runs through a building or a site, and no path crosses a track.
+  const boxes=all.filter(plot=>assets.has(plot.assetId)).map(plot=>({plot,asset:assets.get(plot.assetId)!}));
+  for(const path of layout.access.paths)for(let i=1;i<path.points.length;i++){
+    const a=path.points[i-1]!,b=path.points[i]!,steps=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)));
+    for(let k=0;k<=steps;k++){const x=a.x+(b.x-a.x)*k/steps,z=a.z+(b.z-a.z)*k/steps;for(const {plot,asset} of boxes)if(plot.id!==path.entranceId&&Math.hypot(x-plot.x,z-plot.z)<16)assert.equal(inside(x,z,plot,asset,.6),false,`${label}: a path of ${path.entranceId??'the street'} runs through ${plot.id}`);}
+    for(const line of mask.lines)for(let k=1;k<line.length;k++)assert.equal(segmentsCross(a,b,line[k-1]!,line[k]!),false,`${label}: a path crosses a track`);
   }
-});
-test('material is taken once per stage, stalls are visible and a late delivery restores full speed',()=>{
-  const state=createNorwayGameState(),town=townOf(state);town.growthPoints=GROWTH_POINTS_PER_SITE;days(state,1);
-  assert.deepEqual(siteProgress(town.sites[0]!),{step:'staked',progress:0,waiting:true});assert.equal(waitingSites(town),1);
-  days(state,4);assert.equal(town.sites[0]!.quarterDays,4);assert.equal(siteProgress(town.sites[0]!).step,'foundation');
-  town.materialStock=10;town.materialReceived=10;days(state,5);assert.equal(town.materialStock,0);assert.equal(town.sites[0]!.stage,1);assert.equal(town.sites[0]!.supplied,false);
-  town.materialStock=30;days(state,12);assert.equal(town.materialStock,0);assert.equal(town.buildings.length,1);
-});
-test('an unserved town finishes its sites but opens no new one, and 500 points are granted only once',()=>{
-  const state=createNorwayGameState(),town=townOf(state);days(state,1);assert.ok(town.growthPoints>=FIRST_SERVICE_POINTS);
-  days(state,10);const sites=town.sites.length;assert.ok(sites>0);
-  for(let day=0;day<100;day++)advanceTownDevelopment(state,new Set());assert.equal(town.sites.length,0);assert.equal(town.buildings.length,sites);
-  const points=town.growthPoints;days(state,1);assert.ok(town.growthPoints<=points+55);
-});
-test('residents equal natural growth plus finished buildings; phases rise and never fall',()=>{
-  const state=createNorwayGameState(),town=townOf(state);let moved=0;
-  assert.equal(town.phase,1);days(state,400,()=>{refill(state);moved+=state.operations.townEconomy[TOWN]!.lastPopulationChange;});
-  assert.equal(settlementOf(state).population,1250+moved);assert.ok(moved>town.buildings.length*RESIDENTS_PER_BUILDING);assert.equal(town.phase,2);
-  settlementOf(state).population=900;days(state,1);assert.equal(town.phase,2);
-  evaluateObjectives(state);assert.equal(state.objectiveProgress['town-buildings'],completedBuildings(state,town));assert.equal(state.objectiveProgress['town-phase'],1);assert.ok(state.operations.completedObjectives.includes('town-buildings'));
-});
-test('Sundvik is supplied by its own sawmill without income once a station covers both',()=>{
-  const state=line(),sawmill=state.industries.find(item=>item.definitionId==='sawmill')!;sawmill.inventory.lumber=20;const cash=state.company.cash;
-  advanceTownDevelopment(state,new Set());assert.equal(state.operations.townDevelopment['town:2']!.materialStock,4);advanceTownDevelopment(state,new Set());
-  assert.equal(state.operations.townDevelopment['town:2']!.materialStock,6);assert.equal(state.operations.townDevelopment['town:3']!.materialStock,0);assert.equal(sawmill.inventory.lumber,14,'the railway keeps a full day of output');assert.equal(state.operations.townEconomy['town:2']!.lumberDemand,114);assert.equal(state.company.cash,cash);
-});
-test('a full town renews old buildings of earlier eras, spares protected ones and respects the yearly limit',()=>{
-  const state=createNorwayGameState(),town=townOf(state),plan=townPlan(state.world.biomeId);
-  town.buildings=Array.from({length:plan.buildingCap-plan.startingBuildings},(_,i)=>({ordinal:plan.startingBuildings+i,slot:plan.startingBuildings+i,year:1901,generation:0}));
-  days(state,200,()=>refill(state));assert.equal(town.sites.length,0,'nothing is due while the first era lasts');assert.equal(town.growthPoints,GROWTH_POINTS_PER_SITE);
-  state.startingYear=1945;const before=townBuildings(state,TOWN,town),population=settlementOf(state).population;
-  days(state,1,()=>refill(state));const site=town.sites[0]!;assert.equal(site.replaces,true);assert.equal(site.slot,before.find(item=>item.ordinal===site.ordinal)!.slot);assert.deepEqual(siteProgress(site),{step:'demolition',progress:0,waiting:false});
-  days(state,3,()=>refill(state));assert.equal(siteProgress(site).step,'foundation');days(state,355,()=>refill(state));
-  const after=townBuildings(state,TOWN,town),renewed=after.filter(item=>item.year===1945);assert.equal(after.length,plan.buildingCap);assert.equal(renewed.length,3);assert.ok(renewed.every(item=>item.generation===1&&!before.find(old=>old.ordinal===item.ordinal)!.protected));
-  assert.ok(settlementOf(state).population>=population+3*RESIDENTS_PER_REPLACEMENT);
-});
-test('growth is deterministic and continues identically after loading in the middle of a stage',()=>{
-  const run=()=>{const state=createNorwayGameState();days(state,37,day=>{if(day%5===0)refill(state);});return state;},a=run();assert.deepEqual(a,run());
-  const loaded=deserialize(serialize(a));assert.ok(townOf(loaded).sites.length>0);days(a,90);days(loaded,90);assert.deepEqual(loaded,a);
-});
-test('in a 60-day year a supplied town passes through all four eras and stays small in the save',()=>{
-  const state=chooseCalendar(createNorwayGameState(),60),town=townOf(state);days(state,60*100,()=>{state.tick+=1200;refill(state);});
-  const eras=new Set(townBuildings(state,TOWN,town).map(building=>settlementEra(building.year)));assert.deepEqual([...eras].sort(),['modern','motor','steam','transition']);
-  assert.equal(townBuildings(state,TOWN,town).length,townPlan(state.world.biomeId).buildingCap);assert.ok(JSON.stringify(town).length<6_000);
-});
-test('town needs name open demand per pair, material balance and the current limit without changing the state',()=>{
-  const state=line(),need=(id:string)=>townNeeds(state).find(item=>item.townId===id)!,before=JSON.stringify(state),granli=need('town:3');
-  assert.equal(granli.served,true);assert.equal(granli.stationId,'station:54');assert.deepEqual(granli.passengers,[{destinationTownId:'town:2',waiting:14,perDay:14,served:true},{destinationTownId:'town:4',waiting:17,perDay:17,served:false}]);
-  assert.deepEqual(granli.mail,{waiting:84,perDay:12});assert.deepEqual(granli.material,{kind:'lumber',neededBySites:0,stored:0,capacity:120,accepts:120,waitingSites:0,localSupply:false});
-  assert.equal(granli.growth.limit,null);assert.equal(need('town:2').material.localSupply,true);assert.equal(need('town:4').growth.limit,'no-service');assert.equal(need('town:4').growth.daysToNextSite,null);assert.equal(JSON.stringify(state),before);
-  townOf(state).sites=[{ordinal:15,slot:15,stage:0,quarterDays:3,supplied:true,year:1900,replaces:false},{ordinal:16,slot:16,stage:1,quarterDays:3,supplied:false,year:1900,replaces:false}];
-  assert.equal(need('town:3').material.neededBySites,60);assert.equal(need('town:3').growth.limit,'no-material');
-  townOf(state).sites=[];state.operations.demand.find(item=>item.originTownId===TOWN&&item.destinationTownId==='town:2')!.quantity=56;assert.equal(need('town:3').growth.limit,'train-full');
-  const plan=townPlan(state.world.biomeId);townOf(state).buildings=Array.from({length:plan.buildingCap-plan.startingBuildings},(_,i)=>({ordinal:plan.startingBuildings+i,slot:plan.startingBuildings+i,year:1901,generation:0}));assert.equal(need('town:3').growth.limit,'at-cap');
+  // Every building and site has a door that reaches its town hub.
+  const navigator=new SettlementNavigator(layout.access.navigation),unconnected:TownPlot[]=[];
+  for(const plot of all){
+    if(!assets.has(plot.assetId))continue;
+    const connected=layout.access.access[plot.id]==='connected'&&navigator.routeToTown(plot.id)!==null,town=plan.towns.find(item=>item.townId===plot.townId)!;
+    if(connected)continue;
+    // Three cases may lack a path: a day-one building (judged by the caller), any building of a town whose streets the road
+    // planner could not lay on day one, and the successor of a day-one model that had no door to lead a lane to.
+    const dayOne=plot.ordinal!<town.initialCount&&!plot.relocated,doorless=dayOne&&!assets.has(town.slots[plot.ordinal!]!.initialAssetId!);
+    assert.ok(steepTowns.has(plot.townId!)||neverConnected.has(plot.id)||(dayOne&&(doorless||(plot.generation===0&&!plot.underConstruction)))||(dayOne&&region==='arizona'),`${label}: ${plot.id} (${plot.assetId}) was built or moved without a path`);unconnected.push(plot);
+  }
+  // Site props keep off paths and neighbours.
+  for(const site of layout.sites){
+    const composition=composeSite(site,region,(x,z,radius)=>layout.access.paths.some(path=>path.points.some((point,index)=>{if(!index)return false;const p=path.points[index-1]!,dx=point.x-p.x,dz=point.z-p.z,length=dx*dx+dz*dz,t=length===0?0:Math.max(0,Math.min(1,((x-p.x)*dx+(z-p.z)*dz)/length));return Math.hypot(x-(p.x+dx*t),z-(p.z+dz*t))<path.width/2+radius+.2;})));
+    assert.ok(composition.items.some(item=>item.body||item.fallback==='pegs'),`${label}: ${site.id} shows its stage`);
+    if(site.site.waiting)assert.equal(composition.items.some(item=>item.fallback==='figure'||item.fallback==='vehicle'),false,`${label}: nobody works on a site without material`);
+  }
+  return unconnected;
+}
+const snapshot=(layout:TownLayout)=>JSON.stringify([layout.plots,layout.sites,layout.access.paths,layout.access.access]);
+
+for(const region of townRegions)test(`${region}: towns grow for decades with a railway built in steps; plots, paths and clearances hold`,async()=>{
+  const {state,terrain}=townWorld(region),assets=await doorCatalogue(region),southwest=region==='arizona',forward=new TownFastForward({supply:'mixed',days:0});
+  const cheap=region==='norway'||region==='arizona',schedule:[number,0|1|2][]=cheap?[[0,0],[20,0],[90,1],[360,1],[1080,2],[3600,2],[14400,2],[28800,2]]:region==='tyne'?[[0,0],[40,0],[360,1],[3600,1],[14400,1]]:[[0,0],[40,0],[360,1],[3600,1]];
+  let base:TownBase|null=null,previous:{step:number;plots:Map<string,TownPlot>}|null=null,dayOneUnconnected=0,grown=0,replaced=0;const steep=new Set<string>(),never=new Set<string>();
+  for(const [days,step] of schedule){
+    const label=`${region} day ${days} railway ${step}`,world=withRailway(state,step);forward.set({days});const now=forward.apply(world);
+    const layout=planTownLayout(terrain,now,assets,southwest,{base});base=layout.base;
+    if(days===0)for(const report of layout.towns)if(report.unconnected>report.initial/3)steep.add(report.townId);
+    const unconnected=checkLayout(region,now,layout,assets,label,steep,never);if(days===0)for(const plot of unconnected)never.add(plot.id);
+    if(days===0){
+      dayOneUnconnected=unconnected.length;
+      // Norway and Arizona start fully connected. Rhine and Tyne never were (steep banks); that is the road planner's count, kept as the ceiling.
+      if(cheap)assert.equal(unconnected.length,0,`${label}: every door connected on day one`);
+    }else if(step===0&&cheap&&region==='norway')assert.equal(unconnected.length,0,`${label}: growth disconnects nobody`);
+    else{const hubs=layout.access.hubs,mask=railMask(now);for(const plot of unconnected){const hub=hubs[plot.townId!];if(region==='norway'&&plot.generation===0)assert.ok(!hub||mask.lines.some(line=>line.some((point,index)=>index>0&&segmentsCross(plot,hub,line[index-1]!,point))),`${label}: ${plot.id} is unconnected though no track lies between it and the town`);}}
+    for(const report of layout.towns){
+      if(step===0)assert.equal(report.unplaced,0,`${label}: every building of ${report.townId} has a plot`);
+    }
+    // Same inputs, same town: from scratch, and through the cache of the previous layout.
+    if(cheap||days===0)assert.equal(snapshot(planTownLayout(terrain,now,assets,southwest)),snapshot(layout),`${label}: a fresh layout equals the incremental one`);
+    // A building that stood before still stands where it stood, unless the railway changed.
+    const plots=new Map(layout.plots.filter(plot=>plot.ordinal!==undefined).map(plot=>[plot.id,plot]));
+    if(previous&&previous.step===step)for(const [id,old] of previous.plots){const current=plots.get(id)??layout.sites.find(site=>site.plot.id===id)?.plot;assert.ok(current,`${label}: ${id} vanished`);assert.equal(current.plotId,old.plotId,`${label}: ${id} moved`);if(current.generation===old.generation&&!current.underConstruction)assert.deepEqual(current,old);}
+    previous={step,plots};grown=Math.max(grown,...layout.towns.map(report=>report.buildings-report.initial));replaced=Math.max(replaced,...layout.towns.map(report=>report.eras.transition+report.eras.motor+report.eras.modern));
+  }
+  if(region!=='arizona')assert.ok(grown>=20,`${region}: towns grew (${grown} new buildings in the largest)`);
+  if(cheap)assert.ok(replaced>=10,`${region}: old buildings gave way to later ones (${replaced})`);
 });

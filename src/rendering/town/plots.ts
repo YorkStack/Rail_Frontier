@@ -331,9 +331,9 @@ export function growthSlots(town:PlanTown,anchor:{x:number;z:number}|null):PlanS
 /** The record of one building on one plot. `y` comes from the terrain as it is now. */
 export function plotRecord(terrain:GridTerrain,plan:TownPlotPlan,town:PlanTown,slot:PlanSlot,building:BuildingRef,seed:number,available:AssetAvailable,flags:{relocated?:boolean;underConstruction?:boolean}={}):TownPlot {
   const initial=building.ordinal<town.initialCount&&building.generation===0,era:BuildingEra=initial?'steam':settlementEra(building.year),role:BuildingRole=isShopOrdinal(town,building.ordinal)?'shop':'house';
-  const own=town.slots[building.ordinal],assetId=initial&&own?.initialAssetId?own.initialAssetId:buildingAsset(plan.region,era,role,hash(`${town.townId}:${building.ordinal}:${building.generation}`,seed),available,town.index,slot.roomy);
+  const own=town.slots[building.ordinal],assetId=initial&&own?.initialAssetId?own.initialAssetId:buildingAsset(plan.region,era,role,hash(`${town.townId}:${building.ordinal}:${building.generation}`,seed),available,town.index,slot.roomy&&!(own===slot&&building.ordinal<town.initialCount&&!largeModel(own.initialAssetId??'')));
   // A day-one house keeps its size when a track moves it; the plot gives position and facing.
-  const big=!initial&&largeModel(assetId),scale=initial&&own?own.scale:big?1:slot.scale,radius=initial&&own?own.footprintRadiusM:big?Math.max(LARGE_RADIUS_M,slot.footprintRadiusM):slot.footprintRadiusM,doorSide=plan.region==='norway'?-1:1;
+  const big=!initial&&largeModel(assetId),scale=initial&&own?own.scale:big?1:slot.scale,radius=initial&&own?own.footprintRadiusM:big&&slot.footprint!=='large'?Math.max(LARGE_RADIUS_M,slot.footprintRadiusM):slot.footprintRadiusM,doorSide=plan.region==='norway'?-1:1;
   // Norway's 1900 houses have their door on local -z and its plots are turned for that; every later model has it on +z.
   const rotationY=plan.region==='norway'&&!classicNorwayHouse.test(assetId)?slot.rotationY+Math.PI:slot.rotationY;
   return {id:buildingId(town,building.ordinal),assetId,townId:town.townId,composition:slot.composition,x:slot.x,y:terrain.sample(slot.x,slot.z).elevationM,z:slot.z,rotationY,scale,footprintRadiusM:radius,
@@ -374,7 +374,7 @@ export function relocationSlots(resolved:ResolvedTown,entry:TownEntry,cut:(slot:
 /** Places one entry: on its own plot if `accept` takes it there, else on the first
  * relocation plot `accept` takes. Call for every entry of a town in order. Returns the
  * plot record, or null if no plot is left. `accept` is where layout.ts checks the path. */
-export function placeEntry(terrain:GridTerrain,resolved:ResolvedPlots,town:ResolvedTown,entry:TownEntry,accept:(plot:TownPlot,slot:PlanSlot,relocated:boolean)=>boolean=()=>true,cut?:(slot:PlanSlot)=>boolean,tries=6):TownPlot|null {
+export function placeEntry(terrain:GridTerrain,resolved:ResolvedPlots,town:ResolvedTown,entry:TownEntry,accept:(plot:TownPlot,slot:PlanSlot,relocated:boolean)=>boolean=()=>true,cut?:(slot:PlanSlot)=>boolean,tries=10):TownPlot|null {
   const {home}=entry;
   if(home&&!town.blocked.has(home.slot)&&!town.taken.has(home.slot)){
     const plot=entryRecord(terrain,resolved,town,entry,home,false);if(accept(plot,home,false)){town.taken.add(home.slot);return plot;}
@@ -402,4 +402,12 @@ export function listPlots(terrain:GridTerrain,resolved:ResolvedPlots):TownPlot[]
   }
   for(const town of placed)for(const plot of town.values())if(!listed.has(plot.id))out.push(plot);
   return out;
+}
+
+/** Puts another model on a plot record, with the turn and size that model needs there. For
+ * layout.ts, when the chosen model's doorway does not fit and an older one has to stand in. */
+export function swapModel(plan:TownPlotPlan,slot:PlanSlot,plot:TownPlot,assetId:string,like?:TownPlot):void {
+  plot.assetId=assetId;plot.rotationY=plan.region==='norway'&&!classicNorwayHouse.test(assetId)?slot.rotationY+Math.PI:slot.rotationY;
+  if(like){plot.scale=like.scale;plot.footprintRadiusM=like.footprintRadiusM;if(like.footprint)plot.footprint=like.footprint;}
+  else{const big=largeModel(assetId);plot.scale=big?1:slot.scale;plot.footprintRadiusM=big&&slot.footprint!=='large'?Math.max(LARGE_RADIUS_M,slot.footprintRadiusM):slot.footprintRadiusM;plot.footprint=big?'large':slot.footprint;}
 }
