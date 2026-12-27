@@ -672,7 +672,7 @@ if(selectedStation)element<HTMLSelectElement>('#station-class').value=selectedSt
     preview: (geometries, focus) => {view.setAlignmentPreview(geometries ?? []);if (focus) view.focus(focus);},
     officeRoute: () => element('#operations-panel').hidden || element('#assign-route').hidden ? null : (element<HTMLSelectElement>('#assign-route-select').value || null) as Id<'route'> | null });
   // Station growth and level crossings: one suggestion card at a time, the same offers on the station card.
-  const growthUi = createStationGrowthUi({ state: () => state, terrain: () => sessionHost.terrain, toast, money, guided: () => state.learning?.status === 'active', stationName,
+  const growthUi = createStationGrowthUi({ state: () => state, terrain: () => sessionHost.terrain, toast, toastIdle: () => !element('#toast').classList.contains('visible'), money, guided: () => state.learning?.status === 'active', stationName,
     dispatch: (command) => {const result = game.dispatch({ sequence: state.operations.lastCommandSequence + 1, command });state = game.snapshot();return result;},
     preview: (geometries, focus) => {view.setAlignmentPreview(geometries ?? []);if (focus) view.focus(focus);}, crossings: () => view.levelCrossingFacts() });
   advisorActions.buildLoop = (routeId) => {togglePlanner(true);loopUi.open(routeId);};

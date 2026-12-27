@@ -11,6 +11,8 @@ import {refusalMessage} from './branch-planning.js';
 
 export interface StationGrowthHost {
   state():Readonly<GameState>;terrain():Terrain;dispatch(command:GameCommand):CommandResult;toast(message:string):void;money(amount:number):string;
+  /** False while a message is on screen. Without it every note is shown at once. */
+  toastIdle?():boolean;
   /** Draws planned track on the map and looks at a place; null removes the drawing. */
   preview(geometries:readonly TrackGeometry[]|null,focus:Vec3|null):void;
   guided():boolean;stationName(id:string):string;
@@ -82,10 +84,14 @@ export function createStationGrowthUi(host:StationGrowthHost) {
     const candidate=roads.candidates.find(item=>!known.has(candidateKey(item)));
     if(!candidate||state.company.cash<LEVEL_CROSSING_PRICE){autoLeft=0;return;}
     const result=host.dispatch({type:'buildLevelCrossing',position:{x:candidate.position.x,z:candidate.position.z},roadHeadingRad:candidate.roadHeadingRad,quotedCost:LEVEL_CROSSING_PRICE,expectedRevision:state.railway.revision});
-    known.add(candidateKey(candidate));autoLeft--;if(result.ok)host.toast(translate('net.crossing.auto',{town:townName(candidate.townId),cost:host.money(LEVEL_CROSSING_PRICE)}));
+    known.add(candidateKey(candidate));autoLeft--;if(result.ok)notes.push(translate('net.crossing.auto',{town:townName(candidate.townId),cost:host.money(LEVEL_CROSSING_PRICE)}));
   }
+  /** The crossing is built a moment after the line, when the streets are known again. Its note waits until no other message is
+   * showing: it must not replace "Track built" or a signed loan, which the player is reading just then. */
+  const notes:string[]=[];
+  function announce():void {if(notes.length>0&&(host.toastIdle?.()??true))host.toast(notes.shift()!);}
   return {
-    sync(force=false):void {const now=performance.now();if(!force&&now-lastSync<500)return;lastSync=now;if(!host.guided())autoCrossings();render();},
+    sync(force=false):void {const now=performance.now();if(!force&&now-lastSync<500)return;lastSync=now;if(!host.guided())autoCrossings();announce();render();},
     /** Call right after the player has built track: streets the new line cuts get crossings for the next seconds. */
     trackBuilt(before:readonly CrossingCandidate[]):void {known=new Set(before.map(candidateKey));autoFrom=host.state().railway.revision;autoLeft=4;},
     /** Opens the offer for one station, as the adviser and the station card do. */

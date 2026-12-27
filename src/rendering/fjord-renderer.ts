@@ -33,6 +33,7 @@ import { turnoutLayout } from './turnout-layout.js';
 import { createLevelCrossings,createSignals,createTrackTwoFurniture,createTurnouts } from './turnout-mesh.js';
 import { crossingCandidates,type CrossingCandidate } from '../world/level-crossings.js';
 import {timed} from '../application/startup-timing.js';
+import type {TownPlot} from './town/plots.js';
 import type {SessionProgress} from '../application/session-host.js';
 import { createDetailedTrackMaterials,createTrackMaterials,detailedTrack } from './realism/track-material.js';
 import { sampleDistance,type TrackGeometry } from '../rail/geometry.js';
@@ -267,9 +268,11 @@ export class FjordRenderer implements WorldRenderer {
   private authoredSettlements(state:Readonly<GameState>):THREE.Group {
     const group=new THREE.Group();group.userData.town=true;this.addVillageRoads(group,state);return group;
   }
+  /** Buildings that stand in the towns: plots whose model the pack has, without the old industry fixtures that a works site now replaces. */
+  private drawnBuildings(plots:readonly TownPlot[]):number {let count=0;for(const plot of plots)if(this.assetLevels.has(plot.assetId)&&!this.works.replaces(plot))count++;return count;}
   private addVillageRoads(group:THREE.Group,state:Readonly<GameState>):void {
     if(!group.userData.town)return;
-    const layout=this.town.plan(state);this.town.populate(group,layout,this.realism.shared.quality);this.buildingCount=layout.plots.length;
+    const layout=this.town.plan(state);this.town.populate(group,layout,this.realism.shared.quality);this.buildingCount=this.drawnBuildings(layout.plots);
     const old=group.getObjectByName('village-roads');if(old){group.remove(old);disposeObject(old);}
     const southwest=this.content.presentation.proceduralScenery==='southwest-study',year=currentYear(state);
     this.settlementPaths=layout.access;this.settlementRevision=state.railway.revision;

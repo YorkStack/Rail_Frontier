@@ -179,7 +179,7 @@ export function createPlanarReflection(context:RealismContext,shared:RealismShar
       // The sky stays empty (alpha 0); the water shader fills it with its own sky model.
       scene.background=null;scene.matrixWorldAutoUpdate=false;renderer.shadowMap.autoUpdate=false;uniforms.rfReflectionMap.value=null;
       try {
-        renderer.setRenderTarget(target);renderer.setClearColor(0x000000,0);renderer.state.buffers.depth.setMask(true);if(!renderer.autoClear)renderer.clear();renderer.render(scene,virtual);
+        renderer.setRenderTarget(target);unbindFromSamplers(renderer,target);renderer.setClearColor(0x000000,0);renderer.state.buffers.depth.setMask(true);if(!renderer.autoClear)renderer.clear();renderer.render(scene,virtual);
       } finally {
         renderer.setClearColor(clearColor,alpha);renderer.setRenderTarget(previousTarget);renderer.shadowMap.autoUpdate=shadowAutoUpdate;scene.matrixWorldAutoUpdate=sceneAutoUpdate;scene.background=background;untag();
       }
@@ -188,6 +188,17 @@ export function createPlanarReflection(context:RealismContext,shared:RealismShar
     diagnostics:()=>({active,reason,width:target?.width??0,height:target?.height??0,plannedCalls:planned,renderTargets:target?1:0}),
     dispose(){untag();release();active=false;reason='disposed';}
   };
+}
+
+/** The water of the last frame left this target's colour and depth textures bound to texture units. A program of the mirrored scene
+ * whose sampler points at such a unit and is not rebound for the draw (seen with the terrain noise sampler in the frames after a
+ * change of graphics quality) then reads the texture it draws into: GL_INVALID_OPERATION, "Feedback loop formed between Framebuffer
+ * and active Texture", once per draw call. Take the two textures off every unit first, through the renderer's own state cache. */
+function unbindFromSamplers(renderer:THREE.WebGLRenderer,target:THREE.WebGLRenderTarget):void {
+  const gl=renderer.getContext(),state=renderer.state,properties=renderer.properties,own=[target.texture,target.depthTexture].map(texture=>texture?(properties.get(texture) as {__webglTexture?:WebGLTexture}).__webglTexture:undefined).filter((texture):texture is WebGLTexture=>texture!==undefined);
+  if(own.length===0)return;const active=gl.getParameter(gl.ACTIVE_TEXTURE) as number;
+  for(let unit=0;unit<renderer.capabilities.maxTextures;unit++){state.activeTexture(gl.TEXTURE0+unit);if(own.includes(gl.getParameter(gl.TEXTURE_BINDING_2D) as WebGLTexture))state.bindTexture(gl.TEXTURE_2D,null as unknown as WebGLTexture,gl.TEXTURE0+unit);}
+  state.activeTexture(active);
 }
 
 const instanceScale=new THREE.Matrix4();
