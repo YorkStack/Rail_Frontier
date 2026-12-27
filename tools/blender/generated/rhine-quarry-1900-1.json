@@ -1,32 +1,23 @@
 {
- "authored": false,
+ "authored": true,
  "outputs": [
   {
    "region": "rhine",
    "folder": "works",
    "id": "rhine-quarry-1900-1",
    "kind": "building",
-   "slots": [
-    "timber",
-    "iron",
-    "rope",
-    "corrugated",
-    "slate",
-    "gravel",
-    "steel"
-   ],
+   "recipe": "quarry",
    "texture": [
-    256,
+    384,
     128
    ],
-   "gamma": 0.85,
    "maxTriangles": [
     4600,
     860
    ],
    "maxBytes": [
-    700000,
-    130000
+    900000,
+    140000
    ],
    "nodes": {
     "ground_origin": [
@@ -42,80 +33,10 @@
    "maxDimensionsM": [
     64,
     18,
-    44
+    46
    ],
    "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
-   "recipe": "quarry",
-   "bodies": [
-    {
-     "source": "quarry",
-     "job": "a81ed1d9-ca8f-419d-bf10-2f530bf3bd99",
-     "model": "tripo_3d",
-     "prompt": "A worked quarry rock face, wide stepped cliff of grey-brown basalt and slate with two benches cut into it, vertical blasted rock walls, broken stone blocks at the foot, sloping natural rock at the back, realistic, neutral even lighting, clean game asset, isolated terrain piece",
-     "negative_prompt": "text, people, buildings, trees, water, vehicles, crane",
-     "rotate": [
-      0,
-      0,
-      -90
-     ],
-     "size": [
-      31,
-      15,
-      15.5
-     ],
-     "lod0": 1100,
-     "lod1": 140,
-     "rebakeNear": {
-      "voxel": 0.22,
-      "reach": 0.5720000000000001,
-      "crumbs": 0.004
-     },
-     "rebake": {
-      "voxel": 0.42,
-      "reach": 1.008,
-      "crumbs": 0.02
-     },
-     "offset": [
-      -13.5,
-      10.5,
-      0
-     ]
-    },
-    {
-     "source": "quarry",
-     "job": "a81ed1d9-ca8f-419d-bf10-2f530bf3bd99",
-     "model": "tripo_3d",
-     "prompt": "A worked quarry rock face, wide stepped cliff of grey-brown basalt and slate with two benches cut into it, vertical blasted rock walls, broken stone blocks at the foot, sloping natural rock at the back, realistic, neutral even lighting, clean game asset, isolated terrain piece",
-     "negative_prompt": "text, people, buildings, trees, water, vehicles, crane",
-     "rotate": [
-      0,
-      0,
-      90
-     ],
-     "size": [
-      30,
-      14,
-      13.0
-     ],
-     "lod0": 1000,
-     "lod1": 130,
-     "rebakeNear": {
-      "voxel": 0.22,
-      "reach": 0.5720000000000001,
-      "crumbs": 0.004
-     },
-     "rebake": {
-      "voxel": 0.42,
-      "reach": 1.008,
-      "crumbs": 0.02
-     },
-     "offset": [
-      13.5,
-      11,
-      0
-     ]
-    }
-   ]
+   "quality": 88
   }
  ]
 }

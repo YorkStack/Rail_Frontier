@@ -2274,7 +2274,7 @@
       ],
       "maxDimensionsM": [
         26,
-        10,
+        10.8,
         14
       ],
       "lods": [
@@ -2350,7 +2350,7 @@
       "maxDimensionsM": [
         34,
         16,
-        36
+        38
       ],
       "lods": [
         {
@@ -2373,7 +2373,7 @@
         "rail_side"
       ],
       "maxDimensionsM": [
-        84,
+        86,
         34,
         46
       ],
@@ -2381,12 +2381,12 @@
         {
           "path": "/models/works/shared-cement-1930-1_lod0.glb",
           "maxTriangles": 6000,
-          "maxBytes": 700000
+          "maxBytes": 1100000
         },
         {
           "path": "/models/works/shared-cement-1930-1_lod1.glb",
           "maxTriangles": 900,
-          "maxBytes": 130000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2399,7 +2399,7 @@
       ],
       "maxDimensionsM": [
         112,
-        38,
+        42,
         66
       ],
       "lods": [
@@ -2411,7 +2411,7 @@
         {
           "path": "/models/works/shared-steelworks-1900-1_lod1.glb",
           "maxTriangles": 930,
-          "maxBytes": 130000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2425,18 +2425,18 @@
       "maxDimensionsM": [
         64,
         18,
-        44
+        46
       ],
       "lods": [
         {
           "path": "/models/works/rhine-quarry-1900-1_lod0.glb",
           "maxTriangles": 4600,
-          "maxBytes": 700000
+          "maxBytes": 900000
         },
         {
           "path": "/models/works/rhine-quarry-1900-1_lod1.glb",
           "maxTriangles": 860,
-          "maxBytes": 130000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2524,7 +2524,7 @@
       ],
       "maxDimensionsM": [
         3,
-        8.2,
+        9.2,
         2
       ],
       "lods": [
@@ -2536,7 +2536,7 @@
         {
           "path": "/models/works/shared-signal-semaphore-1900_lod1.glb",
           "maxTriangles": 150,
-          "maxBytes": 45000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2548,8 +2548,8 @@
       ],
       "maxDimensionsM": [
         1.2,
-        6,
-        1.2
+        7,
+        1.8
       ],
       "lods": [
         {
@@ -2560,7 +2560,7 @@
         {
           "path": "/models/works/shared-signal-light-1960_lod1.glb",
           "maxTriangles": 150,
-          "maxBytes": 45000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2571,9 +2571,9 @@
         "ground_origin"
       ],
       "maxDimensionsM": [
-        1.6,
+        2.4,
         2,
-        1
+        1.2
       ],
       "lods": [
         {
@@ -2584,7 +2584,7 @@
         {
           "path": "/models/works/shared-switch-stand-1900_lod1.glb",
           "maxTriangles": 150,
-          "maxBytes": 45000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2596,8 +2596,8 @@
       ],
       "maxDimensionsM": [
         3,
-        1.7,
-        3.8
+        2.4,
+        4.6
       ],
       "lods": [
         {
@@ -2608,7 +2608,7 @@
         {
           "path": "/models/works/shared-buffer-stop_lod1.glb",
           "maxTriangles": 150,
-          "maxBytes": 45000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2619,8 +2619,8 @@
         "ground_origin"
       ],
       "maxDimensionsM": [
-        14.6,
-        2.8,
+        14.8,
+        5,
         5.6
       ],
       "lods": [
@@ -2632,7 +2632,7 @@
         {
           "path": "/models/works/shared-yard-ramp-1900_lod1.glb",
           "maxTriangles": 150,
-          "maxBytes": 45000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2644,7 +2644,7 @@
       ],
       "maxDimensionsM": [
         4,
-        6.6,
+        8.6,
         8
       ],
       "lods": [
@@ -2656,7 +2656,7 @@
         {
           "path": "/models/works/shared-yard-crane-1900_lod1.glb",
           "maxTriangles": 260,
-          "maxBytes": 45000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2692,9 +2692,9 @@
         "ground_origin"
       ],
       "maxDimensionsM": [
-        6.4,
-        2.8,
-        3.2
+        6.6,
+        4.4,
+        3.4
       ],
       "lods": [
         {
@@ -2705,7 +2705,7 @@
         {
           "path": "/models/works/shared-lumber-stack_lod1.glb",
           "maxTriangles": 150,
-          "maxBytes": 45000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2741,9 +2741,9 @@
         "ground_origin"
       ],
       "maxDimensionsM": [
-        6.4,
-        1.8,
-        6.4
+        7.4,
+        2.4,
+        7.4
       ],
       "lods": [
         {
@@ -2754,7 +2754,7 @@
         {
           "path": "/models/works/shared-farm-sheaves_lod1.glb",
           "maxTriangles": 150,
-          "maxBytes": 45000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2765,9 +2765,9 @@
         "ground_origin"
       ],
       "maxDimensionsM": [
-        12.6,
-        3.2,
-        8.4
+        12.8,
+        5,
+        8.6
       ],
       "lods": [
         {
@@ -2778,7 +2778,7 @@
         {
           "path": "/models/works/shared-stockpile-bulk_lod1.glb",
           "maxTriangles": 150,
-          "maxBytes": 45000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2828,7 +2828,7 @@
         {
           "path": "/models/works/shared-harbour-crane-1900_lod1.glb",
           "maxTriangles": 600,
-          "maxBytes": 130000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2854,7 +2854,32 @@
         {
           "path": "/models/works/shared-harbour-quay-1900-1_lod1.glb",
           "maxTriangles": 900,
-          "maxBytes": 130000
+          "maxBytes": 140000
+        }
+      ]
+    },
+    {
+      "id": "shared-steel-rolling-mill-1900",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "rail_side"
+      ],
+      "maxDimensionsM": [
+        58,
+        36,
+        32
+      ],
+      "lods": [
+        {
+          "path": "/models/yard/shared-steel-rolling-mill-1900_lod0.glb",
+          "maxTriangles": 3600,
+          "maxBytes": 700000
+        },
+        {
+          "path": "/models/yard/shared-steel-rolling-mill-1900_lod1.glb",
+          "maxTriangles": 620,
+          "maxBytes": 140000
         }
       ]
     }

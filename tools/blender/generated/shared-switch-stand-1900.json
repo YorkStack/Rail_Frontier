@@ -7,14 +7,8 @@
    "id": "shared-switch-stand-1900",
    "kind": "infrastructure",
    "recipe": "switch_stand",
-   "slots": [
-    "white",
-    "red",
-    "iron",
-    "timber"
-   ],
    "texture": [
-    128,
+    256,
     64
    ],
    "maxTriangles": [
@@ -23,7 +17,7 @@
    ],
    "maxBytes": [
     160000,
-    45000
+    140000
    ],
    "nodes": {
     "ground_origin": [
@@ -36,11 +30,12 @@
     "ground_origin"
    ],
    "maxDimensionsM": [
-    1.6,
+    2.4,
     2,
-    1
+    1.2
    ],
-   "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb"
+   "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb",
+   "quality": 88
   }
  ]
 }

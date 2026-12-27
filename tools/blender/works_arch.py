@@ -13,12 +13,12 @@ from works_kit import Part, Kit, STILL, strip as moving_strip
 
 SKIRT = 1.8; REPEAT = 8.0
 # tone: base colour; rise: metres of wall one strip height covers
-SKINS = {'red': ('boards', (.47, .185, .14), 3.6), 'ochre': ('boards', (.70, .53, .27), 3.6), 'white': ('boards', (.80, .78, .72), 3.6), 'grey': ('boards', (.50, .46, .40), 3.6), 'tar': ('boards', (.33, .26, .20), 3.6), 'green': ('boards', (.27, .38, .30), 3.6),
+SKINS = {'red': ('boards', (.47, .185, .14), 3.6), 'ochre': ('boards', (.66, .52, .31), 3.6), 'white': ('boards', (.80, .78, .72), 3.6), 'grey': ('boards', (.50, .46, .40), 3.6), 'tar': ('boards', (.33, .26, .20), 3.6), 'green': ('boards', (.27, .38, .30), 3.6),
          'lap': ('lap', (.79, .77, .70), 1.5), 'logs': ('logs', (.47, .35, .24), 1.5), 'brick': ('brick', (.56, .31, .23), 1.25), 'brown_brick': ('brick', (.47, .30, .24), 1.25), 'yellow_brick': ('brick', (.66, .54, .34), 1.25), 'ashlar': ('ashlar', (.55, .53, .48), 1.6), 'rubble': ('rubble', (.51, .48, .42), 1.7), 'slatestone': ('rubble', (.43, .41, .37), 1.5),
-         'plaster': ('plaster', (.78, .74, .64), 2.6), 'concrete': ('plaster', (.60, .59, .55), 2.6), 'slate': ('slate', (.34, .36, .39), 1.6), 'redtile': ('tile', (.60, .32, .22), 1.6), 'browntile': ('tile', (.47, .32, .24), 1.6), 'iron_roof': ('ribs', (.50, .51, .50), 3.4), 'rust_iron': ('ribs', (.50, .37, .29), 3.4), 'turf': ('turf', (.38, .43, .22), 2.2), 'cobble': ('rubble', (.47, .45, .41), 1.4), 'plate': ('plate', (.33, .32, .32), 1.8), 'deck': ('deck', (.60, .50, .37), 1.6), 'hull': ('plate', (.17, .17, .18), 1.6), 'bottom': ('plate', (.47, .18, .14), 1.6), 'hullwood': ('lap', (.45, .30, .19), 1.0), 'whitewood': ('lap', (.82, .80, .74), 1.0)}
+         'plaster': ('plaster', (.78, .74, .64), 2.6), 'concrete': ('plaster', (.60, .59, .55), 2.6), 'slate': ('slate', (.34, .36, .39), 1.6), 'redtile': ('tile', (.60, .32, .22), 1.6), 'browntile': ('tile', (.47, .32, .24), 1.6), 'iron_roof': ('ribs', (.50, .51, .50), 3.4), 'rust_iron': ('ribs', (.50, .37, .29), 3.4), 'loose': ('loose', (.56, .54, .50), 1.5), 'turf': ('turf', (.38, .43, .22), 2.2), 'rock': ('rock', (.50, .48, .45), 2.6), 'darkrock': ('rock', (.37, .37, .38), 2.6), 'sheeting': ('boards', (.52, .54, .55), 3.6), 'cobble': ('rubble', (.47, .45, .41), 1.4), 'plate': ('plate', (.42, .40, .39), 1.8), 'deck': ('deck', (.60, .50, .37), 1.6), 'hull': ('plate', (.17, .17, .18), 1.6), 'bottom': ('plate', (.47, .18, .14), 1.6), 'hullwood': ('lap', (.45, .30, .19), 1.0), 'whitewood': ('lap', (.82, .80, .74), 1.0)}
 LINES = {'timber': (.50, .40, .30), 'pine': (.74, .60, .40)}           # beams and sawn wood: grain along U
 CELLS = {'window': 1, 'arched': 1, 'factory': 1, 'door': 1, 'gate': 2, 'shutter': 1}
-PLAIN = {'glass': (.20, .26, .30), 'dark': (.075, .07, .065), 'fire': (1.0, .50, .13), 'iron': (.27, .26, .25), 'steel': (.58, .59, .59), 'trim': (.84, .82, .76), 'rope': (.55, .47, .34), 'coal': (.11, .11, .115), 'ore': (.44, .27, .20), 'gravel': (.55, .52, .47), 'sawdust': (.78, .64, .42), 'lamp': (1.0, .87, .55), 'logend': (.74, .59, .39), 'bark': (.45, .35, .26), 'sack': (.70, .63, .50), 'fish': (.62, .66, .66), 'red_paint': (.60, .19, .14), 'green_paint': (.27, .40, .31), 'straw': (.78, .65, .37), 'clay': (.58, .37, .26), 'foam': (.86, .90, .90), 'brass': (.66, .52, .26), 'canvas': (.74, .69, .57), 'blue_paint': (.30, .40, .50), 'stonecap': (.62, .60, .55), 'net': (.30, .37, .33), 'cement': (.70, .69, .65), 'limestone': (.68, .66, .60), 'char': (.16, .15, .14), 'plank': (.46, .37, .28), 'boardside': (.76, .62, .42), 'boardend': (.72, .57, .38), 'bank': (.37, .39, .21), 'woodpile': (.70, .55, .37), 'brick_cap': (.55, .32, .25)}
+PLAIN = {'glass': (.20, .26, .30), 'dark': (.075, .07, .065), 'fire': (1.0, .50, .13), 'iron': (.33, .32, .31), 'steel': (.58, .59, .59), 'trim': (.84, .82, .76), 'rope': (.55, .47, .34), 'coal': (.11, .11, .115), 'ore': (.44, .27, .20), 'gravel': (.55, .52, .47), 'sawdust': (.78, .64, .42), 'lamp': (1.0, .87, .55), 'logend': (.74, .59, .39), 'bark': (.45, .35, .26), 'sack': (.70, .63, .50), 'fish': (.62, .66, .66), 'red_paint': (.60, .19, .14), 'green_paint': (.27, .40, .31), 'straw': (.78, .65, .37), 'clay': (.58, .37, .26), 'foam': (.86, .90, .90), 'brass': (.66, .52, .26), 'canvas': (.74, .69, .57), 'blue_paint': (.30, .40, .50), 'stonecap': (.62, .60, .55), 'net': (.30, .37, .33), 'cement': (.70, .69, .65), 'limestone': (.68, .66, .60), 'char': (.16, .15, .14), 'plank': (.46, .37, .28), 'boardside': (.76, .62, .42), 'boardend': (.72, .57, .38), 'bank': (.37, .39, .21), 'grit': (.50, .49, .46), 'red_lens': (.86, .16, .11), 'green_lens': (.20, .72, .42), 'woodpile': (.70, .55, .37), 'brick_cap': (.55, .32, .25)}
 
 
 # ---------- painting ----------
@@ -42,13 +42,16 @@ def skin(kind, tone, w, h, rng):
         n, m = 9, 30; r = np.minimum((v * n).astype(int), n - 1); s = (u * m + (r % 2) * .5); c = s.astype(int) % m; image *= rng.uniform(.80, 1.16, (n, m))[r, c][..., None]; image[(v * n % 1 < .15) | (s % 1 < .07)] = np.array((.62, .58, .51)) * .9
     elif kind == 'ashlar':
         n = 4; r = np.minimum((v * n).astype(int), n - 1); m = 11; s = u * m + np.array([0, .42, .13, .61])[r]; c = s.astype(int) % m; image *= rng.uniform(.84, 1.12, (n, m))[r, c][..., None]; f = v * n % 1; g = s % 1; image[(f < .07) | (g < .025)] *= .58; image[(f > .90) & (g > .03)] *= 1.10
-    elif kind == 'rubble':
-        k = 110; p = rng.random((k, 2)) * (1, h / w * 1.0); shade = rng.uniform(.74, 1.18, k); hue = rng.normal(1, .012, (k, 3)) * (1, 1, 1); ux, vy = u, v * h / w; H = h / w; d = np.stack([np.hypot((np.minimum(np.abs(ux - a), 1 - np.abs(ux - a))) * .75, np.minimum(np.abs(vy - b), H - np.abs(vy - b)) * 1.25) for a, b in p]); i = d.argmin(0); o = np.partition(d, 1, axis=0); image *= (shade[i])[..., None] * hue[i]; edge = (o[1] - o[0]) * w; image[edge < 2.4] = np.array(tone) * .52
+    elif kind in ('rubble', 'loose'):
+        k = 110 if kind == 'rubble' else 420; p = rng.random((k, 2)) * (1, h / w * 1.0); shade = rng.uniform(.74, 1.18, k); hue = rng.normal(1, .012, (k, 3)) * (1, 1, 1); ux, vy = u, v * h / w; H = h / w; d = np.stack([np.hypot((np.minimum(np.abs(ux - a), 1 - np.abs(ux - a))) * .75, np.minimum(np.abs(vy - b), H - np.abs(vy - b)) * 1.25) for a, b in p]); i = d.argmin(0); o = np.partition(d, 1, axis=0); image *= (shade[i])[..., None] * hue[i]; edge = (o[1] - o[0]) * w; image[edge < (2.4 if kind == 'rubble' else 1.3)] = np.array(tone) * (.52 if kind == 'rubble' else .60)
     elif kind in ('slate', 'tile'):
         n, m = 6, 40; r = np.minimum((v * n).astype(int), n - 1); s = u * m + (r % 2) * .5 * (kind == 'slate'); c = s.astype(int) % m; image *= rng.uniform(.82, 1.16, (n, m))[r, c][..., None]; f = v * n % 1; image[f < .13] *= .50; image *= (.90 + .16 * f)[..., None]
         if kind == 'tile': image *= (.80 + .26 * np.sin(np.pi * (s % 1)))[..., None]
         else: image[s % 1 < .05] *= .66
     elif kind == 'ribs': image *= (.87 + .17 * np.sin(u * math.tau * 52))[..., None]; streak = rng.random(w // 8).repeat(8)[:w]; image *= (1 - .10 * streak * (1 - v))[..., None]; image[np.abs(v - .5) < .012] *= .72
+    elif kind == 'rock':
+        n = 26; edge = np.sort(rng.random(n)); c = np.searchsorted(edge, (u + .012 * np.sin(v * 7 + 3 * np.sin(u * 31))) % 1) % n; image *= rng.uniform(.80, 1.16, n)[c][..., None]; d = np.min(np.abs(((u + .012 * np.sin(v * 7 + 3 * np.sin(u * 31))) % 1)[..., None] - edge), axis=-1); image[d < .0022] *= .55
+        lay = np.abs(((v * 3.3 + .35 * np.sin(u * math.tau * 5 + c)) % 1) - .5); image[lay < .03] *= .62; image *= (1 + cloud(h, w, 16, rng, .10))[..., None]
     elif kind == 'plaster': image *= (1 + cloud(h, w, 40, rng, .06) + cloud(h, w, 12, rng, .025))[..., None]
     elif kind == 'turf': image *= (1 + cloud(h, w, 30, rng, .16) + cloud(h, w, 5, rng, .16))[..., None]; image[rng.random((h, w)) < .06] *= (1.35, 1.2, .9)
     elif kind == 'plate': n, m = 2, 10; r = np.minimum((v * n).astype(int), n - 1); s = u * m + r * .5; f = v * n % 1; image *= rng.uniform(.92, 1.08, (n, m))[r, s.astype(int) % m][..., None]; image[(f < .06) | (s % 1 < .02)] *= .62; rivet = (np.abs(f - .12) < .035) & ((u * m * 14) % 1 < .4); image[rivet] *= 1.35
@@ -100,7 +103,7 @@ class Sheet:
             if name in CELLS: part = cell(name, w, h, rng)
             else:
                 part = np.ones((h, w, 3)) * np.array(PLAIN[name])
-                if name in ('coal', 'ore', 'gravel', 'limestone', 'clay', 'char', 'straw', 'sawdust', 'net'): lump = np.kron(rng.uniform(.55, 1.45, (h // 6 + 1, w // 6 + 1)), np.ones((6, 6)))[:h, :w]; part *= (lump if name not in ('sawdust', 'straw') else .75 + .25 * lump)[..., None]
+                if name in ('coal', 'ore', 'gravel', 'limestone', 'clay', 'char', 'straw', 'sawdust', 'net'): lump = np.kron(rng.uniform(.70, 1.24, (h // 6 + 1, w // 6 + 1)), np.ones((6, 6)))[:h, :w]; part *= (lump if name not in ('sawdust', 'straw') else .75 + .25 * lump)[..., None]
                 elif name == 'woodpile':
                     part[:] = (.20, .15, .11); yy, xx = np.mgrid[0:h, 0:w]
                     for r in range(4):
@@ -153,9 +156,9 @@ class Arch(Part):
         for i in range(4):
             j = (i + 1) % 4; q = [a + off[i], b + off[i], b + off[j], a + off[j]]
             if self.lod and i == 0 and abs(axis.z) < .5: continue
-            if low is None: self.quad(q[::-1] if False else [q[1], q[0], q[3], q[2]], tex)
-            else: self.add([q[1], q[0], q[3], q[2]], [(L / REPEAT, low), (0, low), (0, high), (L / REPEAT, high)])
-        if caps and not self.lod: self.quad([b + o for o in off], cap or tex_cap(self.kit, tex)); self.quad([a + o for o in reversed(off)], cap or tex_cap(self.kit, tex))
+            if low is None: self.quad(q, tex)
+            else: self.add(q, [(0, low), (L / REPEAT, low), (L / REPEAT, high), (0, high)])
+        if caps and not self.lod: self.quad([b + o for o in reversed(off)], cap or tex_cap(self.kit, tex)); self.quad([a + o for o in off], cap or tex_cap(self.kit, tex))
 
     def post(self, x, y, z1, w=.24, tex='timber', pad=None, down=SKIRT):
         self.beam((x, y, -down if not pad else .15), (x, y, z1), w, tex, caps=False)
@@ -169,7 +172,8 @@ class Arch(Part):
         else:
             for q in ([(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)], [(x1, y1, z0), (x0, y1, z0), (x0, y1, z1), (x1, y1, z1)], [(x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1)], [(x0, y1, z0), (x0, y0, z0), (x0, y0, z1), (x0, y1, z1)]): self.quad(q, tex)
         self.flat(x0, y0, x1, y1, z1, top or tex)
-        if bottom: self.quad([(x0, y1, z0), (x1, y1, z0), (x1, y0, z0), (x0, y0, z0)], top if top in self.kit.sheet.slots else tex) if (top or tex) in self.kit.sheet.slots else self.strip([(x0, y1, z0), (x1, y1, z0), (x1, y0, z0), (x0, y0, z0)], tex, (0, (x1 - x0) / REPEAT))
+        if bottom:
+            under = tex if tex in self.kit.sheet.slots or tex in self.kit.sheet.skins else 'timber'; q = [(x0, y1, z0), (x1, y1, z0), (x1, y0, z0), (x0, y0, z0)]; self.quad(q, under) if under in self.kit.sheet.slots else self.strip(q, under, (0, (x1 - x0) / REPEAT))
 
     def sheet_both(self, corners, tex, gap=.03):
         """Thin board seen from both sides: two faces a little apart, so they neither fight nor shade each other."""
@@ -261,6 +265,15 @@ class Arch(Part):
             if crown and not self.lod: e = .08; self.block((x - w / 2 - e, y - w / 2 - e, z1 - .3), (x + w / 2 + e, y + w / 2 + e, z1 - .08), 'stonecap', 'stonecap'); self.block((x - w * .28, y - w * .28, z1 - .08), (x + w * .28, y + w * .28, z1 + .22), tex, 'dark')
         return (x, y, z1 + .3)
 
+    def heap(self, centre, rx, ry, height, tex, sides=10, seed=1, rings=2):
+        if tex not in self.kit.sheet.skins: return super().heap(centre, rx, ry, height, tex, sides, seed, rings)
+        rng = np.random.default_rng(seed); c = Vector(centre); jag = rng.uniform(.88, 1.1, sides); ring = []
+        for k in range(rings + 1): f = 1 - k / (rings + .35); ring.append([c + Vector((math.cos(math.tau * i / sides) * rx * f * jag[i], math.sin(math.tau * i / sides) * ry * f * jag[i], height * (1 - f) ** .85 * (rng.uniform(.95, 1.05) if k else 0))) for i in range(sides)])
+        step = math.tau * (rx + ry) / 2 / sides / REPEAT
+        for low, high in zip(ring, ring[1:]):
+            for i in range(sides): j = (i + 1) % sides; self.strip([low[i], low[j], high[j], high[i]], tex, (i * step, (i + 1) * step))
+        top = c + Vector((0, 0, height)); a, b = self.kit.sheet.row(tex); [self.add([ring[-1][i], ring[-1][(i + 1) % sides], top], [(i * step, a), ((i + 1) * step, a), ((i + .5) * step, (a + b) / 2)]) for i in range(sides)]
+
     def log(self, a, b, w): self.bar(a, b, w, 'bark', 7 if not self.lod else 4, True, 'logend', taper=.9)
 
     def stairs(self, a, b, w, steps, tex='timber'):
@@ -277,7 +290,7 @@ class Arch(Part):
 
     def track(self, a, b, z=0, gauge=1.0, deck=False):
         a, b = Vector((*a, z)), Vector((*b, z)); d = (b - a).normalized(); s = Vector((-d.y, d.x, 0)) * gauge / 2; up = Vector((0, 0, .17))
-        for q in (-1, 1): self.bar(a + s * q + up, b + s * q + up, .09, 'steel', 4 if not self.lod else 3)
+        for q in (-1, 1): self.bar(a + s * q + up, b + s * q + up, .09, 'steel', 4 if not self.lod else 3, not self.lod)
         if self.lod: return
         n = max(2, round((b - a).length / 1.0))
         for i in range(n + 1): c = a.lerp(b, i / n) + Vector((0, 0, .02)); self.beam(c - s * 1.7, c + s * 1.7, .18, 'timber', caps=False, h=.2 if not deck else .12)
@@ -287,7 +300,7 @@ class Arch(Part):
         a, b, c, d = corners; low, high = self.kit.sheet.row('water'); u = max(1, round(metres / 5)); self.add([a, b, c, d], [(0, low), (0, high), (u, high), (u, low)], moves)
 
 
-def tex_cap(kit, tex): return 'logend' if 'logend' in kit.sheet.slots and tex in ('timber', 'pine') else tex if tex in kit.sheet.slots else 'timber' if tex not in kit.sheet.slots and False else ('trim' if 'trim' in kit.sheet.slots else next(iter(kit.sheet.slots)))
+def tex_cap(kit, tex): return ('logend' if 'logend' in kit.sheet.slots else 'timber') if tex in ('timber', 'pine') else tex
 
 
 class ArchKit(Kit):

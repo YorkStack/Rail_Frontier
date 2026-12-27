@@ -7,16 +7,8 @@
    "id": "shared-signal-semaphore-1900",
    "kind": "infrastructure",
    "recipe": "signal_semaphore",
-   "slots": [
-    "white",
-    "red",
-    "green",
-    "iron",
-    "steel",
-    "timber"
-   ],
    "texture": [
-    128,
+    256,
     64
    ],
    "maxTriangles": [
@@ -25,7 +17,7 @@
    ],
    "maxBytes": [
     160000,
-    45000
+    140000
    ],
    "nodes": {
     "ground_origin": [
@@ -39,10 +31,11 @@
    ],
    "maxDimensionsM": [
     3,
-    8.2,
+    9.2,
     2
    ],
-   "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb"
+   "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb",
+   "quality": 88
   }
  ]
 }

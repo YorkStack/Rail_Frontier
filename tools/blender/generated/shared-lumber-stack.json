@@ -7,12 +7,8 @@
    "id": "shared-lumber-stack",
    "kind": "infrastructure",
    "recipe": "lumber_stack",
-   "slots": [
-    "timber",
-    "pine"
-   ],
    "texture": [
-    128,
+    256,
     64
    ],
    "maxTriangles": [
@@ -21,7 +17,7 @@
    ],
    "maxBytes": [
     160000,
-    45000
+    140000
    ],
    "nodes": {
     "ground_origin": [
@@ -34,11 +30,12 @@
     "ground_origin"
    ],
    "maxDimensionsM": [
-    6.4,
-    2.8,
-    3.2
+    6.6,
+    4.4,
+    3.4
    ],
-   "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb"
+   "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb",
+   "quality": 88
   }
  ]
 }

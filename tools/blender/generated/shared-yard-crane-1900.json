@@ -7,13 +7,8 @@
    "id": "shared-yard-crane-1900",
    "kind": "infrastructure",
    "recipe": "yard_crane",
-   "slots": [
-    "iron",
-    "rope",
-    "timber"
-   ],
    "texture": [
-    128,
+    256,
     64
    ],
    "maxTriangles": [
@@ -22,7 +17,7 @@
    ],
    "maxBytes": [
     160000,
-    45000
+    140000
    ],
    "nodes": {
     "ground_origin": [
@@ -36,10 +31,11 @@
    ],
    "maxDimensionsM": [
     4,
-    6.6,
+    8.6,
     8
    ],
-   "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb"
+   "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb",
+   "quality": 88
   }
  ]
 }

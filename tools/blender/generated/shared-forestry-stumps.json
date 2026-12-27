@@ -7,22 +7,17 @@
    "id": "shared-forestry-stumps",
    "kind": "infrastructure",
    "recipe": "forestry_stumps",
-   "slots": [
-    "timber",
-    "green",
-    "logend"
-   ],
    "texture": [
-    128,
+    256,
     64
    ],
    "maxTriangles": [
-    600,
-    150
+    700,
+    160
    ],
    "maxBytes": [
     160000,
-    45000
+    140000
    ],
    "nodes": {
     "ground_origin": [
@@ -35,11 +30,12 @@
     "ground_origin"
    ],
    "maxDimensionsM": [
-    11.5,
-    1.6,
-    11.5
+    11.8,
+    2.2,
+    11.8
    ],
-   "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb"
+   "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb",
+   "quality": 88
   }
  ]
 }

@@ -6,24 +6,18 @@
    "folder": "works",
    "id": "tyne-staith-1900-1",
    "kind": "building",
-   "slots": [
-    "timber",
-    "iron",
-    "steel",
-    "rope"
-   ],
+   "recipe": "coal_staith",
    "texture": [
-    256,
+    384,
     128
    ],
-   "gamma": 0.85,
    "maxTriangles": [
     6000,
     900
    ],
    "maxBytes": [
     1100000,
-    130000
+    140000
    ],
    "nodes": {
     "ground_origin": [
@@ -43,7 +37,7 @@
     24
    ],
    "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
-   "recipe": "coal_staith"
+   "quality": 88
   }
  ]
 }

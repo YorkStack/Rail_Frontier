@@ -2236,7 +2236,7 @@
       ],
       "maxDimensionsM": [
         3,
-        8.2,
+        9.2,
         2
       ],
       "lods": [
@@ -2248,7 +2248,7 @@
         {
           "path": "/models/works/shared-signal-semaphore-1900_lod1.glb",
           "maxTriangles": 150,
-          "maxBytes": 45000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2260,8 +2260,8 @@
       ],
       "maxDimensionsM": [
         1.2,
-        6,
-        1.2
+        7,
+        1.8
       ],
       "lods": [
         {
@@ -2272,7 +2272,7 @@
         {
           "path": "/models/works/shared-signal-light-1960_lod1.glb",
           "maxTriangles": 150,
-          "maxBytes": 45000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2283,9 +2283,9 @@
         "ground_origin"
       ],
       "maxDimensionsM": [
-        1.6,
+        2.4,
         2,
-        1
+        1.2
       ],
       "lods": [
         {
@@ -2296,7 +2296,7 @@
         {
           "path": "/models/works/shared-switch-stand-1900_lod1.glb",
           "maxTriangles": 150,
-          "maxBytes": 45000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2308,8 +2308,8 @@
       ],
       "maxDimensionsM": [
         3,
-        1.7,
-        3.8
+        2.4,
+        4.6
       ],
       "lods": [
         {
@@ -2320,7 +2320,7 @@
         {
           "path": "/models/works/shared-buffer-stop_lod1.glb",
           "maxTriangles": 150,
-          "maxBytes": 45000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2331,8 +2331,8 @@
         "ground_origin"
       ],
       "maxDimensionsM": [
-        14.6,
-        2.8,
+        14.8,
+        5,
         5.6
       ],
       "lods": [
@@ -2344,7 +2344,7 @@
         {
           "path": "/models/works/shared-yard-ramp-1900_lod1.glb",
           "maxTriangles": 150,
-          "maxBytes": 45000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2356,7 +2356,7 @@
       ],
       "maxDimensionsM": [
         4,
-        6.6,
+        8.6,
         8
       ],
       "lods": [
@@ -2368,7 +2368,7 @@
         {
           "path": "/models/works/shared-yard-crane-1900_lod1.glb",
           "maxTriangles": 260,
-          "maxBytes": 45000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2380,8 +2380,8 @@
       ],
       "maxDimensionsM": [
         8,
-        2.6,
-        4.6
+        3,
+        5
       ],
       "lods": [
         {
@@ -2392,7 +2392,7 @@
         {
           "path": "/models/works/shared-forestry-log-pile_lod1.glb",
           "maxTriangles": 150,
-          "maxBytes": 45000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2403,20 +2403,20 @@
         "ground_origin"
       ],
       "maxDimensionsM": [
-        11.5,
-        1.6,
-        11.5
+        11.8,
+        2.2,
+        11.8
       ],
       "lods": [
         {
           "path": "/models/works/shared-forestry-stumps_lod0.glb",
-          "maxTriangles": 600,
+          "maxTriangles": 700,
           "maxBytes": 160000
         },
         {
           "path": "/models/works/shared-forestry-stumps_lod1.glb",
-          "maxTriangles": 150,
-          "maxBytes": 45000
+          "maxTriangles": 160,
+          "maxBytes": 140000
         }
       ]
     },
@@ -2427,9 +2427,9 @@
         "ground_origin"
       ],
       "maxDimensionsM": [
-        6.4,
-        2.8,
-        3.2
+        6.6,
+        4.4,
+        3.4
       ],
       "lods": [
         {
@@ -2440,7 +2440,7 @@
         {
           "path": "/models/works/shared-lumber-stack_lod1.glb",
           "maxTriangles": 150,
-          "maxBytes": 45000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2451,9 +2451,9 @@
         "ground_origin"
       ],
       "maxDimensionsM": [
-        12.6,
-        3.2,
-        8.4
+        12.8,
+        5,
+        8.6
       ],
       "lods": [
         {
@@ -2464,7 +2464,7 @@
         {
           "path": "/models/works/shared-stockpile-bulk_lod1.glb",
           "maxTriangles": 150,
-          "maxBytes": 45000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2475,20 +2475,20 @@
         "ground_origin"
       ],
       "maxDimensionsM": [
-        5.4,
-        1.6,
+        5.6,
+        2.2,
         2.8
       ],
       "lods": [
         {
           "path": "/models/works/shared-fish-crates_lod0.glb",
-          "maxTriangles": 620,
+          "maxTriangles": 700,
           "maxBytes": 160000
         },
         {
           "path": "/models/works/shared-fish-crates_lod1.glb",
           "maxTriangles": 150,
-          "maxBytes": 45000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2499,9 +2499,9 @@
         "ground_origin"
       ],
       "maxDimensionsM": [
-        6.4,
-        1.8,
-        6.4
+        7.4,
+        2.4,
+        7.4
       ],
       "lods": [
         {
@@ -2512,7 +2512,7 @@
         {
           "path": "/models/works/shared-farm-sheaves_lod1.glb",
           "maxTriangles": 150,
-          "maxBytes": 45000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2626,7 +2626,7 @@
       ],
       "maxDimensionsM": [
         24,
-        10,
+        10.6,
         14
       ],
       "lods": [
@@ -2663,7 +2663,7 @@
         {
           "path": "/models/works/shared-harbour-crane-1900_lod1.glb",
           "maxTriangles": 600,
-          "maxBytes": 130000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2689,7 +2689,7 @@
         {
           "path": "/models/works/shared-harbour-quay-1900-1_lod1.glb",
           "maxTriangles": 900,
-          "maxBytes": 130000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2710,12 +2710,12 @@
         {
           "path": "/models/works/norway-fishing-harbour-1900-1_lod0.glb",
           "maxTriangles": 4600,
-          "maxBytes": 700000
+          "maxBytes": 900000
         },
         {
           "path": "/models/works/norway-fishing-harbour-1900-1_lod1.glb",
           "maxTriangles": 900,
-          "maxBytes": 130000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2729,7 +2729,7 @@
       ],
       "maxDimensionsM": [
         12,
-        22,
+        20,
         46
       ],
       "lods": [
@@ -2741,7 +2741,7 @@
         {
           "path": "/models/works/shared-ship-coaster-1900_lod1.glb",
           "maxTriangles": 700,
-          "maxBytes": 130000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2755,7 +2755,7 @@
       "maxDimensionsM": [
         5,
         10,
-        12
+        13
       ],
       "lods": [
         {
@@ -2766,7 +2766,7 @@
         {
           "path": "/models/works/shared-fishing-boat-1900_lod1.glb",
           "maxTriangles": 500,
-          "maxBytes": 130000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2904,7 +2904,7 @@
       ],
       "maxDimensionsM": [
         36,
-        18,
+        19,
         24
       ],
       "lods": [
@@ -2916,7 +2916,7 @@
         {
           "path": "/models/works/shared-workshop-1900-1_lod1.glb",
           "maxTriangles": 620,
-          "maxBytes": 130000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2929,9 +2929,9 @@
         "smoke_origin_1"
       ],
       "maxDimensionsM": [
-        34,
-        16,
-        36
+        30,
+        14,
+        26
       ],
       "lods": [
         {
@@ -2942,7 +2942,33 @@
         {
           "path": "/models/works/shared-farmstead-1900-1_lod1.glb",
           "maxTriangles": 620,
-          "maxBytes": 130000
+          "maxBytes": 140000
+        }
+      ]
+    },
+    {
+      "id": "norway-mill-race-1900",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "stream_in",
+        "stream_out"
+      ],
+      "maxDimensionsM": [
+        12,
+        8,
+        20
+      ],
+      "lods": [
+        {
+          "path": "/models/yard/norway-mill-race-1900_lod0.glb",
+          "maxTriangles": 1500,
+          "maxBytes": 160000
+        },
+        {
+          "path": "/models/yard/norway-mill-race-1900_lod1.glb",
+          "maxTriangles": 300,
+          "maxBytes": 140000
         }
       ]
     }

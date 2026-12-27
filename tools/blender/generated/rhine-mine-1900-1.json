@@ -1,5 +1,5 @@
 {
- "authored": false,
+ "authored": true,
  "outputs": [
   {
    "region": "rhine",
@@ -33,46 +33,10 @@
    "maxDimensionsM": [
     34,
     16,
-    36
+    38
    ],
    "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
-   "quality": 88,
-   "bodies": [
-    {
-     "source": "quarry",
-     "job": "a81ed1d9-ca8f-419d-bf10-2f530bf3bd99",
-     "model": "tripo_3d",
-     "prompt": "A worked quarry rock face, wide stepped cliff of grey-brown basalt and slate with two benches cut into it, vertical blasted rock walls, broken stone blocks at the foot, sloping natural rock at the back, realistic, neutral even lighting, clean game asset, isolated terrain piece",
-     "negative_prompt": "text, people, buildings, trees, water, vehicles, crane",
-     "rotate": [
-      0,
-      0,
-      -90
-     ],
-     "size": [
-      25,
-      13,
-      13.5
-     ],
-     "lod0": 1300,
-     "lod1": 170,
-     "rebakeNear": {
-      "voxel": 0.2,
-      "reach": 0.52,
-      "crumbs": 0.004
-     },
-     "rebake": {
-      "voxel": 0.36,
-      "reach": 0.864,
-      "crumbs": 0.02
-     },
-     "offset": [
-      0,
-      6.2,
-      -2.2
-     ]
-    }
-   ]
+   "quality": 88
   }
  ]
 }

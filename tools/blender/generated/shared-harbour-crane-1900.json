@@ -6,25 +6,18 @@
    "folder": "works",
    "id": "shared-harbour-crane-1900",
    "kind": "building",
-   "slots": [
-    "iron",
-    "steel",
-    "rope",
-    "timber",
-    "dark"
-   ],
+   "recipe": "harbour_crane",
    "texture": [
-    128,
+    256,
     64
    ],
-   "gamma": 0.85,
    "maxTriangles": [
     3400,
     600
    ],
    "maxBytes": [
     700000,
-    130000
+    140000
    ],
    "nodes": {
     "ground_origin": [
@@ -43,7 +36,7 @@
     18
    ],
    "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
-   "recipe": "harbour_crane"
+   "quality": 88
   }
  ]
 }
