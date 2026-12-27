@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rail Frontier · Gebäude-Galerie</title>
+    <style>
+      :root{color-scheme:dark;--bg:#16241f;--panel:#22352e;--line:#3d564c;--text:#efe6cf;--muted:#a9b5a6;--gold:#dcc48a;--bad:#e08a6a;--ok:#8fc79a}
+      *{box-sizing:border-box}
+      body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+      #stage{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:0}
+      header{position:sticky;top:0;z-index:5;background:rgba(22,36,31,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+      h1{font-size:18px;margin:0 12px 0 0;font-weight:650}
+      header label{color:var(--muted);font-size:13px;display:flex;gap:6px;align-items:center}
+      select,input[type=search],button,textarea{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+      button{cursor:pointer}button:hover{border-color:var(--gold)}
+      button.primary{background:var(--gold);color:#1c2a24;border-color:var(--gold);font-weight:600}
+      #count{color:var(--muted);font-size:13px;margin-left:auto}
+      main{position:relative;z-index:1;padding:8px 20px 80px}
+      h2{font-size:16px;margin:26px 0 4px;color:var(--gold);font-weight:650}
+      h2 small{color:var(--muted);font-weight:400;margin-left:8px}
+      .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:10px}
+      .card{border:1px solid var(--line);border-radius:10px;background:rgba(34,53,46,.55);display:flex;flex-direction:column;overflow:hidden}
+      .card.bad{border-color:var(--bad)}.card.ok{border-color:var(--ok)}
+      .view{height:210px;cursor:grab;position:relative}
+      .view:active{cursor:grabbing}
+      .view .hint{position:absolute;right:8px;bottom:6px;font-size:11px;color:var(--muted);pointer-events:none}
+      .meta{padding:8px 10px 10px;border-top:1px solid var(--line);background:var(--panel)}
+      .meta b{display:block;font-size:14px;word-break:break-word}
+      .meta span{display:block;color:var(--muted);font-size:12px}
+      .row{display:flex;gap:6px;margin-top:8px}
+      .row button{flex:1;padding:4px 6px;font-size:12px}
+      .row button.on.ok{background:var(--ok);color:#12211a;border-color:var(--ok)}
+      .row button.on.bad{background:var(--bad);color:#2a140c;border-color:var(--bad)}
+      .meta textarea{width:100%;margin-top:6px;min-height:34px;resize:vertical;font-size:12px}
+      dialog{border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);padding:0;width:min(1200px,94vw);height:min(820px,90vh)}
+      dialog::backdrop{background:rgba(0,0,0,.6)}
+      #detail-wrap{display:flex;flex-direction:column;height:100%}
+      #detail-bar{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+      #detail-bar b{font-size:15px;margin-right:auto}
+      #detail-canvas{flex:1;min-height:0;display:block;width:100%}
+      #notes-out{width:100%;height:60vh}
+      .empty{color:var(--muted);padding:30px 0}
+    </style>
+  </head>
+  <body>
+    <canvas id="stage"></canvas>
+    <header>
+      <h1>Gebäude-Galerie</h1>
+      <label>Stand <select id="source"></select></label>
+      <label>Region <select id="region"><option value="">alle</option></select></label>
+      <label>Gruppe <select id="group"><option value="">alle</option></select></label>
+      <label>Epoche <select id="era"><option value="">alle</option></select></label>
+      <label>Urteil <select id="verdict"><option value="">alle</option><option value="open">noch offen</option><option value="bad">Mangel</option><option value="ok">in Ordnung</option></select></label>
+      <input id="search" type="search" placeholder="Suchen …" />
+      <label><input id="spin" type="checkbox" checked /> drehen</label>
+      <label><input id="motion" type="checkbox" checked /> Animation</label>
+      <button id="export" class="primary">Notizen anzeigen</button>
+      <span id="count"></span>
+    </header>
+    <main id="main"></main>
+    <dialog id="detail"><div id="detail-wrap"><div id="detail-bar"><b id="detail-title"></b><label><input id="detail-lod" type="checkbox" /> Fernstufe (LOD 1)</label><label><input id="detail-person" type="checkbox" checked /> Maßstab 1,80 m</label><span id="detail-info" style="color:var(--muted);font-size:13px"></span><button id="detail-close">Schließen</button></div><canvas id="detail-canvas"></canvas></div></dialog>
+    <dialog id="notes"><div style="padding:16px;display:flex;flex-direction:column;gap:10px;height:100%"><b>Deine Notizen</b><textarea id="notes-out" readonly></textarea><div style="display:flex;gap:10px"><button id="notes-copy" class="primary">In die Zwischenablage</button><button id="notes-close">Schließen</button></div></div></dialog>
+    <script type="module" src="/src/tools/gallery.ts"></script>
+  </body>
+</html>
