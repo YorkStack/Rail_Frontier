@@ -104,7 +104,7 @@ export const worksSites:readonly WorksSite[]=[
   {definitionId:'coal-mine',regions:['tyne'],groups:[{ground:'land',main:[{model:'tyne-colliery-1900-1'}],halfM:[24,26],slope:.04,props:[bulk([-31,10],'coal'),bulk([-31,-5],'coal'),worker('worker_1'),worker('worker_2','shared-yard-porter')]}]},
   // Furnace and rolling mill stand side by side with their fronts in line, each on its own ground.
   {definitionId:'steelworks',regions:['rhine','tyne'],groups:[{ground:'land',main:[{model:'shared-steelworks-1900-1'}],halfM:[31,23],slope:.03,annexes:[{model:'shared-steel-rolling-mill-1900',at:ROLLING_MILL_AT,halfM:[31,14.5],slope:.05}],
-    props:[bulk([39,14],'coal'),bulk([39,-1],'ore'),bulk([39,-16],'ore'),worker('worker_1'),worker('worker_2')]}]},
+    props:[bulk([35.5,14],'coal'),bulk([35.5,-1],'ore'),bulk([35.5,-16],'ore'),worker('worker_1'),worker('worker_2')]}]},
   // The Rhine coal wharf lands coal from barges: a quay at the bank, the stock yard at the halt.
   {definitionId:'coal-terminal',regions:['rhine'],groups:[shed([bulk([-13,-11.5],'coal',0),bulk([0,-11.5],'coal',0),bulk([13,-11.5],'coal',0)]),quay([])]},
   {definitionId:'freight-port',regions:['rhine'],groups:[shed([]),quay([{model:'shared-harbour-crane-1900',anchor:'crane_2'}])]},

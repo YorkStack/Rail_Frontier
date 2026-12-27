@@ -162,10 +162,11 @@ Measured on the test build at 1440 × 900, graphics high, every site forced to r
 | Sundvik sawmill, grazing | 172 | 10 | 1,817k | 8,850 |
 | Granli forest camp, grazing | 64 | 8 | 334k | 10,122 |
 | Rhine brickworks, grazing | 44 | 7 | 642k | 9,712 |
-| Rhine steelworks and rolling mill | 30 | 7 | 147k | 15,023 |
-| Rhine steelworks, rear | 62 | 7 | 381k | 15,023 |
+| Rhine steelworks on its benches, front | 32 | 6 | | 14,811 |
+| Rhine steelworks on its benches, rear | 35 | 6 | | 14,811 |
+| Rhine steelworks on its benches, grazing | 56 | 6 | | 14,811 |
 | Tyne colliery, grazing | 52 | 8 | 715k | 12,638 |
-| Tyne steelworks and rolling mill | 39 | 7 | 285k | 14,797 |
+| Tyne steelworks and rolling mill on one level | 45 | 6 | | 13,533 |
 | Tyne staith with approach trestle | 36 | 10 | 540k | 11,772 |
 
 Limits: 10 calls and 60,000 triangles for the works, 300 calls and 2.0 M triangles for the view. The browser spec checks every preset and every site in all three regions against them. No textures are added.
@@ -183,7 +184,8 @@ In `docs/art/realism/works-siting/`, taken with `tools/capture-works-siting.ts`.
 - `sundvik-sawmill-owner-a.jpg`, `sundvik-sawmill-owner-b.jpg`: the two angles of the owner's screenshots. Mill on its stone skirt, race and flume, brook into the culvert, tailrace into the pond.
 - `sundvik-brook-down-to-mill.jpg`: the brook from the hillside down to the race.
 - `sundvik-sawmill-grazing.jpg`, `granli-forest-camp-grazing.jpg`, `rhine-brickworks-grazing.jpg`, `tyne-colliery-grazing.jpg`: low views. Nothing floats and there is no table of earth.
-- `rhine-steelworks-rolling-mill.jpg`, `rhine-steelworks-rear.jpg`: furnace and rolling mill on their plinths on the valley side.
+- `rhine-steelworks-front.jpg`, `-rear.jpg`, `-side.jpg`, `-grazing.jpg`: furnace and rolling mill of a new company on their graded benches, cutting behind, embankment in front, no wall. `rhine-steelworks-front-before.jpg` and `rhine-steelworks-rear-before.jpg` show the plinths an older save keeps.
+- `tyne-steelworks-rolling-mill.jpg`: the Tyne pair on one level, fronts in line.
 - `tyne-staith-harbour.jpg`: the staith with its approach trestle, the quay behind.
 
 ## Known limits
