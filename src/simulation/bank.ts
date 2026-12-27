@@ -3,7 +3,7 @@ import {stationDefinition} from '../content/stations.js';
 import {vehicleDefinition} from '../content/vehicles.js';
 import {allocateId,type GameState,type Id,type Loan,type Money} from '../domain/model.js';
 import {stationHasExternalConnection} from '../rail/station-layout.js';
-import {companyDebt,ownedAssets} from './accounting.js';
+import {accountingMonth,companyDebt,ownedAssets} from './accounting.js';
 import {bankPeriod,creditLineLimit,PERIOD_DAYS,PERIOD_TICKS,periodTotal,recentPeriodAverage,recentPeriodProfit} from './bank-credit-line.js';
 import {currentYear} from './calendar.js';
 import {postTransaction} from './finance.js';
@@ -321,4 +321,15 @@ export function repayLoanEarly(state:GameState,loanId:Id<'loan'>,amount:Money):v
 export function founderLoanTerms(state:Pick<GameState,'campaignId'>,amount:Money):LoanTerms {
   const terms=bankTerms(state.campaignId),{rateBp,graceMonths,termMonths}=terms.founderLoan;
   return {kind:'founder',amount,rateBp,termMonths,graceMonths,instalment:annuityInstalment(amount,rateBp,termMonths,terms.instalmentStep),stationIds:[]};
+}
+
+/** Money that moved in the current accounting month outside the operating result: the lines a monthly report needs to add up to the change in cash. */
+export function monthFinancing(state:Pick<GameState,'company'|'tick'|'daysPerYear'>):{interest:Money;repaid:Money;received:Money;cashChange:Money} {
+  const month=accountingMonth(state,state.tick);let interest=0,repaid=0,received=0,cashChange=0;const {ledger}=state.company;
+  for(let index=ledger.length-1;index>=0;index--) {
+    const entry=ledger[index]!;if(accountingMonth(state,entry.tick)<month)break;
+    cashChange+=entry.amount;
+    if(entry.category==='interest')interest-=entry.amount;else if(entry.category==='loan-repayment')repaid-=entry.amount;else if(entry.category==='loan-draw'||entry.category==='grant')received+=entry.amount;
+  }
+  return {interest,repaid,received,cashChange};
 }

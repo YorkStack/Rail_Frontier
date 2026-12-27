@@ -1,4 +1,3 @@
-import {extendTrainStatus} from '../application/extend-train.js';
 import type {CommandResult,GameCommand} from '../application/ports.js';
 import type {GameState,Id,Vec3} from '../domain/model.js';
 import {translate,translateSource} from '../i18n/index.js';
@@ -7,6 +6,7 @@ import {ECONOMY_INTERVAL_TICKS} from '../simulation/clock.js';
 import type {Terrain} from '../world/terrain.js';
 import {suggestRoute,type RouteSuggestion} from './suggest-route.js';
 import {disclosure,opportunityText,type AdvisorWords} from './bank-advisor-text.js';
+import type {Coupler} from './bank-coupler.js';
 import './bank.css';
 
 export interface AdvisorHost {
@@ -28,39 +28,47 @@ function make<K extends keyof HTMLElementTagNameMap>(tag:K,attributes:Record<str
   const node=document.createElement(tag);for(const [name,value] of Object.entries(attributes))node.setAttribute(name,value);node.append(...children);return node;
 }
 
-export function createAdvisorFlow(host:AdvisorHost,words:()=>AdvisorWords) {
+export function createAdvisorFlow(host:AdvisorHost,words:()=>AdvisorWords,coupler:Coupler) {
   const t=translate,open=()=>host.state().learning?.status!=='active';
   const office=make('div',{id:'advisor-office',class:'office-section','data-no-translate':''},make('p',{class:'office-heading'}),make('p',{id:'advisor-intro'}),
     make('article',{id:'advisor-top'},make('p',{id:'advisor-top-text'}),make('p',{id:'advisor-top-funding'}),make('button',{type:'button',id:'advisor-top-action',class:'gold'})),
     disclosure('advisor-more',make('ul',{id:'advisor-list'})));
   el('#company-report').closest('.office-section')!.before(office);
   const bulb=make('button',{type:'button',id:'advisor-hint','data-no-translate':'',hidden:''},make('span',{'aria-hidden':'true'},'💡'),make('b'));el('.session-tools').prepend(bulb);
-  let list:Opportunity[]=[],key='',shownKey='',session:object|null=null,seenTop:string|null=null,pending:{trainId:Id<'train'>;vehicleId:string}|null=null;
+  let list:Opportunity[]=[],key='',shownKey='',session:object|null=null,seenTop:string|null=null;
   function refresh():void {
     const state=host.state(),next=`${Math.floor(state.tick/ECONOMY_INTERVAL_TICKS)}|${state.railway.revision}|${state.stations.length}|${state.trains.map(train=>train.vehicleIds.length).join(',')}|${state.routes.length}|${state.company.bank.loans.length}`;
     if(next===key)return;key=next;list=open()?advise(state,host.bankContext().terrain):[];
   }
   const actionLabel=(item:Opportunity):string=>{const action=item.action;
-    return action.type==='plan-line'?action.needsStation?t('advisor.action.station',{town:host.state().towns.find(town=>town.id===action.needsStation)?.name??''}):t('advisor.action.plan-line'):action.type==='extend-train'?t('advisor.action.extend-train',{cost:host.money(item.cost)}):t(`advisor.action.${action.type}`);};
-  function extend(trainId:Id<'train'>,vehicleId:string,announce:boolean):void {
-    const status=extendTrainStatus(host.state(),trainId,[vehicleId]);
-    if(status.ok){const result=host.dispatch({type:'extendTrain',trainId,vehicleIds:[vehicleId]});pending=null;host.toast(result.ok?t('advisor.extend.done',{cost:host.money(status.cost)}):translateSource(result.reason));host.refreshCash();key='';return;}
-    // A moving train gets its coach at the next stop; anything else is a lasting obstacle.
-    if(status.blocked==='moving'){pending={trainId,vehicleId};if(announce)host.toast(t('advisor.extend.moving'));return;}
-    pending=null;if(announce)host.toast(status.blocked==='platform'?t('advisor.extend.platform'):status.blocked==='cash'?t('advisor.extend.cash'):translateSource('Vehicle is not available'));
+    return action.type==='plan-line'?action.needsStation?t('advisor.action.station',{town:host.state().towns.find(town=>town.id===action.needsStation)?.name??''}):action.stationAt?t('advisor.action.station-at'):t('advisor.action.plan-line'):action.type==='extend-train'?t(item.kind==='supply-town'?'train.extend.freight':'train.extend.coach',{cost:host.money(item.cost)}):action.type==='buy-train'&&action.wagonId?t('advisor.action.buy-freight'):t(`advisor.action.${action.type}`);};
+  function extend(trainId:Id<'train'>,vehicleId:string):void {
+    const outcome=coupler.request(trainId,vehicleId);
+    if(outcome.kind==='done'){host.toast(t('train.extend.done',{cost:host.money(outcome.cost)}));host.refreshCash();key='';}
+    // A moving train gets its wagon at the next stop; anything else is a lasting obstacle.
+    else if(outcome.kind==='pending')host.toast(t('train.extend.pending'));
+    else if(outcome.kind==='blocked')host.toast(outcome.reason==='platform'?t('train.extend.platform'):outcome.reason==='cash'?t('train.extend.cash',{missing:host.money(Math.max(0,outcome.status.cost-host.state().company.cash))}):t('train.extend.unavailable'));
+    else host.toast(translateSource(outcome.reason));
   }
   function act(item:Opportunity):void {
     const action=item.action,state=host.state();
-    if(action.type==='extend-train'){extend(action.trainId,action.vehicleId,true);return;}
-    if(action.type==='buy-train'||action.type==='open-office'){host.openOffice();return;}
+    if(action.type==='extend-train'){extend(action.trainId,action.vehicleId);return;}
+    if(action.type==='open-office'){host.openOffice();return;}
+    if(action.type==='buy-train') {
+      host.openOffice();if(!action.wagonId)return;
+      // A freight train is put together in the detailed forms: station, freight and the right wagon are chosen already.
+      const choose=(selector:string,value:string)=>{const select=document.querySelector<HTMLSelectElement>(selector);if(!select||![...select.options].some(option=>option.value===value))return;select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}));};
+      const details=document.querySelector<HTMLDetailsElement>('#service-customize');if(details)details.open=true;
+      choose('#purchase-station',action.stationIds[0]);choose('#consist-kind','freight');choose('#wagon-id',action.wagonId);document.querySelector<HTMLElement>('#purchase-train')?.scrollIntoView({block:'nearest'});return;
+    }
     if(action.needsStation){const town=state.towns.find(candidate=>candidate.id===action.needsStation);host.openStation();if(town)host.placeStationGhost(town.position,null);return;}
+    if(action.stationAt){host.openStation();host.placeStationGhost(action.stationAt,null);return;}
     host.openPlanner();const suggestion=suggestRoute(state,action.stationIds);
     if(suggestion&&action.stationIds.includes(suggestion.from.stationId)&&action.stationIds.includes(suggestion.to.stationId))host.suggest(suggestion);
   }
   function render():void {
     const state=host.state();
-    if(session!==host.session()){session=host.session();key='';seenTop=null;pending=null;}
-    if(pending&&state.trains.some(train=>train.id===pending!.trainId))extend(pending.trainId,pending.vehicleId,false);
+    if(session!==host.session()){session=host.session();key='';seenTop=null;coupler.clear();}
     refresh();const top=list[0]??null,visible=open();
     // The lamp in the top bar lights when a new best tip appears; opening the office puts it out.
     const officeOpen=!el('#operations-panel').hidden&&el('#operations-panel').dataset.mode==='office';

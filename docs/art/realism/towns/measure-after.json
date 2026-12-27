@@ -1,0 +1,182 @@
+[
+ {
+  "world": "norway",
+  "view": "entry",
+  "calls": {
+   "shadowAndMain": 116,
+   "main": 75,
+   "shadow": 41,
+   "reflection": 56,
+   "post": 8,
+   "ui": 0,
+   "total": 180
+  },
+  "triangles": {
+   "main": 1032170,
+   "shadow": 28484,
+   "reflection": 944734,
+   "total": 2005396
+  },
+  "buildings": 51
+ },
+ {
+  "world": "norway",
+  "view": "village",
+  "calls": {
+   "shadowAndMain": 181,
+   "main": 147,
+   "shadow": 34,
+   "reflection": 56,
+   "post": 8,
+   "ui": 0,
+   "total": 245
+  },
+  "triangles": {
+   "main": 1581811,
+   "shadow": 30393,
+   "reflection": 1164318,
+   "total": 2776530
+  },
+  "buildings": 51
+ },
+ {
+  "world": "norway",
+  "view": "shore",
+  "calls": {
+   "shadowAndMain": 236,
+   "main": 196,
+   "shadow": 40,
+   "reflection": 56,
+   "post": 8,
+   "ui": 0,
+   "total": 300
+  },
+  "triangles": {
+   "main": 1510694,
+   "shadow": 43527,
+   "reflection": 937426,
+   "total": 2491655
+  },
+  "buildings": 51
+ },
+ {
+  "world": "norway",
+  "view": "forest-edge",
+  "calls": {
+   "shadowAndMain": 168,
+   "main": 132,
+   "shadow": 36,
+   "reflection": 56,
+   "post": 8,
+   "ui": 0,
+   "total": 232
+  },
+  "triangles": {
+   "main": 1481194,
+   "shadow": 32842,
+   "reflection": 1164195,
+   "total": 2678239
+  },
+  "buildings": 51
+ },
+ {
+  "world": "norway",
+  "view": "regional",
+  "calls": {
+   "shadowAndMain": 180,
+   "main": 180,
+   "shadow": 0,
+   "reflection": 0,
+   "post": 8,
+   "ui": 0,
+   "total": 188
+  },
+  "triangles": {
+   "main": 1130774,
+   "shadow": 0,
+   "reflection": 0,
+   "total": 1130782
+  },
+  "buildings": 51
+ },
+ {
+  "world": "rhine",
+  "view": "entry",
+  "calls": {
+   "shadowAndMain": 77,
+   "main": 60,
+   "shadow": 17,
+   "reflection": 47,
+   "post": 8,
+   "ui": 0,
+   "total": 132
+  },
+  "triangles": {
+   "main": 557894,
+   "shadow": 42613,
+   "reflection": 467259,
+   "total": 1067774
+  },
+  "buildings": 201
+ },
+ {
+  "world": "rhine",
+  "view": "settlement",
+  "calls": {
+   "shadowAndMain": 70,
+   "main": 54,
+   "shadow": 16,
+   "reflection": 43,
+   "post": 8,
+   "ui": 0,
+   "total": 121
+  },
+  "triangles": {
+   "main": 658316,
+   "shadow": 41575,
+   "reflection": 534011,
+   "total": 1233910
+  },
+  "buildings": 201
+ },
+ {
+  "world": "tyne",
+  "view": "settlement",
+  "calls": {
+   "shadowAndMain": 51,
+   "main": 40,
+   "shadow": 11,
+   "reflection": 0,
+   "post": 8,
+   "ui": 0,
+   "total": 59
+  },
+  "triangles": {
+   "main": 804543,
+   "shadow": 45619,
+   "reflection": 0,
+   "total": 850170
+  },
+  "buildings": 208
+ },
+ {
+  "world": "arizona",
+  "view": "settlement",
+  "calls": {
+   "shadowAndMain": 43,
+   "main": 29,
+   "shadow": 14,
+   "reflection": 0,
+   "post": 8,
+   "ui": 0,
+   "total": 51
+  },
+  "triangles": {
+   "main": 923857,
+   "shadow": 37763,
+   "reflection": 0,
+   "total": 961628
+  },
+  "buildings": 201
+ }
+]

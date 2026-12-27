@@ -1,0 +1,83 @@
+{
+ "authored": false,
+ "outputs": [
+  {
+   "region": "rhine",
+   "folder": "works",
+   "id": "shared-workshop-1900-1",
+   "kind": "building",
+   "slots": [
+    "brick",
+    "green",
+    "iron",
+    "rope",
+    "steel",
+    "pine",
+    "fire",
+    "dark"
+   ],
+   "texture": [
+    256,
+    128
+   ],
+   "gamma": 0.85,
+   "maxTriangles": [
+    3400,
+    620
+   ],
+   "maxBytes": [
+    700000,
+    130000
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "rail_side"
+   ],
+   "maxDimensionsM": [
+    36,
+    18,
+    24
+   ],
+   "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
+   "recipe": "workshop",
+   "bodies": [
+    {
+     "source": "workshop",
+     "job": "026d0f2c-bb22-4963-a29a-638f1fe67dc6",
+     "model": "tripo_3d",
+     "prompt": "A small European factory workshop from 1900, single-storey red brick building with a sawtooth shed roof of four glazed north lights, tall iron-framed windows along the long front, wide double doors, small attached boiler house, realistic, no signs, neutral even lighting, clean game asset, isolated building",
+     "negative_prompt": "text, sign, lettering, people, ground, trees, vehicles, tall chimney",
+     "rotate": [
+      0,
+      0,
+      -90
+     ],
+     "size": [
+      25.5,
+      14.4,
+      8.0
+     ],
+     "lod0": 2400,
+     "lod1": 430,
+     "rebakeNear": {
+      "voxel": 0.1,
+      "reach": 0.26,
+      "crumbs": 0.004
+     },
+     "rebake": {
+      "voxel": 0.2,
+      "reach": 0.48,
+      "crumbs": 0.02
+     }
+    }
+   ]
+  }
+ ]
+}

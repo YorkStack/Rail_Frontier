@@ -1,0 +1,95 @@
+{
+ "authored": false,
+ "outputs": [
+  {
+   "region": "tyne",
+   "folder": "works",
+   "id": "tyne-colliery-1900-1",
+   "kind": "building",
+   "slots": [
+    "timber",
+    "iron",
+    "brick",
+    "corrugated",
+    "slate",
+    "coal",
+    "steel",
+    "dark"
+   ],
+   "texture": [
+    256,
+    128
+   ],
+   "gamma": 0.85,
+   "maxTriangles": [
+    6000,
+    900
+   ],
+   "maxBytes": [
+    700000,
+    130000
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "rail_side"
+   ],
+   "maxDimensionsM": [
+    52,
+    32,
+    56
+   ],
+   "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
+   "recipe": "colliery",
+   "bodies": [
+    {
+     "source": "colliery",
+     "job": "772f5810-02b1-49dd-b054-f381cedd0e1b",
+     "model": "tripo_3d",
+     "prompt": "A northern English colliery from 1900, compact group of joined sooty red brick buildings: tall winding engine house with arched windows and slate gable roof, long lower boiler house with one tall round brick chimney, coal screening shed on brick piers at one end, realistic, no signs, neutral even lighting, clean game asset, isolated building group",
+     "negative_prompt": "text, sign, lettering, people, ground, trees, vehicles, headframe, winding wheel, tower",
+     "rotate": [
+      0,
+      0,
+      -90
+     ],
+     "size": [
+      30,
+      27,
+      14.2
+     ],
+     "lod0": 2200,
+     "lod1": 344,
+     "rebakeNear": {
+      "voxel": 0.14,
+      "reach": 0.36400000000000005,
+      "crumbs": 0.004
+     },
+     "rebake": {
+      "voxel": 0.28,
+      "reach": 0.672,
+      "crumbs": 0.02
+     },
+     "trim": [
+      [
+       2,
+       null,
+       0.41
+      ]
+     ],
+     "offset": [
+      0,
+      9.5,
+      0
+     ]
+    }
+   ]
+  }
+ ]
+}

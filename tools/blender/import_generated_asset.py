@@ -15,7 +15,7 @@ from mathutils.bvhtree import BVHTree
 
 ROOT = Path(__file__).resolve().parents[2]
 ARGS = sys.argv[sys.argv.index('--') + 1:]
-sys.path.insert(0, str(Path(__file__).resolve().parent)); from glb_webp import convert as webp
+sys.path.insert(0, str(Path(__file__).resolve().parent)); from glb_webp import convert as webp; import works_kit, works_recipes
 SPEC = json.loads(Path(ARGS[0]).read_text()); RAW = Path(ARGS[1])
 ONLY = ARGS[ARGS.index('--only') + 1] if '--only' in ARGS else None
 WORK = ROOT / 'artifacts/generated-textures'; WORK.mkdir(parents=True, exist_ok=True)
@@ -513,8 +513,63 @@ def keep_parts(out, lod):
     for obj, name in kept: obj.name = name                          # the first survivor regains the bare contract name
 
 
+# ---------- animated works ----------
+def cut_motion(obj, rules, table):
+    """Declared parts of a generated mesh: {name, box: [low, high] in metres, pivot, axis, rate, amplitude, phase}. The name prefix is the kind.
+    Faces whose centre lies in the box move; they are split from the rest so nothing stretches."""
+    moves = [works_kit.STILL] * len(obj.data.vertices)
+    for rule in rules:
+        low, high = rule['box']; mesh = bmesh.new(); mesh.from_mesh(obj.data); chosen = [f for f in mesh.faces if all(low[i] <= f.calc_center_median()[i] <= high[i] for i in range(3))]
+        if not chosen: raise ValueError(f"{rule['name']}: no faces in the box")
+        inside = set(chosen); border = [e for e in mesh.edges if len({f in inside for f in e.link_faces}) == 2]; bmesh.ops.split_edges(mesh, edges=border); mesh.verts.index_update(); picked = {v.index for f in chosen for v in f.verts}
+        mesh.to_mesh(obj.data); mesh.free(); moves += [works_kit.STILL] * (len(obj.data.vertices) - len(moves)); move = works_kit.motion(rule['name'].split('_')[0], rule['pivot'], rule.get('axis', (0, 0, 1)), rule.get('rate', 0), rule.get('amplitude', 0), rule.get('phase', 0)); moves = [move if i in picked else m for i, m in enumerate(moves)]
+        table.append({'name': rule['name'], 'kind': rule['name'].split('_')[0], **{k: [round(float(x), 4) for x in v] for k, v in move.items()}})
+    works_kit.write_motion(obj.data, moves)
+
+
+def build_works(out, lod):
+    """Generated body (optional) + authored recipe -> one mesh, one material, motion in vertex attributes."""
+    reset(); kit = works_kit.Kit(out.get('slots', ()), bool(out.get('bodies'))); table = kit.table; obj = None; pieces = []
+    for index, body in enumerate(out.get('bodies', [])):             # several generations may form one works; each gets its own part of the facade square
+        for done, _rgb, _body in pieces:
+            if done.name in bpy.context.collection.objects: bpy.context.collection.objects.unlink(done)   # load() joins every mesh of the scene
+        piece, rgb, _relief = load(body['source']); fit(piece, body); rgb = grade(rgb, {**out, **body}); piece, rgb = rebake(piece, rgb, body['lod%d' % lod], out.get('bake', 512) if not lod else 256, out.get('smooth', 30), body['rebake%s' % ('' if lod else 'Near')]); shade(piece, out.get('smooth', 30)); pieces.append((piece, rgb, body))
+    facade = None
+    if pieces:
+        for piece, _rgb, _body in pieces:
+            if piece.name not in bpy.context.collection.objects: bpy.context.collection.objects.link(piece)
+        edge = max(p[1].shape[0] for p in pieces); share = np.array([p[2].get('share', 1) for p in pieces], float); share /= share.sum(); start = 0; facade = np.zeros((edge, edge, 3))
+        for (piece, rgb, _body), part in zip(pieces, share):         # side by side along U
+            a, b = round(start * edge), round((start + part) * edge); columns = ((np.arange(b - a) + .5) * rgb.shape[1] / (b - a)).astype(int); wide = max(1, round(rgb.shape[1] / (b - a))); facade[:, a:b] = np.mean([rgb[((np.arange(edge) + .5) * rgb.shape[0] / edge).astype(int)][:, np.minimum(columns + k, rgb.shape[1] - 1)] for k in range(wide)], axis=0)
+            for loop in piece.data.uv_layers.active.data: loop.uv = ((start + loop.uv.x * part), works_kit.BODY + loop.uv.y * (1 - works_kit.BODY))
+            piece.data.uv_layers.active.name = 'UVMap'; start += part
+        obj = pieces[0][0]; activate(obj)
+        for piece, _rgb, _body in pieces: piece.select_set(True)
+        if len(pieces) > 1: bpy.ops.object.join()
+        cut_motion(obj, out.get('animated', []) if not lod or out.get('animatedLod1', True) else [], table)
+    if 'recipe' in out: getattr(works_recipes, out['recipe'])(kit, lod, **out.get('options', {}))
+    authored = kit.mesh('RF_Works_Kit') if any(p.faces for p in (kit.base, *kit.parts.values())) else None
+    if authored:
+        for polygon in authored.data.polygons: polygon.use_smooth = False
+        if obj: activate(obj); authored.select_set(True); bpy.ops.object.join()
+        else: obj = authored
+    obj.name = out.get('mesh', 'RF_Works_Body'); obj.data.name = obj.name; obj.data.materials.clear()
+    for polygon in obj.data.polygons: polygon.material_index = 0
+    texture = WORK / f"{out['id']}_lod{lod}.png"; srgb_png(texture, works_kit.compose(out['texture'][lod], kit.slots, facade)); obj.data.materials.append(material(out.get('material', 'RF_Works_' + out['id'].replace('-', '_')), texture, roughness=out.get('roughness', .9)))
+    low, _high = bounds(obj)
+    if -.3 < low[2] < 0:                                             # feet of slanted poles: flatten them on the ground
+        for vertex in obj.data.vertices: vertex.co.z = max(0, vertex.co.z)
+    elif low[2] <= -.3: raise ValueError(f"{out['id']} reaches {low[2]:.2f} m below ground")
+    obj['rf_animated'] = json.dumps(table)
+    for name, position in {**kit.empties, **out.get('nodes', {})}.items(): empty(name, position)
+    path = ROOT / f"assets/runtime/models/{out.get('folder', out['region'])}" / f"{out['id']}_lod{lod}.glb"; path.parent.mkdir(parents=True, exist_ok=True)
+    bpy.ops.export_scene.gltf(filepath=str(path), export_format='GLB', export_yup=True, export_animations=False, export_cameras=False, export_lights=False, export_attributes=True, export_colors=False, export_extras=True); webp(path, out.get('quality', 82), None); works_kit.pack_motion(path)
+    print('RF_GENERATED', out['id'], 'lod', lod, 'triangles', triangles(obj), 'bytes', path.stat().st_size, 'animated', len(table)); return path
+
+
 # ---------- build ----------
 def build(out, lod):
+    if 'recipe' in out or 'bodies' in out: return build_works(out, lod)
     reset(); obj, rgb, relief = load(out.get('source', SPEC['source'])); source = obj.data.copy(); parts = []
     for part in out.get('parts', [{}]):                             # an outcrop is several placed copies of one rock
         placed = {**out, **part}; copy = bpy.data.objects.new('part', source.copy()); bpy.context.collection.objects.link(copy); fit(copy, placed)
@@ -562,7 +617,7 @@ def sheet(out, old):
     reset(); paths = [ROOT / out.get('directory', f"assets/runtime/models/{out.get('folder', out['region'])}") / f"{out['id']}_lod{lod}.glb" for lod in (0, 1)] + ([old] if old else []); x = 0; top = 0; first = 0
     for path in paths:
         for turn in (math.radians(out.get('sheetYaw', 35)), math.radians(out.get('sheetYaw', 35) + 90)):
-            before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=str(path)); new = [o for o in bpy.data.objects if o not in before and o.type == 'MESH']
+            before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=str(works_kit.plain(path, WORK))); new = [o for o in bpy.data.objects if o not in before and o.type == 'MESH']
             for obj in new: obj.matrix_world = Matrix.Rotation(turn, 4, 'Z') @ obj.matrix_world
             bpy.context.view_layer.update(); points = [o.matrix_world @ v.co for o in new for v in o.data.vertices]; left = min(p.x for p in points); right = max(p.x for p in points); top = max(top, max(p.z for p in points)); gap = .12 * (right - left)
             for obj in new: obj.matrix_world = Matrix.Translation((x - left + gap, 0, 0)) @ obj.matrix_world
@@ -585,7 +640,7 @@ for out in SPEC['outputs']:
     manifest_path = ROOT / f"assets/runtime/packs/{out['region']}.json"; manifest = json.loads(manifest_path.read_text()); entry = next((a for a in manifest['assets'] if a['id'] == out['id']), None)
     lods = [build(out, lod) for lod in (0, 1)]
     if out.get('manifest', True):
-        fresh = {'id': out['id'], 'kind': out['kind'], 'requiredNodes': entry['requiredNodes'] if entry else out['requiredNodes'], 'maxDimensionsM': entry['maxDimensionsM'] if entry else out['maxDimensionsM'], 'lods': [{'path': f"/models/{out.get('folder', out['region'])}/{p.name}", 'maxTriangles': out['maxTriangles'][i], 'maxBytes': out['maxBytes'][i]} for i, p in enumerate(lods)]}
+        fresh = {'id': out['id'], 'kind': out['kind'], 'requiredNodes': out.get('requiredNodes') or entry['requiredNodes'], 'maxDimensionsM': out.get('maxDimensionsM') or entry['maxDimensionsM'], 'lods': [{'path': f"/models/{out.get('folder', out['region'])}/{p.name}", 'maxTriangles': out['maxTriangles'][i], 'maxBytes': out['maxBytes'][i]} for i, p in enumerate(lods)]}
         if entry: entry.update(fresh)
         else: manifest['assets'].append(fresh)
         manifest['generator']['generatedAssetScript'] = 'tools/blender/import_generated_asset.py'; manifest_path.write_text(json.dumps(manifest, indent=2) + '\n')

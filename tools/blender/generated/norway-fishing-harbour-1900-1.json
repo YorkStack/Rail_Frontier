@@ -1,0 +1,128 @@
+{
+ "authored": false,
+ "outputs": [
+  {
+   "region": "norway",
+   "folder": "works",
+   "id": "norway-fishing-harbour-1900-1",
+   "kind": "building",
+   "slots": [
+    "planks",
+    "bark",
+    "timber",
+    "fish",
+    "pine",
+    "rope",
+    "iron"
+   ],
+   "texture": [
+    256,
+    128
+   ],
+   "gamma": 0.85,
+   "maxTriangles": [
+    4600,
+    900
+   ],
+   "maxBytes": [
+    700000,
+    130000
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "smoke_origin_1": [
+     -3.2,
+     -1.4,
+     11.0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "rail_side",
+    "waterline"
+   ],
+   "maxDimensionsM": [
+    52,
+    15,
+    38
+   ],
+   "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
+   "recipe": "fishing_harbour",
+   "bodies": [
+    {
+     "source": "nshed",
+     "job": "b54a864a-ca81-4c54-a616-ece7075b745c",
+     "model": "tripo_3d",
+     "prompt": "A Norwegian railway goods shed from 1900, long low single-storey wooden building with dark red vertical board walls and white trim, raised timber loading platform along the long front, two large sliding doors, wide overhanging slate gable roof on brackets, realistic, no signs, neutral even lighting, clean game asset, isolated building",
+     "negative_prompt": "text, sign, lettering, people, ground, rails, trees, vehicles",
+     "rotate": [
+      0,
+      0,
+      180
+     ],
+     "size": [
+      17,
+      7.0,
+      5.6
+     ],
+     "lod0": 1100,
+     "lod1": 170,
+     "rebakeNear": {
+      "voxel": 0.1,
+      "reach": 0.26,
+      "crumbs": 0.004
+     },
+     "rebake": {
+      "voxel": 0.2,
+      "reach": 0.48,
+      "crumbs": 0.02
+     },
+     "offset": [
+      13,
+      -2.6,
+      4.6
+     ]
+    },
+    {
+     "source": "boathouse",
+     "job": "d4c93e13-8b88-43ec-aade-d5a692136952",
+     "model": "tripo_3d",
+     "prompt": "A traditional Norwegian wooden boathouse on a fjord, long narrow building with red vertical board walls, wide open double doors in the gable end, grey slate gable roof, white trim, low stone foundation, realistic, clean game asset, isolated building",
+     "negative_prompt": null,
+     "rotate": [
+      0,
+      0,
+      90
+     ],
+     "size": [
+      7.0,
+      9.6,
+      6.0
+     ],
+     "lod0": 700,
+     "lod1": 120,
+     "rebakeNear": {
+      "voxel": 0.1,
+      "reach": 0.26,
+      "crumbs": 0.004
+     },
+     "rebake": {
+      "voxel": 0.2,
+      "reach": 0.48,
+      "crumbs": 0.02
+     },
+     "offset": [
+      -3.2,
+      -1.4,
+      4.6
+     ],
+     "share": 0.7
+    }
+   ]
+  }
+ ]
+}

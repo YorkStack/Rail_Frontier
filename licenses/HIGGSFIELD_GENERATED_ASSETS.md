@@ -773,14 +773,6 @@ Generated on 2026-12-26 with the same account, model (`tripo_3d`) and rules as a
 - Prompt: A modern Norwegian timber family house from 1990, two storeys, horizontal timber cladding painted light sand beige with white corner boards, gable roof with black tiles and a cross gable over the entrance, white framed windows on all four sides, small timber balcony, brown front door in the middle of the front, realistic, no signs, neutral even lighting, clean game asset, isolated building
 - Negative prompt: text, sign, lettering, people, ground, trees, vehicles
 
-## site-cement-mixer
-
-- Files: `assets/runtime/models/site/site-cement-mixer_lod0.glb`, `_lod1.glb`
-- Model: `tripo_3d`, job `75c8943c-40b0-400f-afbd-30016f97dce0`
-- Library file: `hf_20261226_094453_75c8943c-40b0-400f-afbd-30016f97dce0.glb`
-- Prompt: An old 1930s portable cement mixer on two iron spoked wheels, tilting round steel drum, small engine box, tow bar, dusty faded green paint with cement stains, realistic, no signs, neutral even lighting, clean game asset, isolated object
-- Negative prompt: text, logo, people, ground
-
 ## site-handcart-1900
 
 - Files: `assets/runtime/models/site/site-handcart-1900_lod0.glb`, `_lod1.glb`
@@ -976,3 +968,169 @@ Generated on 2026-12-26 with the same account, model (`tripo_3d`) and rules as a
 | `bebd113e-e21d-4d5a-9f84-ba26f518cfd4` | `hf_20261226_094459_bebd113e-e21d-4d5a-9f84-ba26f518cfd4.glb` | site-lorry-1960: cab and wheels melted at 800 triangles; authored in Blender instead |
 | `52b03c50-ecfc-4571-9a0d-30a2c5c4dafc` | `hf_20261226_094503_52b03c50-ecfc-4571-9a0d-30a2c5c4dafc.glb` | site-rubble-small: bricks half a metre long; replaced by one end of site-rubble-large |
 | `b67751ae-af05-457c-8e65-57eb08391d28` | `hf_20261226_094742_b67751ae-af05-457c-8e65-57eb08391d28.glb` | rhine-shop-1960, first attempt: blue on every side including the roof |
+| `75c8943c-40b0-400f-afbd-30016f97dce0` | `hf_20261226_094453_75c8943c-40b0-400f-afbd-30016f97dce0.glb` | site-cement-mixer: replaced by an authored mixer whose drum can turn |
+
+# Industry, railway yard and harbour assets
+
+Generated on 2026-12-26 and 2026-12-27 with the same account, model (`tripo_3d`) and rules as above. The recipes in `tools/blender/works_recipes.py` add the moving and thin parts, stockpiles, yards and rails without generated input; models of these families that are not listed here are authored completely.
+
+## shared-forestry-feller-1900
+
+- Model: `tripo_3d`, job `a4f575d8-4d65-4b21-b2c5-baad620fed90`
+- Library file: `hf_20261226_222133_a4f575d8-4d65-4b21-b2c5-baad620fed90.glb`
+- Prompt: A standing lumberjack from 1900 with a knitted cap, brown beard, grey wool sweater, braces, dark trousers and high boots, holding a long felling axe with both hands in front of him, upright pose, realistic proportions, clean low poly game character, isolated
+- Negative prompt: text, base, pedestal, ground
+
+## shared-works-labourer
+
+- Model: `tripo_3d`, job `a8e59935-1886-4853-8c59-c7dd3ececb40`
+- Library file: `hf_20261226_222138_a8e59935-1886-4853-8c59-c7dd3ececb40.glb`
+- Prompt: A standing industrial labourer from 1900 with a flat cap, open waistcoat over a collarless striped shirt, neckerchief, dark dirty trousers and heavy boots, holding a coal shovel, upright pose, realistic proportions, clean low poly game character, isolated
+- Negative prompt: text, base, pedestal, ground
+
+## shared-brickworks-1900-1
+
+- Model: `tripo_3d`, job `e4b11a29-27ba-48ef-b160-5674ee827a66`
+- Library file: `hf_20261226_222135_e4b11a29-27ba-48ef-b160-5674ee827a66.glb`
+- Prompt: A German brickworks ring kiln building from 1900, long low rounded oval red brick kiln with a row of small arched kiln openings around the base, wide open wooden drying loft with a long red tiled gable roof on top, realistic, no signs, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, ground, trees, vehicles, chimney
+
+## norway-sawmill-1900-2
+
+- Model: `tripo_3d`, job `8f278fe2-bd59-47f3-bac7-579f6c6a0d41`
+- Library file: `hf_20261226_222347_8f278fe2-bd59-47f3-bac7-579f6c6a0d41.glb`
+- Prompt: A large Norwegian riverside sawmill from 1900, long two-part wooden building with weathered falu red vertical board walls, open sawing hall at ground level with wide openings along the long front, second lower wing at one end, dark slate gable roofs, small ventilation ridge turret, grey stone foundation, realistic, no signs, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, ground, trees, water wheel, logs, vehicles
+
+## norway-forestry-1900-1
+
+- Model: `tripo_3d`, job `03861ade-5afb-4591-8195-2c59ed9b40e1`
+- Library file: `hf_20261226_222349_03861ade-5afb-4591-8195-2c59ed9b40e1.glb`
+- Prompt: A Norwegian forest lumberjack camp hut from 1900, low rectangular log cabin of brown round logs with notched corners, turf covered gable roof with green grass, stone chimney at one end, plank door and two small windows on the long front, realistic, no signs, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, people, ground, trees, vehicles
+
+## shared-forestry-horse-team-1900
+
+- Model: `tripo_3d`, job `f7e81d3e-868e-46d9-ad1d-68c1a1feb1d3`
+- Library file: `hf_20261226_222350_f7e81d3e-868e-46d9-ad1d-68c1a1feb1d3.glb`
+- Prompt: A heavy brown working horse with a light mane in a leather collar harness standing and pulling one single long thick pine log on the ground behind it with chains, realistic proportions, clean low poly game asset, isolated
+- Negative prompt: text, people, base, pedestal, ground, cart
+
+## tyne-colliery-1900-1
+
+- Model: `tripo_3d`, job `772f5810-02b1-49dd-b054-f381cedd0e1b`
+- Library file: `hf_20261226_222707_772f5810-02b1-49dd-b054-f381cedd0e1b.glb`
+- Prompt: A northern English colliery from 1900, compact group of joined sooty red brick buildings: tall winding engine house with arched windows and slate gable roof, long lower boiler house with one tall round brick chimney, coal screening shed on brick piers at one end, realistic, no signs, neutral even lighting, clean game asset, isolated building group
+- Negative prompt: text, sign, lettering, people, ground, trees, vehicles, headframe, winding wheel, tower
+
+## shared-steelworks-1900-1 (furnace and stoves)
+
+- Model: `tripo_3d`, job `1999e21b-b9b6-4fb8-94fa-0579c8940599`
+- Library file: `hf_20261226_222709_1999e21b-b9b6-4fb8-94fa-0579c8940599.glb`
+- Prompt: An ironworks blast furnace from 1900, one massive round riveted dark iron furnace stack on a masonry base with a charging platform on top, three tall domed cylindrical hot blast stoves standing beside it in a row, thick pipes connecting them, small brick engine house, realistic, no signs, neutral even lighting, clean game asset, isolated industrial building group
+- Negative prompt: text, sign, lettering, people, ground, trees, vehicles, fire
+
+## shared-steelworks-1900-1 (hall)
+
+- Model: `tripo_3d`, job `7025ed3c-7895-4f68-830d-5e2caf2a7694`
+- Library file: `hf_20261226_222824_7025ed3c-7895-4f68-830d-5e2caf2a7694.glb`
+- Prompt: A long steelworks casting and rolling hall from 1900, sooty dark red brick walls with tall arched windows, two parallel gable roofs with raised ventilation ridges covered in grey corrugated iron, large open gateway in the gable end, three round brick chimneys along the back, realistic, no signs, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, ground, trees, vehicles
+
+## rhine-quarry-1900-1
+
+- Model: `tripo_3d`, job `a81ed1d9-ca8f-419d-bf10-2f530bf3bd99`
+- Library file: `hf_20261226_222828_a81ed1d9-ca8f-419d-bf10-2f530bf3bd99.glb`
+- Prompt: A worked quarry rock face, wide stepped cliff of grey-brown basalt and slate with two benches cut into it, vertical blasted rock walls, broken stone blocks at the foot, sloping natural rock at the back, realistic, neutral even lighting, clean game asset, isolated terrain piece
+- Negative prompt: text, people, buildings, trees, water, vehicles, crane
+
+## shared-ship-coaster-1900
+
+- Model: `tripo_3d`, job `1764b77b-857d-4f3a-92eb-d0e697b0d6b8`
+- Library file: `hf_20261226_222928_1764b77b-857d-4f3a-92eb-d0e697b0d6b8.glb`
+- Prompt: A small steam cargo ship from 1900, short coaster freighter, black riveted hull with rust red lower part, two open cargo hatches on the foredeck and aft deck, white wooden wheelhouse and one tall black funnel in the middle, two masts with short cargo booms, realistic, neutral even lighting, clean game asset, isolated ship without water
+- Negative prompt: text, name, sign, lettering, flag, people, water, base
+
+## shared-fishing-boat-1900
+
+- Model: `tripo_3d`, job `3d4fa299-a083-41cb-90ad-cf01fcba090c`
+- Library file: `hf_20261226_222932_3d4fa299-a083-41cb-90ad-cf01fcba090c.glb`
+- Prompt: A traditional wooden Nordic fishing boat from 1900, broad open clinker-built hull with high curved stem and stern, varnished brown planks with a white top strake, small cabin at the stern, one short mast with a furled brown sail, coiled nets and floats inside, realistic, neutral even lighting, clean game asset, isolated boat without water
+- Negative prompt: text, name, sign, lettering, flag, people, water, base
+
+## shared-cooperative-1900-1
+
+- Model: `tripo_3d`, job `69b5a687-46de-44e6-8bca-d96db95b6f10`
+- Library file: `hf_20261226_223042_69b5a687-46de-44e6-8bca-d96db95b6f10.glb`
+- Prompt: An agricultural cooperative storehouse from 1900, long three-storey yellow-brown brick granary with rows of small segment-arched windows, loading doors one above the other in the middle of the long front under a small gabled dormer for a hoist, loading platform along the front, slate gable roof, realistic, no signs, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, ground, trees, vehicles
+
+## norway-cooperative-1900-1
+
+- Model: `tripo_3d`, job `6f1d5947-6443-44ea-826c-ce3cb3e60d69`
+- Library file: `hf_20261226_223039_6f1d5947-6443-44ea-826c-ce3cb3e60d69.glb`
+- Prompt: A Norwegian dairy cooperative building from 1900, one and a half storeys, white painted vertical board walls on a high grey granite foundation, long loading platform with milk churns under a canopy along the long front, wide double doors, red tiled gable roof with small ventilation turret, brick boiler chimney at one end, realistic, no signs, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, ground, trees, vehicles
+
+## norway-goods-shed-1900-1
+
+- Model: `tripo_3d`, job `b54a864a-ca81-4c54-a616-ece7075b745c`
+- Library file: `hf_20261226_223104_b54a864a-ca81-4c54-a616-ece7075b745c.glb`
+- Prompt: A Norwegian railway goods shed from 1900, long low single-storey wooden building with dark red vertical board walls and white trim, raised timber loading platform along the long front, two large sliding doors, wide overhanging slate gable roof on brackets, realistic, no signs, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, ground, rails, trees, vehicles
+
+## shared-goods-shed-1900-1, shared-harbour-quay-1900-1 (warehouse)
+
+- Model: `tripo_3d`, job `cf4f91ba-b8ca-42c3-a0f5-b59a747a133f`
+- Library file: `hf_20261226_223105_cf4f91ba-b8ca-42c3-a0f5-b59a747a133f.glb`
+- Prompt: A European railway goods shed from 1900, long single-storey red brick building with segment-arched windows and pilasters, raised stone loading platform along the long front, two large green wooden sliding doors, wide overhanging slate gable roof on iron brackets, realistic, no signs, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, ground, rails, trees, vehicles
+
+## shared-cement-1930-1
+
+- Model: `tripo_3d`, job `f291be99-c7b9-4e32-be05-6f92953824ca`
+- Library file: `hf_20261226_223516_f291be99-c7b9-4e32-be05-6f92953824ca.glb`
+- Prompt: A cement works from the 1930s, compact industrial group: tall plain light grey rendered concrete mill building, three round concrete shaft kilns standing in a row on a brick base with steel platforms, two round concrete storage silos, one slender round chimney, corrugated iron lean-to roofs, dusty grey, realistic, no signs, neutral even lighting, clean game asset, isolated industrial building group
+- Negative prompt: text, sign, lettering, people, ground, trees, vehicles, conveyor
+
+## tyne-fish-quay-1900-1
+
+- Model: `tripo_3d`, job `b92258cc-fe29-48fe-980b-37f5e0fea2b5`
+- Library file: `hf_20261226_223518_b92258cc-fe29-48fe-980b-37f5e0fea2b5.glb`
+- Prompt: A northern English fish quay building from 1900, long low red brick fish market hall with open iron-columned arcade along the long front, attached small brick smokehouse with a row of three square slatted roof vents, slate gable roofs, realistic, no signs, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, ground, water, trees, vehicles
+
+## shared-farm-plough-team-1900
+
+- Model: `tripo_3d`, job `9ee76838-560c-420b-b16a-4b86f7d1636e`
+- Library file: `hf_20261226_223757_9ee76838-560c-420b-b16a-4b86f7d1636e.glb`
+- Prompt: A farmer from 1900 with straw hat walking behind a wooden iron-bladed plough drawn by two brown working horses side by side in harness, realistic proportions, clean low poly game asset, isolated
+- Negative prompt: text, base, pedestal, ground, field
+
+## shared-yard-porter
+
+- Model: `tripo_3d`, job `61b23fc8-cd42-4fce-a742-a812daf26002`
+- Library file: `hf_20261226_224115_61b23fc8-cd42-4fce-a742-a812daf26002.glb`
+- Prompt: A standing railway goods porter from 1900 with a peaked cap, dark waistcoat over a white shirt and corduroy trousers, pushing a wooden two-wheeled sack barrow loaded with one wooden crate, realistic proportions, clean low poly game character, isolated
+- Negative prompt: text, base, pedestal, ground
+
+## shared-workshop-1900-1
+
+- Model: `tripo_3d`, job `026d0f2c-bb22-4963-a29a-638f1fe67dc6`
+- Library file: `hf_20261226_224501_026d0f2c-bb22-4963-a29a-638f1fe67dc6.glb`
+- Prompt: A small European factory workshop from 1900, single-storey red brick building with a sawtooth shed roof of four glazed north lights, tall iron-framed windows along the long front, wide double doors, small attached boiler house, realistic, no signs, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, ground, trees, vehicles, tall chimney
+
+## rhine-cooperative-1900-1
+
+- Model: `tripo_3d`, job `3eac252e-2c99-4582-a0f0-e972a92edd9b`
+- Library file: `hf_20261226_224502_3eac252e-2c99-4582-a0f0-e972a92edd9b.glb`
+- Prompt: A Rhineland wine cooperative press house from 1900, two storeys, rough grey-brown slate stone walls, half-timbered upper gable, steep slate hipped roof with small dormers, large round-arched cellar gate and wooden double doors on the long front, small covered loading ramp, realistic, no signs, neutral even lighting, clean game asset, isolated building
+- Negative prompt: text, sign, lettering, people, ground, trees, vines, vehicles
+
+## shared-farmstead-1900-1
+
+- Model: `tripo_3d`, job `c8a5eda7-aa53-4d6e-822c-00f164cd32e9`
+- Library file: `hf_20261226_224644_c8a5eda7-aa53-4d6e-822c-00f164cd32e9.glb`
+- Prompt: A European farmstead from 1900, large timber barn with open threshing doors joined at a right angle to a lower stable and a small two-storey farmhouse, whitewashed walls with weathered wooden upper boards, brown tiled gable roofs, compact courtyard group, realistic, no signs, neutral even lighting, clean game asset, isolated building group
+- Negative prompt: text, sign, lettering, people, animals, ground, trees, vehicles

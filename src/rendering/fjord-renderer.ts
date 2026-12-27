@@ -1,11 +1,11 @@
 import {consistCentre} from './consist-placement.js';
 import {TunnelView,type TunnelStatus,type TunnelVehicle,type TunnelViewDiagnostics} from './tunnel-view.js';
 import {followLift,type TunnelViewMode} from './tunnel-cover.js';
-import {generateRegionalPlots,generateRegionalScenery} from './regional-placement.js';
+import {generateRegionalScenery} from './regional-placement.js';
 import {emptySettlementNavigation} from '../world/settlement-navigation.js';
 import {streetSurface,settlementEra,stationAssetFor,stationConstructionYear} from '../world/settlement-era.js';
 import {readBuildingAccess,type BuildingAccess} from './building-access.js';
-import {generateSettlementAccess,type SettlementAccess} from '../world/settlement-access.js';
+import type {SettlementAccess} from '../world/settlement-access.js';
 import {createStationForecourt} from './station-forecourt.js';
 import type {StationAccessPreview} from '../application/station-access-preview.js';
 import {createStationPlatform,STATION_MODEL_OFFSET_M} from './station-platform.js';
@@ -37,8 +37,6 @@ import { vehicleDefinition } from '../content/vehicles.js';
 import { stationDefinition } from '../content/stations.js';
 import { industryName } from '../content/industries.js';
 import {generateNorwayScenery,type SceneryCategory} from './scenery-placement.js';
-import {generateNorwaySettlements} from './settlement-placement.js';
-import {generateArizonaSettlements} from './arizona-settlement-placement.js';
 import type {CampaignContent} from '../content/registry.js';
 import type {StationSite} from '../rail/station-layout.js';
 import {BRIDGE_MODULE_LENGTH_M,deriveInfrastructurePlacements} from './infrastructure-placement.js';
@@ -47,6 +45,9 @@ import {graphicsPresets,defaultGraphicsPreset,type GraphicsQuality} from './grap
 import {RealismPipeline,markUiLayer,type RealismDiagnostics} from './realism/realism-pipeline.js';
 import {sunOffsetFor} from './realism/atmosphere.js';
 import {createWaterMaterial} from './realism/water-material.js';
+import {TownScene} from './town/town-scene.js';
+import {SiteLibrary} from './town/sites.js';
+import type {FastForwardOptions} from './town/town-state.js';
 
 /** `calls` and `triangles` cover the view and its shadow maps, as they did before the reflection and post passes existed. Those passes, and the view without shadows, are listed under `realism`; `frameCalls` and `frameTriangles` are the sum of everything drawn. */
 export interface RenderStats { calls:number;triangles:number;frameCalls:number;frameTriangles:number;terrainTriangles:number;terrainPatchTriangles:number;geometries:number;textures:number;trees:number;detailedTrees:number;simplifiedTrees:number;buildings:number;trains:number;lod:number;terrainErrorM:number;terrainPatchCells:number;bridgeModules:number;bridgeAbutments:number;tunnelPortals:number;retainingWalls:number;contextLost:boolean;tunnelView:TunnelViewDiagnostics;realism:RealismDiagnostics }
@@ -131,6 +132,8 @@ export class FjordRenderer implements WorldRenderer {
   private terrainBlockoutMaterial:THREE.MeshStandardMaterial|null=null;
   /** Every realism technique is reached through this facade; see realism/realism-pipeline.ts. */
   private readonly realism:RealismPipeline;
+  /** Houses, construction sites and town growth; see town/town-scene.ts. */
+  private readonly town:TownScene;
   constructor(private readonly canvas:HTMLCanvasElement,terrain:GridTerrain,state:GameState,private readonly content:CampaignContent,sharedRenderer?:THREE.WebGLRenderer,quality:GraphicsQuality=graphicsPresets[defaultGraphicsPreset]) {
     this.terrain=terrain;this.profile=content.presentation.biome;this.modelState=state;this.geometry=compileGraph(state.railway);this.railwayRevision=state.railway.revision;this.terrainRevision=state.operations.terrain.revision;this.railwaySignature=railwayKey(state);this.electrificationSignature=this.electrificationKey(state);
     this.ownsRenderer=sharedRenderer===undefined;this.renderer=sharedRenderer??createWebGLRenderer(canvas);configureWebGLRenderer(this.renderer);
@@ -139,6 +142,7 @@ export class FjordRenderer implements WorldRenderer {
     const shadowRadius=terrain.widthM>4000?700:360;this.sun.shadow.mapSize.set(2048,2048);this.sun.shadow.camera.left=-shadowRadius;this.sun.shadow.camera.right=shadowRadius;this.sun.shadow.camera.top=shadowRadius;this.sun.shadow.camera.bottom=-shadowRadius;this.sun.shadow.camera.near=100;this.sun.shadow.camera.far=this.sunOffset.length()+shadowRadius*2;this.sun.shadow.normalBias=1.2;
     this.scene.add(this.sun,this.sun.target,new THREE.HemisphereLight(this.profile.lighting.skyColor,this.profile.lighting.groundColor,2.1));
     this.realism=new RealismPipeline({renderer:this.renderer,scene:this.scene,camera:this.camera,sun:this.sun,terrain,profile:this.profile,content,landscape:()=>this.landscape,water:()=>this.water,controlsTarget:()=>this.controls.target},quality);
+    this.town=new TownScene({terrain,scene:this.scene,camera:this.camera,southwest:content.presentation.proceduralScenery==='southwest-study',time:this.realism.shared.uniforms.rfTime,instanced:(id,lod,capacity)=>this.assetLevels.get(id)?.[lod]?this.instancedAsset(id,lod,Array.from({length:capacity},()=>new THREE.Matrix4())):null,hasAsset:id=>this.assetLevels.has(id),doors:()=>this.buildingAccess,assetHeight:id=>this.assets.find(asset=>asset.name===id&&asset.lod===0)?.sizeM[1]??9},state);
     this.landscape=terrainMesh(terrain,this.profile,this.realism.shared);this.terrainSurfaceMaterial=this.landscape.material as THREE.Material;this.scene.add(this.landscape);
     this.water=this.createWater();this.water.visible=terrain.waterLevelM!==null;this.scene.add(this.water);
     this.shoreContact=this.createShoreContact();this.scene.add(this.shoreContact);
@@ -171,7 +175,7 @@ export class FjordRenderer implements WorldRenderer {
       if(asset.lods.length!==2)throw new Error(`Asset ${asset.id} is missing an LOD`);
       const levels:THREE.Object3D[]=[];
       for(let lod=0;lod<loaded.length;lod++) {
-        const group=loaded[lod]!.scene;group.updateMatrixWorld(true);if(lod===0){const access=readBuildingAccess(group);if(access)this.buildingAccess.set(asset.id,access);}const dimensions=new THREE.Box3().setFromObject(group).getSize(new THREE.Vector3());let normalsFinite=true,triangles=0;const materials=new Set<THREE.Material>();
+        const group=loaded[lod]!.scene;group.updateMatrixWorld(true);if(SiteLibrary.wants(asset.id))this.town.library.capture(asset.id,lod,group);if(lod===0){const access=readBuildingAccess(group);if(access)this.buildingAccess.set(asset.id,access);}const dimensions=new THREE.Box3().setFromObject(group).getSize(new THREE.Vector3());let normalsFinite=true,triangles=0;const materials=new Set<THREE.Material>();
         group.traverse(object=>{if(object instanceof THREE.Mesh){object.castShadow=true;object.receiveShadow=true;const normal=object.geometry.getAttribute('normal');if(!normal)normalsFinite=false;else for(let index=0;index<normal.count;index++)if(!Number.isFinite(normal.getX(index)+normal.getY(index)+normal.getZ(index)))normalsFinite=false;triangles+=(object.geometry.index?.count??object.geometry.getAttribute('position').count)/3;for(const material of Array.isArray(object.material)?object.material:[object.material]){const binding=(manifest.materialBindings??[]).find(item=>material.name.startsWith(item.materialPrefix));if(binding&&material instanceof THREE.MeshStandardMaterial){material.map=textures.get(binding.map)??null;material.normalMap=textures.get(binding.normalMap)??null;material.roughnessMap=textures.get(binding.roughnessMap)??null;material.normalScale.set(.22,.22);for(const texture of [material.map,material.normalMap,material.roughnessMap])texture?.repeat.set(...binding.repeat);material.needsUpdate=true;}if(asset.kind==='station'&&material instanceof THREE.MeshStandardMaterial)for(const slot of ['map','normalMap','roughnessMap'] as const){const texture=material[slot];if(!texture)continue;const key=asset.id+':'+material.name+':'+slot,cached=stationTextures.get(key);if(cached){material[slot]=cached;if(cached!==texture)texture.dispose();}else stationTextures.set(key,texture);}for(const value of Object.values(material))if(value instanceof THREE.Texture){value.userData.assetLibrary=true;value.anisotropy=Math.min(4,this.renderer.capabilities.getMaxAnisotropy());}materials.add(material);}}});
         if(!normalsFinite)throw new Error(`Asset ${asset.id} has invalid normals`);this.assets.push({name:asset.id,lod,sizeM:dimensions.toArray(),normalsFinite,materials:materials.size,triangles});this.realism.prepareAsset(group,asset.id,asset.kind,lod);const optimized=this.optimizedAssetLevel(group,asset.id);levels.push(optimized);this.assetLibrary.add(optimized);disposeObject(group);
       }
@@ -235,34 +239,25 @@ export class FjordRenderer implements WorldRenderer {
     for(let index=0;index<count;index++){const town=state.towns[index%state.towns.length]!;let x=town.position.x,z=town.position.z;for(let attempt=0;attempt<24;attempt++){const angle=random.next()*Math.PI*2,radius=Math.sqrt(random.next())*400;x=Math.max(2,Math.min(this.terrain.widthM-2,town.position.x+Math.cos(angle)*radius));z=Math.max(2,Math.min(this.terrain.depthM-2,town.position.z+Math.sin(angle)*radius));if(Math.abs(x-this.corridorX(z))>58)break;}dummy.position.set(x,Math.max(.5,this.terrain.sample(x,z).elevationM),z);dummy.rotation.set(0,Math.round(random.next()*3)*Math.PI/2,0);dummy.scale.setScalar(.72+random.next()*.48);dummy.updateMatrix();placements.push(dummy.matrix.clone());}
     this.buildingCount=count;return this.instancedAsset('norway-house',0,placements);
   }
+  /** Town buildings on their fixed plots with two detail levels, fixtures, roads and forecourts. */
   private authoredSettlements(state:Readonly<GameState>):THREE.Group {
-    const records=this.content.presentation.proceduralScenery==='norway-fallback'?generateNorwaySettlements(this.terrain,state):generateRegionalPlots(this.terrain,state),batches=new Map<string,THREE.Matrix4[]>(),dummy=new THREE.Object3D(),group=new THREE.Group();
-    for(const record of records){const matrices=batches.get(record.assetId)??[];dummy.position.set(record.x,record.y,record.z);dummy.rotation.set(0,record.rotationY,0);dummy.scale.setScalar(record.scale);dummy.updateMatrix();matrices.push(dummy.matrix.clone());batches.set(record.assetId,matrices);}
-    for(const [id,matrices] of batches)group.add(this.instancedAsset(id,0,matrices));
-    group.userData.roadPlots=records;this.addVillageRoads(group,state);
-    this.buildingCount=records.length;return group;
+    const group=new THREE.Group();group.userData.town=true;this.addVillageRoads(group,state);return group;
   }
   private addVillageRoads(group:THREE.Group,state:Readonly<GameState>):void {
-    const plots=group.userData.roadPlots;if(!plots)return;
+    if(!group.userData.town)return;
+    const layout=this.town.plan(state);this.town.populate(group,layout,this.realism.shared.quality);this.buildingCount=layout.plots.length;
     const old=group.getObjectByName('village-roads');if(old){group.remove(old);disposeObject(old);}
     const southwest=this.content.presentation.proceduralScenery==='southwest-study',year=currentYear(state);
-    this.settlementPaths=generateSettlementAccess(this.terrain,state,plots,this.buildingAccess,southwest);
-    group.add(createVillageRoads(this.terrain,this.settlementPaths.paths.map(path=>({points:path.points,width:path.width,surface:streetSurface(year,southwest,!southwest&&path.townId===state.towns[1]?.id,path.kind==='street')})),southwest));
+    this.settlementPaths=layout.access;
+    group.add(createVillageRoads(this.terrain,this.settlementPaths.paths.map(path=>({points:path.points,width:path.width,surface:streetSurface(year,southwest,!southwest&&path.townId===state.towns[1]?.id,path.kind==='street')})),southwest,{year}));
     const oldCourts=group.getObjectByName('station-forecourts');if(oldCourts){group.remove(oldCourts);disposeObject(oldCourts);}const courts=new THREE.Group();courts.name='station-forecourts';for(const court of this.settlementPaths.forecourts)courts.add(createStationForecourt(court,this.terrain));group.add(courts);
     group.userData.roadEra=streetEra(currentYear(state));group.userData.roadTerrainRevision=state.operations.terrain.revision;
     this.realism.worldChanged(state,this.settlementPaths);
   }
-  private authoredArizonaSettlements(state:Readonly<GameState>):THREE.Group {
-    const records=[...generateArizonaSettlements(this.terrain,state),...generateRegionalPlots(this.terrain,state)],batches=new Map<string,THREE.Matrix4[]>(),dummy=new THREE.Object3D(),group=new THREE.Group();
-    for(const record of records){const matrices=batches.get(record.assetId)??[];dummy.position.set(record.x,record.y,record.z);dummy.rotation.set(0,record.rotationY,0);dummy.scale.setScalar(record.scale);dummy.updateMatrix();matrices.push(dummy.matrix.clone());batches.set(record.assetId,matrices);}
-    for(const [id,matrices] of batches)group.add(this.instancedAsset(id,0,matrices));
-    group.userData.roadPlots=records;this.addVillageRoads(group,state);
-    this.buildingCount=records.length;return group;
-  }
   private replaceAuthoredScenery(state:Readonly<GameState>):void {
     this.scene.remove(this.trees);disposeObject(this.trees);this.trees=this.authoredScenery(state);this.scene.add(this.trees);
-    this.scene.remove(this.buildings);disposeObject(this.buildings);
-    this.buildings=this.content.presentation.proceduralScenery==='southwest-study'?this.authoredArizonaSettlements(state):this.authoredSettlements(state);this.scene.add(this.buildings);
+    this.scene.remove(this.buildings);disposeObject(this.buildings);this.town.reset();
+    this.buildings=this.authoredSettlements(state);this.scene.add(this.buildings);
   }
   private syncStationModels(state:Readonly<GameState>):void {
     const assetId=this.content.presentation.assetRoles.station;if(!assetId||!this.assetLevels.has(assetId))return;for(const model of this.stationModels.values())model.visible=false;
@@ -481,7 +476,7 @@ export class FjordRenderer implements WorldRenderer {
   }
   setStress(state:GameState,enabled:boolean):void {
     this.scene.remove(this.trees);disposeObject(this.trees);this.trees=enabled?(this.assetLevels.has('norway-spruce')?this.authoredForest(20000):this.createForest(20000)):(this.assetLevels.has('norway-pine')?this.authoredScenery(state):this.assetLevels.has('norway-spruce')?this.authoredForest(this.profile.vegetation.density):this.createForest(this.profile.vegetation.density));this.scene.add(this.trees);
-    this.scene.remove(this.buildings);disposeObject(this.buildings);this.buildings=new THREE.Group();if(enabled&&this.assetLevels.has('norway-house'))this.buildings=this.legacyAuthoredBuildings(state,2000);else if(!enabled&&this.assetLevels.has('norway-house-red-white'))this.buildings=this.authoredSettlements(state);else if(this.assetLevels.has('norway-house'))this.buildings=this.legacyAuthoredBuildings(state,360);else this.createBuildings(state,enabled?2000:90);this.scene.add(this.buildings);
+    this.scene.remove(this.buildings);disposeObject(this.buildings);this.town.reset();this.buildings=new THREE.Group();if(enabled&&this.assetLevels.has('norway-house'))this.buildings=this.legacyAuthoredBuildings(state,2000);else if(!enabled&&this.assetLevels.has('norway-house-red-white'))this.buildings=this.authoredSettlements(state);else if(this.assetLevels.has('norway-house'))this.buildings=this.legacyAuthoredBuildings(state,360);else this.createBuildings(state,enabled?2000:90);this.scene.add(this.buildings);
     if(this.stressTrains){this.scene.remove(this.stressTrains);disposeObject(this.stressTrains);this.stressTrains=null;}
     if(this.stressTrack){this.scene.remove(this.stressTrack);disposeObject(this.stressTrack);this.stressTrack=null;}
     this.stressCount=enabled?100:1;
@@ -542,14 +537,14 @@ export class FjordRenderer implements WorldRenderer {
   resize():void {const {width,height}=this.canvas.getBoundingClientRect();this.renderer.setSize(width,height,false);this.camera.aspect=width/height;this.camera.updateProjectionMatrix();this.realism.resize(width,height,this.renderer.getPixelRatio());}
   nudgeCamera(zoom:number,turnRad:number):void {if(turnRad)this.controls.rotateLeft(turnRad);if(zoom!==1)this.controls.dollyIn(zoom);}
   update(previous:Readonly<GameState>,current:Readonly<GameState>,alpha:number):void {
-    this.modelState=current;this.syncLabels(current);if(current.operations.terrain.revision!==this.terrainRevision)this.rebuildTerrain(current);if(this.platformEra!==settlementEra(currentYear(current))||current.railway.revision!==this.railwayRevision||railwayKey(current)!==this.railwaySignature||this.electrificationKey(current)!==this.electrificationSignature)this.rebuildTracks(current);else if(this.buildings.userData.roadEra!==streetEra(currentYear(current))||this.buildings.userData.roadTerrainRevision!==current.operations.terrain.revision)this.addVillageRoads(this.buildings,current);this.updateTrainModels(current);this.syncSignals(current);this.syncStationModels(current);
+    this.modelState=current;this.syncLabels(current);if(current.operations.terrain.revision!==this.terrainRevision)this.rebuildTerrain(current);if(this.platformEra!==settlementEra(currentYear(current))||current.railway.revision!==this.railwayRevision||railwayKey(current)!==this.railwaySignature||this.electrificationKey(current)!==this.electrificationSignature)this.rebuildTracks(current);else if(this.buildings.userData.roadEra!==streetEra(currentYear(current))||this.buildings.userData.roadTerrainRevision!==current.operations.terrain.revision)this.addVillageRoads(this.buildings,current);else if(this.buildings.userData.town&&this.town.changed(current))this.growTowns(current);this.updateTrainModels(current);this.syncSignals(current);this.syncStationModels(current);
     this.syncOverlay(current);this.syncSelectionMarker(current);
     if(this.follow){const lead=followTarget(current,this.followedTrainId);if(!lead)this.follow=false;else{const old=this.trainPosition.clone(),position=motionPosition(lead.motion,this.geometry);this.trainPosition.set(position.x,position.y,position.z);const delta=this.trainPosition.clone().sub(old);this.controls.target.add(delta);this.camera.position.add(delta);this.liftFollowCamera(delta);}}
     const shift=new THREE.Vector3((this.keys.has('KeyD')?1:0)-(this.keys.has('KeyA')?1:0),0,(this.keys.has('KeyS')?1:0)-(this.keys.has('KeyW')?1:0)).applyAxisAngle(this.camera.up,this.controls.getAzimuthalAngle());
     if(!this.planningGesture&&shift.lengthSq()){shift.multiplyScalar(this.camera.position.distanceTo(this.controls.target)*.006);this.camera.position.add(shift);this.controls.target.add(shift);this.follow=false;}
     const {x,z}=this.camera.position;
     if(!this.inspectionModel&&x>=0&&z>=0&&x<=this.terrain.widthM&&z<=this.terrain.depthM)this.camera.position.y=Math.max(this.camera.position.y,this.terrain.sample(x,z).elevationM+8);
-    if(!this.planningGesture)this.controls.update();this.sun.target.position.copy(this.controls.target);this.sun.position.copy(this.controls.target).add(this.sunOffset);this.updateSceneryLod();this.updateSouthwestLod();
+    if(!this.planningGesture)this.controls.update();this.sun.target.position.copy(this.controls.target);this.sun.position.copy(this.controls.target).add(this.sunOffset);this.updateSceneryLod();this.updateSouthwestLod();this.town.updateLod();
     const visualTimeS=this.realism.advanceClock(current.tick*.05);
     this.water.material.uniforms.time!.value=visualTimeS;
     this.waterfall.material.uniforms.time!.value=visualTimeS;
@@ -563,8 +558,20 @@ export class FjordRenderer implements WorldRenderer {
   private verifyTerrain():void {this.landscape.updateMatrixWorld(true);const scale=this.terrain.widthM/4000;for(const [x,z] of [[2173,1857],[2411,932],[1601,2047],[2809,2991]]){const sx=x!*scale,sz=z!*scale,ray=new THREE.Raycaster(new THREE.Vector3(sx,3000,sz),new THREE.Vector3(0,-1,0)),hit=ray.intersectObject(this.landscape)[0];if(!hit)throw new Error('Terrain raycast missed');this.terrainErrorM=Math.max(this.terrainErrorM,Math.abs(hit.point.y-this.terrain.sample(sx,sz).elevationM));}if(this.terrainErrorM>.001)throw new Error('Rendered terrain differs from simulation');}
   stats():RenderStats {const info=this.renderer.info,realism=this.realism.diagnostics(),measured=realism.calls.total>0,first=[...this.trainModels.values()][0]?.cars[0],terrainPatchCells=this.terrain instanceof EngineeredTerrain?this.terrain.affectedCellKeys().size:0,patchDivisions=Math.max(1,Math.ceil(this.terrain.cellM/ENGINEERED_PATCH_CELL_M));return {calls:measured?realism.calls.shadowAndMain:info.render.calls,triangles:measured?realism.triangles.main+realism.triangles.shadow:info.render.triangles,frameCalls:info.render.calls,frameTriangles:info.render.triangles,terrainTriangles:(this.landscape.geometry.getIndex()?.count??this.landscape.geometry.getAttribute('position').count)/3,terrainPatchTriangles:terrainPatchCells*patchDivisions*patchDivisions*2,geometries:info.memory.geometries,textures:info.memory.textures,trees:this.treeCount,detailedTrees:this.detailedTreeCount,simplifiedTrees:this.simplifiedTreeCount,buildings:this.buildingCount,trains:this.stressTrains?this.stressCount:this.trainModels.size,lod:first?.getCurrentLevel()??0,terrainErrorM:this.terrainErrorM,terrainPatchCells,...this.structureCounts,contextLost:this.renderer.getContext().isContextLost(),tunnelView:this.tunnelView.diagnostics(),realism};}
   /** Player graphics settings. Applies to the running scene without rebuilding it. */
-  setGraphicsQuality(quality:GraphicsQuality):void {this.realism.setQuality(quality);}
-  dispose():void {window.removeEventListener('resize',this.onResize);window.removeEventListener('keydown',this.keyDown);window.removeEventListener('keyup',this.keyUp);window.removeEventListener('blur',this.clearKeys);this.controls.removeEventListener('start',this.controlStart);this.controls.dispose();if(this.terrainBlockoutMaterial){this.landscape.material=this.terrainSurfaceMaterial;this.terrainBlockoutMaterial.dispose();this.terrainBlockoutMaterial=null;}this.realism.dispose();this.tunnelView.dispose();disposeObject(this.scene);if(this.ownsRenderer){this.renderer.dispose();this.renderer.forceContextLoss();}}
+  setGraphicsQuality(quality:GraphicsQuality):void {this.realism.setQuality(quality);this.town.setQuality(quality);}
+  /** A building or site changed. The houses move into a new group so that shadow stand-ins and ground cover take the new plots; streets stay, only new door paths are added. */
+  private growTowns(state:Readonly<GameState>):void {
+    const previous=this.buildings,next=new THREE.Group();next.userData.town=true;next.visible=previous.visible;
+    for(const child of [...previous.children])next.add(child);
+    this.scene.remove(previous);this.buildings=next;this.scene.add(next);this.addVillageRoads(next,state);
+  }
+  /** Test probe: camera at `offset` from `target`, for close views that no preset covers. */
+  lookFrom(target:Vec3,offset:Vec3):void {this.follow=false;this.controls.target.set(target.x,target.y,target.z);this.camera.position.set(target.x+offset.x,target.y+offset.y,target.z+offset.z);this.controls.update();}
+  /** Test probe: plots, sites and eras per town. */
+  townReport():Record<string,unknown> {return this.town.report();}
+  /** Test probe: draw the towns as they would be `days` later (real rules, every town served). Nothing is saved. */
+  townFastForward(options:Partial<FastForwardOptions>):Record<string,unknown> {this.town.setFastForward(options);if(this.buildings.userData.town&&this.town.changed(this.modelState))this.growTowns(this.modelState);return this.town.report();}
+  dispose():void {window.removeEventListener('resize',this.onResize);window.removeEventListener('keydown',this.keyDown);window.removeEventListener('keyup',this.keyUp);window.removeEventListener('blur',this.clearKeys);this.controls.removeEventListener('start',this.controlStart);this.controls.dispose();if(this.terrainBlockoutMaterial){this.landscape.material=this.terrainSurfaceMaterial;this.terrainBlockoutMaterial.dispose();this.terrainBlockoutMaterial=null;}this.realism.dispose();this.tunnelView.dispose();this.town.dispose();disposeObject(this.scene);if(this.ownsRenderer){this.renderer.dispose();this.renderer.forceContextLoss();}}
 }
 export class CampaignRenderHost {
   readonly renderer:THREE.WebGLRenderer;

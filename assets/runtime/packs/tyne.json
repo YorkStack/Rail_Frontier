@@ -1736,12 +1736,12 @@
         {
           "path": "/models/site/site-derrick-1900_lod0.glb",
           "maxTriangles": 600,
-          "maxBytes": 90000
+          "maxBytes": 160000
         },
         {
           "path": "/models/site/site-derrick-1900_lod1.glb",
           "maxTriangles": 150,
-          "maxBytes": 30000
+          "maxBytes": 40000
         }
       ]
     },
@@ -1763,12 +1763,12 @@
         {
           "path": "/models/site/site-tower-crane-1960_lod0.glb",
           "maxTriangles": 1500,
-          "maxBytes": 90000
+          "maxBytes": 160000
         },
         {
           "path": "/models/site/site-tower-crane-1960_lod1.glb",
           "maxTriangles": 280,
-          "maxBytes": 30000
+          "maxBytes": 40000
         }
       ]
     },
@@ -1906,7 +1906,7 @@
       "maxDimensionsM": [
         1.7,
         2,
-        1.7
+        2.3
       ],
       "lods": [
         {
@@ -2261,6 +2261,677 @@
           "path": "/models/tyne/tyne-shop-1990_lod1.glb",
           "maxTriangles": 600,
           "maxBytes": 60000
+        }
+      ]
+    },
+    {
+      "id": "tyne-colliery-1900-1",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "rail_side"
+      ],
+      "maxDimensionsM": [
+        52,
+        32,
+        56
+      ],
+      "lods": [
+        {
+          "path": "/models/works/tyne-colliery-1900-1_lod0.glb",
+          "maxTriangles": 6000,
+          "maxBytes": 700000
+        },
+        {
+          "path": "/models/works/tyne-colliery-1900-1_lod1.glb",
+          "maxTriangles": 900,
+          "maxBytes": 130000
+        }
+      ]
+    },
+    {
+      "id": "tyne-staith-1900-1",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "rail_side",
+        "waterline"
+      ],
+      "maxDimensionsM": [
+        64,
+        22,
+        24
+      ],
+      "lods": [
+        {
+          "path": "/models/works/tyne-staith-1900-1_lod0.glb",
+          "maxTriangles": 6000,
+          "maxBytes": 1100000
+        },
+        {
+          "path": "/models/works/tyne-staith-1900-1_lod1.glb",
+          "maxTriangles": 900,
+          "maxBytes": 130000
+        }
+      ]
+    },
+    {
+      "id": "tyne-fish-quay-1900-1",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "rail_side",
+        "waterline"
+      ],
+      "maxDimensionsM": [
+        70,
+        18,
+        24
+      ],
+      "lods": [
+        {
+          "path": "/models/works/tyne-fish-quay-1900-1_lod0.glb",
+          "maxTriangles": 4600,
+          "maxBytes": 700000
+        },
+        {
+          "path": "/models/works/tyne-fish-quay-1900-1_lod1.glb",
+          "maxTriangles": 860,
+          "maxBytes": 130000
+        }
+      ]
+    },
+    {
+      "id": "shared-signal-semaphore-1900",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin"
+      ],
+      "maxDimensionsM": [
+        3,
+        8.2,
+        2
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-signal-semaphore-1900_lod0.glb",
+          "maxTriangles": 600,
+          "maxBytes": 160000
+        },
+        {
+          "path": "/models/works/shared-signal-semaphore-1900_lod1.glb",
+          "maxTriangles": 150,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "shared-signal-light-1960",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin"
+      ],
+      "maxDimensionsM": [
+        1.2,
+        6,
+        1.2
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-signal-light-1960_lod0.glb",
+          "maxTriangles": 600,
+          "maxBytes": 160000
+        },
+        {
+          "path": "/models/works/shared-signal-light-1960_lod1.glb",
+          "maxTriangles": 150,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "shared-switch-stand-1900",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin"
+      ],
+      "maxDimensionsM": [
+        1.6,
+        2,
+        1
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-switch-stand-1900_lod0.glb",
+          "maxTriangles": 600,
+          "maxBytes": 160000
+        },
+        {
+          "path": "/models/works/shared-switch-stand-1900_lod1.glb",
+          "maxTriangles": 150,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "shared-buffer-stop",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin"
+      ],
+      "maxDimensionsM": [
+        3,
+        1.7,
+        3.8
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-buffer-stop_lod0.glb",
+          "maxTriangles": 600,
+          "maxBytes": 160000
+        },
+        {
+          "path": "/models/works/shared-buffer-stop_lod1.glb",
+          "maxTriangles": 150,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "shared-yard-ramp-1900",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin"
+      ],
+      "maxDimensionsM": [
+        14.6,
+        2.8,
+        5.6
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-yard-ramp-1900_lod0.glb",
+          "maxTriangles": 600,
+          "maxBytes": 160000
+        },
+        {
+          "path": "/models/works/shared-yard-ramp-1900_lod1.glb",
+          "maxTriangles": 150,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "shared-yard-crane-1900",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin"
+      ],
+      "maxDimensionsM": [
+        4,
+        6.6,
+        8
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-yard-crane-1900_lod0.glb",
+          "maxTriangles": 1000,
+          "maxBytes": 160000
+        },
+        {
+          "path": "/models/works/shared-yard-crane-1900_lod1.glb",
+          "maxTriangles": 260,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "shared-yard-porter",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1.9,
+        1.9,
+        2.6
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-yard-porter_lod0.glb",
+          "maxTriangles": 600,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/works/shared-yard-porter_lod1.glb",
+          "maxTriangles": 160,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "shared-lumber-stack",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin"
+      ],
+      "maxDimensionsM": [
+        6.4,
+        2.8,
+        3.2
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-lumber-stack_lod0.glb",
+          "maxTriangles": 620,
+          "maxBytes": 160000
+        },
+        {
+          "path": "/models/works/shared-lumber-stack_lod1.glb",
+          "maxTriangles": 150,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "shared-farm-plough-team-1900",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        3.6,
+        2.6,
+        6.8
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-farm-plough-team-1900_lod0.glb",
+          "maxTriangles": 1490,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/works/shared-farm-plough-team-1900_lod1.glb",
+          "maxTriangles": 350,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "shared-farm-sheaves",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin"
+      ],
+      "maxDimensionsM": [
+        6.4,
+        1.8,
+        6.4
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-farm-sheaves_lod0.glb",
+          "maxTriangles": 620,
+          "maxBytes": 160000
+        },
+        {
+          "path": "/models/works/shared-farm-sheaves_lod1.glb",
+          "maxTriangles": 150,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "shared-stockpile-bulk",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin"
+      ],
+      "maxDimensionsM": [
+        12.6,
+        3.2,
+        8.4
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-stockpile-bulk_lod0.glb",
+          "maxTriangles": 600,
+          "maxBytes": 160000
+        },
+        {
+          "path": "/models/works/shared-stockpile-bulk_lod1.glb",
+          "maxTriangles": 150,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "shared-works-labourer",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1.4,
+        1.9,
+        1.4
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-works-labourer_lod0.glb",
+          "maxTriangles": 600,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/works/shared-works-labourer_lod1.glb",
+          "maxTriangles": 160,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "shared-harbour-crane-1900",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "steam_origin_1"
+      ],
+      "maxDimensionsM": [
+        10,
+        15,
+        18
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-harbour-crane-1900_lod0.glb",
+          "maxTriangles": 3400,
+          "maxBytes": 700000
+        },
+        {
+          "path": "/models/works/shared-harbour-crane-1900_lod1.glb",
+          "maxTriangles": 600,
+          "maxBytes": 130000
+        }
+      ]
+    },
+    {
+      "id": "shared-harbour-quay-1900-1",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "rail_side",
+        "waterline"
+      ],
+      "maxDimensionsM": [
+        122,
+        18,
+        28
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-harbour-quay-1900-1_lod0.glb",
+          "maxTriangles": 6000,
+          "maxBytes": 1000000
+        },
+        {
+          "path": "/models/works/shared-harbour-quay-1900-1_lod1.glb",
+          "maxTriangles": 900,
+          "maxBytes": 130000
+        }
+      ]
+    },
+    {
+      "id": "shared-ship-coaster-1900",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "waterline",
+        "smoke_origin_1"
+      ],
+      "maxDimensionsM": [
+        12,
+        22,
+        46
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-ship-coaster-1900_lod0.glb",
+          "maxTriangles": 4000,
+          "maxBytes": 700000
+        },
+        {
+          "path": "/models/works/shared-ship-coaster-1900_lod1.glb",
+          "maxTriangles": 700,
+          "maxBytes": 130000
+        }
+      ]
+    },
+    {
+      "id": "shared-fishing-boat-1900",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "waterline"
+      ],
+      "maxDimensionsM": [
+        5,
+        10,
+        12
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-fishing-boat-1900_lod0.glb",
+          "maxTriangles": 2600,
+          "maxBytes": 700000
+        },
+        {
+          "path": "/models/works/shared-fishing-boat-1900_lod1.glb",
+          "maxTriangles": 500,
+          "maxBytes": 130000
+        }
+      ]
+    },
+    {
+      "id": "shared-fish-crates",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin"
+      ],
+      "maxDimensionsM": [
+        5.4,
+        1.6,
+        2.8
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-fish-crates_lod0.glb",
+          "maxTriangles": 620,
+          "maxBytes": 160000
+        },
+        {
+          "path": "/models/works/shared-fish-crates_lod1.glb",
+          "maxTriangles": 150,
+          "maxBytes": 45000
+        }
+      ]
+    },
+    {
+      "id": "shared-goods-shed-1900-1",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "rail_side",
+        "worker_1"
+      ],
+      "maxDimensionsM": [
+        22,
+        7,
+        13
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-goods-shed-1900-1_lod0.glb",
+          "maxTriangles": 3400,
+          "maxBytes": 700000
+        },
+        {
+          "path": "/models/works/shared-goods-shed-1900-1_lod1.glb",
+          "maxTriangles": 600,
+          "maxBytes": 130000
+        }
+      ]
+    },
+    {
+      "id": "shared-cooperative-1900-1",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "rail_side"
+      ],
+      "maxDimensionsM": [
+        27,
+        13,
+        18
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-cooperative-1900-1_lod0.glb",
+          "maxTriangles": 3400,
+          "maxBytes": 700000
+        },
+        {
+          "path": "/models/works/shared-cooperative-1900-1_lod1.glb",
+          "maxTriangles": 620,
+          "maxBytes": 130000
+        }
+      ]
+    },
+    {
+      "id": "shared-brickworks-1900-1",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "rail_side"
+      ],
+      "maxDimensionsM": [
+        56,
+        33,
+        42
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-brickworks-1900-1_lod0.glb",
+          "maxTriangles": 4600,
+          "maxBytes": 700000
+        },
+        {
+          "path": "/models/works/shared-brickworks-1900-1_lod1.glb",
+          "maxTriangles": 840,
+          "maxBytes": 130000
+        }
+      ]
+    },
+    {
+      "id": "shared-steelworks-1900-1",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "rail_side"
+      ],
+      "maxDimensionsM": [
+        112,
+        38,
+        66
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-steelworks-1900-1_lod0.glb",
+          "maxTriangles": 6000,
+          "maxBytes": 1100000
+        },
+        {
+          "path": "/models/works/shared-steelworks-1900-1_lod1.glb",
+          "maxTriangles": 930,
+          "maxBytes": 130000
+        }
+      ]
+    },
+    {
+      "id": "shared-cement-1930-1",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "rail_side"
+      ],
+      "maxDimensionsM": [
+        84,
+        34,
+        46
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-cement-1930-1_lod0.glb",
+          "maxTriangles": 6000,
+          "maxBytes": 700000
+        },
+        {
+          "path": "/models/works/shared-cement-1930-1_lod1.glb",
+          "maxTriangles": 900,
+          "maxBytes": 130000
+        }
+      ]
+    },
+    {
+      "id": "shared-workshop-1900-1",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "rail_side"
+      ],
+      "maxDimensionsM": [
+        36,
+        18,
+        24
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-workshop-1900-1_lod0.glb",
+          "maxTriangles": 3400,
+          "maxBytes": 700000
+        },
+        {
+          "path": "/models/works/shared-workshop-1900-1_lod1.glb",
+          "maxTriangles": 620,
+          "maxBytes": 130000
+        }
+      ]
+    },
+    {
+      "id": "shared-farmstead-1900-1",
+      "kind": "building",
+      "requiredNodes": [
+        "ground_origin",
+        "rail_side",
+        "smoke_origin_1"
+      ],
+      "maxDimensionsM": [
+        34,
+        16,
+        36
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-farmstead-1900-1_lod0.glb",
+          "maxTriangles": 3400,
+          "maxBytes": 700000
+        },
+        {
+          "path": "/models/works/shared-farmstead-1900-1_lod1.glb",
+          "maxTriangles": 620,
+          "maxBytes": 130000
         }
       ]
     }
