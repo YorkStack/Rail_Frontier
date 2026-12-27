@@ -60,14 +60,13 @@ def adobe_house(kit, lod):
     if not lod:
         [b.beam(a + Vector((s, 0, 0)), c + Vector((s, 0, 0)), .08, 'timber') for s in (-.28, .28)]; [b.beam(a.lerp(c, i / 12) - Vector((.28, 0, 0)), a.lerp(c, i / 12) + Vector((.28, 0, 0)), .055, 'timber', False) for i in range(1, 12)]
         for x, y, r in ((1.0, -4.75, .26), (1.55, -4.7, .19), (3.6, -4.7, .22)): b.bar((x, y, 0), (x, y, r * 1.3), r * 1.5, 'clay', 9, False, taper=1.35); b.bar((x, y, r * 1.3), (x, y, r * 2.4), r * 2.02, 'clay', 9, True, 'dark', taper=.6)
-    b.beam((-4.9, -4.55, 2.45), (-2.0, -4.55, 2.45), .01, 'oak') if False else None
 
 
 def false_front(kit, lod, wall='red', roof='shingle', trim='trim', flat=False, sign='sign_stores', X=5.6, Y0=-6.3, Y1=6.9, deep=3.0, H=4.9, R=2.9, top=8.4):
     """Western store: gabled shed behind a tall boarded front with cornice and name board, shop windows under a boardwalk awning."""
-    b = kit.use(list(dict.fromkeys([wall, roof, 'deck', 'timberwall' if False else 'rubble'])), ['shop', 'window', 'glassdoor', 'door', sign], ['plank', 'iron', 'sack', trim]); F = faces(-X, Y0, X, Y1); f = .35
-    if flat: walls(b, -X - .05, Y0, X + .05, Y1 + .05, 0, f, 'rubble'); walls(b, -X, Y0, X, Y1, f, H + .5, wall); b.flat(-X, Y0, X, Y1, H + .1, roof); [b.quad(q, trim) for q in ([(X, Y0, H + .5), (X, Y1, H + .5), (X - .25, Y1 - .25, H + .5), (X - .25, Y0, H + .5)], [(-X, Y1, H + .5), (-X, Y0, H + .5), (-X + .25, Y0, H + .5), (-X + .25, Y1 - .25, H + .5)], [(X, Y1, H + .5), (-X, Y1, H + .5), (-X + .25, Y1 - .25, H + .5), (X - .25, Y1 - .25, H + .5)])]; walls(b, X - .25, Y0, -X + .25, Y1 - .25, H + .1, H + .5, wall) if False else [b.wall(a, c, H + .1, H + .5, wall) for a, c in (((X - .25, Y1 - .25), (X - .25, Y0)), ((-X + .25, Y1 - .25), (X - .25, Y1 - .25)), ((-X + .25, Y0), (-X + .25, Y1 - .25)))]
-    else: b.house((-X, Y0 + .1, 0), (X, Y1, H), R, wall, roof, 'rubble', 'y', f, {}, trim=trim, corners=False, eave=.35, gable=.25, skirt=0)
+    b = kit.use(list(dict.fromkeys([wall, roof, 'deck', 'rubble'])), ['shop', 'window', 'glassdoor', 'door', sign], ['plank', 'iron', 'sack', trim]); F = faces(-X, Y0, X, Y1); f = .35
+    if flat: walls(b, -X - .05, Y0, X + .05, Y1 + .05, 0, f, 'rubble'); walls(b, -X, Y0, X, Y1, f, H + .5, wall); b.flat(-X, Y0, X, Y1, H + .1, roof); [b.quad(q, trim) for q in ([(X, Y0, H + .5), (X, Y1, H + .5), (X - .25, Y1 - .25, H + .5), (X - .25, Y0, H + .5)], [(-X, Y1, H + .5), (-X, Y0, H + .5), (-X + .25, Y0, H + .5), (-X + .25, Y1 - .25, H + .5)], [(X, Y1, H + .5), (-X, Y1, H + .5), (-X + .25, Y1 - .25, H + .5), (X - .25, Y1 - .25, H + .5)])]; [b.wall(a, c, H + .1, H + .5, wall) for a, c in (((X - .25, Y1 - .25), (X - .25, Y0)), ((-X + .25, Y1 - .25), (X - .25, Y1 - .25)), ((-X + .25, Y0), (-X + .25, Y1 - .25)))]
+    else: b.house((-X, Y0 + .4, 0), (X, Y1, H), R, wall, roof, 'rubble', 'y', f, {}, trim=trim, corners=False, eave=.35, gable=.25, skirt=0)
     y = Y0 - .06; b.block((-X - .12, y, f), (X + .12, y + .30, top - .9), wall, trim); b.block((-X * .62, y, top - .9), (X * .62, y + .30, top - .2), wall, trim); [b.block((x0, y - .22, z), (x1, y + .42, z + .22), trim, bottom=True) for x0, x1, z in ((-X * .62 - .15, X * .62 + .15, top - .2), (-X - .28, -X * .62, top - .9), (X * .62, X + .28, top - .9))]
     if not lod: [b.block((x - .09, y - .16, top - .5), (x + .09, y, top - .2), trim, bottom=True) for x in (-3.1, -1.55, 0, 1.55, 3.1)]
     b.quad([(-2.3, y - .05, top - 2.35), (2.3, y - .05, top - 2.35), (2.3, y - .05, top - 1.35), (-2.3, y - .05, top - 1.35)], sign); P = ((-X, y), (X, y)); [b.opening(*P, 'shop', s * 3.3, .85, 3.3, 1.95, frame=trim) for s in (-1, 1)]; b.opening(*P, 'glassdoor', 0, f, 1.5, 2.35, frame=trim)
@@ -91,13 +90,13 @@ def depot(kit, lod, wall='yellowlap', roof='shingle', trim='trim_dark'):
             for i in range(9): y = Y0 + .4 + (Y1 - Y0 - .8) * i / 8; b.beam((s * X, y, h - 1.0), (s * (X + 1.15), y, h - 1.15 * k + .02), .12, trim, False); b.beam((s * X, y, h - 1.15 * k + .0), (s * (X + 1.2), y, h - 1.15 * k + .0), .10, trim, False)
     for f_, s in (('right', 1), ('left', -1)):
         for u in (-8.8, -6.2, 3.6): win(b, F[f_], u, f + .85, 1.1, 1.75, frame=trim)
-        win(b, F[f_], -3.6, f, 1.15, 2.35, 'door', trim); [win(b, F[f_], u, f + .02, 2.4, 2.75, 'gate', trim) for u in ((6.3, 9.3) if s > 0 else (6.3, 9.3))]
+        win(b, F[f_], -3.6, f, 1.15, 2.35, 'door', trim); [win(b, F[f_], u, f + .02, 2.4, 2.75, 'gate', trim) for u in (6.3, 9.3)]
         y = m; w = 1.25; b.block((min(s * X, s * (X + .85)), y - w, f), (max(s * X, s * (X + .85)), y + w, f + 2.9), wall, trim) if s > 0 else None
         if s > 0: b.opening((X + .85, y - w), (X + .85, y + w), 'window', 0, f + .85, 1.7, 1.75, frame=trim); [b.opening(a, c, 'window', 0, f + .85, .55, 1.75, frame=trim) for a, c in (((X, y - w), (X + .85, y - w)), ((X + .85, y + w), (X, y + w)))]
     win(b, F['front'], 0, f, 1.3, 2.4, 'door', trim); [win(b, F['front'], u, f + .85, 1.0, 1.7, frame=trim) for u in (-2.3, 2.3)]; [win(b, F[g], 0, h + .5, 1.1, 1.3, frame=trim) for g in ('front', 'back')]; win(b, F['back'], 0, f, 2.4, 2.75, 'gate', trim)
-    for y, s in ((Y0 - .03, -1), (Y1 + .03, 1)): b.quad([(-s * -1.5, y, f + 2.75), (-s * 1.5, y, f + 2.75), (-s * 1.5, y, f + 3.4), (-s * -1.5, y, f + 3.4)], 'sign_depot')
+    for y, s in ((Y0 - .03, -1), (Y1 + .03, 1)): b.quad([(s * 1.5, y, f + 2.75), (-s * 1.5, y, f + 2.75), (-s * 1.5, y, f + 3.4), (s * 1.5, y, f + 3.4)], 'sign_depot')
     b.chimney(0, m + 3, h + R - .8, h + R + 1.0, .7, 'rubble'); steps(b, 0, -14.6, 2.2, 3, f, 'plank')
-    if not lod: [b.block((4.3, y, f), (5.2, y + w, f + q), 'plank') for y, w, q in ((4.0, 1.0, .8), (5.2, .8, .7), (-9.6, .9, .75))]; [b.bar((4.7, y, f), (4.7, y, f + .65), .46, 'sack', 7, True, taper=.75) for y in (-8.2, -7.6)]; b.block((3.76, -10.9, f + 1.0), (3.82, -10.2, f + 2.0), 'iron') if False else None
+    if not lod: [b.block((4.3, y, f), (5.2, y + w, f + q), 'plank') for y, w, q in ((4.0, 1.0, .8), (5.2, .8, .7), (-9.6, .9, .75))]; [b.bar((4.7, y, f), (4.7, y, f + .65), .46, 'sack', 7, True, taper=.75) for y in (-8.2, -7.6)]
 
 
 def freight_shed(kit, lod, wall='grey', roof='shingle', trim='plank'):
@@ -157,9 +156,9 @@ def pithead(kit, lod, top=17.0, span=2.7, shift=0.0, house=None, wall='grey', ro
         x0, y0, x1, y1, h, r, al = house; F = faces(x0, y0, x1, y1); m = Vector(((x0 + x1) / 2, (y0 + y1) / 2, 0)); d = Vector((0, y, 0)) - m; b.house((x0, y0, 0), (x1, y1, h), r, wall, roof, 'rubble', al, .4, {}, corners=False, eave=.35, gable=.3, skirt=0, trim='plank')
         for g in F: L = math.dist(*F[g]); [win(b, F[g], u, 1.3, 1.0, 1.4, frame='plank') for u in ((-L * .3, L * .3) if L > 4 else (0,))]
         win(b, F['front'], 0, .1, 1.7 if x1 - x0 > 5 else 1.2, 2.4, 'gate', 'plank'); g = (m + d.normalized() * (abs(x1 - x0) if along == 'x' else abs(y1 - y0)) * .38); [b.bar((0, y + s, ax + .95) if along == 'x' else (s, y, ax + .95), (g.x, g.y + s, h * .75) if along == 'x' else (g.x + s, g.y, h * .75), .05, 'iron', 3) for s in (-.55, .55)]
-        for s in (-1, 1): foot = Vector((0, y, 0)) - d.normalized() * -0 + (m - Vector((0, y, 0))).normalized() * (span + 1.9); side = Vector((-d.y, d.x, 0)).normalized() * s; b.beam(foot + side * span * .8, Vector((0, y, z1 - .3)) + side * t - d.normalized() * t, W, 'timber', False)
-        if al == 'x' or True: b.bar((x1 - .8, y1 - .8, h), (x1 - .8, y1 - .8, h + r + 1.6), .34, 'iron', 8 if not lod else 5, True, 'dark')
-    b.heap((span + .2, y - span * .8, 0), 1.35, 1.1, .8, 'ore' if False else 'rubble', 8 if not lod else 5, 4, 1) if not lod else None
+        for s in (-1, 1): foot = Vector((0, y, 0)) + (m - Vector((0, y, 0))).normalized() * (span + 1.9); side = Vector((-d.y, d.x, 0)).normalized() * s; b.beam(foot + side * span * .8, Vector((0, y, z1 - .3)) + side * t - d.normalized() * t, W, 'timber', False)
+        b.bar((x1 - .8, y1 - .8, h), (x1 - .8, y1 - .8, h + r + 1.6), .34, 'iron', 8 if not lod else 5, True, 'dark')
+    b.heap((span + .2, y - span * .8, 0), 1.35, 1.1, .8, 'rubble', 8 if not lod else 5, 4, 1) if not lod else None
 
 
 def barn(kit, lod, wall='red', roof='browntile', trim='trim'):
@@ -180,7 +179,7 @@ def church(kit, lod, wall='chalk', dress='trim_stone', roof='slate', base='ashla
         for y in (Y0 + .35, -1.45, 2.25, Y1 - .35):                    # buttresses with sloped heads
             x0, x1 = sorted((s * X, s * (X + .62))); b.block((x0, y - .3, 0), (x1, y + .3, 4.2), wall, dress); q = [(s * (X + .62), y - .3, 4.2), (s * (X + .62), y + .3, 4.2), (s * X, y + .3, 5.2), (s * X, y - .3, 5.2)]; b.quad(q if s > 0 else [q[1], q[0], q[3], q[2]], dress)
             for e, o in ((y - .3, -1), (y + .3, 1)): t = [(s * X, e, 4.2), (s * (X + .62), e, 4.2), (s * X, e, 5.2)]; b.quad(t if (o < 0) == (s > 0) else [t[1], t[0], t[2]], dress)
-    win(b, F['front'], 0, .35, 1.7, 2.9, 'door', dress); win(b, F['front'], 0, 4.2, 1.3, 2.5, 'arched', dress); steps(b, 0, Y0 - .06, 2.6, 2, .35); b.tri((-1.35, Y0 - .30, 3.55), (1.35, Y0 - .30, 3.55), (0, Y0 - .30, 4.05), wall) if False else None; b.block((-1.35, Y0 - .35, 3.42), (1.35, Y0, 3.62), dress, bottom=True)
+    win(b, F['front'], 0, .35, 1.7, 2.9, 'door', dress); win(b, F['front'], 0, 4.2, 1.3, 2.5, 'arched', dress); steps(b, 0, Y0 - .06, 2.6, 2, .35); b.block((-1.35, Y0 - .35, 3.42), (1.35, Y0, 3.62), dress, bottom=True)
     b.beam((0, Y0 + .02, H + R + .1), (0, Y0 + .02, H + R + 1.0), .12, 'iron'); b.beam((-.32, Y0 + .02, H + R + .72), (.32, Y0 + .02, H + R + .72), .10, 'iron')
     T = 2.35; c, z = 8.2, 14.2; G = faces(-T, c - T, T, c + T); walls(b, -T - .1, c - T - .1, T + .1, c + T + .1, 0, .8, base); walls(b, -T, c - T, T, c + T, .8, z, wall); quoins(b, -T, c - T, T, c + T, .8, z - .3, dress, .62) if quoin else None; [course(b, -T, c - T, T, c + T, q, .10, .22, dress) for q in (6.6, 10.2)]; course(b, -T, c - T, T, c + T, z - .24, .22, .24, dress)
     for g in G: win(b, G[g], 0, 11.0, 1.35, 2.4, 'arched', dress); win(b, G[g], 0, 7.3, .75, 1.6, 'arched', dress) if g != 'front' else None; face = G[g]; a, e = (Vector((*p, 0)) for p in face); d = (e - a).normalized(); o = Vector((d.y, -d.x, 0)); m = (a + e) / 2 + o * .05; b.quad([tuple(m + d * s + Vector((0, 0, v))) for s, v in ((-.62, 9.05 - .02), (.62, 9.03), (.62, 10.12), (-.62, 10.12))], 'clock') if g != 'front' else None
@@ -194,11 +193,9 @@ def flats_1960(kit, lod):
     walls(b, -X - .05, Y0 - .05, X + .05, Y1 + .05, 0, P, 'concrete'); b.flat(-X - .05, Y0 - .05, X + .05, Y1 + .05, P, 'concrete'); walls(b, -X, Y0, X, Y1, P, H, 'chalk')
     for k in range(4):
         z = P + k * step
-        for u in (-7.2, 1.9, -1.9, 7.2): win(b, F['front'], u, z + .85, 1.35, 1.25)
-        for s in (-1, 1):
-            x = s * (7.2 + 1.9) / 2 - s * .0; x = s * 2.9 if False else s * 4.55 + s * 1.05 * 0
+        for u in (-7.2, 1.9, -1.9, 7.2): win(b, F['front'], u, z + .85, 1.35, 1.25, 'modern')
         for u in (-5.3, 5.3): win(b, F['front'], u, z + .08, 1.5, 2.05, 'glassdoor'); b.block((u - 1.05, Y0 - 1.0, z - .10), (u + 1.05, Y0, z + .06), 'trim_stone', bottom=True); [b.block(lo, hi, 'blue_paint', 'steel', not lod) for lo, hi in (((u - 1.05, Y0 - 1.0, z + .06), (u + 1.05, Y0 - .93, z + .92)), ((u - 1.05, Y0 - .93, z + .06), (u - .98, Y0, z + .92)), ((u + .98, Y0 - .93, z + .06), (u + 1.05, Y0, z + .92)))]
-        [win(b, F['back'], u, z + .85, 1.4, 1.25) for u in (-7.0, -4.2, -1.4, 1.4, 4.2, 7.0)]; [win(b, F[g], u, z + .85, 1.1, 1.25) for g in ('left', 'right') for u in (-1.9, 1.9)]
+        [win(b, F['back'], u, z + .85, 1.4, 1.25, 'modern') for u in (-7.0, -4.2, -1.4, 1.4, 4.2, 7.0)]; [win(b, F[g], u, z + .85, 1.1, 1.25, 'modern') for g in ('left', 'right') for u in (-1.9, 1.9)]
     b.wall((-.85, Y0 - .03), (.85, Y0 - .03), P, H - .1, 'concrete'); S = ((-.85, Y0 - .03), (.85, Y0 - .03)); [b.opening(*S, 'factory', 0, z, 1.15, 1.9, frame='trim_stone') for z in (4.0, 6.45, 8.6)]; b.opening(*S, 'door', 0, .35, 1.1, 2.3, frame='trim_stone'); b.block((-1.3, Y0 - .95, 2.85), (1.3, Y0, 3.0), 'trim_stone', bottom=True); steps(b, 0, Y0 - .06, 1.9, 2, .35)
     hipped(b, -X, Y0, X, Y1, H, 1.75, 'slate', .4, 'trim_stone'); [b.chimney(x, .3, H + 1.0, H + 2.4, .8, 'concrete') for x in (-3.5, 3.5)]; [b.bar((s * (X - .15), Y0 - .08, .2), (s * (X - .15), Y0 - .08, H), .11, 'iron', 6) for s in (-1, 1) if not lod]
 
@@ -227,7 +224,7 @@ def crane(kit, lod):
 
 def crates(kit, lod):
     """Three slatted shipping crates with corner posts and diagonal battens."""
-    b = kit.use(['deck'], (), ['plank', 'pinewood' if False else 'boardside', 'iron'])
+    b = kit.use(['deck'], (), ['plank', 'boardside', 'iron'])
     for x, y, s, z in ((-.60, -.62, 1.08, 0), (.60, -.56, 1.0, 0), (-.56, .60, 1.12, 0)):
         x0, y0, x1, y1, h = x - s / 2, y - s / 2, x + s / 2, y + s / 2, s * 1.02; b.block((x0 + .05, y0 + .05, .06), (x1 - .05, y1 - .05, h - .04), 'boardside', 'boardside')
         if lod: b.block((x0, y0, 0), (x1, y1, .14), 'plank'); b.block((x0, y0, h - .14), (x1, y1, h), 'plank', 'boardside'); continue
@@ -269,7 +266,7 @@ def barge(kit, lod):
             m0, m1 = .85, .85; A = [(s * v0, y0, k0), (s * v1, y1, k1), (s * (v1 + (w1 - v1) * .6), y1, m1), (s * (v0 + (w0 - v0) * .6), y0, m0)]; B = [A[3], A[2], (s * w1, y1, h1), (s * w0, y0, h0)]; C = [(s * w0, y0, h0), (s * w1, y1, h1), (s * w1, y1, h1 + .30), (s * w0, y0, h0 + .30)]; D = [(s * (w0 - .12), y0, h0 + .30), (s * (w1 - .12), y1, h1 + .30), (s * (w1 - .12), y1, h1), (s * (w0 - .12), y0, h0)]; E = [C[3], C[2], D[1], D[0]]
             for q, tex in ((A, 'bottom'), (B, 'hull')): q = q if s > 0 else [q[1], q[0], q[3], q[2]]; b.strip(q, tex, (y0 / 8 + 2, y1 / 8 + 2) if s > 0 else (y1 / 8 + 2, y0 / 8 + 2))
             for q, tex in ((C, 'red_paint'), (D, 'plank'), (E, 'red_paint')): b.quad(q if s > 0 else [q[1], q[0], q[3], q[2]], tex)
-        b.strip([(-w0, y0, h0), (w0, y0, h0), (w1, y1, h1), (-w1, y1, h1)], 'deck', (0, w0 / 4)); b.quad([(-v1, y1, k1), (v1, y1, k1), (v0, y0, k0), (-v0, y0, k0)], 'bottom' if False else 'iron')
+        b.strip([(-w0, y0, h0), (w0, y0, h0), (w1, y1, h1), (-w1, y1, h1)], 'deck', (0, w0 / 4)); b.quad([(-v1, y1, k1), (v1, y1, k1), (v0, y0, k0), (-v0, y0, k0)], 'iron')
     y, w, v, h, k = R[0]; b.quad([(-v, y, k), (v, y, k), (w, y, h + .3), (-w, y, h + .3)], 'red_paint'); y, w, v, h, k = R[-1]; b.quad([(v, y, k), (-v, y, k), (-w, y, h + .3), (w, y, h + .3)], 'red_paint')
     b.block((-2.1, -5.2, 1.9), (2.1, 6.4, 2.65), 'iron'); m = 8 if not lod else 1
     for i in range(m): a, e = -5.3 + 11.8 * i / m, -5.3 + 11.8 * (i + 1) / m - (.05 if not lod else 0); [b.strip(q, 'deck', (0, (e - a) / 8)) for q in ([(-2.25, e, 2.62), (-2.25, a, 2.62), (0, a, 3.05), (0, e, 3.05)], [(2.25, a, 2.62), (2.25, e, 2.62), (0, e, 3.05), (0, a, 3.05)])]

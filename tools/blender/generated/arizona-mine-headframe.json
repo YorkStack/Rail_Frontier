@@ -1,48 +1,81 @@
 {
- "source": "headframe",
- "job": "44593ec8-d38d-4a05-acbd-18718408aa5f",
- "model": "tripo_3d",
- "prompt": "An old desert mine headframe, tall weathered timber A-frame tower with one large winding wheel on top and a small rusty corrugated iron shed beside it, realistic, clean game asset, isolated building",
+ "authored": true,
  "outputs": [
   {
-   "kind": "building",
-   "smooth": 30,
-   "lod0": 4600,
-   "lod1": 1100,
-   "texture": [
-    768,
-    256
-   ],
-   "maxTriangles": [
-    4800,
-    1200
-   ],
-   "maxBytes": [
-    1000000,
-    220000
-   ],
-   "glassMesh": "RF_Window",
-   "mesh": "RF_AZ_Mine_Body",
    "region": "arizona",
    "id": "arizona-mine-headframe",
-   "glassMaterial": "RF_Glass_arizona",
-   "material": "RF_HF_arizona_mine_headframe",
-   "gamma": 0.85,
-   "rebake": {
-    "voxel": 0.12,
-    "reach": 0.3
+   "kind": "building",
+   "texture": [
+    384,
+    128
+   ],
+   "quality": 88,
+   "maxTriangles": [
+    3400,
+    900
+   ],
+   "maxBytes": [
+    500000,
+    110000
+   ],
+   "nodes": {
+    "roof_ridge": [
+     0,
+     0,
+     9.2
+    ],
+    "roof_eave_left": [
+     -4.55,
+     0,
+     6.8
+    ],
+    "roof_eave_right": [
+     4.55,
+     0,
+     6.8
+    ],
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "footprint_nw": [
+     -9,
+     -10,
+     0
+    ],
+    "footprint_se": [
+     9,
+     10,
+     0
+    ]
    },
-   "rotate": [
-    0,
-    0,
-    0
+   "requiredNodes": [
+    "ground_origin",
+    "footprint_nw",
+    "footprint_se"
    ],
-   "size": [
-    9.0,
-    13.8,
-    17.0
+   "maxDimensionsM": [
+    32,
+    24,
+    32
    ],
-   "nodes": {}
+   "recipe": "pithead",
+   "options": {
+    "top": 16.6,
+    "span": 2.6,
+    "shift": 2.0,
+    "house": [
+     -3.2,
+     -6.6,
+     3.2,
+     -2.6,
+     3.1,
+     1.5,
+     "x"
+    ]
+   },
+   "mesh": "RF_AZ_Mine_Body"
   }
  ]
 }

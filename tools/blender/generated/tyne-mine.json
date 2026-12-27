@@ -1,53 +1,55 @@
 {
- "source": "colliery",
- "job": "260b8339-bfc3-4da9-a42a-ca58ee2be07c",
- "model": "tripo_3d",
- "prompt": "A colliery pit head from 1900, tall dark steel lattice headframe tower with two large winding wheels on top, next to a red brick winding engine house with slate gable roof and arched windows, realistic, no signs, clean game asset, isolated building",
+ "authored": true,
  "outputs": [
   {
-   "kind": "building",
-   "smooth": 30,
-   "lod0": 4800,
-   "lod1": 1500,
-   "texture": [
-    768,
-    256
-   ],
-   "maxTriangles": [
-    5000,
-    1600
-   ],
-   "maxBytes": [
-    1000000,
-    220000
-   ],
-   "glassMesh": "RF_Window",
-   "mesh": "RF_Body",
    "region": "tyne",
    "id": "tyne-mine",
-   "glassMaterial": "RF_Glass_tyne",
-   "material": "RF_HF_tyne_mine",
-   "colours": 64,
-   "gamma": 0.85,
-   "rebake": {
-    "voxel": 0.12,
-    "reach": 0.3
+   "kind": "building",
+   "texture": [
+    384,
+    128
+   ],
+   "quality": 88,
+   "maxTriangles": [
+    3400,
+    900
+   ],
+   "maxBytes": [
+    500000,
+    110000
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ]
    },
-   "rotate": [
-    0,
-    0,
-    90
+   "requiredNodes": [
+    "ground_origin"
    ],
-   "size": [
-    18.3,
-    9.4,
-    19.5
+   "maxDimensionsM": [
+    40,
+    45,
+    45
    ],
-   "offset": [
-    5.1,
-    0,
-    0
-   ]
+   "recipe": "pithead",
+   "options": {
+    "top": 19.2,
+    "span": 3.3,
+    "house": [
+     6.6,
+     -4.2,
+     14.0,
+     4.2,
+     5.6,
+     2.6,
+     "x"
+    ],
+    "wall": "brown_brick",
+    "roof": "slate"
+   },
+   "mesh": "RF_Body"
   }
  ]
 }

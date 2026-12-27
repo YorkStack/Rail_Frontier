@@ -562,6 +562,9 @@ def build_works(out, lod):
     for polygon in obj.data.polygons: polygon.material_index = 0
     texture = WORK / f"{out['id']}_lod{lod}.png"; srgb_png(texture, kit.sheet.paint(out['texture'][lod]) if site else works_kit.compose(out['texture'][lod], kit.slots, facade)); obj.data.materials.append(material(out.get('material', 'RF_Works_' + out['id'].replace('-', '_')), texture, roughness=out.get('roughness', .9)))
     low, _high = bounds(obj)
+    if town and -.3 < low[2] < 0:                                      # feet of raking legs end on the ground
+        for vertex in obj.data.vertices: vertex.co.z = max(0, vertex.co.z)
+        low, _high = bounds(obj)
     if site:
         if low[2] < (-2.6 if not town else -.02): raise ValueError(f"{out['id']} reaches {low[2]:.2f} m below its floor")
     elif -.3 < low[2] < 0:                                             # feet of slanted poles: flatten them on the ground

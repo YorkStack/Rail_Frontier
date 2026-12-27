@@ -1,70 +1,39 @@
 {
- "source": "az-b",
- "job": "c1f26a9a-7a98-4e6b-bb8c-e807b67ee508",
- "model": "tripo_3d",
- "prompt": "An American Old West desert town shop building from 1900, single storey adobe brick and timber building with a stepped parapet false front, wide wooden shade awning on posts across the whole front, tall windows and two wooden doors under the awning, sun-bleached tan and dusty green paint, flat roof behind parapet, windows on the side walls, realistic, no signs, no lettering, neutral even lighting, clean game asset, isolated building",
- "negativePrompt": "text, sign, lettering, people, ground, barrels, horse",
+ "authored": true,
  "outputs": [
   {
-   "kind": "building",
-   "smooth": 30,
-   "lod0": 2800,
-   "lod1": 580,
-   "texture": [
-    768,
-    256
-   ],
-   "maxTriangles": [
-    3400,
-    600
-   ],
-   "maxBytes": [
-    1000000,
-    220000
-   ],
    "region": "arizona",
    "id": "arizona-shop-awning",
-   "rotate": [
-    0,
-    0,
-    -90
+   "kind": "building",
+   "texture": [
+    384,
+    128
    ],
-   "size": [
-    13.1,
-    14.9,
-    7.9
+   "quality": 88,
+   "maxTriangles": [
+    3400,
+    900
    ],
-   "offset": [
-    0,
-    -0.98,
-    0
+   "maxBytes": [
+    500000,
+    110000
    ],
-   "glass": {
-    "mode": "dark",
-    "maxValue": 0.5,
-    "blueRatio": 0.66,
-    "grid": [
-     2,
-     2
-    ],
-    "bar": 0.05,
-    "inset": 0.1,
-    "minW": 0.6,
-    "minH": 0.9,
-    "minZ": 1.0,
-    "fill": 0.5
-   },
-   "glassLod1": {
-    "grid": [
-     1,
-     1
-    ]
-   },
-   "glassMaterial": "RF_Glass_AZ",
-   "glassMesh": "RF_AZ_Awning_Window",
-   "mesh": "RF_AZ_Awning_Body",
-   "material": "RF_House_AZAwning",
    "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "footprint_nw": [
+     -6.7,
+     -7.45,
+     0
+    ],
+    "footprint_se": [
+     6.7,
+     7.45,
+     0
+    ],
     "RF_AZ_Awning_Door": [
      0,
      -5.6,
@@ -76,12 +45,32 @@
      3.5
     ]
    },
-   "colours": 64,
-   "gamma": 0.82,
-   "rebake": {
-    "voxel": 0.13,
-    "reach": 0.35
-   }
+   "requiredNodes": [
+    "ground_origin",
+    "footprint_nw",
+    "footprint_se"
+   ],
+   "maxDimensionsM": [
+    32,
+    24,
+    32
+   ],
+   "recipe": "false_front",
+   "options": {
+    "wall": "adobe",
+    "roof": "rust_iron",
+    "flat": true,
+    "X": 6.1,
+    "Y0": -5.6,
+    "Y1": 6.2,
+    "deep": 2.6,
+    "H": 4.7,
+    "top": 7.6,
+    "trim": "plank"
+   },
+   "mesh": "RF_AZ_Awning_Body",
+   "glass": true,
+   "glassMesh": "RF_AZ_Awning_Window"
   }
  ]
 }

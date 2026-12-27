@@ -1,82 +1,106 @@
 {
- "source": "stationiw",
- "job": "759d599c-eb82-428f-af1b-90ead542db1b",
- "model": "tripo_3d",
- "prompt": "A 1930s Norwegian railway station building, long two-storey red brick building, white framed windows on all four sides, plain hipped-free gable roof with grey slate, one brick chimney, stone base, a door with small canopy in the middle of one long side, realistic, no signs, clean game asset, isolated building",
+ "authored": true,
  "outputs": [
   {
-   "kind": "station",
-   "smooth": 30,
-   "lod0": 3300,
-   "lod1": 560,
-   "texture": [
-    768,
-    256
-   ],
-   "maxTriangles": [
-    3900,
-    1100
-   ],
-   "maxBytes": [
-    1000000,
-    220000
-   ],
-   "glassMesh": "RF_Window",
-   "mesh": "RF_Body",
    "region": "tyne",
    "id": "tyne-station",
-   "glassMaterial": "RF_Glass_tyne",
-   "material": "RF_HF_tyne_station",
-   "colours": 64,
-   "gamma": 0.85,
-   "rebake": {
-    "voxel": 0.13,
-    "reach": 0.35
-   },
-   "rotate": [
-    0,
-    0,
-    -90
+   "kind": "station",
+   "texture": [
+    512,
+    512
    ],
-   "size": [
-    10.2,
-    16.6,
-    9.0
+   "quality": 90,
+   "maxTriangles": [
+    4500,
+    1300
    ],
-   "offset": [
-    5.04,
-    1.5,
-    0
+   "maxBytes": [
+    600000,
+    300000
    ],
-   "keep": [
-    {
-     "name": "RF_PlatformCanopy"
-    },
-    {
-     "name": "RF_CanopyColumn"
-    }
-   ],
-   "saturation": 0.8,
-   "tint": [
-    0.9,
-    0.82,
-    0.74
-   ],
-   "glass": {
-    "grid": [
-     2,
-     3
+   "nodes": {
+    "platform_origin": [
+     0,
+     0,
+     0
     ],
-    "minW": 0.5,
-    "minH": 0.6,
-    "inset": 0.1
-   },
-   "glassLod1": {
-    "grid": [
-     1,
-     1
+    "track_side": [
+     -4.2,
+     0,
+     0
+    ],
+    "public_entrance": [
+     9.15,
+     1.5,
+     0
+    ],
+    "roof_ridge": [
+     4.9,
+     1.5,
+     8.4
+    ],
+    "roof_eave_left": [
+     0.25,
+     1.5,
+     5.4
+    ],
+    "roof_eave_right": [
+     9.55,
+     1.5,
+     5.4
     ]
-   }
+   },
+   "requiredNodes": [
+    "platform_origin",
+    "track_side",
+    "public_entrance",
+    "roof_ridge",
+    "roof_eave_left",
+    "roof_eave_right"
+   ],
+   "maxDimensionsM": [
+    17,
+    11,
+    19
+   ],
+   "recipe": "station",
+   "options": {
+    "wall": "brown_brick",
+    "roof": "slate",
+    "base": "ashlar",
+    "windows": "window",
+    "ground": [
+     1.15,
+     1.6,
+     1.05
+    ],
+    "upper": [
+     1.05,
+     1.15,
+     3.95
+    ],
+    "band": "stonecap",
+    "frame": "stonecap",
+    "quoins": true,
+    "stacks": [
+     [
+      0,
+      5.4
+     ],
+     [
+      0,
+      -5.4
+     ]
+    ],
+    "stack": "brown_brick",
+    "name": "sign_station",
+    "post": "red_paint"
+   },
+   "glass": true,
+   "mesh": "RF_Station_Body",
+   "glassMesh": "RF_Station_Window",
+   "glassMaterial": "RF_Station_Glass",
+   "material": "RF_Station_Wall"
   }
  ]
 }

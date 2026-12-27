@@ -1,0 +1,41 @@
+{
+ "authored": true,
+ "outputs": [
+  {
+   "region": "rhine",
+   "id": "rhine-cart",
+   "kind": "building",
+   "texture": [
+    256,
+    64
+   ],
+   "quality": 88,
+   "maxTriangles": [
+    1300,
+    260
+   ],
+   "maxBytes": [
+    500000,
+    110000
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin"
+   ],
+   "maxDimensionsM": [
+    40,
+    45,
+    45
+   ],
+   "recipe": "cart",
+   "options": {},
+   "mesh": "RF_Body"
+  }
+ ]
+}

@@ -1,54 +1,69 @@
 {
- "source": "barn",
- "job": "4fb6c48b-8002-47a1-87bb-06777683c357",
- "model": "tripo_3d",
- "prompt": "A large traditional Norwegian wooden barn from 1900, long building with vertical weathered dark red board walls, steep grey slate gable roof, big double barn doors in the centre of the short gable end, a few small windows, rough stone foundation, realistic, clean game asset, isolated building",
+ "authored": true,
  "outputs": [
   {
-   "kind": "building",
-   "smooth": 30,
-   "lod0": 2600,
-   "lod1": 580,
-   "texture": [
-    512,
-    128
-   ],
-   "maxTriangles": [
-    3400,
-    600
-   ],
-   "maxBytes": [
-    1000000,
-    220000
-   ],
-   "glassMesh": "RF_Window",
-   "mesh": "RF_Body",
    "region": "tyne",
    "id": "tyne-barn",
-   "glassMaterial": "RF_Glass_tyne",
-   "material": "RF_HF_tyne_barn",
-   "colours": 64,
-   "gamma": 0.7,
-   "rebake": {
-    "voxel": 0.13,
-    "reach": 0.35
+   "kind": "building",
+   "texture": [
+    384,
+    128
+   ],
+   "quality": 88,
+   "maxTriangles": [
+    3400,
+    900
+   ],
+   "maxBytes": [
+    500000,
+    110000
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "footprint_nw": [
+     -4.5,
+     -6,
+     0
+    ],
+    "footprint_se": [
+     4.5,
+     6,
+     0
+    ],
+    "entrance": [
+     0,
+     -6,
+     0
+    ],
+    "entrance_outward": [
+     0,
+     -7,
+     0
+    ]
    },
-   "rotate": [
-    0,
-    0,
-    90
+   "requiredNodes": [
+    "ground_origin",
+    "footprint_nw",
+    "footprint_se",
+    "entrance",
+    "entrance_outward"
    ],
-   "size": [
-    9.6,
-    12.9,
-    8.2
+   "maxDimensionsM": [
+    40,
+    45,
+    45
    ],
-   "saturation": 0.12,
-   "tint": [
-    1.02,
-    1,
-    0.94
-   ]
+   "recipe": "barn",
+   "options": {
+    "wall": "tar",
+    "roof": "slate",
+    "trim": "trim_stone"
+   },
+   "mesh": "RF_Body"
   }
  ]
 }

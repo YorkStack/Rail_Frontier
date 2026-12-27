@@ -782,19 +782,19 @@
       ],
       "maxDimensionsM": [
         17,
-        10,
+        11,
         19
       ],
       "lods": [
         {
           "path": "/models/norway/norway-station_lod0.glb",
-          "maxTriangles": 5000,
-          "maxBytes": 1600000
+          "maxTriangles": 4500,
+          "maxBytes": 600000
         },
         {
           "path": "/models/norway/norway-station_lod1.glb",
-          "maxTriangles": 1900,
-          "maxBytes": 1600000
+          "maxTriangles": 1300,
+          "maxBytes": 300000
         }
       ]
     },
@@ -811,19 +811,19 @@
       ],
       "maxDimensionsM": [
         17,
-        10,
+        11,
         19
       ],
       "lods": [
         {
           "path": "/models/norway/norway-station-interwar_lod0.glb",
-          "maxTriangles": 5000,
-          "maxBytes": 1600000
+          "maxTriangles": 4500,
+          "maxBytes": 600000
         },
         {
           "path": "/models/norway/norway-station-interwar_lod1.glb",
-          "maxTriangles": 1900,
-          "maxBytes": 1600000
+          "maxTriangles": 1300,
+          "maxBytes": 300000
         }
       ]
     },
@@ -840,19 +840,19 @@
       ],
       "maxDimensionsM": [
         17,
-        10,
+        11,
         19
       ],
       "lods": [
         {
           "path": "/models/norway/norway-station-modern_lod0.glb",
-          "maxTriangles": 5000,
-          "maxBytes": 1600000
+          "maxTriangles": 4500,
+          "maxBytes": 600000
         },
         {
           "path": "/models/norway/norway-station-modern_lod1.glb",
-          "maxTriangles": 1900,
-          "maxBytes": 1600000
+          "maxTriangles": 1300,
+          "maxBytes": 300000
         }
       ]
     },
@@ -1762,13 +1762,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-house-1960-b_lod0.glb",
-          "maxTriangles": 2800,
-          "maxBytes": 400000
+          "maxTriangles": 3900,
+          "maxBytes": 500000
         },
         {
           "path": "/models/norway/norway-house-1960-b_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 60000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },

@@ -1,83 +1,124 @@
 {
- "source": "rhinestation",
- "job": "cd52671e-b2a7-4d20-ad84-126da3f34e3b",
- "model": "tripo_3d",
- "prompt": "A small town railway station building in Germany from 1900, long two-storey building of yellow brick with red stone corners, arched windows, steep dark slate gable roof, two chimneys, door with small canopy in the middle of one long side, realistic, clean game asset, isolated building",
+ "authored": true,
  "outputs": [
   {
-   "kind": "station",
-   "smooth": 30,
-   "lod0": 3300,
-   "lod1": 560,
-   "texture": [
-    768,
-    256
-   ],
-   "maxTriangles": [
-    3900,
-    1100
-   ],
-   "maxBytes": [
-    1000000,
-    220000
-   ],
-   "glassMesh": "RF_Window",
-   "mesh": "RF_Body",
    "region": "rhine",
    "id": "rhine-station",
-   "glassMaterial": "RF_Glass_rhine",
-   "material": "RF_HF_rhine_station",
-   "colours": 64,
-   "gamma": 0.85,
-   "rebake": {
-    "voxel": 0.13,
-    "reach": 0.35
-   },
-   "rotate": [
-    0,
-    0,
-    0
+   "kind": "station",
+   "texture": [
+    512,
+    512
    ],
-   "size": [
-    9.7,
-    16.6,
-    9.0
+   "quality": 90,
+   "maxTriangles": [
+    4500,
+    1300
    ],
-   "offset": [
-    4.95,
-    1.5,
-    0
+   "maxBytes": [
+    600000,
+    300000
    ],
-   "keep": [
-    {
-     "name": "RF_PlatformCanopy"
-    },
-    {
-     "name": "RF_CanopyColumn"
-    }
-   ],
-   "glass": {
-    "mode": "dark",
-    "maxValue": 0.55,
-    "blueRatio": 0.85,
-    "grid": [
-     2,
-     2
+   "nodes": {
+    "platform_origin": [
+     0,
+     0,
+     0
     ],
-    "minW": 0.4,
-    "maxW": 1.6,
-    "minH": 0.6,
-    "maxH": 2.0,
-    "inset": 0.05,
-    "fill": 0.45,
-    "maxZ": 4.6
-   },
-   "glassLod1": {
-    "grid": [
-     1,
-     1
+    "track_side": [
+     -4.2,
+     0,
+     0
+    ],
+    "public_entrance": [
+     9.15,
+     1.5,
+     0
+    ],
+    "roof_ridge": [
+     4.9,
+     1.5,
+     8.4
+    ],
+    "roof_eave_left": [
+     0.25,
+     1.5,
+     5.4
+    ],
+    "roof_eave_right": [
+     9.55,
+     1.5,
+     5.4
     ]
-   }
+   },
+   "requiredNodes": [
+    "platform_origin",
+    "track_side",
+    "public_entrance",
+    "roof_ridge",
+    "roof_eave_left",
+    "roof_eave_right"
+   ],
+   "maxDimensionsM": [
+    17,
+    11,
+    19
+   ],
+   "recipe": "station",
+   "options": {
+    "wall": "yellow_brick",
+    "roof": "slate",
+    "base": "ashlar",
+    "windows": "window",
+    "arch": "arched",
+    "ground": [
+     1.3,
+     2.0,
+     1.0
+    ],
+    "band": "stonecap",
+    "quoins": true,
+    "frame": "stonecap",
+    "dormers": [
+     [
+      1,
+      -3.6
+     ],
+     [
+      1,
+      1.5
+     ],
+     [
+      1,
+      6.6
+     ],
+     [
+      -1,
+      -1.2
+     ],
+     [
+      -1,
+      4.2
+     ]
+    ],
+    "stacks": [
+     [
+      0,
+      5.0
+     ],
+     [
+      0,
+      -5.0
+     ]
+    ],
+    "stack": "yellow_brick",
+    "name": "sign_bahnhof",
+    "post": "green_paint"
+   },
+   "glass": true,
+   "mesh": "RF_Station_Body",
+   "glassMesh": "RF_Station_Window",
+   "glassMaterial": "RF_Station_Glass",
+   "material": "RF_Station_Wall"
   }
  ]
 }

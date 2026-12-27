@@ -62,12 +62,12 @@
         {
           "path": "/models/arizona/arizona-timber-house-gable_lod0.glb",
           "maxTriangles": 3400,
-          "maxBytes": 1000000
+          "maxBytes": 500000
         },
         {
           "path": "/models/arizona/arizona-timber-house-gable_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -88,12 +88,12 @@
         {
           "path": "/models/arizona/arizona-timber-house-hipped_lod0.glb",
           "maxTriangles": 3400,
-          "maxBytes": 1000000
+          "maxBytes": 500000
         },
         {
           "path": "/models/arizona/arizona-timber-house-hipped_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -114,12 +114,12 @@
         {
           "path": "/models/arizona/arizona-adobe-house_lod0.glb",
           "maxTriangles": 3400,
-          "maxBytes": 1000000
+          "maxBytes": 500000
         },
         {
           "path": "/models/arizona/arizona-adobe-house_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -143,12 +143,12 @@
         {
           "path": "/models/arizona/arizona-brick-house_lod0.glb",
           "maxTriangles": 3400,
-          "maxBytes": 1000000
+          "maxBytes": 500000
         },
         {
           "path": "/models/arizona/arizona-brick-house_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -172,12 +172,12 @@
         {
           "path": "/models/arizona/arizona-shop-false-front_lod0.glb",
           "maxTriangles": 3400,
-          "maxBytes": 1000000
+          "maxBytes": 500000
         },
         {
           "path": "/models/arizona/arizona-shop-false-front_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -198,12 +198,12 @@
         {
           "path": "/models/arizona/arizona-shop-awning_lod0.glb",
           "maxTriangles": 3400,
-          "maxBytes": 1000000
+          "maxBytes": 500000
         },
         {
           "path": "/models/arizona/arizona-shop-awning_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -227,12 +227,12 @@
         {
           "path": "/models/arizona/arizona-depot_lod0.glb",
           "maxTriangles": 3400,
-          "maxBytes": 1000000
+          "maxBytes": 500000
         },
         {
           "path": "/models/arizona/arizona-depot_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -253,12 +253,12 @@
         {
           "path": "/models/arizona/arizona-water-tower_lod0.glb",
           "maxTriangles": 3400,
-          "maxBytes": 1000000
+          "maxBytes": 500000
         },
         {
           "path": "/models/arizona/arizona-water-tower_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -281,13 +281,13 @@
       "lods": [
         {
           "path": "/models/arizona/arizona-freight-shed_lod0.glb",
-          "maxTriangles": 3800,
-          "maxBytes": 1000000
+          "maxTriangles": 3400,
+          "maxBytes": 500000
         },
         {
           "path": "/models/arizona/arizona-freight-shed_lod1.glb",
-          "maxTriangles": 1150,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -307,13 +307,13 @@
       "lods": [
         {
           "path": "/models/arizona/arizona-mine-headframe_lod0.glb",
-          "maxTriangles": 4800,
-          "maxBytes": 1000000
+          "maxTriangles": 3400,
+          "maxBytes": 500000
         },
         {
           "path": "/models/arizona/arizona-mine-headframe_lod1.glb",
-          "maxTriangles": 1200,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -330,19 +330,19 @@
       ],
       "maxDimensionsM": [
         17,
-        10,
+        11,
         19
       ],
       "lods": [
         {
           "path": "/models/arizona/arizona-station_lod0.glb",
-          "maxTriangles": 3000,
-          "maxBytes": 800000
+          "maxTriangles": 4500,
+          "maxBytes": 600000
         },
         {
           "path": "/models/arizona/arizona-station_lod1.glb",
-          "maxTriangles": 1600,
-          "maxBytes": 800000
+          "maxTriangles": 1300,
+          "maxBytes": 300000
         }
       ]
     },
@@ -359,19 +359,19 @@
       ],
       "maxDimensionsM": [
         17,
-        10,
+        11,
         19
       ],
       "lods": [
         {
           "path": "/models/arizona/arizona-station-interwar_lod0.glb",
-          "maxTriangles": 3000,
-          "maxBytes": 800000
+          "maxTriangles": 4500,
+          "maxBytes": 600000
         },
         {
           "path": "/models/arizona/arizona-station-interwar_lod1.glb",
-          "maxTriangles": 1600,
-          "maxBytes": 800000
+          "maxTriangles": 1300,
+          "maxBytes": 300000
         }
       ]
     },
@@ -388,19 +388,19 @@
       ],
       "maxDimensionsM": [
         17,
-        10,
+        11,
         19
       ],
       "lods": [
         {
           "path": "/models/arizona/arizona-station-modern_lod0.glb",
-          "maxTriangles": 3000,
-          "maxBytes": 800000
+          "maxTriangles": 4500,
+          "maxBytes": 600000
         },
         {
           "path": "/models/arizona/arizona-station-modern_lod1.glb",
-          "maxTriangles": 1600,
-          "maxBytes": 800000
+          "maxTriangles": 1300,
+          "maxBytes": 300000
         }
       ]
     },

@@ -1,0 +1,41 @@
+{
+ "authored": true,
+ "outputs": [
+  {
+   "region": "rhine",
+   "id": "rhine-barge",
+   "kind": "building",
+   "texture": [
+    384,
+    128
+   ],
+   "quality": 88,
+   "maxTriangles": [
+    1500,
+    400
+   ],
+   "maxBytes": [
+    500000,
+    110000
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin"
+   ],
+   "maxDimensionsM": [
+    40,
+    45,
+    45
+   ],
+   "recipe": "barge",
+   "options": {},
+   "mesh": "RF_Body"
+  }
+ ]
+}
