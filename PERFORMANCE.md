@@ -106,6 +106,8 @@ The Rhine did not get faster. Its street network takes 1.3 to 1.5 s to plan and 
 
 A start still blocks the main thread in tasks of 0.4 to 1.6 s. The page now shows "Preparing your railway" with the running step before the work begins, and yields a frame between steps.
 
+A later run of the frame-time spec (10:58, load average 9 to 21, GPU in its fast state throughout) read all ten Norway views and all five Arizona views at 2.75 to 4.83 ms back to back and a GPU timer median of 4.5 to 7.7 ms, with no frame over 20 ms. Regional, train and shore were 4.77, 3.46 and 4.74 ms there.
+
 ### Guards
 
 - `tests/browser/graphics-frame-time.spec.ts`: the 17 views at preset high. Counts (main calls 300, main triangles 2.0 M, reflection calls 60, reflection triangles 0.8 M, post draws 20) are asserted once. Frame p95 17.6 ms, at most 5 % of frames over 20 ms, back to back 12 ms and GPU timer median 25 ms get three attempts per view. A second test asserts that presets medium and low cost at most 8 % more than high in the two regional views.
