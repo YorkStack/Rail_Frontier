@@ -214,7 +214,7 @@ class Arch(Part):
             if (self.lod or not bottom) and i == 0 and abs(axis.z) < .5: continue
             if low is None: self.quad(q, tex)
             else: self.add(q, [(0, low), (L / REPEAT, low), (L / REPEAT, high), (0, high)])
-        if caps and not self.lod: self.quad([b + o for o in reversed(off)], cap or tex_cap(self.kit, tex)); self.quad([a + o for o in off], cap or tex_cap(self.kit, tex))
+        if caps and (not self.lod or self.kit.far_caps): self.quad([b + o for o in reversed(off)], cap or tex_cap(self.kit, tex)); self.quad([a + o for o in off], cap or tex_cap(self.kit, tex))
 
     def post(self, x, y, z1, w=.24, tex='timber', pad=None, down=SKIRT):
         self.beam((x, y, -down if not pad else .15), (x, y, z1), w, tex, caps=False)
@@ -231,9 +231,11 @@ class Arch(Part):
         if bottom:
             under = tex if tex in self.kit.sheet.slots or tex in self.kit.sheet.skins else 'timber'; q = [(x0, y1, z0), (x1, y1, z0), (x1, y0, z0), (x0, y0, z0)]; self.quad(q, under) if under in self.kit.sheet.slots else self.strip(q, under, (0, (x1 - x0) / REPEAT))
 
-    def sheet_both(self, corners, tex, gap=.03):
+    def sheet_both(self, corners, tex, gap=.03, rim=False):
         """Thin board seen from both sides: two faces a little apart, so they neither fight nor shade each other."""
         q = [Vector(c) for c in corners]; n = (q[1] - q[0]).cross(q[3] - q[0] if len(q) > 3 else q[2] - q[0]).normalized() * gap / 2; self.quad([c + n for c in q], tex); self.quad([c - n for c in q[::-1]], tex)
+        if rim:                                                        # closed edges, for boards thick enough to show them
+            for a, c in zip(q, q[1:] + q[:1]): self.quad([a - n, c - n, c + n, a + n], tex)
 
     def flat(self, x0, y0, x1, y1, z, tex):
         if tex in self.kit.sheet.slots: self.quad([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], tex)
@@ -366,7 +368,7 @@ def tex_cap(kit, tex): return ('logend' if 'logend' in kit.sheet.slots else 'tim
 
 
 class ArchKit(Kit):
-    def __init__(self, lod, glass=False, clip=False): super().__init__(); self.lod = lod; self.sheet = None; self.size, self.compact, self.same = 384, False, False; self.panes = [] if glass else None; self.clip = clip; self.base = Arch(self, STILL)
+    def __init__(self, lod, glass=False, clip=False): super().__init__(); self.lod = lod; self.sheet = None; self.size, self.compact, self.same, self.far_caps = 384, False, False, False; self.panes = [] if glass else None; self.clip = clip; self.base = Arch(self, STILL)
 
     def use(self, skins, cells=(), plain=(), facade=0):
         need = ['stonecap', 'dark', 'trim']; self.sheet = Sheet(skins, cells, list(dict.fromkeys([*plain, *need])), facade, self.size, self.compact, bool(self.lod) and not self.same); return self.base

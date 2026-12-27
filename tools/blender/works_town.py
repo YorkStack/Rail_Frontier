@@ -207,7 +207,7 @@ def sand_heap(kit, lod):
 def handcart(kit, lod):
     """Two-wheeled bricklayer's cart: boarded tray on an axle, two shafts, prop leg, load of bricks."""
     b = kit.use(['brick', 'deck'], (), ['iron', 'plank']); z = .72
-    b.block((-.46, -1.15, z), (.46, .55, z + .07), 'deck', 'deck', True); [b.sheet_both([(s * .47, -1.15, z), (s * .47, .55, z), (s * .55, .61, z + .36), (s * .55, -1.21, z + .36)], 'plank', .03) for s in (-1, 1)]; [b.sheet_both([(-.485, y, z), (.485, y, z), (.565, y + o, z + .36), (-.565, y + o, z + .36)], 'plank', .015) for y, o in ((-1.15, -.05), (.55, .05))]
+    b.block((-.46, -1.15, z), (.46, .55, z + .07), 'deck', 'deck', True); [b.sheet_both([(s * .47, -1.15, z), (s * .47, .55, z), (s * .55, .61, z + .36), (s * .55, -1.21, z + .36)], 'plank', .03, True) for s in (-1, 1)]; [b.sheet_both([(-.485, y, z), (.485, y, z), (.565, y + o, z + .36), (-.565, y + o, z + .36)], 'plank', .03, True) for y, o in ((-1.15, -.05), (.55, .05))]
     for s in (-1, 1): b.beam((s * .34, -1.2, z - .05), (s * .34, .6, z - .05), .08, 'timber', False) if not lod else None; b.beam((s * .34, .6, z - .05), (s * .30, 1.62, z + .16), .07, 'timber'); b.wheel((s * .60, -.3, .55), 'x', .55, .08, 'plank', 8, 14, .09, .09) if not lod else b.bar((s * .56, -.3, .55), (s * .64, -.3, .55), 1.1, 'plank', 9, True)
     b.beam((-.62, -.3, .55), (.62, -.3, .55), .07, 'iron', False); b.beam((-.30, 1.5, z + .13), (.30, 1.5, z + .13), .05, 'timber'); b.beam((0, .5, z), (0, .62, 0), .06, 'timber', False) if not lod else None; [b.beam((s * .34, -.3, .55), (s * .34, -.3, z), .09, 'timber', False) for s in (-1, 1) if not lod]
     b.block((-.38, -1.0, z + .07), (.38, .38, z + .36), 'brick'); b.block((-.30, -.8, z + .36), (.34, .1, z + .52), 'brick') if not lod else None

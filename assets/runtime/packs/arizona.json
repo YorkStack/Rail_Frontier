@@ -1217,7 +1217,7 @@
         },
         {
           "path": "/models/site/site-handcart-1900_lod1.glb",
-          "maxTriangles": 160,
+          "maxTriangles": 180,
           "maxBytes": 30000
         }
       ]
@@ -1631,7 +1631,7 @@
         },
         {
           "path": "/models/works/shared-buffer-stop_lod1.glb",
-          "maxTriangles": 150,
+          "maxTriangles": 190,
           "maxBytes": 140000
         }
       ]

@@ -907,7 +907,8 @@ def signal_light(kit, lod):
 def switch_stand(kit, lod):
     """Point lever on two long sleepers with a weighted handle; the target disc turns a quarter with the blades."""
     b = kit.use(['rubble'], (), ['iron', 'red_paint', 'steel']); [b.beam((-.9, y, .02), (.7, y, .02), .22, 'timber') for y in (-.24, .24)]; b.block((-.18, -.2, .12), (.18, .2, .5), 'iron'); b.beam((-.18, 0, .2), (-.95, 0, .2), .06, 'steel', False); a = kit.part('swing_arm', (0, 0, .5), (0, 0, 1), 0, 1.571); a.bar((0, 0, .5), (0, 0, 1.3), .07, 'iron', 6 if not lod else 3)
-    for s in (-1, 1): n = 10 if not lod else 6; a.quad([(math.cos(math.tau * i / n * -s) * .22, s * .025, 1.42 + math.sin(math.tau * i / n * -s) * .22) for i in range(n)], 'red_paint'); a.quad([(-.15, s * .032, 1.38), (.15, s * .032, 1.38), (.15, s * .032, 1.46), (-.15, s * .032, 1.46)][:: 1 if s < 0 else -1], 'trim')
+    a.bar((0, -.025, 1.42), (0, .025, 1.42), .44, 'red_paint', 10 if not lod else 6, True)
+    for s in (-1, 1): a.quad([(-.15, s * .032, 1.38), (.15, s * .032, 1.38), (.15, s * .032, 1.46), (-.15, s * .032, 1.46)][:: 1 if s < 0 else -1], 'trim')
     b.beam((.18, .12, .32), (.72, .12, .74), .06, 'iron', False); b.bar((.60, .02, .66), (.60, .22, .66), .26, 'iron', 8 if not lod else 5, True)
 
 

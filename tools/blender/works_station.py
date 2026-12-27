@@ -44,7 +44,7 @@ def canopy(b, style, top, soffit, post, z=3.8):
     b.beam((x0, y0, hi - .02), (x0, y1, hi - .02), .10, 'trim', h=.34)
     for y in (y0, y1): b.beam((x0, y, hi - .02), (x1, y, lo - .02), .10, 'trim', h=.30)
     n = 34 if not b.lod else 0                                          # sawn valance along the platform edge
-    for i in range(n): a, c2 = y0 + (y1 - y0) * i / n, y0 + (y1 - y0) * (i + 1) / n; b.quad([(x0 - .055, c2, hi - .18), (x0 - .055, a, hi - .18), (x0 - .055, (a + c2) / 2, hi - .42)], 'trim')
+    for i in range(n): a, c2 = y0 + (y1 - y0) * i / n, y0 + (y1 - y0) * (i + 1) / n; b.quad([(x0 - .055, a, hi - .18), (x0 - .055, c2, hi - .18), (x0 - .055, (a + c2) / 2, hi - .42)], 'trim')
     for y in (-4.5, MID, 7.5):
         b.bar((-2.8, y, 0), (-2.8, y, hi - .1), .17, post, 8 if not b.lod else 4)
         if b.lod: continue

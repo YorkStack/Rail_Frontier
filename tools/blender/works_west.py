@@ -85,7 +85,7 @@ def depot(kit, lod, wall='yellowlap', roof='shingle', trim='trim_dark'):
     b = kit.use([wall, roof, 'deck', 'rubble'], ['window', 'door', 'gate', 'poster', 'sign_depot'], ['plank', 'iron', 'sack', trim]); X, Y0, Y1, H, R, f = 3.7, -12.4, 9.6, 4.5, 3.0, .85; b.block((-6.0, -14.6, 0), (6.0, 12.2, f), 'timber', 'deck'); F = faces(-X, Y0, X, Y1); m = (Y0 + Y1) / 2
     walls(b, -X, Y0, X, Y1, f, f + H - .4, wall); h = f + H - .4; [b.tri(*q, wall) for q in (((-X, Y0, h), (X, Y0, h), (0, Y0, h + R)), ((X, Y1, h), (-X, Y1, h), (0, Y1, h + R)))]; b.roof((-X, Y0, 0), (X, Y1, h), R, roof, 'y', 1.35, 1.2, .18, trim)
     if not lod:
-        [b.block((x - .09, y - .09, f), (x + .09, y + .09, h), trim) for x in (-X, X) for y in (Y0, Y1)]; course(b, -X, Y0, X, Y1, f + 1.0, .05, .14, trim); k = R / X
+        [b.block((x - .09, y - .09, f), (x + .09, y + .09, h), trim) for x in (-X, X) for y in (Y0, Y1)]; course(b, -X, Y0, X, Y1, f + .52, .05, .14, trim); k = R / X
         for s in (-1, 1):
             for i in range(9): y = Y0 + .4 + (Y1 - Y0 - .8) * i / 8; b.beam((s * X, y, h - 1.0), (s * (X + 1.15), y, h - 1.15 * k + .02), .12, trim, False); b.beam((s * X, y, h - 1.15 * k + .0), (s * (X + 1.2), y, h - 1.15 * k + .0), .10, trim, False)
     for f_, s in (('right', 1), ('left', -1)):
@@ -179,7 +179,7 @@ def church(kit, lod, wall='chalk', dress='trim_stone', roof='slate', base='ashla
         for y in (Y0 + .35, -1.45, 2.25, Y1 - .35):                    # buttresses with sloped heads
             x0, x1 = sorted((s * X, s * (X + .62))); b.block((x0, y - .3, 0), (x1, y + .3, 4.2), wall, dress); q = [(s * (X + .62), y - .3, 4.2), (s * (X + .62), y + .3, 4.2), (s * X, y + .3, 5.2), (s * X, y - .3, 5.2)]; b.quad(q if s > 0 else [q[1], q[0], q[3], q[2]], dress)
             for e, o in ((y - .3, -1), (y + .3, 1)): t = [(s * X, e, 4.2), (s * (X + .62), e, 4.2), (s * X, e, 5.2)]; b.quad(t if (o < 0) == (s > 0) else [t[1], t[0], t[2]], dress)
-    win(b, F['front'], 0, .35, 1.7, 2.9, 'door', dress); win(b, F['front'], 0, 4.2, 1.3, 2.5, 'arched', dress); steps(b, 0, Y0 - .06, 2.6, 2, .35); b.block((-1.35, Y0 - .35, 3.42), (1.35, Y0, 3.62), dress, bottom=True)
+    win(b, F['front'], 0, .35, 1.7, 2.9, 'door', dress); win(b, F['front'], 0, 3.85, 1.3, 1.75, 'arched', dress); steps(b, 0, Y0 - .06, 2.6, 2, .35); b.block((-1.35, Y0 - .35, 3.42), (1.35, Y0, 3.62), dress, bottom=True)
     b.beam((0, Y0 + .02, H + R + .1), (0, Y0 + .02, H + R + 1.0), .12, 'iron'); b.beam((-.32, Y0 + .02, H + R + .72), (.32, Y0 + .02, H + R + .72), .10, 'iron')
     T = 2.35; c, z = 8.2, 14.2; G = faces(-T, c - T, T, c + T); walls(b, -T - .1, c - T - .1, T + .1, c + T + .1, 0, .8, base); walls(b, -T, c - T, T, c + T, .8, z, wall); quoins(b, -T, c - T, T, c + T, .8, z - .3, dress, .62) if quoin else None; [course(b, -T, c - T, T, c + T, q, .10, .22, dress) for q in (6.6, 10.2)]; course(b, -T, c - T, T, c + T, z - .24, .22, .24, dress)
     for g in G: win(b, G[g], 0, 11.0, 1.35, 2.4, 'arched', dress); win(b, G[g], 0, 7.3, .75, 1.6, 'arched', dress) if g != 'front' else None; face = G[g]; a, e = (Vector((*p, 0)) for p in face); d = (e - a).normalized(); o = Vector((d.y, -d.x, 0)); m = (a + e) / 2 + o * .05; b.quad([tuple(m + d * s + Vector((0, 0, v))) for s, v in ((-.62, 9.05 - .02), (.62, 9.03), (.62, 10.12), (-.62, 10.12))], 'clock') if g != 'front' else None
@@ -242,8 +242,8 @@ def cart(kit, lod):
         for s in (-1, 1): b.wheel((s * .86, y, r), 'x', r, .09, 'plank', 10, n, .09, .10) if not lod else b.bar((s * .82, y, r), (s * .90, y, r), r * 2, 'plank', 8, True)
         if not lod: [b.beam((s * .45, y, r), (s * .45, y, z - .05), .10, 'timber', False) for s in (-1, 1)]
     b.block((-.70, -1.45, z - .06), (.70, 1.42, z), 'timber', 'deck', True)
-    for s in (-1, 1): b.sheet_both([(s * .70, -1.45, z), (s * .70, 1.42, z), (s * .84, 1.46, z + .48), (s * .84, -1.50, z + .48)], 'plank', .05); b.beam((s * .85, -1.52, z + .50), (s * .85, 1.48, z + .50), .07, 'timber'); b.beam((s * .42, 1.35, z - .12), (s * .40, 3.0, z + .10), .08, 'timber')
-    for y, o in ((-1.45, -.05), (1.42, .04)): b.sheet_both([(-.70, y, z), (.70, y, z), (.84, y + o, z + .48), (-.84, y + o, z + .48)], 'plank', .05)
+    for s in (-1, 1): b.sheet_both([(s * .70, -1.45, z), (s * .70, 1.42, z), (s * .84, 1.46, z + .48), (s * .84, -1.50, z + .48)], 'plank', .05, True); b.beam((s * .85, -1.52, z + .50), (s * .85, 1.48, z + .50), .07, 'timber'); b.beam((s * .42, 1.35, z - .12), (s * .40, 3.0, z + .10), .08, 'timber')
+    for y, o in ((-1.45, -.05), (1.42, .04)): b.sheet_both([(-.70, y, z), (.70, y, z), (.84, y + o, z + .48), (-.84, y + o, z + .48)], 'plank', .05, True)
     if lod: b.block((-.55, -1.1, z), (.55, .9, z + .62), 'steel'); return
     for x, y in ((-.4, -1.05), (.05, -1.05), (.45, -1.0), (-.38, -.55), (.42, -.5)): b.bar((x, y, z), (x, y, z + .52), .34, 'steel', 9, taper=.9); b.bar((x, y, z + .52), (x, y, z + .68), .28, 'steel', 9, True, taper=.7)
     [b.bar((x, y, z), (x, y, z + .55), .42, 'sack', 7, True, taper=.75) for x, y in ((-.35, .25), (.2, .35), (-.1, .85), (.42, .9))]
@@ -267,7 +267,8 @@ def barge(kit, lod):
             for q, tex in ((A, 'bottom'), (B, 'hull')): q = q if s > 0 else [q[1], q[0], q[3], q[2]]; b.strip(q, tex, (y0 / 8 + 2, y1 / 8 + 2) if s > 0 else (y1 / 8 + 2, y0 / 8 + 2))
             for q, tex in ((C, 'red_paint'), (D, 'plank'), (E, 'red_paint')): b.quad(q if s > 0 else [q[1], q[0], q[3], q[2]], tex)
         b.strip([(-w0, y0, h0), (w0, y0, h0), (w1, y1, h1), (-w1, y1, h1)], 'deck', (0, w0 / 4)); b.quad([(-v1, y1, k1), (v1, y1, k1), (v0, y0, k0), (-v0, y0, k0)], 'iron')
-    y, w, v, h, k = R[0]; b.quad([(-v, y, k), (v, y, k), (w, y, h + .3), (-w, y, h + .3)], 'red_paint'); y, w, v, h, k = R[-1]; b.quad([(v, y, k), (-v, y, k), (-w, y, h + .3), (w, y, h + .3)], 'red_paint')
+    for (y, w, v, h, k), s in ((R[0], 1), (R[-1], -1)):                 # transom and stem follow the knuckle of the sides
+        c = s * (v + (w - v) * .6); b.quad([(-s * v, y, k), (s * v, y, k), (c, y, .85), (-c, y, .85)], 'red_paint'); b.quad([(-c, y, .85), (c, y, .85), (s * w, y, h), (-s * w, y, h)], 'red_paint'); b.quad([(-s * w, y, h), (s * w, y, h), (s * w, y, h + .3), (-s * w, y, h + .3)], 'red_paint'); d = .12 * (1 if s > 0 else -1); b.quad([(s * w, y + d, h), (-s * w, y + d, h), (-s * w, y + d, h + .3), (s * w, y + d, h + .3)], 'plank')
     b.block((-2.1, -5.2, 1.9), (2.1, 6.4, 2.65), 'iron'); m = 8 if not lod else 1
     for i in range(m): a, e = -5.3 + 11.8 * i / m, -5.3 + 11.8 * (i + 1) / m - (.05 if not lod else 0); [b.strip(q, 'deck', (0, (e - a) / 8)) for q in ([(-2.25, e, 2.62), (-2.25, a, 2.62), (0, a, 3.05), (0, e, 3.05)], [(2.25, a, 2.62), (2.25, e, 2.62), (0, e, 3.05), (0, a, 3.05)])]
     for y, s in ((-5.3, -1), (6.5, 1)): t = [(-2.25, y, 2.62), (2.25, y, 2.62), (0, y, 3.05)]; b.quad(t if s < 0 else [t[1], t[0], t[2]], 'plank')
