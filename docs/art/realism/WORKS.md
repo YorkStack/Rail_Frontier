@@ -94,7 +94,7 @@ Every works model carries its own foundation: walls, posts and plinths reach 1.8
 2. A candidate is within tolerance when the ground under the footprint differs by no more than 1.65 m (the skirt less a hand), falls toward the rail side by no more than the model's slope from the audit table, and across by half of that. 0.3 m beyond counts as within.
 3. Among those the cheapest wins: 80 m of distance, a turn of 55° away from the railway and 2 m of relief weigh the same. A rail side that looks uphill costs extra.
 4. The floor lies at most 0.12 m below the highest ground under the footprint and never more than 1.65 m above the lowest. So nothing floats, and nothing is buried while the tolerance holds.
-5. Where no spot within 160 m is within tolerance, the search goes on to 320 m. Where that fails too, the flattest spot is taken and the plan says so (`withinTolerance: false`, `buriedM`).
+5. Where no spot within 160 m is within tolerance, the search goes on to 320 m. Where that fails too, the flattest spot is taken and the plan says so (`withinTolerance: false`, `plinthM`). There the floor keeps to the uphill ground, half a metre into it, and a rubble-masonry plinth under the footprint carries the building on the valley side. The plinth is as large as the footprint plus 0.9 m and follows the ground at its foot; it is a retaining wall under one building, not a yard.
 6. A second building of a site (the rolling mill) is seated on its own: beside the first with the fronts in line where the ground allows, otherwise on the nearest ground that takes it within 90 m, parallel to the first. On a slope the site steps down.
 7. Piles, cranes, stumps and men stand singly at the height of the ground under them. A man stands at floor height only where his empty lies on a floor or platform of the model; the renderer checks that against the mesh.
 8. The site keeps 6 m from the formation, 34 m from a station, and clear of house plots, water and brooks.
@@ -119,7 +119,7 @@ The water is one mesh with a small shader of its own: a ribbon 1.5 to 2.1 m wide
 
 ### Harbours
 
-A shore group goes to the nearest bank of open water, first within 360 m, then up to 4.5 km. Water counts as open when it reaches 130 m out from the bank and 55 m to both sides. The height model leaves puddles in flat country, and the Tyne export harbour sits beside two of them; a ship in a puddle looks absurd, so the quay goes to the coast. On a shelving beach the quay reaches up to 17 m further out until a ship floats at its berth. The `waterline` empty lies at the local water level. Land that lies well below the deck costs extra, so a quay or staith prefers a bank of its own height. The harbour cranes stand on `crane_1` and `crane_2`, which the audit lowered onto the quay rails.
+A shore group goes to the nearest bank of open water, first within 360 m, then up to 4.5 km. Water counts as open when it reaches 130 m out from the bank and 55 m to both sides. The height model leaves puddles in flat country, and the Tyne export harbour sits beside two of them; a ship in a puddle looks absurd, so the quay goes to the coast. On a shelving beach the quay reaches up to 17 m further out until a ship floats at its berth. The `waterline` empty lies at the local water level. Land that lies well below the deck costs extra, so a quay or staith prefers a bank of its own height. Where the land at the rail side of a staith still lies below the deck, a timber approach trestle runs inland from `rail_side`, level for 6 m and then down at 1 in 25 until it meets the ground (at most 240 m). It is scenery: no track runs on it yet. The harbour cranes stand on `crane_1` and `crane_2`, which the audit lowered onto the quay rails.
 
 Trees, bushes and rocks are left off the ground of the works and off the brook. That ground enters the plot list that grass, animals and village paths avoid.
 
@@ -183,10 +183,10 @@ In `docs/art/realism/works/`:
 
 ## Known limits
 
-- The Rhine steelworks has no ground it can stand on. The valley side falls at 13 %, and the only level ground within 320 m is the town. The furnace (59 × 46 m) is seated on the flattest free spot, 313 m from the industry's position, over 6.2 m of relief: the skirt reaches the ground on the valley side, and on the hill side the ground rises 4.4 m against the rear wall. That is less than half of the old 12 m bank, and it is not a cure. A cure needs a terrace in the height model or an industry position on level ground; both belong to content, not to rendering.
-- The Tyne rolling mill finds no level ground in line with its furnace and stands 7 m lower beside it, with 0.7 m of ground against its uphill wall.
-- The Tyne staith stands on a flat coast. Its deck is 6 m above the land at its landward end, so no track could enter it at deck height without an approach trestle. There is no such model and no such track yet.
-- A brook is water lying on the ground. It has no bed cut into the terrain, casts and receives no shadow, and is not mirrored. Seen from very low it is a ribbon 14 cm above the grass.
+- The Rhine steelworks has no ground its skirt can take. The valley side falls at 13 %, and the only level ground within 320 m is the town. Furnace and rolling mill stand 313 m and 372 m from the industry's position on masonry plinths, 5.7 m and 3.1 m high on the valley side. That reads as a works terraced into a hillside, and it is still a wall where the artists planned none. An industry position on level ground would do without it.
+- The Tyne rolling mill finds no level ground in line with its furnace. It stands apart from it, 7 m lower, on a plinth of 2 m.
+- The approach trestle of the Tyne staith, the launder, the plinths and the brook are drawn by one small shader. They are lit by sun and sky but cast and receive no shadow and are not mirrored in the water.
+- A brook is water lying on the ground. It has no bed cut into the terrain. Seen from very low it is a ribbon 14 cm above the grass. Beyond 900 m it is not drawn.
 - The brook of Sundvik ends in a pond on the village terrace because the height model drains the terrace toward its middle.
 - A site may now stand up to 320 m from the label of its industry.
 - The work clock rests while the game is paused, so nothing at the works moves during the paused building phase, the brook included. Water and clouds do, because they use the wall clock.
