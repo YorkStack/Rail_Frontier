@@ -16,7 +16,7 @@ interface Verdict {state:''|'ok'|'bad';note:string}
 
 const packs=['norway','rhine','tyne','arizona'] as const;
 const regionName:Record<string,string>={norway:'Norwegen',rhine:'Mittelrhein',tyne:'Tyne & Wear',arizona:'Arizona',shared:'Mehrere Regionen'};
-const groups=['Wohnhäuser','Geschäfte','Bahnhöfe','Industrie und Gewerbe','Landwirtschaft und Forst','Hafen und Schiffe','Baustellen','Bahnhofs- und Streckenzubehör','Lager und Stapel','Sonstige Gebäude'] as const;
+const groups=['Wohnhäuser','Geschäfte','Bahnhöfe','Industrie und Gewerbe','Landwirtschaft und Forst','Hafen und Schiffe','Baustellen','Bahnhofs- und Streckenzubehör','Lager und Stapel','Straßenfahrzeuge und Straßenbahn','Sonstige Gebäude'] as const;
 const sources=[{label:'Spiel (aktueller Stand)',base:''},{label:'Überarbeitung (in Arbeit)',base:'http://127.0.0.1:5174'}];
 const $=<T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
 const storageKey='rail-frontier:gallery-verdicts:v1';
@@ -25,6 +25,7 @@ const saveVerdicts=()=>localStorage.setItem(storageKey,JSON.stringify(verdicts))
 
 function classify(asset:PackAsset):string|null {
   const id=asset.id,path=asset.lods[0]?.path??'';
+  if(/^(street|tram)-/.test(id))return 'Straßenfahrzeuge und Straßenbahn';
   if(asset.kind==='vehicle'||asset.kind==='vegetation'||asset.kind==='rock')return null;
   if(/^staffage-|porter|labourer|feller|horse-team|plough-team|-boat$|rowing|launch|steamer|tug/.test(id)&&!/fishing-boat|ship-/.test(id))return null;
   if(asset.kind==='station'||/station/.test(id))return 'Bahnhöfe';
@@ -39,7 +40,7 @@ function classify(asset:PackAsset):string|null {
   if(asset.kind==='building')return 'Sonstige Gebäude';
   return null;
 }
-const eraOf=(id:string)=>/-(1930|1960|1990)(-|$)/.exec(id)?.[1]??(/interwar/.test(id)?'1930':/modern/.test(id)?'1960':'1900');
+const eraOf=(id:string)=>/-(1930|1960|1990)(-|$)/.exec(id)?.[1]??(/-1905(-|$)/.test(id)?'1900':undefined)??(/interwar/.test(id)?'1930':/modern/.test(id)?'1960':'1900');
 
 const loader=new GLTFLoader(),textureLoader=new THREE.TextureLoader(),cache=new Map<string,Promise<Loaded>>(),textures=new Map<string,THREE.Texture>();
 const workUniforms:WorkUniforms={rfWorkTime:{value:0},rfWorkMotion:{value:1},rfWorkGlow:{value:1}} as WorkUniforms;
