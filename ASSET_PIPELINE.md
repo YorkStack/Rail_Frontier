@@ -51,6 +51,8 @@ Generated buildings embed their own facade texture and do not use the shared `RF
 
 Decoded-texture budgets in `tools/validate-assets.ts` (external plus embedded, with mipmaps): Norway, Rhine and Tyne 128 MiB each, Arizona 40 MiB. `node`-side tests load GLB geometry through `tests/glb-geometry.ts`, which drops embedded images.
 
+The gallery review of 2026-12-27 replaced the generated buildings: every house, shop, station, church, barn, warehouse, crane and yard prop of the four packs is drawn in Blender now, except the Rhine castle and the Tyne lighthouse. Trees, rocks, rolling stock, boats of 1900, people and animals are still generated. See [the review](docs/art/GALLERY_REVIEW_FIXES.md) and the authored-models section below.
+
 Still authored on purpose: El 1 (the generation was a three-axle shunter), Di 4 (rounded nose instead of the documented angular cab), Rhine V 100 (no centre cab), Tyne class 91, the Arizona windpump (thin lattice does not survive generation), yucca and grass, and the interwar and modern Rhine and Tyne stations.
 
 ### Building sites and era buildings (2026-12-26)
@@ -117,6 +119,9 @@ Works, yard and harbour models, the building-site stages and eleven era building
 "/Applications/Blender.app/Contents/MacOS/Blender" --background --factory-startup --python tools/blender/import_batch.py -- <raw-directory> [--no-sheet] tools/blender/generated/<id>.json ...
 ```
 
+- Recipes by file: `works_sites.py` works and yards, `works_town.py` building sites, lorry and eleven era buildings, `works_station.py` stations of all eras and warehouses, `works_house.py` houses and shops of 1900, `works_era.py` houses and shops of 1930 to 1990, `works_west.py` Arizona, churches, barns, cranes, carts and barges. Style is data: a spec passes walls, roof, trim and sizes in `options`.
+- Town and station models use a compact sheet: no belt and water rows, so each wall and roof skin gets up to twice the height. Far levels are painted with fewer, larger joints (`FAR` in `works_arch.py`), because the near courses blur into streaks at 64 to 192 px. A station paints one image for both levels, as the validator demands.
+- `tools/blender/check_folds.py` lists faces whose winding disagrees with their normals at both levels. `tools/blender/pack_inventory.py` prints triangles, texture sizes and MiB per pack. `tools/blender/gallery_fix_sheets.py` writes specs for before and after sheets.
 - `clip` in a spec cuts faces wherever U passes a whole number. Everything named `site-*` needs it, because the town renderer copies those textures into an atlas that cannot repeat.
 - `glass` adds separate `RF_Glass` panes, which era buildings need for lit windows.
 - `tools/blender/repair_teams.py` rebuilds the two horse teams from the generated GLBs (animals and ploughman) and authored log, plough and harness. The importer alone would bring the melted log and plough back.
