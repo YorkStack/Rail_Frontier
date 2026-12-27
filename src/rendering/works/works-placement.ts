@@ -9,7 +9,8 @@ import {compileGraph} from '../../rail/graph.js';
 import {TRACK_CLEARANCE_M} from '../realism/blocked-ground.js';
 import {variantHalf,worksMoorings,worksSiteFor,worksVariant,type WorksFill,type WorksGroup,type WorksRegion,type WorksVariant} from './works-catalogue.js';
 import {BROOK_LIFT_M,BROOK_LIMITS,CULVERT_ABOVE_M,TAILRACE_WATER_M,deriveHeadwater,deriveTailwater,millRaceJoint,type Brook,type BrookWorld} from './brook.js';
-import {FLOOR_BURY_M,SITE_HEADINGS,SITE_RADIUS_M,SITE_SLACK_M,SITE_WIDE_RADIUS_M,SKIRT_REACH_M,angleBetween,facing,fitFootprint,siteCandidates,turned,type SiteFit} from './works-siting.js';
+import {benchSeat,type WorksBenchOperation} from '../../world/works-ground.js';
+import {FLOOR_BURY_M,SITE_HEADINGS,SITE_RADIUS_M,SITE_SLACK_M,SITE_WIDE_RADIUS_M,SKIRT_REACH_M,angleBetween,facing,fitFootprint,siteCandidates,turned,type SiteFit} from '../../world/works-siting.js';
 
 /** FjordRenderer draws water this far above the terrain's water level. */
 export const WATER_SURFACE_M=.15;
@@ -74,6 +75,9 @@ export interface WorksWorld {
   /** True when an empty of a model lies on a floor or platform of that model, so what stands there
    * stands on the building and not on the ground. Without it an empty above floor level counts as on the building. */
   readonly supported?:(model:string,anchor:string)=>boolean;
+  /** Benches graded for works when the world was made (terrain operations of kind `works-bench`). A site with a bench
+   * stands on it; a world without them, as every save from before they existed, is sited as before. */
+  readonly benches?:readonly WorksBenchOperation[];
   /** Houses and other buildings that already stand: a site keeps clear of them. */
   readonly obstacles?:readonly {readonly x:number;readonly z:number;readonly radiusM:number}[];
 }
@@ -177,7 +181,7 @@ export function planWorks(world:WorksWorld):WorksPlan {
   const HEADINGS=Array.from({length:SITE_HEADINGS},(_,turn)=>turn*Math.PI*2/SITE_HEADINGS);
 
   /** Seats one variant of a land group, or returns false when it finds no ground (or, for a water mill, no water). */
-  const placeLand=(group:WorksGroup,industry:Readonly<Industry>,variant:WorksVariant):boolean=>{
+  const placeLand=(group:WorksGroup,industry:Readonly<Industry>,variant:WorksVariant,benches:readonly WorksBenchOperation[]=[]):boolean=>{
     const {x:ix,z:iz}=industry.position,[halfX,halfZ]=variantHalf(group,variant),model=variant.model,millAnchors=world.anchors(model)??{};
     const raceAnchors=variant.stream?world.anchors(variant.stream.race):undefined;if(variant.stream&&!raceAnchors)return false;
     const piece:Piece={model,lx:0,lz:0,halfX,halfZ,slope:group.slope??.08,fromZ:group.fromZ};
@@ -203,7 +207,15 @@ export function planWorks(world:WorksWorld):WorksPlan {
     let ranked=seatPiece(piece,siteCandidates(ix,iz,SITE_RADIUS_M),wantedAt,HEADINGS,water);
     if(!variant.stream&&!ranked[0]?.fit.ok){const wide=seatPiece(piece,siteCandidates(ix,iz,SITE_WIDE_RADIUS_M).filter(spot=>spot.distanceM>SITE_RADIUS_M),wantedAt,HEADINGS);if(wide[0]&&(!ranked[0]||wide[0].cost<ranked[0].cost))ranked=wide;}
     let best:Seat|null=null,brook:Brook|null=null,race:{x:number;y:number;z:number;yaw:number}|null=null;
-    if(!variant.stream)best=ranked[0]??null;
+    // On a bench the building stands where the bench was made for it, at its level.
+    const onBench=(item:Piece,part:number):Seat|null=>{
+      const bench=benches.find(operation=>operation.part===part);if(!bench)return null;const at=benchSeat(bench);
+      if(railInRect(at.x,at.z,at.yaw,item.halfX,item.halfZ,SITE_TRACK_MARGIN_M))return null;
+      const fit=fitFootprint(ground,{x:at.x,z:at.z,yaw:at.yaw,halfX:item.halfX+1,halfZ:item.halfZ+1,fromZ:item.fromZ},item.slope);
+      return {x:at.x,z:at.z,yaw:at.yaw,y:at.y,fit:{...fit,ok:true},cost:0,offsetM:Math.hypot(at.x-ix,at.z-iz),railTurn:angleBetween(at.yaw,wantedAt(at.x,at.z))};
+    };
+    const graded=variant.stream?null:onBench(piece,0);
+    if(graded)best=graded;else if(!variant.stream)best=ranked[0]??null;
     else for(const seat of ranked.slice(0,STREAM_TRIES)){
       const joint=millRaceJoint({x:seat.x,y:seat.y,z:seat.z,yaw:seat.yaw},millAnchors,raceAnchors!)!,head=deriveHeadwater(brookWorld,joint.culvert);if(!head)continue;
       const forward=turned(seat.yaw,0,1),tail=deriveTailwater(brookWorld,joint.outlet,forward);if(!tail||tail.end==='pond'&&!tail.pond)continue;
@@ -230,7 +242,7 @@ export function planWorks(world:WorksWorld):WorksPlan {
     for(const annex of group.annexes??[]){
       if(!world.anchors(annex.model))continue;
       const item:Piece={model:annex.model,lx:0,lz:0,halfX:annex.halfM[0],halfZ:annex.halfM[1],slope:annex.slope},beside=turned(best.yaw,annex.at[0],annex.at[1]),bx=best.x+beside.x,bz=best.z+beside.z;
-      const seat=seatPiece(item,siteCandidates(bx,bz,ANNEX_REACH_M,10),()=>best.yaw,[0])[0];
+      const seat=(graded?onBench(item,1+(group.annexes??[]).indexOf(annex)):null)??seatPiece(item,siteCandidates(bx,bz,ANNEX_REACH_M,10),()=>best.yaw,[0])[0];
       if(seat)stand(item,{...seat,railTurn:best.railTurn});else skipped.push(`${industry.id}:${annex.model}`);
     }
     addProps(group,industry.id,origin,model,false,false,rects.slice(1),best.fit.ok?null:{halfX,halfZ});return true;
@@ -303,7 +315,7 @@ export function planWorks(world:WorksWorld):WorksPlan {
       if(group.ground==='shore'){if(placeShore(group,industry,variant.model))any=true;else skipped.push(`${industry.id}:${variant.model}`);return;}
       // A water mill without water becomes the mill that needs none, whatever the level.
       const dry=variant.stream?group.main.find(item=>!item.stream&&world.anchors(item.model)):undefined;
-      if(placeLand(group,industry,variant)||dry&&placeLand(group,industry,dry))any=true;else skipped.push(`${industry.id}:${variant.model}`);
+      if(placeLand(group,industry,variant,(world.benches??[]).filter(operation=>operation.industryId===industry.id))||dry&&placeLand(group,industry,dry))any=true;else skipped.push(`${industry.id}:${variant.model}`);
     });
     if(any)drawn.push(industry.id);
   }

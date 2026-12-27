@@ -28,6 +28,9 @@ export interface EarthworkSection {
 }
 export type TerrainOperation=
   | {id:string;kind:'station-pad';version:1;sequence:number;stationId:Id<'station'>;center:Vec3;orientationRad:number;lengthM:number;widthM:number;targetElevationM:number;bounds:{minX:number;minZ:number;maxX:number;maxZ:number}}
+  /** A bench graded into a slope for a works of the map: level inside the turned rectangle, a cutting face above it and an
+   * embankment below it. Created with the world of a new company, never by the player, and free. See world/works-ground.ts. */
+  | {id:string;kind:'works-bench';version:1;sequence:number;industryId:Id<'industry'>;/** Which building of the site stands here: 0 the main one. */part:number;center:Vec3;orientationRad:number;halfXM:number;halfZM:number;targetElevationM:number;cutM3:number;fillM3:number;bounds:{minX:number;minZ:number;maxX:number;maxZ:number}}
   | {id:string;kind:'alignment';version:1|2;sequence:number;sourceId:string;curve:CubicCurve;formationWidthM:number;shoulderWidthM:number;sections:EarthworkSection[];bounds:{minX:number;minZ:number;maxX:number;maxZ:number}};
 export interface TerrainEngineeringState {revision:number;patchGeneratorVersion:1;operations:TerrainOperation[]}
 /** Why a train stands still although it has a route. `stationId`/`loopKey` say where it waits. */
