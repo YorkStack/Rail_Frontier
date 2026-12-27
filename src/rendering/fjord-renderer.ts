@@ -546,7 +546,7 @@ export class FjordRenderer implements WorldRenderer {
         platform.updateMatrixWorld(true);
         const shedId=['norway-goods-shed-1900-1','shared-goods-shed-1900-1'].find(id=>this.assetLevels.has(id));
         if(station.layout.freight&&shedId){const shed=this.cloneLod(shedId,320),spot=platform.localToWorld(new THREE.Vector3(STATION_PLATFORM_EDGE_M+STATION_PLATFORM_WIDTH_M+5,0,station.layout.pad.lengthM/2-12)),x=spot.x,z=spot.z;
-          shed.position.set(x,this.terrain.sample(Math.max(0,Math.min(this.terrain.widthM,x)),Math.max(0,Math.min(this.terrain.depthM,z))).elevationM,z);shed.rotation.y=yaw;shed.userData.selection={kind:'station',id:station.id} satisfies WorldSelection;if(!this.stationExtras.parent)this.scene.add(this.stationExtras);this.stationExtras.add(shed);}
+          shed.position.set(x,this.terrain.sample(Math.max(0,Math.min(this.terrain.widthM,x)),Math.max(0,Math.min(this.terrain.depthM,z))).elevationM,z);shed.rotation.y=yaw+Math.PI;shed.userData.selection={kind:'station',id:station.id} satisfies WorldSelection;if(!this.stationExtras.parent)this.scene.add(this.stationExtras);this.stationExtras.add(shed);}
       }
     }
     this.tunnelView.rebuild(state,this.geometry);

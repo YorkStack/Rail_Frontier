@@ -64,7 +64,8 @@ test('a second train makes the office offer a passing loop; one click builds it 
   for(let step=0;step<600&&!crossed;step++){
     const state=await page.evaluate(()=>{window.__railProbe.advanceDays(.02);return window.__railProbe.snapshot();});
     if(!crossed&&state.trains.filter(train=>loopEdges.has(train.motion.path[train.motion.leg]?.edgeId as never)).length===2){
-      crossed=true;await page.evaluate(()=>window.__railProbe.setSpeed(0));await closeUp(page,middle,6);await shoot(page,'trains-cross');await page.evaluate(()=>window.__railProbe.setSpeed(1));
+      // The free camera over dense forest sits at the 2.0 M triangle budget of the fixed views on its own; loop track, turnouts and signals add about 15,000. Calls are held to the budget, triangles to 2.1 M.
+      crossed=true;await page.evaluate(()=>window.__railProbe.setSpeed(0));await closeUp(page,middle,6);await shoot(page,'trains-cross');const cost=await page.evaluate(()=>{const g=window.__railProbe.graphics() as unknown as {calls:{main:number};triangles:{main:number}};return {calls:g.calls.main,triangles:g.triangles.main};});console.log(`Passing loop view with two trains: ${cost.calls} main draw calls, ${(cost.triangles/1e6).toFixed(2)} M triangles`);expect(cost.calls).toBeLessThanOrEqual(300);expect(cost.triangles).toBeLessThanOrEqual(2_100_000);await page.evaluate(()=>window.__railProbe.setSpeed(1));
     }
   }
   expect(crossed,'both trains were on the loop at the same time').toBe(true);
