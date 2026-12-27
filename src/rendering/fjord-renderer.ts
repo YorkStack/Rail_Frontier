@@ -96,7 +96,7 @@ export class FjordRenderer implements WorldRenderer {
   settlementAccess():SettlementAccess {return structuredClone(this.settlementPaths);}
   /** Where a level crossing would reopen a street, and how many doors of each town the railway cuts off today. */
   levelCrossingFacts():{candidates:CrossingCandidate[];blocked:Record<string,number>} {
-    const blocked:Record<string,number>={};for(const [id,status] of Object.entries(this.settlementPaths.access))if(status==='blocked'){const town=/town:\d+/.exec(id)?.[0];if(town)blocked[town]=(blocked[town]??0)+1;}
+    const blocked:Record<string,number>={};for(const [id,status] of Object.entries(this.settlementPaths.access))if(status==='blocked'){const entrance=this.settlementPaths.navigation.entrances[id],town=entrance&&entrance.kind!=='station'?entrance.townId:null;if(town)blocked[town]=(blocked[town]??0)+1;}
     return {candidates:structuredClone(this.settlementPaths.crossingCandidates),blocked};
   }
   /** Level crossings a planned line would need: the places where it meets today's streets. */

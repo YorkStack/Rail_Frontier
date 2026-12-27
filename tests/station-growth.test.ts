@@ -127,3 +127,38 @@ test('720 days with three trains, second tracks at both halts and a loop: no dea
   assert.ok(Object.values(state.operations.trainServices).every(service=>(service.passUntilLeg??null)===null));
   const copy=deserialize(serialize(state));run(state,2*DAY);run(copy,2*DAY);assert.equal(serialize(copy),serialize(state));
 });
+
+test('a suggestion appears from measured waiting, stays away once dismissed and is gone when built; the adviser lists it',async()=>{
+  const {stationSuggestions,stationTrackBenefit,freightLeftBehind,ADVICE_THRESHOLDS}=await import('../src/simulation/station-advice.js'),{advise}=await import('../src/simulation/advisor.js'),{languages}=await import('../src/i18n/index.js');
+  const world=builtOpening();world.startTrain();addTrain(world,1,false);
+  // The idle train holds Granli's only platform; the running one waits outside every time.
+  const waited=run(structuredClone(world.snapshot()) as GameState,9*DAY),granli=waited.stations[1]!.id,terrain=world.game.terrain;
+  const fact=stationTrackBenefit(waited,terrain,granli);assert.ok(fact.platformWaitTicks10d>=ADVICE_THRESHOLDS.platformWaitTicks,`waited ${fact.platformWaitTicks10d} ticks`);assert.equal(fact.option,'bay');assert.equal(fact.tracks,1);assert.ok(fact.cost>8_000_000);
+  const cards=stationSuggestions(waited,terrain);assert.deepEqual(cards.map(card=>card.key),[`track:${granli}`]);assert.equal(cards[0]!.cause,'platform-wait');assert.equal(cards[0]!.cost,fact.cost);
+  assert.deepEqual(stationSuggestions(world.snapshot(),terrain),[],'nothing is suggested before anything was measured');
+  // Freight left behind asks for a goods shed.
+  const freight=structuredClone(waited) as GameState;freight.operations.stationStats[granli]!.freightLeftBehind[0]=ADVICE_THRESHOLDS.freightLeftBehind;
+  assert.deepEqual(stationSuggestions(freight,terrain).map(card=>card.kind).sort(),['goods-shed','track']);assert.deepEqual(freightLeftBehind(freight,granli),{stationId:granli,units10d:120,handled30d:0,limitPerStop:80,nextModule:'goods-shed',nextLimitPerStop:160,cost:4_000_000});
+  // The adviser has the same facts, with the tool that shows the offer.
+  const advice=advise(freight,terrain,20),track=advice.find(item=>item.kind==='expand-station-track'),shed=advice.find(item=>item.kind==='add-freight-module');
+  assert.ok(track&&shed,advice.map(item=>item.kind).join(','));assert.deepEqual(track.action,{type:'expand-station',stationId:granli,option:'track'});assert.deepEqual(shed.action,{type:'expand-station',stationId:granli,option:'goods-shed'});assert.equal(track.cost,fact.cost);
+  for(const item of [track,shed])for(const pack of Object.values(languages))assert.ok(pack.messages[item.reason.key as keyof typeof pack.messages],`${pack.code} has ${item.reason.key}`);
+  // Two running trains on the plain line wait for each other: the adviser proposes the loop.
+  const pair=builtOpening();pair.startTrain();addTrain(pair,1);const busy=run(structuredClone(pair.snapshot()) as GameState,20*DAY),loop=advise(busy,pair.game.terrain,20).find(item=>item.kind==='build-loop');
+  assert.ok(loop,'build-loop is offered');assert.equal(loop.action.type,'build-loop');assert.ok(loop.cost>4_000_000&&loop.cost<9_000_000);assert.ok(Number(loop.reason.params.hours)>10);
+  // Dismissed for 30 days, then back; gone for good once built.
+  const key=`track:${granli}`,today=Math.floor(waited.tick/DAY),sent=structuredClone(waited) as GameState;sent.operations.advice.dismissedUntilDay[key]=today+30;assert.deepEqual(stationSuggestions(sent,terrain),[]);
+  sent.operations.advice.dismissedUntilDay[key]=today;assert.equal(stationSuggestions(sent,terrain)[0]?.key,key);
+  assert.equal(world.dispatch({type:'dismissAdvice',key}).ok,true);assert.deepEqual(world.snapshot().operations.advice.dismissedUntilDay,{[key]:Math.floor(world.snapshot().tick/DAY)+30});
+  const builtWorld=builtOpening();expand(builtWorld,1,'track');assert.deepEqual(stationSuggestions(builtWorld.snapshot(),builtWorld.game.terrain),[]);
+});
+
+test('a station with a second track gets an exit signal for each platform track, and its timbers and lower bed',async()=>{
+  const {turnoutLayout}=await import('../src/rendering/turnout-layout.js');
+  const world=builtOpening();expand(world,0,'track');const state=world.snapshot(),layout=turnoutLayout(state,world.network().geometry),station=state.stations[0]!;assert.ok(station.layout.kind==='single-platform');
+  assert.equal(layout.turnouts.length,1);assert.equal(layout.signals.length,2);
+  const track=station.layout.tracks![0]!,onNew=layout.signals.filter(signal=>track.edgeIds.includes(signal.trackEdgeId));assert.equal(onNew.length,1,'one signal on the new track, one on the first');
+  assert.ok(layout.signals.every(signal=>signal.beyondEdgeId&&!track.edgeIds.includes(signal.beyondEdgeId)));
+  const apart=Math.hypot(layout.signals[0]!.x-layout.signals[1]!.x,layout.signals[0]!.z-layout.signals[1]!.z);assert.ok(apart>7&&apart<10,`the two signals stand outside their tracks, ${apart.toFixed(1)} m apart`);
+  assert.ok(track.edgeIds.every(edgeId=>(layout.options.get(edgeId)?.bedDropM??0)>0));
+});

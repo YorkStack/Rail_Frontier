@@ -16,7 +16,7 @@ export interface StationTrackBenefit {
   option:'track'|'bay'|null;cost:Money;reason:StationTrackRefusal|null;
 }
 export interface FreightLeftBehind {stationId:Id<'station'>;units10d:number;handled30d:number;limitPerStop:number;nextModule:'goods-shed'|null;nextLimitPerStop:number;cost:Money}
-export const ADVICE_THRESHOLDS=Object.freeze({platformWaitTicks:600,freightLeftBehind:120,townPhaseForTrack:3});
+export const ADVICE_THRESHOLDS=Object.freeze({platformWaitTicks:400,freightLeftBehind:120,townPhaseForTrack:3});
 const today=(state:Pick<GameState,'tick'>)=>Math.floor(state.tick/ECONOMY_INTERVAL_TICKS);
 /** Counters as of today: days that have passed without an entry count as zero. */
 const recent=(state:Pick<GameState,'tick'|'operations'>,stationId:Id<'station'>,field:'platformWaitTicks'|'freightLeftBehind'|'freightHandled'):number=>{
