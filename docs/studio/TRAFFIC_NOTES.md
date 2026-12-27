@@ -14,13 +14,18 @@ Clock: the work clock (`rfWorkTime`): game time, at most twice real time, still 
 
 ## Done
 
-- Read the contract and the street planner. Notes started.
+- Plan, timetable and simulation (`src/world/traffic-*.ts`), 15 Node tests in `tests/traffic.test.ts`.
+- Rules that stayed: timetable plus a bounded delay; leader gap on the same directed stretch; give way at junctions; do not enter a junction or a level crossing that cannot be left; vehicles that meet in a narrow street pull aside; one bus or lorry at a time in most towns.
+- Tried and dropped: waiting at the mouth of a narrow street (gridlock around short stretches), a single tram track in the middle of the street (nothing can pass the car).
 
 ## Next
 
-1. Plan module and Node tests.
-2. Simulation step and Node tests.
-3. Renderer, shader, hook into FjordRenderer.
-4. Level crossings.
-5. Tram line.
-6. Probe, browser spec, pictures, budgets.
+1. Renderer and shader in `src/rendering/traffic/`, hook into FjordRenderer (construction, update, dispose).
+2. Level crossings: closed flags from the trains.
+3. Tram: rails, wire, masts, stop signs.
+4. Probe, browser spec, pictures, budgets.
+
+## Known limits
+
+- Two vehicles that meet where the houses stand closer than both are wide (3.4 m pinches) overlap for a moment. In the Node runs this is under 3 % of the time for the worst pair of a town, more for the 26 m tram of 1990.
+- Trams change direction at the end of the line by fading out and in on the other track.

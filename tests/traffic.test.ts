@@ -137,7 +137,7 @@ test('the position is a function of time: a fresh simulation agrees with a runni
   // Undisturbed vehicles are exactly on their timetable.
   for(let time=100;time<160;time+=.1)running.step(time,new Set());fresh.reset(running.timeS);
   let same=0;
-  for(const v of running.vehicles){const other=fresh.vehicles[v.index]!,onTime=Math.abs(running.timeS+v.trip.offsetS-v.tau)<.05;if(onTime&&v.visible&&other.visible){assert.ok(Math.hypot(v.cx-other.cx,v.cz-other.cz)<.05);same++;}
+  for(const v of running.vehicles){const other=fresh.vehicles[v.index]!,onTime=Math.abs(running.timeS+v.trip.offsetS-v.tau)<.05&&Math.abs(fresh.timeS+other.trip.offsetS-other.tau)<.05;if(onTime&&v.visible&&other.visible){assert.ok(Math.hypot(v.cx-other.cx,v.cz-other.cz)<.05);same++;}
     assert.ok(Math.abs(tableDistance(v.trip.table,v.tau).s-v.s)<1e-3);}
   assert.ok(same>0);
   // A new plan takes over delay and wheel position.

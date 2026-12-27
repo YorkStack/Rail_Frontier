@@ -117,7 +117,8 @@ export class TrafficSim {
         v.tau+=step;this.seat(v);v.speed=30;v.waiting=null;v.stoodS=0;continue;
       }
       if(v.held){v.tau=nominal;this.seat(v);v.visible=false;if(within(table.dwell,wrap(v.tau,period))&&!this.blockedSpot(v)){v.held=false;v.visible=true;}continue;}
-      const standing=within(table.dwell,tm),rate=standing?(delay>.5?4:1):delay>.02?1.2:1,step=Math.min(dt*rate,dt+delay),want=wrap(tableDistance(table,v.tau+step,v.key).s-v.s,v.route.lengthM);
+      // `delay` counts this step as well; `late` is what the vehicle was behind before it.
+      const late=Math.max(0,delay-dt),standing=within(table.dwell,tm),rate=standing?(late>.5?4:1):late>.02?1.2:1,step=Math.min(dt*rate,dt+late),want=wrap(tableDistance(table,v.tau+step,v.key).s-v.s,v.route.lengthM);
       let part=1;
       if(want>1e-5&&want<v.route.lengthM/2){
         const free=this.freeDistance(v,closed,timeS),limits=BRAKE[v.model.speed],allowed=Math.max(0,Math.min(want,free,Math.sqrt(2*limits.down*Math.max(0,free))*dt,(v.speed+(limits.up*1.5+.3)*dt)*dt+.002));
