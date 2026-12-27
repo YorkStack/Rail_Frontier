@@ -18,7 +18,7 @@ import {loopTracks} from '../simulation/occupancy.js';
 type BuildTrack=Extract<GameCommand,{type:'buildTrack'}>;
 type BuildAlignment=Extract<GameCommand,{type:'buildAlignment'}>;
 type BuildPassingLoop=Extract<GameCommand,{type:'buildPassingLoop'}>;
-type AnchorPlan=
+export type AnchorPlan=
   | {kind:'node';nodeId:Id<'node'>}
   | {kind:'new';position:Vec3}
   | {kind:'split';position:Vec3;edgeId:Id<'edge'>;t:number;distanceM:number};
@@ -44,7 +44,7 @@ function nearestParameter(geometry:TrackGeometry,target:Vec3):{t:number;distance
   return {t,distanceM};
 }
 
-function planAnchor(state:GameState,anchor:RailAnchor,endpoint:Vec3):AnchorPlan {
+export function planAnchor(state:GameState,anchor:RailAnchor,endpoint:Vec3):AnchorPlan {
   if('nodeId' in anchor) {
     const node=state.railway.nodes.find(candidate=>candidate.id===anchor.nodeId)!;
     if(distance(node.position,endpoint)>.001)throw new Error('Curve endpoint differs from rail anchor');
@@ -95,7 +95,7 @@ function splitInfrastructure(state:GameState,oldEdge:RailEdge,left:RailEdge,righ
   state.operations.infrastructure[right.id]={spans:map('right'),constructionCost:infrastructure.constructionCost-leftCost,maintenancePerDay:infrastructure.maintenancePerDay-leftUpkeep,electrified:infrastructure.electrified,electrificationCost:infrastructure.electrificationCost-leftElectrificationCost,electrificationMaintenancePerDay:infrastructure.electrificationMaintenancePerDay-leftElectrificationUpkeep};
 }
 
-function commitAnchor(state:GameState,plan:AnchorPlan,createdIds:string[]):Id<'node'> {
+export function commitAnchor(state:GameState,plan:AnchorPlan,createdIds:string[]):Id<'node'> {
   if(plan.kind==='node')return plan.nodeId;
   const nodeId=allocateId(state,'node');state.railway.nodes.push({id:nodeId,position:structuredClone(plan.position)});createdIds.push(nodeId);
   if(plan.kind==='new')return nodeId;
@@ -171,7 +171,7 @@ function parameterAtDistance(track:TrackGeometry,distanceM:number):number {
   let lo=0,hi=track.samples.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(track.samples[m]!.distanceM<distanceM)lo=m;else hi=m;}
   const a=track.samples[lo]!,b=track.samples[hi]!;return b.distanceM===a.distanceM?a.t:a.t+(b.t-a.t)*Math.max(0,Math.min(1,(distanceM-a.distanceM)/(b.distanceM-a.distanceM)));
 }
-const markTurnout=(state:GameState,nodeId:Id<'node'>,branch:{template:{id:'T190'|'T300';price:number};hand:'left'|'right'},year:number):void=>{
+export const markTurnout=(state:GameState,nodeId:Id<'node'>,branch:{template:{id:'T190'|'T300';price:number};hand:'left'|'right'},year:number):void=>{
   state.railway.nodes.find(node=>node.id===nodeId)!.turnout=true;state.operations.network.turnouts[nodeId]={template:branch.template.id,hand:branch.hand,builtYear:year,constructionCost:branch.template.price};
 };
 

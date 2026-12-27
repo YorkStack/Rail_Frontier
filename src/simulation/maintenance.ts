@@ -1,3 +1,4 @@
+import {GOODS_SHED,STATION_TRACK} from '../content/station-modules.js';
 import { stationDefinition } from '../content/stations.js';
 import { vehicleDefinition } from '../content/vehicles.js';
 import type { GameState, Money } from '../domain/model.js';
@@ -11,7 +12,7 @@ export function postDailyMaintenance(state:GameState):void {
     if(infrastructure.maintenancePerDay>0)charges.push({amount:infrastructure.maintenancePerDay,entityId:edgeId,description:'Track daily maintenance'});
     if(infrastructure.electrificationMaintenancePerDay>0)charges.push({amount:infrastructure.electrificationMaintenancePerDay,entityId:edgeId,description:'Electrification daily maintenance'});
   }
-  for(const station of state.stations) {const amount=stationDefinition(station.classId)?.maintenancePerDay;if(amount)charges.push({amount,entityId:station.id,description:'Station daily maintenance'});}
+  for(const station of state.stations) {const modules=station.layout.kind==='single-platform'?(station.layout.tracks?.length??0)*STATION_TRACK.maintenancePerDay+(station.layout.freight?GOODS_SHED.maintenancePerDay:0):0,amount=(stationDefinition(station.classId)?.maintenancePerDay??0)+modules;if(amount)charges.push({amount,entityId:station.id,description:'Station daily maintenance'});}
   for(const train of state.trains) {
     const definitions=[vehicleDefinition(train.locomotiveId),...train.vehicleIds.map(vehicleDefinition)];
     if(definitions.some(value=>!value))throw new Error('Train contains unknown vehicle content');

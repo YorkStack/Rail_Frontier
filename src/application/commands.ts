@@ -28,6 +28,20 @@ export function validateCommand(state:GameState,command:GameCommand):void {
       }
       return;
     }
+    case 'expandStation':
+      if(!Number.isSafeInteger(command.expectedRevision)||command.expectedRevision!==state.railway.revision)throw new Error('Station preview is stale');
+      if(!Number.isSafeInteger(command.quotedCost)||command.quotedCost<0)throw new Error('Invalid quoted cost');
+      if(!state.stations.some(station=>station.id===command.stationId))throw new Error(`Unknown station: ${command.stationId}`);
+      if(command.option!=='track'&&command.option!=='goods-shed')throw new Error('Unknown station expansion');
+      return;
+    case 'dismissAdvice':
+      if(typeof command.key!=='string'||command.key.length<1||command.key.length>120)throw new Error('Invalid advice key');
+      return;
+    case 'buildLevelCrossing':
+      if(!Number.isSafeInteger(command.expectedRevision)||command.expectedRevision!==state.railway.revision)throw new Error('Track preview is stale');
+      if(!Number.isSafeInteger(command.quotedCost)||command.quotedCost<0)throw new Error('Invalid quoted cost');
+      if(!Number.isFinite(command.position.x)||!Number.isFinite(command.position.z))throw new Error('Invalid crossing position');
+      return;
     case 'buildPassingLoop':
       if(!Number.isSafeInteger(command.expectedRevision)||command.expectedRevision!==state.railway.revision)throw new Error('Track preview is stale');
       if(!Number.isSafeInteger(command.quotedCost)||command.quotedCost<0)throw new Error('Invalid quoted cost');

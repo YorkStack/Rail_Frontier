@@ -76,13 +76,13 @@ export function nearestLinePoint(state:NetworkView,geometry:Geometry,point:{x:nu
 }
 
 /** Lateral offset of a diverging track `u` metres behind the toe, and its slope, for one template. */
-interface Profile {lengthM:number;offset(u:number):{o:number;slope:number};breaks:number[]}
-function branchProfile(template:TurnoutTemplate,target=LOOP_SPACING_M):Profile&{clearM:number} {
+export interface Profile {lengthM:number;offset(u:number):{o:number;slope:number};breaks:number[]}
+export function branchProfile(template:TurnoutTemplate,target=LOOP_SPACING_M):Profile&{clearM:number} {
   const R=template.radiusM,a=R*Math.sin(template.angleRad),oa=R*(1-Math.cos(template.angleRad)),k=Math.tan(template.angleRad),lengthM=a+(target-oa)/k;
   return {lengthM,breaks:[0,a,lengthM],clearM:a+(CLEAR_SPACING_M-oa)/k,offset:u=>u<=a?{o:R-Math.sqrt(R*R-u*u),slope:u/Math.sqrt(R*R-u*u)}:{o:oa+(u-a)*k,slope:k}};
 }
 /** Leaves the line, runs parallel at LOOP_SPACING_M for `parallelM`, and returns. */
-function loopProfile(template:TurnoutTemplate,parallelM:number):Profile&{clearM:number;transitionM:number} {
+export function loopProfile(template:TurnoutTemplate,parallelM:number):Profile&{clearM:number;transitionM:number} {
   const R=template.radiusM,a=R*Math.sin(template.angleRad),oa=R*(1-Math.cos(template.angleRad)),k=Math.tan(template.angleRad),b=a+(LOOP_SPACING_M-2*oa)/k,c=a+b,lengthM=2*c+parallelM;
   const rise=(u:number)=>u<=a?{o:R-Math.sqrt(R*R-u*u),slope:u/Math.sqrt(R*R-u*u)}:u<=b?{o:oa+(u-a)*k,slope:k}:u<c?{o:LOOP_SPACING_M-(R-Math.sqrt(R*R-(c-u)**2)),slope:(c-u)/Math.sqrt(R*R-(c-u)**2)}:{o:LOOP_SPACING_M,slope:0};
   return {lengthM,transitionM:c,clearM:a+(CLEAR_SPACING_M-oa)/k,breaks:[0,a,b,c,c+parallelM,lengthM-b,lengthM-a,lengthM],offset:u=>{if(u<=lengthM/2)return rise(u);const mirrored=rise(lengthM-u);return {o:mirrored.o,slope:-mirrored.slope};}};
@@ -90,7 +90,7 @@ function loopProfile(template:TurnoutTemplate,parallelM:number):Profile&{clearM:
 
 /** Cubic pieces of the track that runs beside the line from chain distance `fromM`, in chain
  * direction `direction`, on side `hand` (seen in that direction), with the given offset profile. */
-function offsetCurves(chain:LineChain,geometry:Geometry,fromM:number,direction:1|-1,hand:1|-1,profile:Profile):CubicCurve[] {
+export function offsetCurves(chain:LineChain,geometry:Geometry,fromM:number,direction:1|-1,hand:1|-1,profile:Profile):CubicCurve[] {
   const stations:number[]=[];
   for(let index=1;index<profile.breaks.length;index++){const a=profile.breaks[index-1]!,b=profile.breaks[index]!,pieces=Math.max(1,Math.ceil((b-a)/25));for(let piece=0;piece<pieces;piece++)stations.push(a+(b-a)*piece/pieces);}
   stations.push(profile.lengthM);
@@ -107,9 +107,9 @@ function offsetCurves(chain:LineChain,geometry:Geometry,fromM:number,direction:1
   return curves;
 }
 
-const headingChange=(chain:LineChain,geometry:Geometry,aM:number,bM:number):number=>{const a=chainPoint(chain,geometry,aM).tangent,b=chainPoint(chain,geometry,bM).tangent;return Math.abs(Math.atan2(a.x*b.z-a.z*b.x,a.x*b.x+a.z*b.z));};
+export const headingChange=(chain:LineChain,geometry:Geometry,aM:number,bM:number):number=>{const a=chainPoint(chain,geometry,aM).tangent,b=chainPoint(chain,geometry,bM).tangent;return Math.abs(Math.atan2(a.x*b.z-a.z*b.x,a.x*b.x+a.z*b.z));};
 const consistLength=(train:GameState['trains'][number]):number=>[train.locomotiveId,...train.vehicleIds].reduce((sum,id)=>sum+(vehicleDefinition(id)?.lengthM??15),0);
-function trainHeads(state:Pick<GameState,'trains'>,geometry:Geometry):{x:number;z:number;lengthM:number}[] {
+export function trainHeads(state:Pick<GameState,'trains'>,geometry:Geometry):{x:number;z:number;lengthM:number}[] {
   return state.trains.flatMap(train=>{const leg=train.motion.path[train.motion.leg],track=leg&&geometry.get(leg.edgeId);if(!leg||!track)return [];const p=pointAt(track.curve,parameterAt(track,leg.reverse?track.lengthM-train.motion.distanceM:train.motion.distanceM));return [{x:p.x,z:p.z,lengthM:consistLength(train)}];});
 }
 

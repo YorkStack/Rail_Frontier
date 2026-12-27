@@ -20,7 +20,9 @@ export function advanceDwell(state:GameState,train:Train,network:RailNetwork):vo
   serviceStop(state,train,route.stops[current]!);
   const next=(current+service.direction+route.stops.length)%route.stops.length;
   const stationNode=(index:number):Id<'node'>=>state.stations.find(station=>station.id===route.stops[index])!.nodeId;
-  const path=network.findPath(stationNode(current),stationNode(next));
+  // The train leaves from the platform track it stands on, which need not be the first.
+  const last=train.motion.path.at(-1),lastEdge=last&&state.railway.edges.find(edge=>edge.id===last.edgeId),here=train.motion.arrived&&lastEdge?(last.reverse?lastEdge.from:lastEdge.to):stationNode(current);
+  const path=network.findPath(here,stationNode(next));
   if(!path){train.phase='blocked';train.speedMps=0;return;}
   const locomotive=vehicleDefinition(train.locomotiveId);
   if(locomotive?.traction==='electric'&&!pathIsElectrified(state,path)){train.phase='blocked';train.speedMps=0;return;}

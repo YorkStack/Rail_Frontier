@@ -2,7 +2,17 @@ import {stationUpgradeReason} from '../rail/station-upgrade.js';
 import type { CommandHandler, CommandHandlers } from './commands.js';
 import type { GameCommand } from './ports.js';
 import { stationDefinition } from '../content/stations.js';
-import { allocateId, type Id } from '../domain/model.js';
+import { allocateId, type GameState, type Id } from '../domain/model.js';
+import type {Terrain} from '../world/terrain.js';
+import {GOODS_SHED,STATION_TRACK} from '../content/station-modules.js';
+import {trackClass} from '../content/track-classes.js';
+import {compileGraph} from '../rail/graph.js';
+import {engineeringSpans} from '../rail/planner.js';
+import {planStationTrack} from '../rail/station-tracks.js';
+import {currentYear} from '../simulation/calendar.js';
+import {ECONOMY_INTERVAL_TICKS} from '../simulation/clock.js';
+import {slopedAlignmentOperation} from '../world/earthwork-surface.js';
+import {commitAnchor,markTurnout,planAnchor} from './construction.js';
 import { distance } from '../rail/geometry.js';
 import { straightCurve,surveyStationSite } from '../rail/station-layout.js';
 import { postExpense } from '../simulation/finance.js';
@@ -75,4 +85,50 @@ export const upgradeStationHandler:CommandHandler<UpgradeStation>=(state,command
   return {createdIds:[]};
 };
 
-export const stationCommandHandlers:CommandHandlers={placeStation:placeStationHandler,buildStation:buildStationHandler,upgradeStation:upgradeStationHandler};
+type ExpandStation=Extract<GameCommand,{type:'expandStation'}>;
+/** Price of a station expansion as the card shows it and the command charges it. */
+export function quoteStationExpansion(state:GameState,terrain:Terrain,stationId:Id<'station'>,option:ExpandStation['option']) {
+  const station=state.stations.find(item=>item.id===stationId);
+  if(!station||station.layout.kind!=='single-platform')return {ok:false as const,reason:'no-platform' as const};
+  if(option==='goods-shed')return station.layout.freight?{ok:false as const,reason:'full' as const}:{ok:true as const,option,cost:GOODS_SHED.price,track:null};
+  const track=planStationTrack(state,compileGraph(state.railway),terrain,stationId);
+  return track.ok?{ok:true as const,option,cost:track.cost,track}:{ok:false as const,reason:track.reason};
+}
+export const expandStationHandler:CommandHandler<ExpandStation>=(state,command,context)=>{
+  const station=state.stations.find(item=>item.id===command.stationId)!,quote=quoteStationExpansion(state,context.terrain,command.stationId,command.option);
+  if(!quote.ok||station.layout.kind!=='single-platform')throw new Error(`This station cannot be expanded that way (${quote.ok?'no-platform':quote.reason})`);
+  if(quote.cost!==command.quotedCost)throw new Error('Station quote is stale');
+  if(state.company.cash<quote.cost)throw new Error('Insufficient funds');
+  const year=currentYear(state);
+  if(!quote.track) {
+    // The shed stands on the building side, behind the platform.
+    station.layout.freight={kind:'goods-shed',side:1,builtYear:year,constructionCost:quote.cost};
+    postExpense(state,'construction',quote.cost,station.id,'Goods shed');return {createdIds:[]};
+  }
+  const plan=quote.track,createdIds:string[]=[],definition=trackClass('local');
+  if(state.nextEntityId+plan.curves.length*2+12>Number.MAX_SAFE_INTEGER)throw new Error('Invalid ID counter');
+  // Throat turnouts on the approaches; a bay ends at a buffer stop on the pad.
+  const throats=plan.toes.map(toe=>commitAnchor(state,planAnchor(state,{position:toe},toe),createdIds)),nodes:Id<'node'>[]=[throats[0]!];
+  for(let index=0;index<plan.curves.length-1;index++){const nodeId=allocateId(state,'node');state.railway.nodes.push({id:nodeId,position:structuredClone(plan.curves[index]!.p3)});createdIds.push(nodeId);nodes.push(nodeId);}
+  if(throats[1])nodes.push(throats[1]);else {const nodeId=allocateId(state,'node');state.railway.nodes.push({id:nodeId,position:structuredClone(plan.curves.at(-1)!.p3)});createdIds.push(nodeId);nodes.push(nodeId);}
+  const terrainSequence=state.operations.terrain.revision+1,edgeIds:Id<'edge'>[]=[];
+  plan.curves.forEach((curve,index)=>{
+    const edgeId=allocateId(state,'edge'),track=plan.quotes[index]!,extra=(index===0?STATION_TRACK.price+plan.template.price:0)+(index===plan.curves.length-1&&throats[1]?plan.template.price:0);
+    state.railway.edges.push({id:edgeId,from:nodes[index]!,to:nodes[index+1]!,curve:structuredClone(curve),speedLimitMps:Math.min(definition.speedLimitMps,plan.template.branchSpeedMps),ownerId:state.company.id});
+    state.operations.infrastructure[edgeId]={spans:engineeringSpans(track).map(({startM,endM,kind})=>({startM,endM,kind})),constructionCost:track.cost+extra,maintenancePerDay:Math.max(1,Math.round((track.cost+(extra-(index===0?STATION_TRACK.price:0)))*.00005)),electrified:false,electrificationCost:0,electrificationMaintenancePerDay:0};
+    state.operations.terrain.operations.push(slopedAlignmentOperation(edgeId,curve,context.terrain,track.intervals,terrainSequence));edgeIds.push(edgeId);createdIds.push(edgeId);
+  });
+  const hand=plan.hand>0?'right' as const:'left' as const;
+  markTurnout(state,throats[0]!,{template:plan.template,hand},year);if(throats[1])markTurnout(state,throats[1],{template:plan.template,hand:hand==='right'?'left':'right'},year);
+  (station.layout.tracks??=[]).push({index:2,stopNodeId:nodes[plan.stopAfter+1]!,edgeIds,offsetM:STATION_TRACK.offsetM,bay:plan.bay,builtYear:year,constructionCost:quote.cost});
+  postExpense(state,'construction',quote.cost,station.id,'Second platform track');
+  state.operations.terrain.revision=terrainSequence;state.railway.revision++;
+  return {createdIds};
+};
+export const dismissAdviceHandler:CommandHandler<Extract<GameCommand,{type:'dismissAdvice'}>>=(state,command)=>{
+  state.operations.advice.dismissedUntilDay[command.key]=Math.floor(state.tick/ECONOMY_INTERVAL_TICKS)+ADVICE_SILENCE_DAYS;return {createdIds:[]};
+};
+/** A dismissed suggestion card stays away this long. */
+export const ADVICE_SILENCE_DAYS=30;
+
+export const stationCommandHandlers:CommandHandlers={placeStation:placeStationHandler,buildStation:buildStationHandler,upgradeStation:upgradeStationHandler,expandStation:expandStationHandler,dismissAdvice:dismissAdviceHandler};

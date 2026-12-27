@@ -77,6 +77,20 @@ export class RailNetwork {
     }
     return null;
   }
+  /** The fastest way to `to` that begins with the given piece of track in the given direction:
+   * for a train that is already on its way and must end somewhere else. Null when the rails do not lead there. */
+  findPathVia(first:Traversal,to:Id<'node'>):Traversal[]|null {
+    const start=this.legs.findIndex(leg=>leg.traversal.edgeId===first.edgeId&&leg.traversal.reverse===first.reverse);if(start<0||!this.leaving.has(to))return null;
+    for(const pass of [0,1] as const) {
+      const costs=new Map<number,number>([[start,0]]),previous=new Map<number,number>(),queue=new MinHeap();queue.push({node:this.legs[start]!.key,cost:0,state:start});let item;
+      while((item=queue.pop())) {
+        if(item.cost!==costs.get(item.state))continue;
+        if(this.legs[item.state]!.to===to){const path:Traversal[]=[];let cursor:number|undefined=item.state;while(cursor!==undefined){path.push({...this.legs[cursor]!.traversal});cursor=previous.get(cursor);}return path.reverse();}
+        for(const other of this.continuations(item.state,pass)){const candidate=item.cost+this.legs[other]!.cost;if(candidate<(costs.get(other)??Infinity)){costs.set(other,candidate);previous.set(other,item.state);queue.push({node:this.legs[other]!.key,cost:candidate,state:other});}}
+      }
+    }
+    return null;
+  }
   findPath(from:Id<'node'>,to:Id<'node'>):Traversal[]|null {
     if(!this.leaving.has(from)||!this.leaving.has(to))throw new Error('Unknown path endpoint');
     if(from===to)return [];

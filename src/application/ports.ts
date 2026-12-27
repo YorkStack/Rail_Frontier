@@ -12,6 +12,12 @@ export type GameCommand =
   | { type:'placeStation'; classId:string; position:{x:number;z:number}; orientationRad:number; expectedRevision:number; quotedCost:number }
   | { type:'buildStation'; nodeId:Id<'node'>; classId:string }
   | { type:'upgradeStation'; stationId:Id<'station'>; classId:string }
+  /** A second platform track, or a goods shed, at a station that has a built platform. */
+  | { type:'expandStation'; stationId:Id<'station'>; option:'track'|'goods-shed'; expectedRevision:number; quotedCost:number }
+  /** Sends a suggestion card away for 30 days. */
+  | { type:'dismissAdvice'; key:string }
+  /** A managed level crossing where a town street meets ground-level track. */
+  | { type:'buildLevelCrossing'; position:{x:number;z:number}; expectedRevision:number; quotedCost:number }
   | { type:'purchaseTrain'; locomotiveId:string; vehicleIds:string[]; stationId:Id<'station'> }
   | { type:'createRoute'; stops:Id<'station'>[]; mode:'shuttle'|'loop' }
   | { type:'electrifyRoute'; routeId:Id<'route'> }

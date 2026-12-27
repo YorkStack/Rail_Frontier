@@ -168,7 +168,7 @@ test('720 days with four trains and two loops: no deadlock, no shared track, bou
 test('schema 14 saves gain an empty network and keep running, two trains on one line included',()=>{
   const world=builtOpening();world.startTrain();addTrain(world,1);
   const state=structuredClone(world.snapshot()) as GameState;run(state,2*DAY);
-  for(const service of Object.values(state.operations.trainServices)){delete service.hold;delete service.waitingSinceTick;delete service.passUntilLeg;}state.operations.lineStats={};
+  for(const service of Object.values(state.operations.trainServices)){delete service.hold;delete service.waitingSinceTick;delete service.passUntilLeg;}state.operations.lineStats={};state.operations.stationStats={};
   const old=JSON.parse(serialize(state));delete old.state.operations.network;delete old.state.operations.lineStats;delete old.state.operations.stationStats;delete old.state.operations.advice;old.schemaVersion=14;old.gameVersion='0.14.0';
   const json=JSON.stringify(old),loaded=deserialize(json);assert.equal(JSON.stringify(old),json);
   assert.deepEqual(loaded,state);assert.deepEqual(loaded.operations.network,{version:1,turnouts:{},loops:[],crossings:[]});

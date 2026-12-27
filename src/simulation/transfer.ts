@@ -1,3 +1,6 @@
+import {FREIGHT_BUFFER,freightPerStop} from '../content/station-modules.js';
+import {stationStatsFor} from '../domain/operations.js';
+import {ECONOMY_INTERVAL_TICKS} from './clock.js';
 import { vehicleDefinition } from '../content/vehicles.js';
 import { industryDefinition } from '../content/industries.js';
 import { unitFare } from '../content/tariffs.js';
@@ -117,6 +120,8 @@ export function serviceFreight(state:GameState,train:Train,stationId:Id<'station
   const route=train.routeId===null?null:state.routes.find(candidate=>candidate.id===train.routeId);if(!route)return;
   const station=state.stations.find(candidate=>candidate.id===stationId);if(!station)return;
   const local=industriesAtStation(state,stationId),sawmill=local.find(industry=>industry.definitionId==='sawmill');
+  // A stop moves a limited amount of each cargo; a goods shed doubles it and lets served industries store more.
+  const facility=station.layout.kind==='single-platform'?station.layout.freight?.kind??null:null,limit=freightPerStop(facility),buffer=facility?FREIGHT_BUFFER[facility]:0,stats=()=>stationStatsFor(state.operations,stationId,Math.floor(state.tick/ECONOMY_INTERVAL_TICKS));
   const retained=[] as Train['cargo'];
   for(const lot of train.cargo) {
     if(lot.destinationId!==stationId||!isFreight(lot.kind)){retained.push(lot);continue;}
@@ -124,14 +129,14 @@ export function serviceFreight(state:GameState,train:Train,stationId:Id<'station
     const receiver=local.find(i=>(industryDefinition(i.definitionId)?.inputs[lot.kind]??0)>0);
     if(receiver) {
       const recipe=industryDefinition(receiver.definitionId)!;
-      delivered=Math.min(lot.quantity,Math.max(0,recipe.storageCapacity-inventoryTotal(receiver)));
+      delivered=Math.min(lot.quantity,Math.max(0,recipe.storageCapacity+buffer-inventoryTotal(receiver)));
       if(delivered>0)receiver.inventory[lot.kind]=(receiver.inventory[lot.kind]??0)+delivered;
     } else if(lot.kind===townPlan(state.world.biomeId).material&&station.townId!==null) {
       const economy=state.operations.townEconomy[station.townId];if(!economy)throw new Error('Town economy is missing');
       delivered=Math.min(lot.quantity,economy.lumberDemand);if(!Number.isSafeInteger(economy.lumberDelivered+delivered)||!Number.isSafeInteger(economy.lumberReceivedToday+delivered))throw new Error('Town delivery exceeds range');economy.lumberDemand-=delivered;economy.lumberDelivered+=delivered;economy.lumberReceivedToday+=delivered;bonus=MATERIAL_BONUS_PER_UNIT;
       const development=state.operations.townDevelopment[station.townId]!;development.materialStock+=delivered;development.materialReceived+=delivered;
     }
-    if(delivered>0)postFreightDelivery(state,train,stationId,lot.kind,delivered,lot.distanceM,bonus);
+    if(delivered>0){postFreightDelivery(state,train,stationId,lot.kind,delivered,lot.distanceM,bonus);stats().freightHandled[0]!+=delivered;}
     if(delivered<lot.quantity)retained.push({...lot,quantity:lot.quantity-delivered});
   }
   train.cargo=retained;
@@ -141,9 +146,13 @@ export function serviceFreight(state:GameState,train:Train,stationId:Id<'station
     const source=local.find(industry=>(industryDefinition(industry.definitionId)?.outputs[kind]??0)>0);
     const destination=freightDestination(state,route.stops,stationId,kind),available=source?.inventory[kind]??0;
     if(!source||!destination||available<=0)continue;
-    const loaded=Math.min(free,available);source.inventory[kind]=available-loaded;
+    // What was loaded on arrival counts toward the same stop when the train loads again before it leaves.
+    const existing=train.cargo.find(lot=>lot.kind===kind&&lot.destinationId===destination&&lot.originId===stationId&&lot.distanceM===0),before=train.cargo.filter(lot=>lot.kind===kind&&lot.originId===stationId&&lot.distanceM===0).reduce((sum,lot)=>sum+lot.quantity,0);
+    const wanted=Math.min(free,available),loaded=Math.min(wanted,Math.max(0,limit-before));
+    if(before===0&&wanted>loaded)stats().freightLeftBehind[0]!+=wanted-loaded;
+    if(loaded<=0)continue;
+    stats().freightHandled[0]!+=loaded;source.inventory[kind]=available-loaded;
     if(source.inventory[kind]===0)delete source.inventory[kind];
-    const existing=train.cargo.find(lot=>lot.kind===kind&&lot.destinationId===destination&&lot.originId===stationId&&lot.distanceM===0);
     if(existing)existing.quantity+=loaded;
     else train.cargo.push({kind,quantity:loaded,destinationId:destination,originId:stationId,loadedTick:state.tick,distanceM:0});
 

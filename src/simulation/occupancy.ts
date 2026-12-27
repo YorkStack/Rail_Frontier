@@ -1,5 +1,5 @@
 import type { GameState, Id, Train } from '../domain/model.js';
-import { LINE_STATS_DAYS, type TrainHold } from '../domain/operations.js';
+import { LINE_STATS_DAYS, stationStatsFor, type TrainHold } from '../domain/operations.js';
 import { CLEAR_STOP_MARGIN_M } from '../content/turnouts.js';
 import { vehicleDefinition } from '../content/vehicles.js';
 import { RailNetwork } from '../rail/graph.js';
@@ -11,7 +11,9 @@ import { SERVICE_BRAKE_MPS2 } from './traction.js';
 export interface OccupancyResult {allowed:Set<Id<'train'>>;reservedNext:Set<Id<'train'>>;authority:Map<Id<'train'>,{distanceM:number;toEnd:boolean}>}
 
 /** A place where a train may stand without blocking the line: a platform track or one track of a passing loop. */
-export interface WaitingSlot {key:string;kind:'platform'|'loop';edges:Id<'edge'>[];stationId:Id<'station'>|null;loopKey:string|null;usableLengthM:number;stopMarginM:number}
+export interface WaitingSlot {key:string;kind:'platform'|'loop';edges:Id<'edge'>[];stationId:Id<'station'>|null;loopKey:string|null;usableLengthM:number;stopMarginM:number;
+  /** Where a train that calls here stops; platform tracks only. */
+  stopNodeId?:Id<'node'>}
 export interface BlockMap {slotOf:ReadonlyMap<Id<'edge'>,WaitingSlot>;slots:readonly WaitingSlot[]}
 
 const EPSILON=1e-6;
@@ -20,6 +22,8 @@ const LOOKAHEAD_M=150;
 /** Track behind a train is free once the head is the train length plus this margin past it. */
 const TAIL_MARGIN_M=10;
 const PLATFORM_STOP_MARGIN_M=2;
+/** Clearance length of the standard turnout plus the stop margin. */
+const THROAT_STOP_MARGIN_M=47;
 const STOP_TOLERANCE_M=.1;
 /** After this many ticks without any way forward, one train of a locked group may pass. */
 export const DEADLOCK_BREAKER_TICKS=200;
@@ -41,7 +45,11 @@ export function loopTracks(state:Pick<GameState,'railway'>,loop:{nodeA:Id<'node'
 
 export function buildBlockMap(state:Pick<GameState,'railway'|'stations'|'operations'>):BlockMap {
   const slotOf=new Map<Id<'edge'>,WaitingSlot>(),slots:WaitingSlot[]=[],add=(slot:WaitingSlot)=>{slots.push(slot);for(const edge of slot.edges)slotOf.set(edge,slot);};
-  for(const station of state.stations)if(station.layout.kind==='single-platform')add({key:`platform:${station.id}`,kind:'platform',edges:[...station.layout.internalEdgeIds],stationId:station.id,loopKey:null,usableLengthM:Infinity,stopMarginM:PLATFORM_STOP_MARGIN_M});
+  for(const station of state.stations)if(station.layout.kind==='single-platform') {
+    add({key:`platform:${station.id}`,kind:'platform',edges:[...station.layout.internalEdgeIds],stationId:station.id,loopKey:null,usableLengthM:Infinity,stopMarginM:PLATFORM_STOP_MARGIN_M,stopNodeId:station.layout.stopNodeId});
+    // Further platform tracks reach from throat to throat; a train running through stops clear of the far turnout.
+    for(const track of station.layout.tracks??[])add({key:`platform:${station.id}:${track.index}`,kind:'platform',edges:[...track.edgeIds],stationId:station.id,loopKey:null,usableLengthM:Infinity,stopMarginM:THROAT_STOP_MARGIN_M,stopNodeId:track.stopNodeId});
+  }
   for(const loop of state.operations.network.loops)loopTracks(state,loop).forEach((edges,index)=>add({key:`loop:${loop.key}:${index}`,kind:'loop',edges,stationId:null,loopKey:loop.key,usableLengthM:loop.usableLengthM,stopMarginM:loop.clearM+CLEAR_STOP_MARGIN_M}));
   return {slotOf,slots};
 }
@@ -103,7 +111,12 @@ export function updateReservations(state:GameState,network:RailNetwork=new RailN
       if(taken===undefined){for(const edgeId of wanted)owner.set(edgeId,train.id);k=until;}
       else {
         blocker=owner.get(taken)!;const slot=map.slotOf.get(taken);
+        // The platform track the train was heading for is taken: another free one at the same station will do.
+        const goal=map.slotOf.get(path[last]!.edgeId),other=slot?.kind==='platform'&&goal===slot&&slot.stationId?map.slots.find(item=>item.stationId===slot.stationId&&item!==slot&&item.stopNodeId!==undefined&&item.edges.every(edgeId=>{const holder=owner.get(edgeId);return holder===undefined||holder===train.id;})):undefined;
+        const from=Math.max(k,leg),detour=other?.stopNodeId?network.findPathVia(path[from]!,other.stopNodeId):null;
+        if(detour){train.motion.path=[...path.slice(0,from),...detour];if(service?.passUntilLeg!=null)service.passUntilLeg=null;continue;}
         hold={reason:slot?.kind==='platform'?'platform':slot?.kind==='loop'?'loop':'line',stationId:here?.stationId??null,loopKey:here?.loopKey??null,otherTrainId:blocker};
+        if(slot?.kind==='platform'&&slot.stationId&&train.speedMps<=EPSILON)stationStatsFor(state.operations,slot.stationId,day).platformWaitTicks[0]!++;
       }
     }
     if(service?.passUntilLeg!=null&&service.passUntilLeg>k){k=Math.min(last,service.passUntilLeg);hold=null;}
