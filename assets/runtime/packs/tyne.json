@@ -1930,20 +1930,20 @@
         "forward_probe"
       ],
       "maxDimensionsM": [
-        2.6,
+        2.7,
         2.4,
         6.4
       ],
       "lods": [
         {
           "path": "/models/site/site-lorry-1960_lod0.glb",
-          "maxTriangles": 800,
-          "maxBytes": 90000
+          "maxTriangles": 1500,
+          "maxBytes": 160000
         },
         {
           "path": "/models/site/site-lorry-1960_lod1.glb",
-          "maxTriangles": 150,
-          "maxBytes": 30000
+          "maxTriangles": 320,
+          "maxBytes": 45000
         }
       ]
     },

@@ -3,7 +3,7 @@
 blender --background --factory-startup --python tools/blender/generate_site_props.py -- [--only <asset-id>]
 
 Text-to-3D melts thin lattice and cannot promise a pivot on the slewing axis, so the cranes, the
-scaffold module, the hoarding, the brick and timber piles and the lorry are authored here. Everything else on a site comes
+scaffold module, the hoarding, the brick and timber piles are authored here. Everything else on a site comes
 from import_generated_asset.py. Source axes +Z up, front -Y, metres.
 
 Cranes: node `mast` is static, node `jib` turns about the vertical axis through its own origin, and the
@@ -184,37 +184,8 @@ def timber_stack(lod):
     p.bar((-.45, -1.7, z + .06), (.35, 1.9, z + .06), .12, 'pine', 4, True); return {'RF_Site_Timber': p}, {}, {}
 
 
-def lorry(lod):
-    """Plain bonneted flatbed of about 1960, front +Y (forward_probe), loaded with concrete blocks. No badge, no lettering."""
-    p = Part(); sides = 10 if lod == 0 else 6
-    for x in (-.86, .86):
-        for y in (-1.75, 1.95):
-            w = .30 if y > 0 else .42; p.bar((x - w / 2, y, .46), (x + w / 2, y, .46), .92, 'iron', sides, True)
-            if lod == 0: p.bar((x + math.copysign(w / 2, x), y, .46), (x + math.copysign(w / 2 + .03, x), y, .46), .42, 'steel', 8, True)
-    if lod: p.box((-.95, .75, .55), (.95, 2.05, 2.05), 'yellow', True); p.box((-.8, 2.05, .55), (.8, 2.95, 1.35), 'yellow', True); p.box((-1.1, -3.0, .95), (1.1, .65, 1.75), 'timber', True); p.box((-.9, .73, 1.4), (.9, 2.08, 1.85), 'iron'); return {'RF_Site_Lorry': p}, {}, {'forward_probe': (None, (0, 1, 0))}
-    p.box((-.42, -2.9, .55), (.42, 2.8, .80), 'iron', True)                       # chassis
-    def loft(rings, tex):                                                         # rounded cab and bonnet from cross sections along Y
-        for (y0, r0), (y1, r1) in zip(rings, rings[1:]):
-            for i in range(len(r0)): j = (i + 1) % len(r0); p.quad([(r0[i][0], y0, r0[i][1]), (r0[j][0], y0, r0[j][1]), (r1[j][0], y1, r1[j][1]), (r1[i][0], y1, r1[i][1])], tex)
-        p.quad([(x, rings[-1][0], z) for x, z in rings[-1][1]], tex); p.quad([(x, rings[0][0], z) for x, z in rings[0][1][::-1]], tex)
-    def ring(w, low, high, c): return [(-w, low), (-w, high - c), (-w + c, high), (w - c, high), (w, high - c), (w, low)]
-    loft([(.72, ring(.95, .70, 2.12, .22)), (1.62, ring(.95, .70, 2.12, .22)), (2.02, ring(.90, .70, 1.42, .18)), (2.80, ring(.72, .70, 1.32, .20)), (2.96, ring(.62, .74, 1.20, .16))], 'yellow')
-    p.quad([(-.72, 1.70, 2.02), (-.76, 1.99, 1.50), (.76, 1.99, 1.50), (.72, 1.70, 2.02)], 'iron')   # windscreen
-    for s in (-1, 1):
-        side = [(s * .965, .95, 1.42), (s * .965, 1.62, 1.42), (s * .965, 1.55, 1.88), (s * .965, .95, 1.88)]; p.quad(side if s > 0 else side[::-1], 'iron')
-        p.box((min(s * .66, s * 1.02), 1.42, .86), (max(s * .66, s * 1.02), 2.48, 1.02), 'yellow', True); p.box((min(s * .72, s * 1.0), 1.0, .50), (max(s * .72, s * 1.0), 1.42, .60), 'iron', True)
-        p.bar((s * .66, 2.80, 1.08), (s * .66, 2.99, 1.08), .24, 'concrete', 8, True)
-    p.box((-.40, 2.955, .80), (.40, 2.985, 1.12), 'iron'); p.box((-.95, 2.98, .56), (.95, 3.08, .72), 'steel', True)      # grille, bumper
-    p.box((-1.12, -3.0, .95), (1.12, .62, 1.05), 'timber', True)
-    for x in (-1.12, 1.06): p.box((x, -3.0, 1.05), (x + .06, .62, 1.55), 'boards', False, 'timber')
-    p.box((-1.12, -3.0, 1.05), (1.12, -2.94, 1.55), 'timber'); p.box((-1.12, .56, 1.05), (1.12, .62, 1.95), 'boards', False, 'timber')
-    for k, y in enumerate((-2.8, -1.95, -1.1, -.25)):
-        for i, x in enumerate((-1.0, -.32, .36)): p.box((x, y, 1.05), (x + .62, y + .78, 1.62 + .22 * ((k + i) % 2)), 'concrete')
-    return {'RF_Site_Lorry': p}, {}, {'forward_probe': (None, (0, 1, 0))}
-
-
-PAINT = {'site-lorry-1960': {'yellow': (.24, .36, .47)}}
-ASSETS = {'site-lorry-1960': (lorry, (800, 150), (2.6, 2.4, 6.4)), 'site-timber-stack': (timber_stack, (420, 40), (2, 1.5, 5)), 'site-derrick-1900': (derrick, (600, 150), (6, 13, 13.5)), 'site-tower-crane-1960': (tower_crane, (1500, 280), (6, 23, 20.5)),
+PAINT = {}
+ASSETS = {'site-timber-stack': (timber_stack, (420, 40), (2, 1.5, 5)), 'site-derrick-1900': (derrick, (600, 150), (6, 13, 13.5)), 'site-tower-crane-1960': (tower_crane, (1500, 280), (6, 23, 20.5)),
           'site-scaffold-module': (scaffold, (160, 60), (2.8, 2.2, 1.4)), 'site-hoarding-fence': (hoarding, (80, 20), (2.7, 2.1, 1.3)), 'site-brick-pile': (brick_pile, (240, 20), (2.6, 1.5, 1.4))}
 
 

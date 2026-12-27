@@ -213,6 +213,69 @@ def handcart(kit, lod):
     b.block((-.38, -1.0, z + .07), (.38, .38, z + .36), 'brick'); b.block((-.30, -.8, z + .36), (.34, .1, z + .52), 'brick') if not lod else None
 
 
+def lorry(kit, lod):
+    """Bonneted lorry of about 1960, front +Y: panelled cab, chrome grille, round headlamps with rim and lens, open wings, planked bed with the painted name of an invented haulier."""
+    b = kit.use(['lorry_side', 'blocks', 'deck'], ['lorry_door', 'grille', 'headlamp'], ['lorry_paint', 'lorry_cream', 'tyre', 'steel', 'windscreen', 'iron', 'amber', 'red_paint']); P, C = 'lorry_paint', 'lorry_cream'
+    def both(q, tex):                                                  # panel on the right side (+X) and its mirror image, lettering kept readable
+        b.quad(q, tex); m = [(-x, y, z) for x, y, z in q]; b.quad([m[1], m[0], m[3], m[2]], tex)
+    def disc(x, y, z, r, tex, s, n, axis='x'):
+        q = [(x, y + math.cos(t) * r * s, z + math.sin(t) * r) if axis == 'x' else (x - math.cos(t) * r * s, y, z + math.sin(t) * r) for t in (math.tau * (i + .5) / n for i in range(n))]; b.quad(q, tex)
+    n = 16 if not lod else 7
+    for y, w in ((2.02, .28), (-1.75, .46)):
+        for s in (-1, 1):
+            x = s * .86; o = s * w / 2; b.bar((x - w / 2, y, .47), (x + w / 2, y, .47), .94, 'tyre', n, True)
+            disc(x + o * 1.02, y, .47, .30 if not lod else .28, C, s, n if not lod else 6)
+            if not lod: disc(x + o * 1.05, y, .47, .20, P, s, 12); b.bar((x + o, y, .47), (x + o + s * .07, y, .47), .20, 'steel', 8, True)
+    if not lod: [b.block((s * .36 - .06, -2.95, .60), (s * .36 + .06, 2.9, .82), 'iron', bottom=True) for s in (-1, 1)]; [b.beam((-.86, y, .47), (.86, y, .47), .12, 'iron', False) for y in (2.02, -1.75)]; b.block((.52, -.55, .50), (1.0, .35, .86), 'iron', bottom=True); b.block((-1.0, -.25, .55), (-.52, .35, .88), 'steel', bottom=True)
+    # cab: straight lower body, tapered glasshouse, cream roof with a rolled edge
+    y0, y1, w0, w1, sill, belt, head = .72, 1.78, .98, .86, .70, 1.46, 2.10; f = 1.62
+    both([(w0, y0, sill), (w0, y1, sill), (w0, y1, belt), (w0, y0, belt)], 'lorry_door'); b.quad([(-w0, y0, sill), (w0, y0, sill), (w0, y0, belt), (-w0, y0, belt)], P); b.quad([(w0, y1, sill), (-w0, y1, sill), (-w0, y1, belt), (w0, y1, belt)], P); b.quad([(-w0, y1, sill), (w0, y1, sill), (w0, y0, sill), (-w0, y0, sill)], 'iron') if not lod else None
+    both([(w0, y0, belt), (w0, y1, belt), (w1, f, head), (w1, y0, head)], C); b.quad([(w0, y1, belt), (-w0, y1, belt), (-w1, f, head), (w1, f, head)], C); b.quad([(-w0, y0, belt), (w0, y0, belt), (w1, y0, head), (-w1, y0, head)], C)
+    def on(q, u0, v0, u1, v1, lift):                  # a panel laid into the bilinear face q
+        a, c, d, e = (Vector(v) for v in q); nrm = (c - a).cross(e - a).normalized() * lift; at = lambda u, v: tuple((a.lerp(c, u)).lerp(e.lerp(d, u), v) + nrm); return [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)]
+    screen = [(w0, y1, belt), (-w0, y1, belt), (-w1, f, head), (w1, f, head)]; rear = [(-w0, y0, belt), (w0, y0, belt), (w1, y0, head), (-w1, y0, head)]; side = [(w0, y0, belt), (w0, y1, belt), (w1, f, head), (w1, y0, head)]
+    for u0, u1 in ((.07, .485), (.515, .93)) if not lod else ((.07, .93),): b.quad(on(screen, u0, .12, u1, .88, .012), 'windscreen')
+    b.quad(on(rear, .28, .25, .72, .8, .012), 'windscreen')
+    for u0, u1 in ((.10, .66), (.71, .90)) if not lod else ((.10, .90),): both(on(side, u0, .10, u1, .86, .012), 'windscreen')
+    ring = [(-w1 - .06, y0 - .06), (w1 + .06, y0 - .06), (w1 + .06, f + .16), (-w1 - .06, f + .16)]; top = [(x * .84, y0 + .06 if y < 1 else f - .02) for x, y in ring]
+    for i in range(4): j = (i + 1) % 4; b.quad([(*ring[i], head), (*ring[j], head), (*ring[j], head + .05), (*ring[i], head + .05)], C); b.quad([(*ring[i], head + .05), (*ring[j], head + .05), (*top[j], head + .14), (*top[i], head + .14)], C)
+    b.quad([(*p, head + .14) for p in top], C); b.quad([(*p, head) for p in ring[::-1]], 'iron') if not lod else None
+    # bonnet: five flat panels narrowing to the grille
+    def section(y, w, z, c): return [(w, y, .80), (w, y, z - c), (w - c * 1.2, y, z), (-w + c * 1.2, y, z), (-w, y, z - c), (-w, y, .80)]
+    back, front = section(y1, .66, 1.45, .16), section(2.86, .47, 1.30, .13)
+    for i in range(5): b.quad([back[i], front[i], front[i + 1], back[i + 1]], P)
+    b.quad([front[0], front[5], front[4], front[1]], P); b.quad([front[1], front[4], front[3], front[2]], P); b.quad([(.40, 2.875, .74), (-.40, 2.875, .74), (-.40, 2.875, 1.20), (.40, 2.875, 1.20)], 'grille')
+    if not lod:
+        b.beam((0, y1, 1.465), (0, 2.88, 1.315), .035, 'steel')
+        for s in (-1, 1): [b.beam((s * (.655 - .19 * t), y1 + 1.08 * t, 1.12), (s * (.655 - .19 * (t + .10)), y1 + 1.08 * (t + .10), 1.12), .04, 'iron', False, .16) for t in (.12, .28, .44)]   # louvres
+    # wings: open arches over the front wheels, running board behind
+    m = 7 if not lod else 3; A = [(2.02 - math.cos(math.pi * (i / m * .94 + .03)) * .62, .50 + math.sin(math.pi * (i / m * .94 + .03)) * .56) for i in range(m + 1)]; B = [(2.02 - math.cos(math.pi * (i / m * .94 + .03)) * .52, .50 + math.sin(math.pi * (i / m * .94 + .03)) * .46) for i in range(m + 1)]; inner, outer = .50, 1.04
+    for i in range(m):
+        (p, q), (r, t) = A[i], A[i + 1]; (e, g), (h, k) = B[i], B[i + 1]; both([(outer, p, q), (outer, r, t), (inner, r, t), (inner, p, q)], P); both([(outer, e, g), (outer, h, k), (outer, r, t), (outer, p, q)], P)
+        if not lod: both([(outer, h, k), (outer, e, g), (inner, e, g), (inner, h, k)], 'iron')
+    if not lod:
+        both([(outer, B[-1][0], B[-1][1]), (inner, B[-1][0], B[-1][1]), (inner, *A[-1]), (outer, *A[-1])][::-1], P)
+        for s in (-1, 1): b.block((min(s * .58, s * 1.02), .72, .48), (max(s * .58, s * 1.02), 1.44, .54), 'iron', bottom=True)
+    for s in (-1, 1):                                                  # headlamps stand on the wings
+        x, y, z, r = s * .76, 2.66, 1.02, .17
+        if not lod: b.bar((x, y - .26, z), (x, y, z), r * 1.7, P, 12, taper=1.18); b.bar((x, y - .02, z), (x, y + .05, z), r * 2.12, 'steel', 14, True); disc(x, y + .056, z, r * .90, 'headlamp', 1, 14, 'y'); b.bar((x, y - .14, .92), (x, y - .14, .72), .09, P, 5); b.bar((s * .93, y - .18, .93), (s * .93, y - .08, .93), .09, 'amber', 6, True)
+        else: b.block((x - .15, y - .2, z - .15), (x + .15, y, z + .15), P); disc(x, y + .01, z, r, 'headlamp', 1, 6, 'y')
+    b.block((-1.02, 2.96, .50), (1.02, 3.05, .68), 'steel', bottom=not lod)
+    if not lod: [b.block((s * .55 - .04, 2.80, .55), (s * .55 + .04, 2.97, .64), 'iron') for s in (-1, 1)]; b.quad([(.24, 3.056, .53), (-.24, 3.056, .53), (-.24, 3.056, .65), (.24, 3.056, .65)], C); [(b.beam((s * .97, 1.70, 1.56), (s * 1.17, 1.84, 1.62), .03, 'iron', False), b.block((s * 1.17 - .07, 1.82, 1.56), (s * 1.17 + .07, 1.86, 1.80), 'iron', bottom=True)) for s in (-1, 1)]
+    # bed: planked floor, lettered drop sides with iron straps, headboard, blocks as load
+    x, r0, r1, z, t = 1.13, -3.0, .58, .98, .06; h = .56
+    b.block((-x, r0, z - .10), (x, r1, z), 'iron', 'deck', not lod); low, high = kit.sheet.row('lorry_side')
+    for s in (-1, 1):
+        a, c = (r0, r1) if s > 0 else (r1, r0); b.add([(s * x, a, z), (s * x, c, z), (s * x, c, z + h), (s * x, a, z + h)], [(0, low), (1, low), (1, high), (0, high)]); i = s * (x - t); b.strip([(i, c, z), (i, a, z), (i, a, z + h), (i, c, z + h)], 'deck', (0, .45)); b.quad([(min(s * x, i), r0, z + h), (max(s * x, i), r0, z + h), (max(s * x, i), r1, z + h), (min(s * x, i), r1, z + h)], P)
+        if not lod: [b.block((min(s * x, s * (x + .025)), y - .03, z - .08), (max(s * x, s * (x + .025)), y + .03, z + h), 'iron') for y in (r0 + .05, r1 - .05)]
+    b.block((-x, r0, z), (x, r0 + t, z + h), P, P); b.block((-x, r1 - t, z), (x, r1, z + .98), P, P)
+    if not lod: [b.block((k - .03, r0 - .025, z - .08), (k + .03, r0, z + h), 'iron') for k in (-.7, 0, .7)]; [b.block((s * .92 - .08, r0 - .03, .78), (s * .92 + .08, r0 + .02, .88), 'red_paint', bottom=True) for s in (-1, 1)]; [b.beam((-x, r1 - .03, z + q), (x, r1 - .03, z + q), .07, 'steel') for q in (1.02,)]
+    if lod: b.block((-.95, -2.8, z), (.95, .3, z + .72), 'blocks')
+    else:
+        for i, y in enumerate((-2.82, -1.98, -1.14, -.30)):
+            for j, k in enumerate((-1.02, -.33, .36)): b.block((k, y, z), (k + .64, y + .78, z + (.74 if (i + j) % 3 else .50)), 'blocks')
+
+
 # ---------- era buildings ----------
 def box_house(b, X0, X1, Y0, Y1, z0, z1, skin, u0=0):
     for a, c in (((X0, Y0), (X1, Y0)), ((X1, Y0), (X1, Y1)), ((X1, Y1), (X0, Y1)), ((X0, Y1), (X0, Y0))): b.wall(a, c, z0, z1, skin, u0)

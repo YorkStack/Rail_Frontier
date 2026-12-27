@@ -5,7 +5,7 @@ one quad per strip height and stays sharp. Windows, doors and gates are small pa
 Walls, posts and plinths reach SKIRT metres below the floor, so a model can stand on a gentle slope without a levelled yard.
 Source axes: +Z up, front -Y, metres.
 """
-import math
+import bpy, math
 import numpy as np
 from mathutils import Vector
 import works_kit
@@ -15,11 +15,11 @@ SKIRT = 1.8; REPEAT = 8.0
 # tone: base colour; rise: metres of wall one strip height covers
 SKINS = {'red': ('boards', (.47, .185, .14), 3.6), 'ochre': ('boards', (.66, .52, .31), 3.6), 'white': ('boards', (.80, .78, .72), 3.6), 'grey': ('boards', (.50, .46, .40), 3.6), 'tar': ('boards', (.33, .26, .20), 3.6), 'green': ('boards', (.27, .38, .30), 3.6),
          'lap': ('lap', (.79, .77, .70), 1.5), 'logs': ('logs', (.47, .35, .24), 1.5), 'brick': ('brick', (.56, .31, .23), 1.25), 'brown_brick': ('brick', (.47, .30, .24), 1.25), 'yellow_brick': ('brick', (.66, .54, .34), 1.25), 'ashlar': ('ashlar', (.55, .53, .48), 1.6), 'rubble': ('rubble', (.51, .48, .42), 1.7), 'slatestone': ('rubble', (.43, .41, .37), 1.5),
-         'plaster': ('plaster', (.78, .74, .64), 2.6), 'concrete': ('plaster', (.60, .59, .55), 2.6), 'slate': ('slate', (.34, .36, .39), 1.6), 'redtile': ('tile', (.60, .32, .22), 1.6), 'browntile': ('tile', (.47, .32, .24), 1.6), 'iron_roof': ('ribs', (.50, .51, .50), 3.4), 'rust_iron': ('ribs', (.50, .37, .29), 3.4), 'loose': ('loose', (.56, .54, .50), 1.5), 'turf': ('turf', (.34, .37, .21), 2.2), 'rock': ('rock', (.50, .48, .45), 2.6), 'darkrock': ('rock', (.37, .37, .38), 2.6), 'sheeting': ('boards', (.52, .54, .55), 3.6), 'cobble': ('rubble', (.47, .45, .41), 1.4), 'plate': ('plate', (.42, .40, .39), 1.8), 'deck': ('deck', (.60, .50, .37), 1.6), 'hull': ('plate', (.17, .17, .18), 1.6), 'bottom': ('plate', (.47, .18, .14), 1.6), 'hullwood': ('lap', (.45, .30, .19), 1.0), 'whitewood': ('lap', (.82, .80, .74), 1.0), 'earth': ('plaster', (.47, .38, .28), 2.6), 'sand': ('plaster', (.76, .66, .47), 1.2), 'debris': ('loose', (.55, .41, .34), 1.7), 'blocks': ('ashlar', (.63, .62, .59), 1.0), 'cream': ('plaster', (.82, .76, .60), 2.6), 'rose': ('plaster', (.76, .58, .50), 2.6), 'chalk': ('plaster', (.83, .82, .78), 2.6), 'sandlap': ('lap', (.74, .68, .57), 1.5), 'felt': ('plaster', (.42, .43, .44), 2.6), 'newbrick': ('brick', (.62, .37, .27), 1.25), 'buffbrick': ('brick', (.62, .54, .41), 1.25)}
+         'plaster': ('plaster', (.78, .74, .64), 2.6), 'concrete': ('plaster', (.60, .59, .55), 2.6), 'slate': ('slate', (.34, .36, .39), 1.6), 'redtile': ('tile', (.60, .32, .22), 1.6), 'browntile': ('tile', (.47, .32, .24), 1.6), 'iron_roof': ('ribs', (.50, .51, .50), 3.4), 'rust_iron': ('ribs', (.50, .37, .29), 3.4), 'loose': ('loose', (.56, .54, .50), 1.5), 'turf': ('turf', (.34, .37, .21), 2.2), 'rock': ('rock', (.50, .48, .45), 2.6), 'darkrock': ('rock', (.37, .37, .38), 2.6), 'sheeting': ('boards', (.52, .54, .55), 3.6), 'cobble': ('rubble', (.47, .45, .41), 1.4), 'plate': ('plate', (.42, .40, .39), 1.8), 'deck': ('deck', (.60, .50, .37), 1.6), 'hull': ('plate', (.17, .17, .18), 1.6), 'bottom': ('plate', (.47, .18, .14), 1.6), 'hullwood': ('lap', (.45, .30, .19), 1.0), 'whitewood': ('lap', (.82, .80, .74), 1.0), 'earth': ('plaster', (.47, .38, .28), 2.6), 'sand': ('plaster', (.76, .66, .47), 1.2), 'debris': ('loose', (.55, .41, .34), 1.7), 'blocks': ('ashlar', (.63, .62, .59), 1.0), 'cream': ('plaster', (.82, .76, .60), 2.6), 'rose': ('plaster', (.76, .58, .50), 2.6), 'chalk': ('plaster', (.83, .82, .78), 2.6), 'sandlap': ('lap', (.74, .68, .57), 1.5), 'felt': ('plaster', (.42, .43, .44), 2.6), 'newbrick': ('brick', (.62, .37, .27), 1.25), 'buffbrick': ('brick', (.62, .54, .41), 1.25), 'lorry_side': ('lettered', (.17, .33, .41), .56)}
 LINES = {'timber': (.50, .40, .30), 'pine': (.74, .60, .40)}           # beams and sawn wood: grain along U
-CELLS = {'window': 1, 'arched': 1, 'factory': 1, 'door': 1, 'gate': 2, 'shutter': 1, 'shop': 2, 'modern': 1, 'glassdoor': 1}
+CELLS = {'window': 1, 'arched': 1, 'factory': 1, 'door': 1, 'gate': 2, 'shutter': 1, 'shop': 2, 'modern': 1, 'glassdoor': 1, 'lorry_door': 3, 'grille': 1, 'headlamp': 1}
 LIGHTS = {'window': (2, 3, .11, .075, (.86, .84, .78)), 'arched': (2, 4, .11, .07, (.80, .78, .70)), 'factory': (4, 5, .05, .045, (.62, .63, .60)), 'shop': (3, 1, .035, .022, (.34, .35, .35)), 'modern': (2, 1, .09, .06, (.88, .87, .84)), 'glassdoor': (2, 1, .10, .09, (.36, .37, .37))}   # columns, rows, frame, bar, paint
-PLAIN = {'glass': (.20, .26, .30), 'dark': (.075, .07, .065), 'fire': (1.0, .50, .13), 'iron': (.33, .32, .31), 'steel': (.58, .59, .59), 'trim': (.84, .82, .76), 'rope': (.55, .47, .34), 'coal': (.11, .11, .115), 'ore': (.44, .27, .20), 'gravel': (.55, .52, .47), 'sawdust': (.78, .64, .42), 'lamp': (1.0, .87, .55), 'logend': (.74, .59, .39), 'bark': (.45, .35, .26), 'sack': (.70, .63, .50), 'fish': (.62, .66, .66), 'red_paint': (.60, .19, .14), 'green_paint': (.27, .40, .31), 'straw': (.78, .65, .37), 'sheaf': (.80, .66, .37), 'clay': (.58, .37, .26), 'foam': (.86, .90, .90), 'brass': (.66, .52, .26), 'canvas': (.74, .69, .57), 'blue_paint': (.30, .40, .50), 'stonecap': (.62, .60, .55), 'net': (.30, .37, .33), 'cement': (.70, .69, .65), 'limestone': (.68, .66, .60), 'char': (.16, .15, .14), 'plank': (.46, .37, .28), 'boardside': (.76, .62, .42), 'boardend': (.72, .57, .38), 'bank': (.34, .36, .21), 'dung': (.27, .21, .15), 'grit': (.50, .49, .46), 'red_lens': (.86, .16, .11), 'green_lens': (.20, .72, .42), 'woodpile': (.70, .55, .37), 'brick_cap': (.55, .32, .25)}
+PLAIN = {'glass': (.20, .26, .30), 'dark': (.075, .07, .065), 'fire': (1.0, .50, .13), 'iron': (.33, .32, .31), 'steel': (.58, .59, .59), 'trim': (.84, .82, .76), 'rope': (.55, .47, .34), 'coal': (.11, .11, .115), 'ore': (.44, .27, .20), 'gravel': (.55, .52, .47), 'sawdust': (.78, .64, .42), 'lamp': (1.0, .87, .55), 'logend': (.74, .59, .39), 'bark': (.45, .35, .26), 'sack': (.70, .63, .50), 'fish': (.62, .66, .66), 'red_paint': (.60, .19, .14), 'green_paint': (.27, .40, .31), 'straw': (.78, .65, .37), 'sheaf': (.80, .66, .37), 'clay': (.58, .37, .26), 'foam': (.86, .90, .90), 'brass': (.66, .52, .26), 'canvas': (.74, .69, .57), 'blue_paint': (.30, .40, .50), 'stonecap': (.62, .60, .55), 'net': (.30, .37, .33), 'cement': (.70, .69, .65), 'limestone': (.68, .66, .60), 'char': (.16, .15, .14), 'plank': (.46, .37, .28), 'boardside': (.76, .62, .42), 'boardend': (.72, .57, .38), 'bank': (.34, .36, .21), 'dung': (.27, .21, .15), 'grit': (.50, .49, .46), 'red_lens': (.86, .16, .11), 'green_lens': (.20, .72, .42), 'woodpile': (.70, .55, .37), 'lorry_paint': (.17, .33, .41), 'lorry_cream': (.84, .78, .62), 'tyre': (.10, .10, .105), 'amber': (.90, .50, .10), 'windscreen': (.23, .32, .37), 'brick_cap': (.55, .32, .25)}
 
 
 # ---------- painting ----------
@@ -33,6 +33,20 @@ def cloud(h, w, cell, rng, amount):
 
 
 FAR = {'boards': 20, 'lap': 4, 'deck': 4, 'logs': 4, 'brick': (5, 14), 'ashlar': (3, 8), 'slate': (4, 18), 'tile': (4, 18), 'ribs': 22, 'rubble': 46, 'loose': 80}   # joints that survive on a small far texture
+
+
+LETTERS = {'lorry_side': 'BRENNIK  TRANSPORT', 'lorry_door': 'BRENNIK'}   # an invented haulier
+
+
+def lettering(text, w, h, box):
+    """Coverage mask of a line of text inside box (u0, v0, u1, v1), drawn from Blender's own font. v counts from the bottom."""
+    curve = bpy.data.curves.new('text', 'FONT'); curve.body = text; curve.offset = .012; obj = bpy.data.objects.new('text', curve); bpy.context.collection.objects.link(obj); bpy.context.view_layer.update(); mesh = obj.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); mesh.calc_loop_triangles()
+    p = np.array([v.co[:2] for v in mesh.vertices]); tris = [tuple(t.vertices) for t in mesh.loop_triangles]; low, high = p.min(0), p.max(0); u0, v0, u1, v1 = box; p = (p - low) / (high - low) * ((u1 - u0) * w, (v1 - v0) * h) + (u0 * w, v0 * h); mask = np.zeros((h, w), bool)
+    for t in tris:
+        a, b, c = p[list(t)]; x0, y0 = np.maximum(np.floor(np.minimum(np.minimum(a, b), c)).astype(int), 0); x1, y1 = np.ceil(np.maximum(np.maximum(a, b), c)).astype(int); x1, y1 = min(x1, w), min(y1, h)
+        if x1 <= x0 or y1 <= y0: continue
+        gx, gy = np.meshgrid(np.arange(x0, x1) + .5, np.arange(y0, y1) + .5); side = lambda q, r: (r[0] - q[0]) * (gy - q[1]) - (r[1] - q[1]) * (gx - q[0]); e = np.stack([side(a, b), side(b, c), side(c, a)]); mask[y0:y1, x0:x1] |= (e >= 0).all(0) | (e <= 0).all(0)
+    obj.to_mesh_clear(); bpy.data.objects.remove(obj); bpy.data.curves.remove(curve); return mask[::-1]
 
 
 def skin(kind, tone, w, h, rng, far=False):
@@ -60,6 +74,9 @@ def skin(kind, tone, w, h, rng, far=False):
         lay = np.abs(((v * 3.3 + .35 * np.sin(u * math.tau * 5 + c)) % 1) - .5); image[lay < .03] *= .62; image *= (1 + cloud(h, w, 16, rng, .10))[..., None]
     elif kind == 'plaster': image *= (1 + cloud(h, w, 40, rng, .030) + cloud(h, w, 12, rng, .018))[..., None]
     elif kind == 'turf': image *= (1 + cloud(h, w, 30, rng, .10) + cloud(h, w, 5, rng, .09))[..., None]; image[rng.random((h, w)) < .05] *= (1.18, 1.1, .92)
+    elif kind == 'lettered':                                           # planked side of a lorry bed with painted lettering
+        f = v * 4 % 1; image *= rng.uniform(.95, 1.05, 4)[np.minimum((v * 4).astype(int), 3)][..., None]; image[(f < .07) & (v > .1)] *= .55; image[(v < .05) | (v > .95)] *= .7; cream = np.array(PLAIN['lorry_cream'])
+        image[lettering(LETTERS['lorry_side'], w, h, (.07, .24, .93, .78))] = cream; image[((np.abs(v - .12) < .018) | (np.abs(v - .89) < .018)) & (u > .03) & (u < .97)] = cream
     elif kind == 'plate': n, m = 2, 10; r = np.minimum((v * n).astype(int), n - 1); s = u * m + r * .5; f = v * n % 1; image *= rng.uniform(.92, 1.08, (n, m))[r, s.astype(int) % m][..., None]; image[(f < .06) | (s % 1 < .02)] *= .62; rivet = (np.abs(f - .12) < .035) & ((u * m * 14) % 1 < .4); image[rivet] *= 1.35
     return np.clip(image * noise(h, w, rng), 0, 1)
 
@@ -71,6 +88,12 @@ def grain(tone, w, h, rng):
 def cell(name, w, h, rng):
     """One opening, painted with frame, glazing bars and shaded glass."""
     y, x = np.mgrid[0:h, 0:w]; u, v = x / w, 1 - y / h
+    if name == 'lorry_door':
+        image = np.ones((h, w, 3)) * np.array(PLAIN['lorry_paint']); cream = np.array(PLAIN['lorry_cream']); image[(np.abs(u - .5) > .475) | (v < .05)] *= .45; image[np.abs(v - .90) < .05] = cream; image[lettering(LETTERS[name], w, h, (.10, .38, .90, .68))] = cream; image[(np.abs(v - .25) < .022) & (np.abs(u - .5) < .36)] = cream; image[(np.abs(v - .78) < .03) & (np.abs(u - .13) < .06)] = (.80, .81, .80); return image
+    if name == 'grille':
+        image = np.ones((h, w, 3)) * (.07, .07, .075); image[(u * 7 % 1 < .36)] = (.70, .71, .70); image[(np.abs(u - .5) > .44) | (np.abs(v - .5) > .45) | (np.abs(v - .5) < .025)] = (.80, .81, .80); return image
+    if name == 'headlamp':
+        d = np.hypot(u - .5, v - .5); image = np.ones((h, w, 3)) * (.93, .92, .84); image *= (.80 + .20 * (np.abs(np.sin(u * 34)) > .35))[..., None]; image[d < .15] = (1, .98, .90); image[(u - .36) ** 2 + (v - .66) ** 2 < .006] = 1; image[d > .39] = (.42, .43, .43); return image
     if name in LIGHTS:
         cols, rows, frame, bar, paint = LIGHTS[name]; glass = np.ones((h, w, 3)) * np.array((.17, .22, .26)); glass *= (.78 + .75 * v)[..., None]; pane = rng.uniform(.82, 1.22, (rows, cols)); inside = (u > frame) & (u < 1 - frame) & (v > frame * .7) & (v < 1 - frame * .7)
         a = np.clip((u - frame) / (1 - 2 * frame), 0, .999); b = np.clip((v - frame * .7) / (1 - 1.4 * frame), 0, .999); glass *= pane[(b * rows).astype(int), (a * cols).astype(int)][..., None]; glass[(a - b * .55) % .9 < .07] *= 1.35
