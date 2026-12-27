@@ -11,7 +11,7 @@
  * Look at the images; numbers alone say nothing about how the scene looks. */
 import {chromium} from '@playwright/test';
 import {mkdirSync,writeFileSync} from 'node:fs';
-import {percentile,perfViewsByQuery} from '../tests/browser/support/perf-views.ts';
+import {percentile,perfViewsByQuery} from '../tests/browser/support/perf-views.js';
 
 const [baseUrl='http://127.0.0.1:5194',outDir='docs/art/realism',tier='high',suffix=tier,only='']=process.argv.slice(2),wanted=only?new Set(only.split(',')):null;
 mkdirSync(outDir,{recursive:true});

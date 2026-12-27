@@ -29,9 +29,10 @@ export interface PlanarReflection extends RealismTechnique {
 const REFLECTION_LAYER=2;
 export interface ReflectionTier {scale:number;maxCalls:number;minPixels:number;samples:number}
 /** Quarter resolution with terrain and buildings, or half resolution with everything that is
- * large enough on screen. `maxCalls` stays below the approved 60. */
+ * large enough on screen. `maxCalls` stays below the approved 60. Neither tier multisamples:
+ * the waves bend every lookup, so smoothed edges in the mirror image cannot be told apart. */
 export function reflectionTier(tier:GraphicsTier):ReflectionTier|null {
-  return tier==='high'?{scale:.5,maxCalls:56,minPixels:5,samples:4}:tier==='medium'?{scale:.25,maxCalls:28,minPixels:10,samples:0}:null;
+  return tier==='high'?{scale:.5,maxCalls:56,minPixels:5,samples:0}:tier==='medium'?{scale:.25,maxCalls:28,minPixels:10,samples:0}:null;
 }
 /** Camera height above the water at which the reflection starts to fade, and is gone. */
 export const REFLECTION_FADE_M=[1800,3000] as const;
@@ -66,6 +67,41 @@ export function mirrorCamera(camera:THREE.PerspectiveCamera,plane:THREE.Plane,vi
 export function waterInView(tiles:readonly WetTile[],frustum:THREE.Frustum,box=new THREE.Box3()):boolean {
   for(const tile of tiles){box.min.set(tile.minX,tile.level-2,tile.minZ);box.max.set(tile.maxX,tile.level+2,tile.maxZ);if(frustum.intersectsBox(box))return true;}
   return false;
+}
+
+/** Water closer than the first distance counts in full, beyond the second not at all: by then the haze has taken it. */
+export const REFLECTION_WATER_RANGE_M=[6000,9000] as const;
+/** Share of the screen that open water in line of sight must be able to cover before the pass runs, and the share from which the
+ * reflection has full strength. Kept very small on purpose: far water without its mirror image turns pale, which shows even in a
+ * sliver of fjord at the end of a valley. The pass is saved where the water lies behind a ridge. */
+export const REFLECTION_MIN_COVERAGE=[.0004,.0012] as const;
+const LINE_OF_SIGHT_STEPS=14,sightTargets=[[.5,.5],[.25,.25],[.75,.25],[.25,.75],[.75,.75]] as const;
+
+/** Estimates how much of the screen open water in line of sight can cover, as a share of the screen (0…1, capped at the full-strength share).
+ * A tile counts with its ground area foreshortened by the viewing angle; a tile behind a ridge does not count. `ground` returns the terrain
+ * elevation; trees and buildings are ignored, so the estimate errs towards "visible". Stops as soon as the result can no longer change. */
+export function reflectedWaterCoverage(tiles:readonly WetTile[],frustum:THREE.Frustum,eye:{x:number;y:number;z:number},focalPx:number,screenPx:number,ground:(x:number,z:number)=>number,box=new THREE.Box3()):number {
+  const candidates:{tile:WetTile;px:number}[]=[];let possible=0;
+  for(const tile of tiles){
+    const height=eye.y-tile.level;if(height<=.1)continue;
+    box.min.set(tile.minX,tile.level-2,tile.minZ);box.max.set(tile.maxX,tile.level+2,tile.maxZ);if(!frustum.intersectsBox(box))continue;
+    const dx=Math.max(tile.minX-eye.x,0,eye.x-tile.maxX),dz=Math.max(tile.minZ-eye.z,0,eye.z-tile.maxZ),flat=Math.hypot(dx,dz),distance=Math.max(Math.hypot(flat,height),1);
+    const weight=1-THREE.MathUtils.smoothstep(flat,REFLECTION_WATER_RANGE_M[0],REFLECTION_WATER_RANGE_M[1]);if(weight<=0)continue;
+    const px=Math.min(screenPx,(tile.maxX-tile.minX)*(tile.maxZ-tile.minZ)*(height/distance)/(distance*distance)*focalPx*focalPx)*weight;
+    candidates.push({tile,px});possible+=px;
+  }
+  const needed=REFLECTION_MIN_COVERAGE[0]*screenPx,full=REFLECTION_MIN_COVERAGE[1]*screenPx;if(possible<needed)return 0;
+  candidates.sort((a,b)=>b.px-a.px);let seen=0;
+  for(const {tile,px} of candidates){
+    if(seen>=full||seen+possible<needed)break;possible-=px;
+    for(const [u,v] of sightTargets){
+      const x=tile.minX+(tile.maxX-tile.minX)*u,z=tile.minZ+(tile.maxZ-tile.minZ)*v;let clear=true;
+      // The last tenth of the ray runs along the tile itself, whose box may hold a bit of shore.
+      for(let step=1;step<LINE_OF_SIGHT_STEPS&&clear;step++){const t=step/LINE_OF_SIGHT_STEPS*.9;if(ground(eye.x+(x-eye.x)*t,eye.z+(z-eye.z)*t)>eye.y+(tile.level-eye.y)*t+1)clear=false;}
+      if(clear){seen+=px;break;}
+    }
+  }
+  return seen<needed?0:Math.min(seen,full)/screenPx;
 }
 
 interface Candidate {object:THREE.Object3D;calls:number;pixels:number}
@@ -123,7 +159,11 @@ export function createPlanarReflection(context:RealismContext,shared:RealismShar
       if(above<=.1){skip('below-surface');return;}
       if(fade<=0){skip('altitude');return;}
       frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
-      if(!waterInView(waterResources(shared)?.tiles??[],frustum,box)){skip('no-water-in-view');return;}
+      const tiles=waterResources(shared)?.tiles??[];if(!waterInView(tiles,frustum,box)){skip('no-water-in-view');return;}
+      // A pass costs about as much as a tenth to a quarter of the frame; do not run it for water behind a ridge or for a far sliver.
+      const terrain=context.terrain,coverage=reflectedWaterCoverage(tiles,frustum,camera.position,height/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5))),width*height,(x,z)=>terrain.sample(Math.min(terrain.widthM,Math.max(0,x)),Math.min(terrain.depthM,Math.max(0,z))).elevationM,box);
+      if(coverage<=0){skip('water-hidden-or-small');return;}
+      const presence=THREE.MathUtils.smoothstep(coverage,REFLECTION_MIN_COVERAGE[0],REFLECTION_MIN_COVERAGE[1]);
 
       const targetWidth=Math.max(1,Math.round(width*settings.scale)),targetHeight=Math.max(1,Math.round(height*settings.scale));
       if(target&&target.samples!==settings.samples)release();
@@ -140,7 +180,7 @@ export function createPlanarReflection(context:RealismContext,shared:RealismShar
       } finally {
         renderer.setClearColor(clearColor,alpha);renderer.setRenderTarget(previousTarget);renderer.shadowMap.autoUpdate=shadowAutoUpdate;scene.matrixWorldAutoUpdate=sceneAutoUpdate;scene.background=background;untag();
       }
-      uniforms.rfReflectionMap.value=target.texture;water.reflectionDepth.value=target.depthTexture;uniforms.rfReflectionStrength.value=fade;active=true;reason='rendered';
+      uniforms.rfReflectionMap.value=target.texture;water.reflectionDepth.value=target.depthTexture;uniforms.rfReflectionStrength.value=fade*presence;active=true;reason='rendered';
     },
     diagnostics:()=>({active,reason,width:target?.width??0,height:target?.height??0,plannedCalls:planned,renderTargets:target?1:0}),
     dispose(){untag();release();active=false;reason='disposed';}

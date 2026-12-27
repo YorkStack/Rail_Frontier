@@ -46,6 +46,7 @@ import {createGroundCover} from './ground-cover.js';
 import {createPlanarReflection,type PlanarReflection} from './planar-reflection.js';
 import {createWaterTechnique} from './water-material.js';
 import {createTerrainDetail} from './terrain-detail.js';
+import {timed} from '../../application/startup-timing.js';
 
 export {UI_LAYER} from './shared.js';
 export type {RealismShared} from './shared.js';
@@ -121,12 +122,11 @@ export class RealismPipeline {
     shadowMap.render=function(...args:Parameters<typeof renderShadows>){const calls=info.render.calls,triangles=info.render.triangles;renderShadows.apply(this,args);shadowPass.calls+=info.render.calls-calls;shadowPass.triangles+=info.render.triangles-triangles;};
     this.restoreShadowRender=()=>{shadowMap.render=renderShadows;};
     this.post=createPostChain(context,this.shared);this.reflection=createPlanarReflection(context,this.shared);
+    const create=(name:string,make:(context:RealismContext,shared:RealismShared)=>RealismTechnique):[string,RealismTechnique]=>[name,timed(`pipeline: ${name}`,()=>make(context,this.shared))];
     // Order matters for update(): atmosphere may move the sun, shadows then fit to it.
     this.techniques=[
-      ['atmosphere',createAtmosphere(context,this.shared)],['shadows',createSunShadows(context,this.shared)],
-      ['terrainDetail',createTerrainDetail(context,this.shared)],['water',createWaterTechnique(context,this.shared)],
-      ['foliage',createFoliage(context,this.shared)],['emissive',createEmissive(context,this.shared)],
-      ['groundCover',createGroundCover(context,this.shared)],['roads',createRoads(context,this.shared)],['reflection',this.reflection],['post',this.post]
+      create('atmosphere',createAtmosphere),create('shadows',createSunShadows),create('terrainDetail',createTerrainDetail),create('water',createWaterTechnique),
+      create('foliage',createFoliage),create('emissive',createEmissive),create('groundCover',createGroundCover),create('roads',createRoads),['reflection',this.reflection],['post',this.post]
     ];
     this.timerExtension=context.renderer.capabilities.isWebGL2===false?null:context.renderer.getContext().getExtension('EXT_disjoint_timer_query_webgl2');
   }
@@ -139,11 +139,11 @@ export class RealismPipeline {
   }
 
   /** H3b: terrain, water and tracks exist. */
-  sceneReady():void {this.ready=true;for(const [,technique] of this.techniques)technique.sceneReady?.();}
+  sceneReady():void {this.ready=true;for(const [name,technique] of this.techniques)if(technique.sceneReady)timed(`ready: ${name}`,()=>technique.sceneReady!());}
 
   /** H6: railway, roads or terrain changed. Ignored until sceneReady(); FjordRenderer sends one
    * worldChanged right after sceneReady so every technique starts with current data. */
-  worldChanged(state:Readonly<GameState>,paths:SettlementAccess):void {if(this.disposed||!this.ready)return;for(const [,technique] of this.techniques)technique.worldChanged?.(state,paths);}
+  worldChanged(state:Readonly<GameState>,paths:SettlementAccess):void {if(this.disposed||!this.ready)return;for(const [name,technique] of this.techniques)if(technique.worldChanged)timed(`world changed: ${name}`,()=>technique.worldChanged!(state,paths));}
 
   setQuality(quality:GraphicsQuality):void {
     if(this.disposed)return;this.shared.quality=quality;this.applyTiers();

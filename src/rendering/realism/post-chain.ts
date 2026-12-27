@@ -1,6 +1,6 @@
 // Owner A. Technique 10 (bloom, output pass) and the host of the height-haze pass.
 //
-// Frame: scene → HDR target (half float, 4× MSAA where supported, with depth texture)
+// Frame: scene → HDR target (half float, 4× MSAA, 2× from a pixel ratio of 1.25, with depth texture)
 //        → haze/resolve pass (height haze from depth, also the MSAA resolve copy)
 //        → compact bloom: bright pass at 1/4, two separable blurs at 1/4 and 1/8, additive
 //          composite onto the resolved target (6 fullscreen draws; UnrealBloomPass needs 13
@@ -87,7 +87,9 @@ export function createPostChain(context:RealismContext,shared:RealismShared):Pos
     release();if(!wanted())return;
     // Medium renders the chain at CSS resolution; high follows the canvas pixel ratio.
     const ratio=tierAtLeast(shared.quality.bloom,'high')||tierAtLeast(shared.quality.atmosphere,'high')?pixelRatio:Math.min(pixelRatio,1),w=Math.max(1,Math.round(width*ratio)),h=Math.max(1,Math.round(height*ratio));
-    samples=Math.min(4,renderer.capabilities.maxSamples);
+    // 4× multisampling of the half-float scene target is the largest single item of the frame (27–29 % at preset high). At a
+    // pixel ratio of 1.25 and more the pixels are small enough for 2×, which costs half of that.
+    samples=Math.min(ratio>=1.25?2:4,renderer.capabilities.maxSamples);
     const depthTexture=new THREE.DepthTexture(w,h);depthTexture.type=THREE.UnsignedIntType;
     target=new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,samples,depthBuffer:true,depthTexture});target.texture.name='realism-scene';
     resolved=new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,depthBuffer:false});resolved.texture.name='realism-resolved';
