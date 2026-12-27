@@ -1,8 +1,8 @@
-/* Draws the production sites: works buildings with baked motion, their yards, stock piles,
- * cranes, people, moored ships and smoke.
+/* Draws the production sites: works buildings with baked motion on natural ground, their stock
+ * piles, cranes, people, moored ships, smoke, and the brook of a water mill.
  *
- * COST. One instanced draw per model and level of detail, one merged mesh for all yards, one
- * batch for all smoke. Per frame this file advances the work clock and compares three numbers;
+ * COST. One instanced draw per model and level of detail, one decal for the worn ground of all
+ * sites, one mesh for the brooks, one batch for all smoke. Per frame this file advances the work clock and compares three numbers;
  * industry state is read twice a second and instance attributes are written only for a site
  * whose state changed (see `writes` in the diagnostics). Level of detail is re-evaluated when
  * the camera has moved 8 m.
@@ -20,7 +20,9 @@ import {tierLevel} from '../graphics-quality.js';
 import {getVisualClockMode} from '../realism/realism-pipeline.js';
 import type {RealismShared} from '../realism/shared.js';
 import {cargoTint,worksSiteFor,worksVariant,type WorksFill,type WorksRegion} from './works-catalogue.js';
-import {coveredByWorks,isLegacyIndustryPlot,planWorks,type WorksAnchors,type WorksInstance,type WorksPlan,type WorksYard} from './works-placement.js';
+import {coveredByWorks,isLegacyIndustryPlot,planWorks,type WorksAnchors,type WorksGround,type WorksInstance,type WorksPlan} from './works-placement.js';
+import type {Brook} from './brook.js';
+import {buildWorksGround} from './works-ground.js';
 import {workFill,workSignature,workStatus,type ForcedWork,type WorkStatus} from './works-state.js';
 import {WorkBatch,WorkInstances,createWorkDepthMaterial,workUniforms,type WorkUniforms} from './work-motion.js';
 import {WorkSmoke,type SmokeEmitter} from './smoke.js';
@@ -45,11 +47,11 @@ export interface WorksDiagnostics {
   models:string[];
 }
 export interface WorksSiteReport {id:string;definitionId:string;models:string[];running:boolean;reason:string;forced:ForcedWork;fill:number;localTimeS:number;position:{x:number;y:number;z:number}}
-export interface WorksProbe {force(industryId:string,mode:ForcedWork):boolean;sites():WorksSiteReport[];diagnostics():WorksDiagnostics;/** Aims the camera at a point from an offset in metres. */look(target:{x:number;y:number;z:number},offset:{x:number;y:number;z:number}):void;/** Placed models, for evidence shots. */instances():{model:string;siteId:string;x:number;y:number;z:number}[];/** Hides or shows everything this module draws, to measure what it costs. */show(visible:boolean):void}
+export interface WorksProbe {force(industryId:string,mode:ForcedWork):boolean;sites():WorksSiteReport[];diagnostics():WorksDiagnostics;/** Aims the camera at a point from an offset in metres. */look(target:{x:number;y:number;z:number},offset:{x:number;y:number;z:number}):void;/** Placed models, for evidence shots. */instances():{model:string;siteId:string;x:number;y:number;z:number}[];/** How every building was seated, and the brooks. */grounds():WorksGround[];brooks():Brook[];/** Hides or shows everything this module draws, to measure what it costs. */show(visible:boolean):void}
 
 /** A building plot as the settlement placement emits it. */
 export interface LegacyPlot {id:string;assetId:string;x:number;z:number;townId:string|null;composition?:string;footprintRadiusM:number;scale:number}
-interface ModelInfo {anchors:WorksAnchors;emitters:{at:readonly [number,number,number];kind:SmokeEmitter['kind']}[]}
+interface ModelInfo {anchors:WorksAnchors;/** Empties that lie on a floor or platform of the model. */supported:Set<string>;emitters:{at:readonly [number,number,number];kind:SmokeEmitter['kind']}[]}
 interface Slot {readonly instance:WorksInstance;readonly index:number;readonly batches:ModelBatches;readonly matrix:THREE.Matrix4;readonly position:THREE.Vector3;/** World bounds of this instance with room for its moving parts. */readonly bounds:THREE.Sphere;lod:0|1|-1}
 interface ModelBatches {readonly model:string;readonly near:WorkBatch;readonly far:WorkBatch;readonly instances:WorkInstances;readonly slots:Slot[];readonly triangles:[number,number]}
 interface Site {readonly id:string;readonly industryId:string|null;readonly slots:Slot[];readonly emitters:SmokeEmitter[];readonly fills:WorksFill[];signature:string;status:WorkStatus|null;variant:string}
@@ -79,10 +81,10 @@ export class WorksRenderer {
   private readonly smoke:WorkSmoke;
   private readonly info=new Map<string,ModelInfo>();
   private readonly forced=new Map<string,ForcedWork>();
-  private plan:WorksPlan={instances:[],yards:[],footprints:[],drawn:[],skipped:[]};
+  private plan:WorksPlan={instances:[],grounds:[],footprints:[],brooks:[],drawn:[],skipped:[]};
   private batches:ModelBatches[]=[];
   private sites:Site[]=[];
-  private yards:THREE.Mesh|null=null;
+  private ground:THREE.Mesh|null=null;private brook:THREE.Mesh|null=null;
   private state:Readonly<GameState>|null=null;
   private workTimeS=0;private lastSimS=Number.NaN;private lastVisualS=Number.NaN;
   private lastStateS=-Infinity;private lastSmokeS=-Infinity;private wallS=0;
@@ -103,9 +105,10 @@ export class WorksRenderer {
     const anchors:Record<string,readonly [number,number,number]>={},emitters:ModelInfo['emitters']=[],point=new THREE.Vector3();
     root.traverse(object=>{
       if(object instanceof THREE.Mesh||object.children.length>0||!object.name)return;object.getWorldPosition(point);const at=[point.x,point.y,point.z] as const;anchors[object.name]=at;
-      if(object.name.startsWith('smoke_origin'))emitters.push({at:chimneyTop(root,point),kind:'smoke'});else if(object.name.startsWith('steam_origin'))emitters.push({at,kind:'steam'});else if(/^lamp(_\d+)?$/.test(object.name)&&id.includes('quay'))emitters.push({at,kind:'lamp'});
+      // The empties sit on their stacks, pipes and vents since the art audit; nothing is snapped any more.
+      if(object.name.startsWith('smoke_origin'))emitters.push({at,kind:'smoke'});else if(object.name.startsWith('steam_origin'))emitters.push({at,kind:'steam'});else if(/^lamp(_\d+)?$/.test(object.name)&&id.includes('quay'))emitters.push({at,kind:'lamp'});
     });
-    this.info.set(id,{anchors,emitters});
+    this.info.set(id,{anchors,supported:supportedAnchors(root,anchors),emitters});
   }
 
   /** Plans the sites for a state. FjordRenderer calls this before it places the settlement
@@ -114,21 +117,18 @@ export class WorksRenderer {
     this.state=state;const started=performance.now();
     // Stand-in buildings of the older placement are no obstacle: they go when the site is drawn.
     const obstacles=plots.filter(plot=>!isLegacyIndustryPlot(plot,state)).map(plot=>({x:plot.x,z:plot.z,radiusM:plot.footprintRadiusM*plot.scale}));
-    this.plan=planWorks({terrain:this.context.terrain,state,region:this.context.region,year:currentYear(state),level:industry=>industryLevel(state,industry),anchors:model=>this.context.assetLevels.has(model)?this.info.get(model)?.anchors:undefined,obstacles});
-    this.yardList=null;this.planMs=performance.now()-started;return this.plan;
+    this.plan=planWorks({terrain:this.context.terrain,state,region:this.context.region,year:currentYear(state),level:industry=>industryLevel(state,industry),anchors:model=>this.context.assetLevels.has(model)?this.info.get(model)?.anchors:undefined,supported:(model,anchor)=>this.info.get(model)?.supported.has(anchor)??false,obstacles});
+    this.groundList=null;this.planMs=performance.now()-started;return this.plan;
   }
-  /** True where a yard or quay lies: FjordRenderer plants no tree there. */
+  /** True on the ground of a works building, a quay or a brook: FjordRenderer plants no tree there. */
   covers(x:number,z:number,marginM:number):boolean {return coveredByWorks(this.plan,x,z,marginM);}
   /** True for a building of the older placement that this module replaces. */
   replaces(plot:LegacyPlot):boolean {return this.state!==null&&isLegacyIndustryPlot(plot,this.state,this.plan.drawn);}
-  /** Ground the yards and quays occupy, in the shape the settlement code expects of a building plot. */
-  yardPlots():{id:string;assetId:string;townId:null;composition:'industry';x:number;y:number;z:number;rotationY:number;scale:number;footprintRadiusM:number}[] {
-    if(this.yardList)return this.yardList;return this.yardList=this.computeYardPlots();
+  /** Ground the works, quays and brooks occupy, in the shape the settlement code expects of a building plot. */
+  groundPlots():{id:string;assetId:string;townId:null;composition:'industry';x:number;y:number;z:number;rotationY:number;scale:number;footprintRadiusM:number}[] {
+    return this.groundList??=this.plan.footprints.map((item,index)=>({id:`works-ground:${index}`,assetId:'works-ground',townId:null,composition:'industry' as const,x:item.x,y:item.y,z:item.z,rotationY:item.yaw,scale:1,footprintRadiusM:item.radiusM}));
   }
-  private yardList:ReturnType<WorksRenderer['computeYardPlots']>|null=null;
-  private computeYardPlots():{id:string;assetId:string;townId:null;composition:'industry';x:number;y:number;z:number;rotationY:number;scale:number;footprintRadiusM:number}[] {
-    return this.plan.footprints.map((item,index)=>({id:`works-yard:${index}`,assetId:'works-yard',townId:null,composition:'industry' as const,x:item.x,y:item.y,z:item.z,rotationY:item.yaw,scale:1,footprintRadiusM:item.radiusM}));
-  }
+  private groundList:ReturnType<WorksRenderer['groundPlots']>|null=null;
 
   /** Builds the meshes of the last plan. `paths` keeps props on open ground off the village roads. */
   build(state:Readonly<GameState>,paths:Readonly<Pick<SettlementAccess,'paths'>>):void {
@@ -138,7 +138,7 @@ export class WorksRenderer {
     for(const batches of this.batches)for(const slot of batches.slots){const {a,b}=batches.instances;kept.set(keyOf(slot),[a.getX(slot.index),a.getY(slot.index),a.getZ(slot.index),b.getX(slot.index),b.getY(slot.index),b.getZ(slot.index)]);}
     ordinal.clear();this.release();this.state=state;this.stale=false;
     const onRoad=(x:number,z:number)=>paths.paths.some(path=>path.points.some((point,index)=>{if(index===0)return false;const a=path.points[index-1]!,dx=point.x-a.x,dz=point.z-a.z,length=dx*dx+dz*dz,t=length===0?0:Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/length));return Math.hypot(x-a.x-dx*t,z-a.z-dz*t)<path.width/2+2;}));
-    const placed=this.plan.instances.filter(item=>this.context.assetLevels.has(item.model)&&!(item.onTerrain&&onRoad(item.x,item.z)));
+    const placed=this.plan.instances.filter(item=>this.context.assetLevels.has(item.model)&&!(item.loose&&onRoad(item.x,item.z)));
     const byModel=new Map<string,WorksInstance[]>();for(const item of placed){const list=byModel.get(item.model);if(list)list.push(item);else byModel.set(item.model,[item]);}
     const sites=new Map<string,Site>(),dummy=new THREE.Object3D(),year=currentYear(state);
     const siteOf=(id:string):Site=>{
@@ -172,7 +172,9 @@ export class WorksRenderer {
       }
       this.batches.push(batches);
     }
-    this.sites=[...sites.values()];this.yards=this.buildYards(this.plan.yards);if(this.yards)this.group.add(this.yards);
+    this.sites=[...sites.values()];
+    const meshes=buildWorksGround(this.plan.grounds,this.plan.brooks,this.context.terrain,{ground:this.context.groundColor,soil:this.context.soilColor},this.context.shared,this.uniforms);
+    this.ground=meshes.decal;this.brook=meshes.water;if(this.ground)this.group.add(this.ground);if(this.brook)this.group.add(this.brook);
     this.smoke.setEmitters(this.sites.flatMap(site=>site.emitters));
     this.syncState(true);
     if(kept.size){
@@ -255,53 +257,8 @@ export class WorksRenderer {
     }
   }
 
-  /** One mesh for every yard: trodden ground a hand above the highest ground under it, a grassy
-   * rim, and a bank down to the terrain. The outline is rounded and a little uneven, so it
-   * reads as worn ground and not as a slab. */
-  private buildYards(yards:readonly WorksYard[]):THREE.Mesh|null {
-    if(!yards.length)return null;
-    const {terrain}=this.context,positions:number[]=[],colours:number[]=[],index:number[]=[];
-    const grass=new THREE.Color(this.context.groundColor).lerp(new THREE.Color('#7b7440'),.35),worn=new THREE.Color(this.context.soilColor).lerp(new THREE.Color('#7d776b'),.4),rim=worn.clone().lerp(grass,.6);
-    const clampX=(x:number)=>Math.max(0,Math.min(terrain.widthM,x)),clampZ=(z:number)=>Math.max(0,Math.min(terrain.depthM,z)),hash=(a:number,b:number)=>((Math.sin(a*12.9898+b*78.233)*43758.5453)%1+1)%1;
-    const push=(x:number,y:number,z:number,colour:THREE.Color)=>{positions.push(x,y,z);colours.push(colour.r,colour.g,colour.b);return positions.length/3-1;};
-    for(const yard of yards){
-      const cos=Math.cos(yard.yaw),sin=Math.sin(yard.yaw),world=(lx:number,lz:number):[number,number]=>[yard.x+lx*cos+lz*sin,yard.z-lx*sin+lz*cos];
-      // A rounded rectangle walked once, a point every 4 m or so, each nudged in or out by up to 0.8 m.
-      const radius=Math.min(6,yard.halfX*.35,yard.halfZ*.35),outline:{lx:number;lz:number;nx:number;nz:number}[]=[];
-      const side=(ax:number,az:number,bx:number,bz:number,nx:number,nz:number)=>{const steps=Math.max(1,Math.round(Math.hypot(bx-ax,bz-az)/4));for(let i=0;i<steps;i++)outline.push({lx:ax+(bx-ax)*i/steps,lz:az+(bz-az)*i/steps,nx,nz});};
-      const arc=(cx:number,cz:number,from:number)=>{for(let i=0;i<4;i++){const angle=from+i/4*Math.PI/2;outline.push({lx:cx+Math.cos(angle)*radius,lz:cz+Math.sin(angle)*radius,nx:Math.cos(angle),nz:Math.sin(angle)});}};
-      const hx=yard.halfX,hz=yard.halfZ;
-      side(-hx+radius,-hz,hx-radius,-hz,0,-1);arc(hx-radius,-hz+radius,-Math.PI/2);side(hx,-hz+radius,hx,hz-radius,1,0);arc(hx-radius,hz-radius,0);
-      side(hx-radius,hz,-hx+radius,hz,0,1);arc(-hx+radius,hz-radius,Math.PI/2);side(-hx,hz-radius,-hx,-hz+radius,-1,0);arc(-hx+radius,-hz+radius,Math.PI);
-      const centre=push(yard.x,yard.y,yard.z,worn);
-      const rings=outline.map((point,at)=>{
-        const nudge=(hash(yard.x+at*1.7,yard.z-at*.9)-.5)*1.6,ex=point.lx+point.nx*nudge,ez=point.lz+point.nz*nudge;
-        let reach=1,ground=yard.y;
-        for(let pass=0;pass<3;pass++){const [x,z]=world(ex+point.nx*reach,ez+point.nz*reach);ground=terrain.sample(clampX(x),clampZ(z)).elevationM;reach=1+Math.max(0,yard.y-ground)*1.7;}
-        const [ix,iz]=world(ex-point.nx*3,ez-point.nz*3),[tx,tz]=world(ex,ez),[bx,bz]=world(ex+point.nx*reach,ez+point.nz*reach);
-        return {inner:push(ix,yard.y,iz,worn),edge:push(tx,yard.y,tz,rim),foot:push(clampX(bx),Math.min(yard.y,ground)-.35,clampZ(bz),grass)};
-      });
-      for(let i=0;i<rings.length;i++){
-        const a=rings[i]!,b=rings[(i+1)%rings.length]!;
-        index.push(centre,b.inner,a.inner,a.inner,b.inner,a.edge,b.inner,b.edge,a.edge,a.edge,b.edge,a.foot,b.edge,b.foot,a.foot);
-      }
-    }
-    const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));geometry.setIndex(index);geometry.computeVertexNormals();
-    const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});material.name='works-yard';
-    // Grain without a texture: two octaves of value noise over the world position.
-    material.onBeforeCompile=shader=>{
-      shader.vertexShader=shader.vertexShader.replace('void main() {','varying vec2 vRfYard;\nvoid main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n\tvRfYard=(modelMatrix*vec4(transformed,1.0)).xz;');
-      shader.fragmentShader=shader.fragmentShader.replace('void main() {',`varying vec2 vRfYard;
-float rfYardHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float rfYardNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(rfYardHash(i),rfYardHash(i+vec2(1.0,0.0)),f.x),mix(rfYardHash(i+vec2(0.0,1.0)),rfYardHash(i+vec2(1.0,1.0)),f.x),f.y);}
-void main() {`).replace('#include <color_fragment>','#include <color_fragment>\n\tdiffuseColor.rgb*=.7+.34*rfYardNoise(vRfYard*.22)+.24*rfYardNoise(vRfYard*1.9)+.1*rfYardNoise(vRfYard*7.0);');
-    };
-    material.customProgramCacheKey=()=>'rf-works-yard-v1';
-    const mesh=new THREE.Mesh(geometry,material);mesh.name='works-yards';mesh.receiveShadow=true;mesh.castShadow=false;mesh.matrixAutoUpdate=false;mesh.userData.noReflection=true;return mesh;
-  }
-
   diagnostics():WorksDiagnostics {
-    let animated=0,calls=(this.yards?1:0)+(this.smoke.mesh.visible?1:0),triangles=this.yards?triangleCount(this.yards.geometry):0,writes=this.smoke.writes;
+    let animated=0,calls=(this.ground?1:0)+(this.brook?1:0)+(this.smoke.mesh.visible?1:0),triangles=(this.ground?triangleCount(this.ground.geometry):0)+(this.brook?triangleCount(this.brook.geometry):0),writes=this.smoke.writes;
     for(const batches of this.batches){
       writes+=batches.instances.writes;
       for(const [lod,batch] of [batches.near,batches.far].entries())if(batch.mesh.visible){calls++;triangles+=batches.triangles[lod as 0|1]*batch.mesh.count;}
@@ -323,13 +280,14 @@ void main() {`).replace('#include <color_fragment>','#include <color_fragment>\n
   }
   private attachProbe():void {
     const probe=(globalThis as {__railProbe?:{works?:WorksProbe}}).__railProbe;if(!probe)return;this.probed=true;
-    this.probe={force:(id,mode)=>this.force(id,mode),sites:()=>this.siteReports(),diagnostics:()=>this.diagnostics(),look:(target,offset)=>{this.context.controlsTarget().set(target.x,target.y,target.z);this.context.camera.position.set(target.x+offset.x,target.y+offset.y,target.z+offset.z);},show:visible=>{this.group.visible=visible;},instances:()=>this.batches.flatMap(item=>item.slots.map(slot=>({model:item.model,siteId:slot.instance.siteId,x:slot.position.x,y:slot.position.y,z:slot.position.z})))};probe.works=this.probe;
+    this.probe={force:(id,mode)=>this.force(id,mode),sites:()=>this.siteReports(),diagnostics:()=>this.diagnostics(),look:(target,offset)=>{this.context.controlsTarget().set(target.x,target.y,target.z);this.context.camera.position.set(target.x+offset.x,target.y+offset.y,target.z+offset.z);},show:visible=>{this.group.visible=visible;},grounds:()=>[...this.plan.grounds],brooks:()=>[...this.plan.brooks],instances:()=>this.batches.flatMap(item=>item.slots.map(slot=>({model:item.model,siteId:slot.instance.siteId,x:slot.position.x,y:slot.position.y,z:slot.position.z})))};probe.works=this.probe;
   }
 
   private release():void {
     for(const batches of this.batches){this.group.remove(batches.near.mesh,batches.far.mesh);batches.near.dispose();batches.far.dispose();}
     this.batches=[];this.sites=[];
-    if(this.yards){this.group.remove(this.yards);this.yards.geometry.dispose();(this.yards.material as THREE.Material).dispose();this.yards=null;}
+    for(const mesh of [this.ground,this.brook])if(mesh){this.group.remove(mesh);mesh.geometry.dispose();(mesh.material as THREE.Material).dispose();}
+    this.ground=this.brook=null;
     this.smoke.setEmitters([]);this.smoke.refresh(this.context.controlsTarget(),0,this.workTimeS);
   }
   dispose():void {
@@ -340,18 +298,22 @@ void main() {`).replace('#include <color_fragment>','#include <color_fragment>\n
 
 const triangleCount=(geometry:THREE.BufferGeometry):number=>(geometry.index?.count??geometry.getAttribute('position').count)/3;
 
-/** Where the smoke of a `smoke_origin` leaves the model. Two delivered models carry the empty
- * metres beside their chimney, hanging in the air; there the nearest high point of the mesh is
- * taken instead: the highest vertex within 12 m that is no more than 3 m lower. */
-function chimneyTop(root:THREE.Object3D,origin:THREE.Vector3):readonly [number,number,number] {
-  let below=-Infinity,found=false;const vertex=new THREE.Vector3(),best=new THREE.Vector3(0,-Infinity,0);
+/** The empties of a model that lie on one of its floors, decks or platforms: an upward face passes
+ * under the empty within a hand of its height. A man placed there stands on the building; at every
+ * other empty he stands on the natural ground, which on a slope lies below the floor. */
+function supportedAnchors(root:THREE.Object3D,anchors:WorksAnchors):Set<string> {
+  const names=Object.keys(anchors).filter(name=>/^(worker|crane)_\d+$/.test(name)),found=new Set<string>();if(!names.length)return found;
+  const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
   root.traverse(object=>{
-    if(!(object instanceof THREE.Mesh))return;const positions=object.geometry.getAttribute('position');
-    for(let index=0;index<positions.count;index++){
-      vertex.fromBufferAttribute(positions,index).applyMatrix4(object.matrixWorld);const flat=Math.hypot(vertex.x-origin.x,vertex.z-origin.z);
-      if(flat<1.5)below=Math.max(below,vertex.y);
-      if(flat<12&&vertex.y>=origin.y-3&&vertex.y>best.y){best.copy(vertex);found=true;}
+    if(!(object instanceof THREE.Mesh)||found.size===names.length)return;const positions=object.geometry.getAttribute('position'),index=object.geometry.getIndex(),count=index?index.count:positions.count;
+    for(let at=0;at<count;at+=3){
+      a.fromBufferAttribute(positions,index?index.getX(at):at).applyMatrix4(object.matrixWorld);b.fromBufferAttribute(positions,index?index.getX(at+1):at+1).applyMatrix4(object.matrixWorld);c.fromBufferAttribute(positions,index?index.getX(at+2):at+2).applyMatrix4(object.matrixWorld);
+      const area=(b.z-c.z)*(a.x-c.x)+(c.x-b.x)*(a.z-c.z);if(Math.abs(area)<1e-6)continue;
+      for(const name of names){
+        if(found.has(name))continue;const [x,y,z]=anchors[name]!,u=((b.z-c.z)*(x-c.x)+(c.x-b.x)*(z-c.z))/area,v=((c.z-a.z)*(x-c.x)+(a.x-c.x)*(z-c.z))/area,w=1-u-v;
+        if(u<0||v<0||w<0)continue;const height=u*a.y+v*b.y+w*c.y;if(height<=y+.12&&height>=y-.3)found.add(name);
+      }
     }
   });
-  return origin.y-below<=2||!found?[origin.x,origin.y,origin.z]:[best.x,best.y+.3,best.z];
+  return found;
 }

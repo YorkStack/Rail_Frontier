@@ -14,7 +14,11 @@ import {campaignContentRegistry} from '../src/content/registry.js';
 import {currentYear} from '../src/simulation/calendar.js';
 import {townPlotPlan} from '../src/rendering/town/plots.js';
 import {worksModels,worksRegisteredOnly,worksSiteFor,worksSites,worksVariant,type WorksRegion} from '../src/rendering/works/works-catalogue.js';
-import {coveredByWorks,isLegacyIndustryPlot,planWorks,yardLevel,WATER_SURFACE_M,type WorksAnchors} from '../src/rendering/works/works-placement.js';
+import {coveredByWorks,isLegacyIndustryPlot,planWorks,WATER_SURFACE_M,type WorksAnchors} from '../src/rendering/works/works-placement.js';
+import {FLOOR_BURY_M,SITE_RADIUS_M,SITE_SLACK_M,SITE_WIDE_RADIUS_M,SKIRT_REACH_M,fitFootprint,seatHeight,siteCandidates,turned} from '../src/rendering/works/works-siting.js';
+import {BROOK_LIFT_M,BROOK_LIMITS,CULVERT_WATER_M,MILL_RACE_AT,POND_RIM_M,TAILRACE_WATER_M,deriveHeadwater,deriveTailwater,millRaceJoint,type BrookWorld} from '../src/rendering/works/brook.js';
+import {TRACK_CLEARANCE_M} from '../src/rendering/realism/blocked-ground.js';
+import {compileGraph} from '../src/rail/graph.js';
 import {fillBucket,workFill,workSignature,workStatus} from '../src/rendering/works/works-state.js';
 import {WORK_RAMP_S,WORK_STATE_S,WorkInstances,hasWorkMotion,patchWorkFragment,patchWorkVertex,workLocalTime,type WorkUniforms} from '../src/rendering/works/work-motion.js';
 
@@ -32,7 +36,7 @@ const industry=(definitionId:string,inventory:Industry['inventory'],x=1000,z=100
 test('every works model of the packs is either placed by the catalogue or registered with a reason',()=>{
   const placed=new Set(worksModels()),seen=new Set<string>();
   for(const region of [...regions,'arizona']){
-    for(const [id,path] of packIds(region)){if(!path.includes('/works/'))continue;seen.add(id);assert.ok(placed.has(id)||id in worksRegisteredOnly,`${id} is neither placed nor registered`);}
+    for(const [id,path] of packIds(region)){if(!path.includes('/works/')&&!path.includes('/yard/'))continue;seen.add(id);assert.ok(placed.has(id)||id in worksRegisteredOnly,`${id} is neither placed nor registered`);}
   }
   for(const id of placed)assert.ok(seen.has(id),`${id} is in no pack`);
   for(const id of Object.keys(worksRegisteredOnly))assert.ok(!placed.has(id),`${id} is listed as waiting but the catalogue places it`);
@@ -45,7 +49,8 @@ test('a site uses only models of its region, and every anchor it names exists in
       for(const variant of group.main)assert.ok(pack.has(variant.model),`${region} lacks ${variant.model}`);
       const main=await anchorsOf(pack.get(group.main[0]!.model)!);
       if(group.ground==='land')assert.ok(main.rail_side,`${group.main[0]!.model} has no rail side`);else assert.ok(main.waterline&&group.water,`${group.main[0]!.model} has no waterline`);
-      assert.ok(group.yardM===undefined||group.yardM[0]>=group.halfM[0]&&group.yardM[1]>=group.halfM[1],`${group.main[0]!.model} is larger than its yard`);
+      for(const variant of group.main)if(variant.stream){assert.ok(pack.has(variant.stream.race),`${region} lacks ${variant.stream.race}`);const mill=await anchorsOf(pack.get(variant.model)!),race=await anchorsOf(pack.get(variant.stream.race)!);assert.ok(mill.stream_in&&mill.stream_out&&race.stream_in&&race.stream_out,`${variant.model} and its race need stream_in and stream_out`);}
+      for(const annex of group.annexes??[]){assert.ok(pack.has(annex.model),`${region} lacks ${annex.model}`);assert.ok((await anchorsOf(pack.get(annex.model)!)).rail_side,`${annex.model} has no rail side`);}
       for(const prop of group.props){
         assert.ok(pack.has(prop.model),`${region} lacks ${prop.model}`);
         if(prop.anchor)for(const variant of group.main)assert.ok((await anchorsOf(pack.get(variant.model)!))[prop.anchor],`${variant.model} has no ${prop.anchor}`);
@@ -121,21 +126,56 @@ const flatAnchors:Record<string,WorksAnchors>={
 const flatWorld=(industries:Industry[],edges:unknown[]=[],nodes:unknown[]=[],obstacles:{x:number;z:number;radiusM:number}[]=[])=>({terrain:flat,region:'tyne' as const,year:1900,level:()=>1,anchors:(model:string)=>flatAnchors[model],obstacles,
   state:{industries,towns:[{id:'town:1',position:{x:1400,y:6,z:700}}],stations:[],railway:{nodes,edges,revision:1}} as unknown as GameState});
 
-test('a yard faces the railway, keeps clear of it and of houses, and stands on its ground',()=>{
+test('a site faces the railway, keeps clear of it and of houses, and stands on its ground',()=>{
   const mine=industry('coal-mine',{}),alone=planWorks(flatWorld([mine]));assert.deepEqual(alone,planWorks(flatWorld([mine])));
   assert.deepEqual(alone.drawn,[mine.id]);assert.deepEqual(alone.skipped,[]);
-  const yard=alone.yards[0]!,main=alone.instances.find(item=>item.role==='main')!;assert.equal(main.model,'tyne-colliery-1900-1');assert.ok(Math.abs(yard.y-6.12)<1e-9&&main.y===yard.y);
+  const ground=alone.grounds[0]!,main=alone.instances.find(item=>item.role==='main')!;assert.equal(main.model,'tyne-colliery-1900-1');
+  // Level ground: the floor lies on it, at the industry's own position. Nothing is raised.
+  assert.equal(main.y,6);assert.equal(ground.y,6);assert.equal(ground.offsetM,0);assert.equal(ground.reliefM,0);assert.ok(ground.withinTolerance);
   // Without a railway the rail side looks toward the town, north-east of the mine.
-  assert.ok(Math.abs(yard.yaw-Math.atan2(400,-300))<1e-9);
+  assert.ok(Math.abs(ground.yaw-Math.atan2(400,-300))<1e-9);assert.ok(ground.railTurn<1e-9);
   assert.equal(alone.instances.filter(item=>item.model==='shared-stockpile-bulk').length,2);assert.ok(alone.instances.filter(item=>item.role==='figure').length===2);
-  assert.ok(coveredByWorks(alone,yard.x,yard.z)&&!coveredByWorks(alone,yard.x+90,yard.z));
-  // A track straight through the site: the yard moves aside and turns its rail side to it.
+  assert.ok(coveredByWorks(alone,ground.x,ground.z)&&!coveredByWorks(alone,ground.x+90,ground.z));
+  // A track straight through the site: the site moves aside and turns its rail side to it.
   const track={id:'edge:1',from:'node:1',to:'node:2',speedLimitMps:20,curve:{p0:{x:1000,y:6,z:600},p1:{x:1000,y:6,z:860},p2:{x:1000,y:6,z:1140},p3:{x:1000,y:6,z:1400}}};
-  const railed=planWorks(flatWorld([mine],[track],[{id:'node:1',position:track.curve.p0},{id:'node:2',position:track.curve.p3}])),moved=railed.yards[0]!;
-  assert.ok(Math.abs(moved.x-1000)-moved.halfZ>=5.9,'yard clear of the formation');assert.ok(Math.abs(Math.sin(moved.yaw))>.99&&Math.sign(Math.sin(moved.yaw))===Math.sign(1000-moved.x),'rail side toward the track');
-  const blocked=planWorks(flatWorld([mine],[],[],[{x:1000,z:1000,radiusM:9}])),shifted=blocked.yards[0]!,local={x:(1000-shifted.x)*Math.cos(-shifted.yaw)+(1000-shifted.z)*Math.sin(-shifted.yaw),z:-(1000-shifted.x)*Math.sin(-shifted.yaw)+(1000-shifted.z)*Math.cos(-shifted.yaw)};
-  assert.ok(Math.abs(local.x)>=shifted.halfX+9||Math.abs(local.z)>=shifted.halfZ+9,'yard clear of the house');
-  assert.equal(yardLevel(10,12),12.12);assert.equal(yardLevel(10,20),10+3+3.5+.12);
+  const railed=planWorks(flatWorld([mine],[track],[{id:'node:1',position:track.curve.p0},{id:'node:2',position:track.curve.p3}])),moved=railed.grounds[0]!;
+  assert.ok(Math.abs(moved.x-1000)-moved.halfZ>=5.9,'site clear of the formation');assert.ok(Math.abs(Math.sin(moved.yaw))>.99&&Math.sign(Math.sin(moved.yaw))===Math.sign(1000-moved.x),'rail side toward the track');assert.ok(moved.railTurn<.2);
+  const blocked=planWorks(flatWorld([mine],[],[],[{x:1000,z:1000,radiusM:9}])),shifted=blocked.grounds[0]!,local=turned(-shifted.yaw,1000-shifted.x,1000-shifted.z);
+  assert.ok(Math.abs(local.x)>=shifted.halfX+9||Math.abs(local.z)>=shifted.halfZ+9,'site clear of the house');
+});
+
+test('a building is seated on its skirt: just below the highest ground, never above the reach of the lowest',()=>{
+  assert.equal(seatHeight(10,10),10);assert.ok(Math.abs(seatHeight(10,10.4)-10.3)<1e-9);assert.ok(Math.abs(seatHeight(10,11.5)-(11.5-FLOOR_BURY_M))<1e-9);
+  assert.equal(seatHeight(10,14),10+SKIRT_REACH_M,'beyond the skirt the low side wins');
+  // A plane that falls 5 % toward +z of a model turned to face down the slope (+x).
+  const plane=(x:number,_z:number)=>50-x*.05,yaw=Math.PI/2,fit=fitFootprint(plane,{x:200,z:300,yaw,halfX:12,halfZ:10},.08);
+  assert.ok(Math.abs(fit.slopeZ-.05)<1e-9&&Math.abs(fit.slopeX)<1e-9);assert.ok(Math.abs(fit.top-fit.low-1)<1e-9);assert.ok(fit.ok&&fit.excessM===0&&fit.buriedM===0);
+  assert.ok(fit.y<=fit.top&&fit.y>=fit.top-FLOOR_BURY_M&&fit.y<=fit.low+SKIRT_REACH_M);
+  // The same ground under a model that takes 3 %: 2 % too steep over its 20 m of depth.
+  const steep=fitFootprint(plane,{x:200,z:300,yaw,halfX:12,halfZ:10},.03);assert.ok(!steep.ok);assert.ok(Math.abs(steep.excessM-.4)<1e-9);
+  // Across the slope it takes half: turned by a quarter the same ground is too steep for 8 %.
+  const across=fitFootprint(plane,{x:200,z:300,yaw:0,halfX:12,halfZ:10},.08);assert.ok(Math.abs(across.slopeX+.05)<1e-9||Math.abs(across.slopeX-.05)<1e-9);assert.ok(Math.abs(across.excessM-.24)<1e-9&&across.ok,'24 cm over, within the slack');
+  // A mine counts only the ground in front of its rock face.
+  const face=fitFootprint((x,_z)=>x<200?50:50+(x-200)*.5,{x:200,z:300,yaw:-Math.PI/2,halfX:12,halfZ:10,fromZ:0},.03);assert.ok(face.ok&&face.top===50);
+  const spots=siteCandidates(1000,2000);assert.deepEqual(spots[0],{x:1000,z:2000,distanceM:0});assert.ok(spots.every((spot,index)=>spot.distanceM<=SITE_RADIUS_M&&(index===0||spot.distanceM>=spots[index-1]!.distanceM)));assert.deepEqual(spots,siteCandidates(1000,2000));
+});
+
+// A valley side: level at 20 m west of x = 1000, rising at 12 % east of it.
+const hillside=new Heightfield(81,81,25,Float64Array.from({length:81*81},(_,i)=>20+Math.max(0,(i%81)*25-1000)*.12),null);
+test('on a slope the search finds ground the skirt can take, and every pile stands on the ground under it',()=>{
+  const mine=industry('coal-mine',{},1100,1000),world={...flatWorld([mine]),terrain:hillside},plan=planWorks(world);assert.deepEqual(plan,planWorks(world));assert.deepEqual(plan.skipped,[]);
+  const ground=plan.grounds[0]!,main=plan.instances.find(item=>item.role==='main')!,height=(x:number,z:number)=>hillside.sample(x,z).elevationM;
+  // At the industry itself the footprint would span 6 m of height; the site moves to where it spans less than the skirt.
+  assert.ok(fitFootprint(height,{x:1100,z:1000,yaw:ground.yaw,halfX:25,halfZ:27},.04).excessM>3);
+  assert.ok(ground.withinTolerance&&ground.reliefM<=SKIRT_REACH_M+SITE_SLACK_M&&ground.buriedM<=SITE_SLACK_M,`relief ${ground.reliefM}`);assert.ok(ground.offsetM>0&&ground.offsetM<=SITE_RADIUS_M);
+  // Never floating, never buried: the floor lies between the highest ground and the reach of the skirt above the lowest.
+  let low=Infinity,top=-Infinity;for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){const at=turned(ground.yaw,i/4*ground.halfX,j/4*ground.halfZ),h=height(ground.x+at.x,ground.z+at.z);low=Math.min(low,h);top=Math.max(top,h);}
+  assert.ok(main.y<=low+SKIRT_REACH_M+1e-9&&main.y>=top-FLOOR_BURY_M-SITE_SLACK_M-1e-9,`floor ${main.y} over ground ${low} to ${top}`);
+  const piles=plan.instances.filter(item=>item.model==='shared-stockpile-bulk');assert.equal(piles.length,2);
+  for(const item of plan.instances.filter(entry=>entry.role!=='main'))assert.equal(item.y,height(item.x,item.z),`${item.model} stands on the ground`);
+  // Where nothing within reach is level enough, the site is still drawn, on the flattest ground there is, and says so.
+  const slope=new Heightfield(81,81,25,Float64Array.from({length:81*81},(_,i)=>20+(i%81)*25*.12),null),steep=planWorks({...flatWorld([industry('coal-mine',{},1000,1000)]),terrain:slope}).grounds[0]!;
+  assert.ok(!steep.withinTolerance&&steep.buriedM>1&&steep.offsetM<=SITE_WIDE_RADIUS_M);
 });
 
 test('a harbour goes to the bank: quay front in the water, ship afloat, staith out over it',()=>{
@@ -166,6 +206,90 @@ test('older stand-in buildings give way only where the catalogue draws the indus
   assert.equal(isLegacyIndustryPlot({id:'building:industry:other:1',assetId:'norway-timber-yard',x:0,z:0,townId:null,composition:'industry'},state,drawn),false);
 });
 
+// Anchors of the water mill, its race and the steam mill as the packs deliver them.
+const millAnchors:Record<string,WorksAnchors>={
+  'norway-sawmill-1900-1':{rail_side:[0,0,11.5],worker_1:[-9,0,6.2],worker_2:[4.6,0,7.4],stream_in:[8.75,2.72,-13.2],stream_out:[8.75,0,9.6]},'norway-mill-race-1900':{stream_in:[0,4.1,-9.1],stream_out:[0,2.72,8]},
+  'norway-sawmill-1900-2':{rail_side:[0,0,14],worker_1:[-12.6,0,6.6],worker_2:[8,0,7.6]},'shared-lumber-stack':{},'shared-forestry-log-pile':{},'shared-works-labourer':{},'shared-yard-porter':{}
+};
+// A valley floor that falls gently west into a lake (x < 700) and a hillside that rises east of x = 1000.
+const valley=new Heightfield(81,81,25,Float64Array.from({length:81*81},(_,i)=>{const x=(i%81)*25;return x<650?-4:x<700?-4+(x-650)*.56:x<=1000?24+(x-700)*.02:30+(x-1000)*.14;}),0);
+const millWorld=(terrain:Heightfield,edges:unknown[]=[],nodes:unknown[]=[])=>({terrain,region:'norway' as const,year:1900,level:()=>1,anchors:(model:string)=>millAnchors[model],
+  state:{industries:[industry('sawmill',{},1000,1000)],towns:[{id:'town:1',position:{x:800,y:26,z:1000}}],stations:[],railway:{nodes,edges,revision:1}} as unknown as GameState});
+
+test('the mill race stands where the audit puts it and its flume meets the mill',async()=>{
+  const pack=packIds('norway'),mill=await anchorsOf(pack.get('norway-sawmill-1900-1')!),race=await anchorsOf(pack.get('norway-mill-race-1900')!);
+  for(const yaw of [0,.7,-2.1,Math.PI/2]){
+    const origin={x:500,y:40,z:900,yaw},joint=millRaceJoint(origin,mill,race)!;
+    assert.ok(joint.gapM<.02,`race origin ${joint.raceLocal} against the audit's ${MILL_RACE_AT}`);assert.equal(joint.race.yaw,yaw);assert.ok(Math.abs(joint.race.y-origin.y)<.02,'race and mill share a floor level');
+    // The race's stream_out and the mill's stream_in are one point in the world.
+    const world=(at:{x:number;y:number;z:number;yaw:number},local:readonly [number,number,number])=>{const offset=turned(at.yaw,local[0],local[2]);return [at.x+offset.x,at.y+local[1],at.z+offset.z];};
+    const out=world(joint.race,race.stream_out!),into=world(origin,mill.stream_in!);assert.ok(Math.hypot(out[0]!-into[0]!,out[1]!-into[1]!,out[2]!-into[2]!)<1e-6);
+    // The brook ends in the culvert mouth behind the pond and starts again at the end of the tailrace.
+    const culvert=world(joint.race,race.stream_in!),outlet=world(origin,mill.stream_out!);
+    assert.ok(Math.hypot(joint.culvert.x-culvert[0]!,joint.culvert.z-culvert[2]!)<1e-6&&Math.abs(joint.culvert.y-(joint.race.y+CULVERT_WATER_M))<1e-9&&Math.abs(culvert[1]!-joint.culvert.y)<.2);
+    assert.ok(Math.hypot(joint.outlet.x-outlet[0]!,joint.outlet.z-outlet[2]!)<1e-6&&Math.abs(joint.outlet.y-(origin.y+TAILRACE_WATER_M))<1e-9);
+  }
+  assert.equal(millRaceJoint({x:0,y:0,z:0,yaw:0},{rail_side:[0,0,1]},race),null);
+});
+
+test('a brook runs downhill all the way: from its spring to the culvert, and from the tailrace to water or a pond',()=>{
+  // A cone-shaped hollow: the ground falls toward (0, 0) at 10 %, with a lake inside 60 m and a house in the way to the north.
+  const world:BrookWorld={ground:(x,z)=>Math.hypot(x,z)*.1,depth:(x,z)=>Math.hypot(x,z)<60?6-Math.hypot(x,z)*.1:-1,inside:(x,z)=>Math.abs(x)<900&&Math.abs(z)<900,blocked:(x,z)=>Math.hypot(x,z-150)<12};
+  const culvert={x:200,y:20+BROOK_LIFT_M,z:0},head=deriveHeadwater(world,culvert)!;assert.deepEqual(head,deriveHeadwater(world,culvert));
+  assert.deepEqual(head[head.length-1],{x:200,y:20+BROOK_LIFT_M,z:0});assert.ok(head.length*BROOK_LIMITS.stepM>=BROOK_LIMITS.minHeadM&&(head.length-1)*BROOK_LIMITS.stepM<=BROOK_LIMITS.maxHeadM);
+  for(let i=1;i<head.length;i++){assert.ok(head[i]!.y<head[i-1]!.y,'headwater falls at every step');assert.ok(Math.abs(Math.hypot(head[i]!.x-head[i-1]!.x,head[i]!.z-head[i-1]!.z)-BROOK_LIMITS.stepM)<1e-6);assert.ok(Math.abs(head[i]!.y-world.ground(head[i]!.x,head[i]!.z)-BROOK_LIFT_M)<1e-9,'on the ground');}
+  // A culvert 2 m above the ground: the brook leaves the ground 20 m up the hill and arrives in a launder.
+  const high=deriveHeadwater(world,{x:200,y:22+BROOK_LIFT_M,z:0})!,aloft=high.filter(point=>point.raisedM);assert.ok(aloft.length>=4&&aloft.length*BROOK_LIMITS.stepM<=BROOK_LIMITS.maxLaunderM+BROOK_LIMITS.stepM);
+  assert.ok(Math.abs(aloft[aloft.length-1]!.raisedM!-2)<1e-9&&aloft.every(point=>point.raisedM!<=BROOK_LIMITS.maxLaunderHeightM&&Math.abs(point.y-world.ground(point.x,point.z)-BROOK_LIFT_M-point.raisedM!)<1e-9));
+  for(let i=1;i<high.length;i++)assert.ok(high[i]!.y<high[i-1]!.y,'the launder falls toward the mill too');assert.ok(high.findIndex(point=>point.raisedM)===high.length-aloft.length,'the launder is the last stretch');
+  // Too high for trestles, ground above the arch, or no hill behind: no brook.
+  assert.equal(deriveHeadwater(world,{x:200,y:20+BROOK_LIFT_M+BROOK_LIMITS.maxLaunderHeightM+.1,z:0}),null);assert.equal(deriveHeadwater(world,{x:200,y:19.5,z:0}),null);
+  assert.equal(deriveHeadwater({...world,ground:()=>5},{x:200,y:5+BROOK_LIFT_M,z:0}),null);assert.equal(deriveHeadwater({...world,inside:(x,z)=>Math.hypot(x,z)<215},culvert),null,'a spring 15 m behind the mill is no brook');
+  // Downstream from (200, 0): into the lake.
+  const tail=deriveTailwater(world,{x:200,y:20.1,z:0},{x:-1,z:0})!;assert.equal(tail.end,'water');assert.equal(tail.pond,null);
+  for(let i=1;i<tail.points.length;i++)assert.ok(tail.points[i]!.y<=tail.points[i-1]!.y,'tailwater never rises');
+  const mouth=tail.points[tail.points.length-1]!;assert.ok(world.depth(mouth.x,mouth.z)>.15&&tail.points.slice(0,-1).every(point=>world.depth(point.x,point.z)<=.15));
+  // From the north the house stands in the way: the brook stops short of it in a pond that lies level on its ground.
+  const stopped=deriveTailwater(world,{x:0,y:30.1,z:300},{x:0,z:-1})!;assert.equal(stopped.end,'pond');assert.ok(stopped.pond&&stopped.points.every(point=>!world.blocked(point.x,point.z)));
+  for(let k=0;k<16;k++){const x=stopped.pond!.x+Math.cos(k)*stopped.pond!.radiusM,z=stopped.pond!.z+Math.sin(k)*stopped.pond!.radiusM;assert.ok(!world.blocked(x,z)&&stopped.pond!.y-world.ground(x,z)<=BROOK_LIFT_M+POND_RIM_M+.02,'the rim stands no more than a hand over the ground');}
+  const last=stopped.points[stopped.points.length-1]!;assert.ok(stopped.pond!.y===last.y&&stopped.pond!.x===last.x,'level with the brook that fills it');
+  // On ground that lies flat the water comes to rest at once.
+  const still=deriveTailwater({...world,ground:()=>5,depth:()=>-1},{x:0,y:5.1,z:0},{x:1,z:0})!;assert.equal(still.end,'pond');assert.ok(still.points.length<=2&&still.pond&&still.pond.y===5.1&&still.pond.radiusM===BROOK_LIMITS.pondRadiusM);
+  assert.equal(deriveTailwater(world,{x:0,y:15.1,z:150},{x:0,z:-1}),null,'no tailrace inside a house');
+});
+
+test('the water mill is built only where a brook reaches it; without water the steam mill stands there',()=>{
+  const world=millWorld(valley),plan=planWorks(world);assert.deepEqual(plan,planWorks(world));assert.deepEqual(plan.skipped,[]);
+  const height=(x:number,z:number)=>valley.sample(x,z).elevationM,mill=plan.instances.find(item=>item.model==='norway-sawmill-1900-1')!,race=plan.instances.find(item=>item.model==='norway-mill-race-1900')!,brook=plan.brooks[0]!;
+  assert.ok(mill&&race&&brook&&!plan.instances.some(item=>item.model==='norway-sawmill-1900-2'));assert.equal(plan.brooks.length,1);
+  const joint=millRaceJoint(mill,millAnchors[mill.model]!,millAnchors[race.model]!)!;assert.deepEqual({x:race.x,y:race.y,z:race.z,yaw:race.yaw},joint.race);assert.equal(race.role,'main');
+  const ground=plan.grounds.find(item=>item.model===mill.model)!;assert.ok(ground.withinTolerance&&ground.offsetM<=SITE_RADIUS_M&&ground.buriedM<=.3);
+  // The hill lies behind the mill, the rail side looks down the valley.
+  const back=turned(mill.yaw,0,-40),front=turned(mill.yaw,0,40);assert.ok(height(mill.x+back.x,mill.z+back.z)>mill.y+2&&height(mill.x+front.x,mill.z+front.z)<mill.y);
+  // Headwater: spring uphill, monotonic fall, last point in the culvert of the race at its water level.
+  const {head,tail}=brook,culvert=head[head.length-1]!;assert.ok(Math.hypot(culvert.x-joint.culvert.x,culvert.z-joint.culvert.z)<1e-9&&Math.abs(culvert.y-joint.culvert.y)<1e-9);
+  assert.ok(head[0]!.y-culvert.y>=BROOK_LIMITS.minRiseM);for(let i=1;i<head.length;i++)assert.ok(head[i]!.y<head[i-1]!.y);
+  for(const point of head)assert.ok(Math.abs(point.y-height(point.x,point.z)-BROOK_LIFT_M-(point.raisedM??0))<1e-9,'water lies on the ground or in the launder');
+  assert.ok(head.filter(point=>point.raisedM).length*BROOK_LIMITS.stepM<=BROOK_LIMITS.maxLaunderM+BROOK_LIMITS.stepM);
+  // Tailwater: from the tailrace of the mill down the valley into the lake.
+  assert.ok(Math.hypot(tail[0]!.x-joint.outlet.x,tail[0]!.z-joint.outlet.z)<1e-9&&Math.abs(tail[0]!.y-(mill.y+TAILRACE_WATER_M))<1e-9);assert.ok(tail[0]!.y<culvert.y-3,'the wheel has its head of water');
+  for(let i=1;i<tail.length;i++){assert.ok(tail[i]!.y<=tail[i-1]!.y);if(i<tail.length-1)assert.ok(tail[i]!.y>=height(tail[i]!.x,tail[i]!.z)+BROOK_LIFT_M-1e-9,'never under the ground');}
+  assert.equal(brook.end,'water');const mouth=tail[tail.length-1]!;assert.ok(height(mouth.x,mouth.z)<0);
+  // The course is ground the towns, trees and piles leave free; the log pile no longer lies in the tailrace.
+  for(const point of [...head,...tail].filter((_,index)=>index%2===0))assert.ok(coveredByWorks(plan,point.x,point.z));
+  for(const item of plan.instances.filter(entry=>entry.role==='prop'))for(const point of tail)assert.ok(Math.hypot(item.x-point.x,item.z-point.z)>3.5,`${item.model} stands in the tailrace`);
+  assert.equal(plan.instances.filter(item=>item.model==='shared-forestry-log-pile').length,1);assert.equal(plan.instances.filter(item=>item.model==='shared-lumber-stack').length,3);
+  // A railway across the valley floor: the brook has no culvert to pass under it, so it ends in a pond short of the clearance.
+  const track={id:'edge:1',from:'node:1',to:'node:2',speedLimitMps:20,curve:{p0:{x:880,y:27,z:400},p1:{x:880,y:27,z:800},p2:{x:880,y:27,z:1200},p3:{x:880,y:27,z:1600}}};
+  const railed=planWorks(millWorld(valley,[track],[{id:'node:1',position:track.curve.p0},{id:'node:2',position:track.curve.p3}])),dammed=railed.brooks[0]!;
+  assert.ok(dammed&&dammed.end==='pond'&&dammed.pond);for(const point of [...dammed.head,...dammed.tail])assert.ok(Math.abs(point.x-880)>TRACK_CLEARANCE_M+1,'no water inside the clearance of the track');
+  assert.ok(Math.abs(dammed.pond!.x-880)-dammed.pond!.radiusM>TRACK_CLEARANCE_M);assert.ok(dammed.tail.every(point=>point.x>880));
+  // Level country has no brook: the steam mill is built instead, at level 1, and no race.
+  const dry=planWorks(millWorld(new Heightfield(81,81,25,new Float64Array(81*81).fill(12),null)));
+  assert.deepEqual(dry.brooks,[]);assert.ok(dry.instances.some(item=>item.model==='norway-sawmill-1900-2')&&!dry.instances.some(item=>item.model==='norway-sawmill-1900-1'||item.model==='norway-mill-race-1900'));
+  assert.equal(dry.instances.filter(item=>item.model==='shared-forestry-log-pile').length,1);assert.deepEqual(dry.skipped,[]);
+});
+
 test('every industry with a model finds its ground in the three shipped regions',async()=>{
   const expected:Record<WorksRegion,string[]>={norway:['forest','sawmill'],rhine:['brickworks','coal-terminal','freight-port','iron-mine','steelworks'],tyne:['brickworks','coal-mine','freight-port','steelworks']};
   for(const region of regions){
@@ -178,10 +302,32 @@ test('every industry with a model finds its ground in the three shipped regions'
     assert.ok(plots.some(plot=>plot.assetId==='reserve'),`${region} plan has reserve plots`);assert.ok(plots.some(plot=>isLegacyIndustryPlot(plot,state)),`${region} plan has industry stand-ins`);
     const plan=planWorks({terrain,state,region,year:currentYear(state),level:()=>1,anchors:model=>anchors.get(model),obstacles});
     assert.deepEqual(plan.drawn.map(id=>state.industries.find(item=>item.id===id)!.definitionId).sort(),expected[region],region);assert.deepEqual(plan.skipped,[],region);
-    for(const yard of plan.yards){
-      const origin=state.industries.find(item=>item.id===yard.siteId)!.position;assert.ok(Math.hypot(yard.x-origin.x,yard.z-origin.z)<=160,`${region} yard stays at its industry`);
-      for(const plot of obstacles){const dx=plot.x-yard.x,dz=plot.z-yard.z,lx=dx*Math.cos(-yard.yaw)+dz*Math.sin(-yard.yaw),lz=-dx*Math.sin(-yard.yaw)+dz*Math.cos(-yard.yaw);assert.ok(Math.abs(lx)>=yard.halfX+plot.radiusM||Math.abs(lz)>=yard.halfZ+plot.radiusM,`${region} yard on a house`);}
+    // Presentation may move a site up to 160 m from its industry, and up to 320 m where nothing nearer is level enough.
+    const height=(x:number,z:number)=>terrain.sample(x,z).elevationM,unlevel:string[]=[];
+    for(const ground of plan.grounds){
+      const definitionId=state.industries.find(item=>item.id===ground.siteId)!.definitionId;
+      assert.ok(ground.offsetM<=(ground.model==='shared-steel-rolling-mill-1900'?SITE_WIDE_RADIUS_M+160:SITE_WIDE_RADIUS_M),`${region} ${ground.model} stays at its industry`);
+      for(const plot of obstacles){const local=turned(-ground.yaw,plot.x-ground.x,plot.z-ground.z);assert.ok(Math.abs(local.x)>=ground.halfX+plot.radiusM||Math.abs(local.z)>=ground.halfZ+plot.radiusM,`${region} ${ground.model} on a house`);}
+      // The skirt reaches the lowest ground under every building: nothing floats.
+      let low=Infinity;for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){const at=turned(ground.yaw,i/4*ground.halfX,j/4*ground.halfZ);low=Math.min(low,height(ground.x+at.x,ground.z+at.z));}
+      assert.ok(ground.y<=low+SKIRT_REACH_M+.1||ground.model.includes('mine')||ground.model.includes('quarry'),`${region} ${ground.model} floats ${ground.y-low} m over its lowest ground`);
+      if(ground.withinTolerance)assert.ok(ground.buriedM<=SITE_SLACK_M+1e-9&&ground.offsetM<=SITE_RADIUS_M+(ground.model==='shared-steel-rolling-mill-1900'?160:0)||ground.offsetM>SITE_RADIUS_M,`${region} ${ground.model}`);else unlevel.push(`${definitionId}:${ground.model}`);
     }
+    // Known limit: the Rhine steelworks has no ground within 320 m that a 59 m furnace can stand on; the Tyne rolling mill steps down beside its furnace.
+    assert.deepEqual(unlevel.sort(),region==='rhine'?['steelworks:shared-steel-rolling-mill-1900','steelworks:shared-steelworks-1900-1']:region==='tyne'?['steelworks:shared-steel-rolling-mill-1900']:[],region);
+    // Piles, cranes and men on open ground stand on it.
+    for(const item of plan.instances)if(item.role==='prop'&&!item.waterside)assert.equal(item.y,height(item.x,item.z),`${region} ${item.model} stands on the ground`);
+    if(region==='norway'){
+      // The Sundvik sawmill is a water mill with its race, fed by a brook from the hill behind it.
+      const mill=plan.instances.find(item=>item.model==='norway-sawmill-1900-1')!,race=plan.instances.find(item=>item.model==='norway-mill-race-1900')!,brook=plan.brooks[0]!;assert.ok(mill&&race&&brook,'water mill, race and brook');
+      const joint=millRaceJoint(mill,anchors.get(mill.model)!,anchors.get(race.model)!)!,culvert=brook.head[brook.head.length-1]!;assert.ok(joint.gapM<.02&&Math.hypot(race.x-joint.race.x,race.z-joint.race.z)<1e-9);
+      assert.ok(Math.hypot(culvert.x-joint.culvert.x,culvert.y-joint.culvert.y,culvert.z-joint.culvert.z)<1e-9,'the brook ends in the culvert');
+      for(let i=1;i<brook.head.length;i++)assert.ok(brook.head[i]!.y<brook.head[i-1]!.y);for(let i=1;i<brook.tail.length;i++)assert.ok(brook.tail[i]!.y<=brook.tail[i-1]!.y);
+      for(const point of [...brook.head,...brook.tail.slice(1)])assert.ok(point.y-height(point.x,point.z)-(point.raisedM??0)>=BROOK_LIFT_M-1e-9&&point.y-height(point.x,point.z)-(point.raisedM??0)<=BROOK_LIFT_M+1e-9,'the water lies on the ground');
+      assert.ok(brook.end==='water'||brook.pond,'the tailwater ends in water or a pond');
+      const rails=[...compileGraph(structuredClone(state.railway) as GameState['railway']).values()].flatMap(track=>track.samples.map(sample=>sample.position));
+      for(const point of [...brook.head,...brook.tail])assert.ok(rails.every(rail=>Math.hypot(rail.x-point.x,rail.z-point.z)>TRACK_CLEARANCE_M),'the brook keeps out of the clearance of the line');
+    }else assert.deepEqual(plan.brooks,[]);
     for(const item of plan.instances){
       const sample=terrain.sample(item.x,item.z);
       if(item.model.includes('ship')||item.model.includes('boat'))assert.ok(sample.waterLevelM!==null&&sample.elevationM<sample.waterLevelM-.4,`${region} ${item.model} lies aground`);

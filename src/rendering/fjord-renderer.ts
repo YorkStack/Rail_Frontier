@@ -167,7 +167,7 @@ export class FjordRenderer implements WorldRenderer {
     this.scene.add(this.sun,this.sun.target,new THREE.HemisphereLight(this.profile.lighting.skyColor,this.profile.lighting.groundColor,2.1));
     this.realism=timed('scene: realism pipeline',()=>new RealismPipeline({renderer:this.renderer,scene:this.scene,camera:this.camera,sun:this.sun,terrain,profile:this.profile,content,landscape:()=>this.landscape,water:()=>this.water,controlsTarget:()=>this.controls.target},quality));
     const scenery=content.presentation.proceduralScenery;this.works=timed('scene: works plan',()=>new WorksRenderer({scene:this.scene,camera:this.camera,terrain,shared:this.realism.shared,region:scenery==='norway-fallback'?'norway':scenery==='rhine'||scenery==='tyne'?scenery:null,assetLevels:this.assetLevels,controlsTarget:()=>this.controls.target,groundColor:this.profile.palette.lowland,soilColor:this.profile.surface?.soil??'#6b6150'}));
-    this.town=timed('scene: town plots',()=>new TownScene({terrain,scene:this.scene,camera:this.camera,southwest:content.presentation.proceduralScenery==='southwest-study',time:this.realism.shared.uniforms.rfTime,instanced:(id,lod,capacity)=>this.assetLevels.get(id)?.[lod]?this.instancedAsset(id,lod,Array.from({length:capacity},()=>new THREE.Matrix4())):null,hasAsset:id=>this.assetLevels.has(id),doors:()=>this.buildingAccess,assetHeight:id=>this.assets.find(asset=>asset.name===id&&asset.lod===0)?.sizeM[1]??9,skip:plot=>this.works.replaces(plot),yards:()=>this.works.yardPlots()},state));
+    this.town=timed('scene: town plots',()=>new TownScene({terrain,scene:this.scene,camera:this.camera,southwest:content.presentation.proceduralScenery==='southwest-study',time:this.realism.shared.uniforms.rfTime,instanced:(id,lod,capacity)=>this.assetLevels.get(id)?.[lod]?this.instancedAsset(id,lod,Array.from({length:capacity},()=>new THREE.Matrix4())):null,hasAsset:id=>this.assetLevels.has(id),doors:()=>this.buildingAccess,assetHeight:id=>this.assets.find(asset=>asset.name===id&&asset.lod===0)?.sizeM[1]??9,skip:plot=>this.works.replaces(plot),workGrounds:()=>this.works.groundPlots()},state));
     this.landscape=timed('scene: terrain mesh',()=>terrainMesh(terrain,this.profile,this.realism.shared));this.terrainSurfaceMaterial=this.landscape.material as THREE.Material;this.scene.add(this.landscape);
     this.water=timed('scene: water',()=>this.createWater());this.water.visible=terrain.waterLevelM!==null;this.scene.add(this.water);
     this.shoreContact=timed('scene: water',()=>this.createShoreContact());this.scene.add(this.shoreContact);
@@ -281,13 +281,13 @@ export class FjordRenderer implements WorldRenderer {
     group.userData.roadEra=streetEra(currentYear(state));group.userData.roadTerrainRevision=state.operations.terrain.revision;
     this.realism.worldChanged(state,this.settlementPaths);
   }
-  /** Every plot of the town plan, reserve plots for later growth included, and its fixtures: ground a works yard must leave free. */
+  /** Every plot of the town plan, reserve plots for later growth included, and its fixtures: ground a works site must leave free. */
   private townObstacles(state:Readonly<GameState>) {
     const plan=townPlotPlan(this.terrain,state);
     return [...plan.towns.flatMap(town=>town.slots.map(slot=>({id:`plot:${slot.townId}:${slot.slot}`,assetId:slot.initialAssetId??'reserve',townId:slot.townId as string|null,composition:slot.composition,x:slot.x,z:slot.z,footprintRadiusM:Math.max(slot.footprintRadiusM,10.5),scale:1}))),...plan.fixtures.map(item=>({id:item.id,assetId:item.assetId,townId:item.townId,composition:item.composition,x:item.x,z:item.z,footprintRadiusM:item.footprintRadiusM,scale:item.scale}))];
   }
   private replaceAuthoredScenery(state:Readonly<GameState>):void {
-    // Works are planned first: trees keep out of their yards, and their yards keep out of the houses.
+    // Works are planned first: trees keep off their ground, and they keep off the houses.
     const southwest=this.content.presentation.proceduralScenery==='southwest-study';if(!southwest)timed('place: works plan',()=>this.works.prepare(state,this.townObstacles(state)));
     this.scene.remove(this.trees);disposeObject(this.trees);this.trees=timed('place: forest and rocks',()=>this.authoredScenery(state));this.scene.add(this.trees);
     this.scene.remove(this.buildings);disposeObject(this.buildings);this.town.reset();
