@@ -187,9 +187,45 @@ type Shape=Omit<SettlementPath,'points'|'townId'>;
  *
  * The order is a promise: seeds, lanes to outlying houses, doors in the order given, stations,
  * late houses, short cuts. A house added later therefore adds its own path and moves no street. */
-export function connectSettlementPaths(terrain:Terrain,obstacles:readonly PathObstacle[],rails:readonly PathPoint[][],entrances:readonly PathEntrance[],seeds:readonly PathSeed[],styles:Readonly<Record<string,TownStyle>>={}):SettlementPaths {
+/** What the streets of one town were planned from, and the result. See `connectSettlementPaths`. */
+interface TownPlan {key:string;paths:SettlementPath[];access:Record<string,'connected'|'blocked'|'remote'>;hub:PathPoint|undefined;squares:TownSquare[];islands:SettlementPath[]}
+/** Keeps the street plan of each town between calls. A town is planned again only when something it was planned from has changed:
+ * its doors, its wished streets, its style, or any building, rail or earthwork within `TOWN_PLAN_REACH_M` of them. A railway built
+ * past one town of the Rhine then leaves the other two alone (their planning was 1.3 to 1.5 s together, on every change).
+ * `terrainStamp` must change whenever ground or water inside the box changes; the caller knows the terrain's edits. */
+export interface TownPlanMemory {terrainStamp(box:{minX:number;minZ:number;maxX:number;maxZ:number}):string;readonly towns:Map<string,TownPlan[]>;hits:number;misses:number}
+export const createTownPlanMemory=(terrainStamp:TownPlanMemory['terrainStamp']):TownPlanMemory=>({terrainStamp,towns:new Map(),hits:0,misses:0});
+/** A street search starts at a door or a wished street and looks at most 650 m plus a 64 m margin beyond it; streets bend by tens of metres. */
+export const TOWN_PLAN_REACH_M=900;
+/** Searches that failed leave a note for later searches that start in the same cells. Two towns may share the memory only if no
+ * search of one can start where the other has searched: their own boxes, one grown by the search reach, do not touch. */
+const TOWN_SEARCH_REACH_M=740;
+
+export function connectSettlementPaths(terrain:Terrain,obstacles:readonly PathObstacle[],rails:readonly PathPoint[][],entrances:readonly PathEntrance[],seeds:readonly PathSeed[],styles:Readonly<Record<string,TownStyle>>={},memory?:TownPlanMemory):SettlementPaths {
  const paths:SettlementPath[]=[],access:SettlementPaths['access']={},hubs:Record<string,PathPoint>={},squares:TownSquare[]=[],islands:SettlementPath[]=[],valid=pathValidator(terrain,obstacles,rails);
- for(const townId of [...new Set(entrances.filter(e=>e.kind==='house').map(e=>e.townId))]){
+ const townIds=[...new Set(entrances.filter(e=>e.kind==='house').map(e=>e.townId))],boxes=new Map<string,{minX:number;minZ:number;maxX:number;maxZ:number}>();
+ if(memory){
+  for(const townId of townIds){
+   const box={minX:Infinity,minZ:Infinity,maxX:-Infinity,maxZ:-Infinity},grow=(p:PathPoint)=>{if(p.x<box.minX)box.minX=p.x;if(p.x>box.maxX)box.maxX=p.x;if(p.z<box.minZ)box.minZ=p.z;if(p.z>box.maxZ)box.maxZ=p.z;};
+   for(const e of entrances)if(e.townId===townId){grow(e.door);grow(e.approach);}for(const seed of seeds)if(seed.townId===townId)seed.points.forEach(grow);boxes.set(townId,box);
+  }
+  // Without this separation the towns are planned together every time, as before.
+  const apart=townIds.every(a=>townIds.every(b=>{if(a===b)return true;const p=boxes.get(a)!,q=boxes.get(b)!,r=TOWN_SEARCH_REACH_M;return p.maxX<q.minX-r||q.maxX<p.minX-r||p.maxZ<q.minZ-r||q.maxZ<p.minZ-r;}));
+  if(!apart)memory=undefined;
+ }
+ const townKey=(townId:string):string=>{
+  const own=boxes.get(townId)!,r=TOWN_PLAN_REACH_M,box={minX:own.minX-r,minZ:own.minZ-r,maxX:own.maxX+r,maxZ:own.maxZ+r};
+  const near=obstacles.filter(b=>{const reach=Math.hypot(b.halfX,b.halfZ)+4;return b.x+reach>=box.minX&&b.x-reach<=box.maxX&&b.z+reach>=box.minZ&&b.z-reach<=box.maxZ;});
+  const lines:number[]=[];for(const line of rails)for(let i=1;i<line.length;i++){const a=line[i-1]!,b=line[i]!;if(Math.max(a.x,b.x)+7>=box.minX&&Math.min(a.x,b.x)-7<=box.maxX&&Math.max(a.z,b.z)+7>=box.minZ&&Math.min(a.z,b.z)-7<=box.maxZ)lines.push(a.x,a.z,b.x,b.z);}
+  return JSON.stringify([entrances.filter(e=>e.townId===townId),seeds.filter(seed=>seed.townId===townId),styles[townId]??null,near,lines,memory!.terrainStamp(box)]);
+ };
+ for(const townId of townIds){
+  const key=memory?townKey(townId):'',kept=memory?.towns.get(townId)?.find(plan=>plan.key===key);
+  if(memory&&kept){
+   // The same objects as last time: the road meshes and their descriptions are kept by these arrays.
+   memory.hits++;paths.push(...kept.paths);Object.assign(access,kept.access);if(kept.hub)hubs[townId]=kept.hub;squares.push(...kept.squares);islands.push(...kept.islands);continue;
+  }
+  const firstPath=paths.length,firstSquare=squares.length,firstIsland=islands.length;
   const houses=entrances.filter(e=>e.townId===townId&&e.kind==='house'),founding=houses.some(h=>!h.late)?houses.filter(h=>!h.late):houses,style=styles[townId]??defaultTownStyle;
   const network:NetworkPoint[]=[],buckets=new Map<number,NetworkPoint[]>(),bucket=(x:number,z:number)=>(Math.floor(z/32)+4096)*65536+Math.floor(x/32)+4096;
   const middle=(values:number[])=>[...values].sort((a,b)=>a-b)[Math.floor(values.length/2)]!,centre={x:middle(founding.map(h=>h.approach.x)),z:middle(founding.map(h=>h.approach.z))};
@@ -289,6 +325,12 @@ export function connectSettlementPaths(terrain:Terrain,obstacles:readonly PathOb
    const id=`${path.id}:cut`;append(growCurve([end,{x:goal.x,z:goal.z}],FOOT_CLEAR_M,2.4,textHash(id),valid),0,here.hubM,{width:FOOT_CLEAR_M,kind:'street',id,role:'footpath'});cuts++;
   }
   if(style.square){const square=openSquare(terrain,townId,hubs[townId]!,style.square,valid);if(square)squares.push(square);}
+  if(memory){
+   const own:TownPlan['access']={};for(const e of entrances)if(e.townId===townId&&access[e.id]!==undefined)own[e.id]=access[e.id]!;
+   const plans=memory.towns.get(townId)??[];plans.unshift({key,paths:paths.slice(firstPath),access:own,hub:hubs[townId],squares:squares.slice(firstSquare),islands:islands.slice(firstIsland)});
+   // A preview of a station that is not built yet plans the town from other doors; keep the last three plans so it does not push out the real one.
+   plans.length=Math.min(plans.length,3);memory.towns.set(townId,plans);memory.misses++;
+  }
  }
  for(const e of entrances)access[e.id]??='remote';return {paths,access,hubs,...(squares.length?{squares}:{}),...(islands.length?{islands}:{})};
 }

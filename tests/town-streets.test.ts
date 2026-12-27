@@ -7,7 +7,8 @@ import {planTownBase} from '../src/rendering/town/layout.js';
 import type {TownRegion} from '../src/rendering/town/catalogue.js';
 import {pathValidator,STREET_CLEAR_M,type PathObstacle,type SettlementPath} from '../src/world/settlement-paths.js';
 import {placedBuildingAccess} from '../src/world/building-access.js';
-import {generateSettlementAccess} from '../src/world/settlement-access.js';
+import {generateSettlementAccess,townPlanMemoryStats} from '../src/world/settlement-access.js';
+import {straightCurve} from '../src/content/norway-preview.js';
 import {SettlementNavigator} from '../src/world/settlement-navigation.js';
 import {roadDetail,roadEra,roadEraKey,roadEras,roadLook,troddenLanes,type RoadRegion} from '../src/world/road-look.js';
 import {createVillageRoads,dressVillageRoads,dressedTowns} from '../src/rendering/settlement-roads.js';
@@ -61,7 +62,7 @@ test('old towns have bending streets that fork at varied angles; the Arizona sur
 
 test('streets are the same in every rebuild and a later house changes only its own path',async()=>{
  for(const region of ['norway','tyne'] as const){
-  const {state,terrain,plots,assets,access}=await world(region),again=generateSettlementAccess(terrain,state,plots,assets);assert.deepEqual(again.paths,access.paths);assert.deepEqual(again.squares,access.squares);
+  const {state,terrain,plots,assets,access}=await world(region),again=generateSettlementAccess(terrain,state,plots,assets,false,{fresh:true});assert.deepEqual(again.paths,access.paths);assert.deepEqual(again.squares,access.squares);
   // A new house on free ground near the centre, as a town planner would choose it.
   const townId=state.towns[0]!.id,hub=access.hubs[townId]!,model=plots.find(plot=>plot.townId===townId&&assets.has(plot.assetId))!,free=(x:number,z:number)=>plots.every(p=>Math.hypot(p.x-x,p.z-z)>p.footprintRadiusM+16)&&access.paths.every(path=>path.points.every((b,i)=>{const a=path.points[Math.max(0,i-1)]!;return [0,.25,.5,.75,1].every(t=>Math.hypot(a.x+(b.x-a.x)*t-x,a.z+(b.z-a.z)*t-z)>17);}));
   let spot:{x:number;z:number}|undefined;for(let r=24;r<170&&!spot;r+=6)for(let a=0;a<24&&!spot;a++){const x=hub.x+Math.cos(a/24*Math.PI*2)*r,z=hub.z+Math.sin(a/24*Math.PI*2)*r;if(free(x,z))spot={x,z};}
@@ -122,4 +123,41 @@ test('lamps and fences stand beside streets, clear of walls, carriageways and tr
 test('a garden path that neighbours join becomes a lane, a lonely one stays a path',()=>{
  const door=(id:string,points:[number,number][]):SettlementPath=>({points:points.map(([x,z])=>({x,z})),width:2.2,kind:'door',townId:'town:1',entranceId:id}),first=door('a',[[0,0],[60,0]]),paths=[first,door('b',[[20,20],[20,0]]),door('c',[[40,20],[45,0]]),door('d',[[70,20],[70,-10]])];
  assert.deepEqual([...troddenLanes(paths)],[first]);assert.equal(troddenLanes(paths.slice(0,2)).size,0);
+});
+
+test('a kept street plan equals a fresh one; a railway past one town replans that town only',async()=>{
+ const plain=(access:ReturnType<typeof generateSettlementAccess>)=>({paths:access.paths,access:access.access,hubs:access.hubs,squares:access.squares,islands:access.islands,forecourts:access.forecourts,crossings:access.crossingCandidates});
+ for(const region of ['rhine','tyne'] as const){
+  const {state,terrain:base,plots,assets}=await world(region),terrain=new EngineeredTerrain(base,state.operations.terrain),towns=state.towns.length;
+  const plan=(game:GameState,fresh=false)=>generateSettlementAccess(terrain,game,plots,assets,false,fresh?{fresh:true}:{}),count=()=>{const stats=townPlanMemoryStats(terrain)!;return [stats.hits,stats.misses];};
+  // First call plans every town, the second reuses every plan, and both equal a plan made without the memory.
+  const first=plan(state);assert.deepEqual(count(),[0,towns]);const second=plan(state);assert.deepEqual(count(),[towns,towns]);
+  const fresh=plan(state,true);assert.deepEqual(plain(first),plain(fresh));assert.deepEqual(plain(second),plain(fresh));
+  for(const path of second.paths)assert.ok(first.paths.some(known=>known.points===path.points),'a kept plan hands out the same point arrays, which keep the road meshes');
+  // A line straight through the first town: its streets change, the other towns keep theirs.
+  const hub=first.hubs[state.towns[0]!.id]!,height=terrain.sample(hub.x,hub.z).elevationM,a={x:hub.x-420,y:height,z:hub.z+35},b={x:hub.x+420,y:height,z:hub.z+35};
+  const cut=structuredClone(state) as GameState;cut.railway={revision:1,nodes:[{id:'node:901',position:a},{id:'node:902',position:b}],edges:[{id:'edge:903',from:'node:901',to:'node:902',curve:straightCurve(a,b),speedLimitMps:20,ownerId:'company:1'}]} as GameState['railway'];
+  const before=count(),through=plan(cut),after=count();assert.deepEqual([after[0]!-before[0]!,after[1]!-before[1]!],[towns-1,1],`${region}: one town replanned`);
+  assert.deepEqual(plain(through),plain(plan(cut,true)));
+  const firstTown=state.towns[0]!.id,streets=(access:typeof first,id:string)=>JSON.stringify(access.paths.filter(path=>path.townId===id));
+  assert.notEqual(streets(through,firstTown),streets(first,firstTown),'the cut town has other streets');for(const town of state.towns.slice(1))assert.equal(streets(through,town.id),streets(first,town.id));
+  // A line far from every town changes nothing and replans nothing.
+  const corner={x:40,y:terrain.sample(40,40).elevationM,z:40},along={x:340,y:terrain.sample(340,40).elevationM,z:40},away=structuredClone(state) as GameState;
+  assert.ok(state.towns.every(town=>Math.hypot(town.position.x-190,town.position.z-40)>3000));
+  away.railway={revision:1,nodes:[{id:'node:901',position:corner},{id:'node:902',position:along}],edges:[{id:'edge:903',from:'node:901',to:'node:902',curve:straightCurve(corner,along),speedLimitMps:20,ownerId:'company:1'}]} as GameState['railway'];
+  const mid=count(),far=plan(away),end=count();assert.deepEqual([end[0]!-mid[0]!,end[1]!-mid[1]!],[towns,0]);assert.deepEqual(plain(far).paths,plain(first).paths);assert.deepEqual(plain(far),plain(plan(away,true)));
+  // An earthwork inside a town's reach replans that town even if no rail or house moved.
+  const pad=structuredClone(state) as GameState,second2=first.hubs[state.towns[1]!.id]!;
+  pad.operations.terrain={...pad.operations.terrain,revision:pad.operations.terrain.revision+1,operations:[...pad.operations.terrain.operations,{id:'terrain:test',kind:'station-pad',version:1,sequence:99,stationId:'station:999',center:{x:second2.x+300,y:terrain.sample(second2.x+300,second2.z).elevationM,z:second2.z},orientationRad:0,lengthM:120,widthM:30,targetElevationM:terrain.sample(second2.x+300,second2.z).elevationM,bounds:{minX:second2.x+240,minZ:second2.z-60,maxX:second2.x+360,maxZ:second2.z+60}}]} as GameState['operations']['terrain'];
+  const pre=count();plan(pad);const post=count();assert.deepEqual([post[0]!-pre[0]!,post[1]!-pre[1]!],[towns-1,1],`${region}: the town beside the earthwork was replanned`);
+ }
+});
+
+test('towns that stand close together are planned together every time, as before',async()=>{
+ const {state,terrain:base,plots,assets}=await world('norway'),terrain=new EngineeredTerrain(base,state.operations.terrain);
+ const first=generateSettlementAccess(terrain,state,plots,assets),second=generateSettlementAccess(terrain,state,plots,assets),stats=townPlanMemoryStats(terrain)!;
+ assert.deepEqual(second.paths,first.paths);
+ // Either the Norwegian towns are far enough apart to be kept one by one (then the second call reused all), or nothing is kept.
+ assert.ok((stats.hits===0&&stats.misses===0)||(stats.hits===state.towns.length&&stats.misses===state.towns.length),JSON.stringify(stats));
+ assert.deepEqual(generateSettlementAccess(terrain,state,plots,assets,false,{fresh:true}).paths,first.paths);
 });

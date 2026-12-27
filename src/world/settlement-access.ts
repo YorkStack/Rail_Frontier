@@ -3,7 +3,7 @@ import type {GameState} from '../domain/model.js';
 import type {GridTerrain} from './terrain.js';
 import {compileGraph} from '../rail/graph.js';
 import {placedBuildingAccess,placedStationAccess,type BuildingAccess} from './building-access.js';
-import {connectSettlementPaths,type PathObstacle,type PathEntrance,type SettlementPaths} from './settlement-paths.js';
+import {connectSettlementPaths,createTownPlanMemory,type PathObstacle,type PathEntrance,type SettlementPaths,type TownPlanMemory} from './settlement-paths.js';
 import {surveyStationForecourt,type StationForecourt} from './station-forecourt.js';
 import {isFarmTown,roadRegion,townStyle,villageRoadSeeds,type VillageRoad} from './village-road-seeds.js';
 import {describeRoad} from './road-look.js';
@@ -18,7 +18,23 @@ export interface AccessPlot {id:string;assetId:string;townId:string|null;x:numbe
 export interface SettlementAccessOptions {
  /** Streets the plots were laid out along. A town listed here gets these instead of derived ones. */
  readonly streets?:readonly (VillageRoad&{townId:string})[];
+ /** Plan every town anew and leave the kept plans alone. For tests that compare a kept plan with a fresh one. */
+ readonly fresh?:boolean;
 }
+/** Street plans of the towns of one terrain (one game session), see TownPlanMemory. The stamp of a box lists the earthworks that
+ * reach into it: station pads and alignments carry their bounds, and nothing else changes ground or water. */
+const memories=new WeakMap<GridTerrain,{memory:TownPlanMemory;operations:NonNullable<GameState['operations']>['terrain']['operations']}>();
+function townPlanMemory(terrain:GridTerrain,state:Readonly<GameState>):TownPlanMemory {
+ let kept=memories.get(terrain);
+ if(!kept){
+  const holder={operations:[] as NonNullable<GameState['operations']>['terrain']['operations'],memory:null as unknown as TownPlanMemory},margin=terrain.cellM*2;
+  holder.memory=createTownPlanMemory(box=>JSON.stringify(holder.operations.filter(operation=>operation.bounds.maxX+margin>=box.minX&&operation.bounds.minX-margin<=box.maxX&&operation.bounds.maxZ+margin>=box.minZ&&operation.bounds.minZ-margin<=box.maxZ)));
+  kept=holder;memories.set(terrain,kept);
+ }
+ kept.operations=state.operations?.terrain.operations??[];return kept.memory;
+}
+/** Hits and misses of the kept street plans of a terrain, for tests and diagnostics. */
+export const townPlanMemoryStats=(terrain:GridTerrain):{hits:number;misses:number}|null=>{const kept=memories.get(terrain);return kept?{hits:kept.memory.hits,misses:kept.memory.misses}:null;};
 const isLate=(plot:AccessPlot)=>Boolean(plot.late||plot.relocated||plot.underConstruction||plot.generation);
 export interface SettlementAccess extends SettlementPaths {forecourts:StationForecourt[];navigation:SettlementNavigation;
  /** Places where a level crossing would let a street through the railway. */
@@ -29,7 +45,7 @@ export function generateSettlementAccess(terrain:GridTerrain,state:Readonly<Game
  for(const station of state.stations){const node=state.railway.nodes.find(n=>n.id===station.nodeId);if(!node)continue;const edge=state.railway.edges.find(e=>e.from===node.id||e.to===node.id),other=edge?state.railway.nodes.find(n=>n.id===(edge.from===node.id?edge.to:edge.from)):undefined,yaw=station.layout.kind==='single-platform'?station.layout.orientationRad:other?Math.atan2(-(other.position.x-node.position.x),-(other.position.z-node.position.z)):0;
   const placed=placedStationAccess(station.id,station.townId??'',node.position,yaw);obstacles.push(placed.obstacle);entrances.push(placed.entrance);stationSites.push({id:station.id,center:node.position,yaw});}
  const geometry=compileGraph(structuredClone(state.railway)),rails=gapRails([...geometry.values()].map(track=>track.samples.map(s=>({x:s.position.x,z:s.position.z}))),state.operations?.network.crossings??[]),region=roadRegion(state.world.biomeId,southwest),planned=new Set(options.streets?.map(r=>r.townId)),streets=[...options.streets??[],...villageRoadSeeds(state,plots.map(p=>isLate(p)?{...p,late:true}:p),southwest,currentYear(state)).filter(r=>!planned.has(r.townId!))] as (VillageRoad&{townId:string})[],styles=Object.fromEntries(state.towns.map((town,i)=>[town.id,townStyle(region,isFarmTown(region,i))])),forecourts=stationSites.map(s=>surveyStationForecourt(terrain,s.id,s.center,s.yaw,obstacles,rails)),blocked=new Set(forecourts.filter(f=>!f.valid).map(f=>f.stationId));
- const result=connectSettlementPaths(terrain,obstacles,rails,entrances.filter(e=>!blocked.has(e.id)),streets,styles);
+ const result=connectSettlementPaths(terrain,obstacles,rails,entrances.filter(e=>!blocked.has(e.id)),streets,styles,options.fresh?undefined:townPlanMemory(terrain,state));
  for(const id of blocked)result.access[id]='blocked';
  const navigation=buildSettlementNavigation(result.paths,entrances,result.hubs,result.access),navigator=new SettlementNavigator(navigation);
  // Connected means a real route to this town hub, not only a painted local segment.
