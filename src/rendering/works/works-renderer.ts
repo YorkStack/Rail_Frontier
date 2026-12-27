@@ -124,6 +124,11 @@ export class WorksRenderer {
     this.plan=planWorks({terrain:this.context.terrain,state,region:this.context.region,year:currentYear(state),level:industry=>industryLevel(state,industry),anchors:model=>this.context.assetLevels.has(model)?this.info.get(model)?.anchors:undefined,supported:(model,anchor)=>this.info.get(model)?.supported.has(anchor)??false,obstacles,benches:state.operations.terrain.operations.filter(operation=>operation.kind==='works-bench'),pinned:pinnedSeats(state)});
     this.groundList=null;this.planMs=performance.now()-started;return this.plan;
   }
+  /** The industry whose building stands at a point of the map, for picking; null on open ground. */
+  siteAt(x:number,z:number):string|null {
+    for(const ground of this.plan.grounds){const dx=x-ground.x,dz=z-ground.z,lx=dx*Math.cos(ground.yaw)-dz*Math.sin(ground.yaw),lz=dx*Math.sin(ground.yaw)+dz*Math.cos(ground.yaw);if(Math.abs(lx)<=ground.halfX+2&&Math.abs(lz)<=ground.halfZ+2&&!ground.siteId.startsWith('mooring:'))return ground.siteId;}
+    return null;
+  }
   /** True on the ground of a works building, a quay or a brook: FjordRenderer plants no tree there. */
   covers(x:number,z:number,marginM:number):boolean {return coveredByWorks(this.plan,x,z,marginM);}
   /** True for a building of the older placement that this module replaces. */

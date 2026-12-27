@@ -2935,6 +2935,111 @@
           "maxBytes": 140000
         }
       ]
+    },
+    {
+      "id": "shared-works-shunter-1900",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "coupler_a",
+        "coupler_b",
+        "smoke_origin_1"
+      ],
+      "maxDimensionsM": [
+        2.7,
+        3.6,
+        6.9
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-works-shunter-1900_lod0.glb",
+          "maxTriangles": 1500,
+          "maxBytes": 100000
+        },
+        {
+          "path": "/models/works/shared-works-shunter-1900_lod1.glb",
+          "maxTriangles": 300,
+          "maxBytes": 30000
+        }
+      ]
+    },
+    {
+      "id": "shared-works-ladle-car",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "coupler_a",
+        "coupler_b"
+      ],
+      "maxDimensionsM": [
+        2.9,
+        3.3,
+        6
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-works-ladle-car_lod0.glb",
+          "maxTriangles": 600,
+          "maxBytes": 100000
+        },
+        {
+          "path": "/models/works/shared-works-ladle-car_lod1.glb",
+          "maxTriangles": 120,
+          "maxBytes": 30000
+        }
+      ]
+    },
+    {
+      "id": "shared-works-ingot-car",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "coupler_a",
+        "coupler_b"
+      ],
+      "maxDimensionsM": [
+        2.6,
+        3,
+        6.6
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-works-ingot-car_lod0.glb",
+          "maxTriangles": 600,
+          "maxBytes": 100000
+        },
+        {
+          "path": "/models/works/shared-works-ingot-car_lod1.glb",
+          "maxTriangles": 120,
+          "maxBytes": 30000
+        }
+      ]
+    },
+    {
+      "id": "shared-works-tub-wagon",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "coupler_a",
+        "coupler_b"
+      ],
+      "maxDimensionsM": [
+        2.6,
+        2.8,
+        4.9
+      ],
+      "lods": [
+        {
+          "path": "/models/works/shared-works-tub-wagon_lod0.glb",
+          "maxTriangles": 600,
+          "maxBytes": 100000
+        },
+        {
+          "path": "/models/works/shared-works-tub-wagon_lod1.glb",
+          "maxTriangles": 120,
+          "maxBytes": 30000
+        }
+      ]
     }
   ],
   "textures": [
