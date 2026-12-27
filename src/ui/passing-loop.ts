@@ -47,7 +47,9 @@ export function createPassingLoopUi(host:PassingLoopHost) {
     box.append(copy,build,cancel);anchor.before(box);return [{box,copy,build,cancel,office}];
   });
   let cache:{key:string;routeId:Id<'route'>;proposal:Proposal;at:number}|null=null,confirming:{routeId:Id<'route'>;command:Extract<GameCommand,{type:'buildPassingLoop'}>;name:string;lengthM:number}|null=null,lastSync=0;
+  let asked:Id<'route'>|null=null;
   const routeFor=(state:Readonly<GameState>):Id<'route'>|null=>{
+    if(asked&&state.routes.some(route=>route.id===asked))return asked;
     const office=host.officeRoute();if(office&&state.routes.some(route=>route.id===office))return office;
     const delays=lineDelay(state).sort((a,b)=>b.trains/b.capacity-a.trains/a.capacity||b.heldTrainHours30d-a.heldTrainHours30d||a.routeId.localeCompare(b.routeId));
     return delays[0]?.routeId??state.routes[0]?.id??null;
@@ -57,7 +59,7 @@ export function createPassingLoopUi(host:PassingLoopHost) {
     if(cache?.key===key&&(!('reason' in cache.proposal)||cache.proposal.reason!=='train'||now-cache.at<2_000))return cache.proposal;
     const proposal=passingLoopProposal(state,host.terrain(),routeId);cache={key,routeId,proposal,at:now};return proposal;
   };
-  const stopConfirming=()=>{if(confirming){confirming=null;host.preview(null,null);}};
+  const stopConfirming=()=>{asked=null;if(confirming){confirming=null;host.preview(null,null);}};
   const shown=(selector:string)=>{const panel=document.querySelector<HTMLElement>(selector);return Boolean(panel&&!panel.hidden);};
   const render=()=>{
     // Nothing to work out while both panels are closed.
@@ -95,6 +97,8 @@ export function createPassingLoopUi(host:PassingLoopHost) {
   return {
     /** Call often; the boxes are refreshed at most twice a second. */
     sync(force=false):void {const now=performance.now();if(!force&&now-lastSync<500)return;lastSync=now;render();},
-    cancel:stopConfirming
+    cancel:stopConfirming,
+    /** Shows the proposed loop for one route on the map, ready to confirm: the adviser's "show passing loop". */
+    open(routeId:Id<'route'>):void {stopConfirming();asked=routeId;press();asked=confirming?routeId:null;render();}
   };
 }

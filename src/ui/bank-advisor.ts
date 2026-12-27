@@ -1,3 +1,4 @@
+import {advisorActions} from './advisor-actions.js';
 import type {CommandResult,GameCommand} from '../application/ports.js';
 import type {GameState,Id,Vec3} from '../domain/model.js';
 import {translate,translateSource} from '../i18n/index.js';
@@ -41,7 +42,7 @@ export function createAdvisorFlow(host:AdvisorHost,words:()=>AdvisorWords,couple
     if(next===key)return;key=next;list=open()?advise(state,host.bankContext().terrain):[];
   }
   const actionLabel=(item:Opportunity):string=>{const action=item.action;
-    return action.type==='plan-line'?action.needsStation?t('advisor.action.station',{town:host.state().towns.find(town=>town.id===action.needsStation)?.name??''}):action.stationAt?t('advisor.action.station-at'):t('advisor.action.plan-line'):action.type==='extend-train'?t(item.kind==='supply-town'?'train.extend.freight':'train.extend.coach',{cost:host.money(item.cost)}):action.type==='buy-train'&&action.wagonId?t('advisor.action.buy-freight'):t(`advisor.action.${action.type}`);};
+    return action.type==='plan-line'?action.needsStation?t('advisor.action.station',{town:host.state().towns.find(town=>town.id===action.needsStation)?.name??''}):action.stationAt?t('advisor.action.station-at'):t('advisor.action.plan-line'):action.type==='extend-train'?t(item.kind==='supply-town'?'train.extend.freight':'train.extend.coach',{cost:host.money(item.cost)}):action.type==='buy-train'&&action.wagonId?t('advisor.action.buy-freight'):action.type==='expand-station'?t(`advisor.action.expand-station.${action.option}`):t(`advisor.action.${action.type}`);};
   function extend(trainId:Id<'train'>,vehicleId:string):void {
     const outcome=coupler.request(trainId,vehicleId);
     if(outcome.kind==='done'){host.toast(t('train.extend.done',{cost:host.money(outcome.cost)}));host.refreshCash();key='';}
@@ -54,6 +55,9 @@ export function createAdvisorFlow(host:AdvisorHost,words:()=>AdvisorWords,couple
     const action=item.action,state=host.state();
     if(action.type==='extend-train'){extend(action.trainId,action.vehicleId);return;}
     if(action.type==='open-office'){host.openOffice();return;}
+    // Loop and station expansion show their own preview with the price; nothing is bought here.
+    if(action.type==='build-loop'){advisorActions.buildLoop?.(action.routeId);return;}
+    if(action.type==='expand-station'){advisorActions.expandStation?.(action.stationId,action.option);return;}
     if(action.type==='buy-train') {
       host.openOffice();if(!action.wagonId)return;
       // A freight train is put together in the detailed forms: station, freight and the right wagon are chosen already.

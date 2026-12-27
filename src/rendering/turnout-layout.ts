@@ -17,6 +17,8 @@ export interface SignalVisual {x:number;y:number;z:number;yaw:number;trackEdgeId
 export interface TurnoutLayout {options:Map<Id<'edge'>,TrackOptions>;turnouts:TurnoutVisual[];signals:SignalVisual[]}
 
 const GAUGE_HALF_M=.7175,SLEEPER_M=2.6,TIMBER_STEP_M=.6,BED_DROP_M=.03;
+/** Exit signals of a station stand this far inside the throat turnout: at the clearance point of the standard turnout. */
+const THROAT_SIGNAL_M=44;
 type Geometry=ReadonlyMap<Id<'edge'>,TrackGeometry>;
 interface Walk {lengthM:number;at(distanceM:number):{position:Vec3;tx:number;tz:number;edgeId:Id<'edge'>;edgeDistanceM:number};pieces:{edgeId:Id<'edge'>;startM:number;lengthM:number;reverse:boolean}[]}
 
@@ -40,7 +42,7 @@ function walkFrom(state:Pick<GameState,'railway'>,geometry:Geometry,nodeId:Id<'n
 const number=(id:string)=>Number(id.split(':')[1]);
 
 /** Everything the renderer needs to draw turnouts and loop signals, derived from the railway alone. */
-export function turnoutLayout(state:Pick<GameState,'railway'|'operations'>,geometry:Geometry):TurnoutLayout {
+export function turnoutLayout(state:Pick<GameState,'railway'|'operations'>&Partial<Pick<GameState,'stations'>>,geometry:Geometry):TurnoutLayout {
   const options=new Map<Id<'edge'>,TrackOptions>(),option=(edgeId:Id<'edge'>)=>{let value=options.get(edgeId);if(!value){value={sleeperGaps:[],bedDropM:0};options.set(edgeId,value);}return value;};
   const gap=(walk:Walk,toM:number)=>{for(const piece of walk.pieces){if(piece.startM>=toM)break;const end=Math.min(piece.lengthM,toM-piece.startM);option(piece.edgeId).sleeperGaps.push(piece.reverse?[piece.lengthM-end,piece.lengthM]:[0,end]);}};
   const turnouts:TurnoutVisual[]=[];
@@ -88,6 +90,26 @@ export function turnoutLayout(state:Pick<GameState,'railway'|'operations'>,geome
       let nx=-at.tz,nz=at.tx;if(otherWalk&&(otherWalk.x-at.position.x)*nx+(otherWalk.z-at.position.z)*nz>0){nx=-nx;nz=-nz;}
       const beyond=state.railway.edges.find(edge=>(edge.from===exitNode||edge.to===exitNode)&&!inLoop.has(edge.id));
       signals.push({x:at.position.x+nx*2.4,y:at.position.y,z:at.position.z+nz*2.4,yaw:Math.atan2(at.tx,at.tz),trackEdgeId:at.edgeId,beyondEdgeId:beyond?.id??null});
+    }
+  }
+  // Stations with a second track: an exit signal for each platform track at each throat, where the tracks are clear of each other.
+  for(const station of state.stations??[]) {
+    if(station.layout.kind!=='single-platform')continue;
+    for(const track of station.layout.tracks??[]) {
+      const inTrack=new Set(track.edgeIds),ends=[track.edgeIds[0]!,track.edgeIds.at(-1)!].map(edgeId=>edges.get(edgeId)!);
+      for(const [index,edge] of ends.entries()) {
+        const throat=[edge.from,edge.to].find(nodeId=>state.railway.nodes.find(node=>node.id===nodeId)?.turnout&&state.railway.edges.filter(item=>(item.from===nodeId||item.to===nodeId)&&inTrack.has(item.id)).length===1);if(!throat)continue;
+        const others=state.railway.edges.filter(item=>(item.from===throat||item.to===throat)&&!inTrack.has(item.id)),heading=(item:typeof others[number])=>walkFrom(state,geometry,throat,item.id,5).at(0),own=walkFrom(state,geometry,throat,index===0?track.edgeIds[0]!:track.edgeIds.at(-1)!,70),direction=own.at(0);
+        // Of the two other tracks at the throat, the one that leaves beside the new track is platform track 1.
+        const main=others.find(item=>{const h=heading(item);return h.tx*direction.tx+h.tz*direction.tz>.99;}),beyond=others.find(item=>item!==main);if(!main||!beyond)continue;
+        const first=walkFrom(state,geometry,throat,main.id,70),distance=THROAT_SIGNAL_M;
+        for(const [walk,other] of [[own,first],[first,own]] as const) {
+          const at=walk.at(distance),beside=other.at(distance).position;let nx=-at.tz,nz=at.tx;if((beside.x-at.position.x)*nx+(beside.z-at.position.z)*nz>0){nx=-nx;nz=-nz;}
+          signals.push({x:at.position.x+nx*2.4,y:at.position.y,z:at.position.z+nz*2.4,yaw:Math.atan2(at.tx,at.tz),trackEdgeId:at.edgeId,beyondEdgeId:beyond.id});
+        }
+      }
+      // The branch bed of the new track lies lower along its whole length beside track 1.
+      for(const edgeId of track.edgeIds)option(edgeId).bedDropM=BED_DROP_M;
     }
   }
   for(const value of options.values())value.sleeperGaps.sort((p,q)=>p[0]-q[0]);

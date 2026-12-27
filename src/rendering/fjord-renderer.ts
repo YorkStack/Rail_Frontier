@@ -8,7 +8,7 @@ import {readBuildingAccess,type BuildingAccess} from './building-access.js';
 import type {SettlementAccess} from '../world/settlement-access.js';
 import {createStationForecourt} from './station-forecourt.js';
 import type {StationAccessPreview} from '../application/station-access-preview.js';
-import {createStationPlatform,STATION_MODEL_OFFSET_M} from './station-platform.js';
+import {createStationPlatform,STATION_MODEL_OFFSET_M,STATION_PLATFORM_EDGE_M,STATION_PLATFORM_WIDTH_M} from './station-platform.js';
 import {followTarget} from './follow-target.js';
 import {createVillageRoads,streetEra} from './settlement-roads.js';
 import {currentYear} from '../simulation/calendar.js';
@@ -30,7 +30,8 @@ import { motionPosition } from '../simulation/motion.js';
 import { terrainMesh } from './terrain-mesh.js';
 import { createElectrification,createTrack } from './track-mesh.js';
 import { turnoutLayout } from './turnout-layout.js';
-import { createSignals,createTurnouts } from './turnout-mesh.js';
+import { createLevelCrossings,createSignals,createTrackTwoFurniture,createTurnouts } from './turnout-mesh.js';
+import { crossingCandidates,type CrossingCandidate } from '../world/level-crossings.js';
 import { createDetailedTrackMaterials,createTrackMaterials,detailedTrack } from './realism/track-material.js';
 import { sampleDistance,type TrackGeometry } from '../rail/geometry.js';
 import { vehicleDefinition } from '../content/vehicles.js';
@@ -71,6 +72,9 @@ export class FjordRenderer implements WorldRenderer {
   private terrainRevision:number;
   private railwaySignature:string;
   private syncSignals:(state:Readonly<GameState>)=>void=()=>{};
+  private stationExtras=new THREE.Group();
+  /** The graphics tier the turnout timbers were built for; a change rebuilds the track. */
+  private turnoutsDetailed=false;
   private electrificationSignature:string;
   private trackGroup=new THREE.Group();
   private assetLevels=new Map<string,THREE.Object3D[]>();
@@ -90,6 +94,17 @@ export class FjordRenderer implements WorldRenderer {
     const platforms:string[]=[],streets:string[]=[];this.trackGroup.traverse(o=>{if(o instanceof THREE.Mesh&&o.name==='platform-slab')platforms.push((o.material as THREE.Material[])[2]!.name);});this.buildings.traverse(o=>{if(o.name.startsWith('village-road-'))streets.push(o.name);});return {era:this.platformEra,stationAsset:this.content.presentation.assetRoles.station??null,platforms,streets,stationAssets:[...this.stationModels.values()].filter(m=>m.visible).map(m=>m.userData.assetId as string)};
   }
   settlementAccess():SettlementAccess {return structuredClone(this.settlementPaths);}
+  /** Where a level crossing would reopen a street, and how many doors of each town the railway cuts off today. */
+  levelCrossingFacts():{candidates:CrossingCandidate[];blocked:Record<string,number>} {
+    const blocked:Record<string,number>={};for(const [id,status] of Object.entries(this.settlementPaths.access))if(status==='blocked'){const town=/town:\d+/.exec(id)?.[0];if(town)blocked[town]=(blocked[town]??0)+1;}
+    return {candidates:structuredClone(this.settlementPaths.crossingCandidates),blocked};
+  }
+  /** Level crossings a planned line would need: the places where it meets today's streets. */
+  plannedLevelCrossings(state:Readonly<GameState>,planned:readonly TrackGeometry[]):number {
+    if(!planned.length)return 0;const streets=[...this.settlementPaths.paths,...this.settlementPaths.islands??[]].filter(path=>path.role!==undefined&&path.role!=='footpath'||path.kind==='street');
+    const geometry=new Map(planned.map((track,index)=>[`edge:${900_000_000+index}` as const,track])),trial={...state,railway:{...state.railway,edges:[...state.railway.edges]},operations:{...state.operations,infrastructure:{}}} as unknown as Readonly<GameState>;
+    return crossingCandidates(trial,geometry,streets,true).length;
+  }
   buildingAccessCatalogue():[string,BuildingAccess][] {return structuredClone([...this.buildingAccess]);}
   stationAccess(id:string):string {return this.settlementPaths.access[id]??'remote';}
   private preview:THREE.Object3D|null=null;
@@ -495,15 +510,27 @@ export class FjordRenderer implements WorldRenderer {
     this.scene.remove(this.trackGroup);disposeObject(this.trackGroup);this.trackGroup=new THREE.Group();
     this.platformEra=settlementEra(currentYear(state));this.geometry=compileGraph(structuredClone(state.railway));this.railwayRevision=state.railway.revision;this.railwaySignature=railwayKey(state);this.electrificationSignature=this.electrificationKey(state);
     // Turnouts and loop signals: timbers, frog and check rails on top of the two plain tracks that meet there.
-    const turnouts=turnoutLayout(state,this.geometry),detailed=detailedTrack(this.realism.shared);
+    const turnouts=turnoutLayout(state,this.geometry),detailed=detailedTrack(this.realism.shared);this.turnoutsDetailed=detailed;
     for(const [edgeId,track] of this.geometry){this.trackGroup.add(createTrack(track,this.terrain,this.realism.shared,turnouts.options.get(edgeId)));if(state.operations.infrastructure[edgeId]?.electrified)this.trackGroup.add(createElectrification(track,this.realism.shared));}
     this.trackGroup.add(createTurnouts(turnouts.turnouts,{rail:createTrackMaterials(this.realism.shared).rail,sleeper:detailed?createDetailedTrackMaterials(this.realism.shared).sleeper:createTrackMaterials(this.realism.shared).sleeper},detailed));
     const signals=createSignals(turnouts.signals,currentYear(state));this.trackGroup.add(signals.group);this.syncSignals=signals.sync;
+    // Level crossings: deck and ramps on the built track; the street itself comes from the road planner.
+    const headingAt=(point:{x:number;z:number})=>{let best=Infinity,heading=0;for(const track of this.geometry.values())for(let i=1;i<track.samples.length;i++){const a=track.samples[i-1]!.position,b=track.samples[i]!.position,d=Math.hypot((a.x+b.x)/2-point.x,(a.z+b.z)/2-point.z);if(d<best){best=d;heading=Math.atan2(b.x-a.x,b.z-a.z);}}return heading;};
+    this.trackGroup.add(createLevelCrossings(state.operations.network.crossings.map(crossing=>({...crossing,trackHeadingRad:headingAt(crossing.position)})),currentYear(state),(x,z)=>this.terrain.sample(Math.max(0,Math.min(this.terrain.widthM,x)),Math.max(0,Math.min(this.terrain.depthM,z))).elevationM));
+    // Goods sheds are pack models shared with other scenes: they live outside the disposable track group.
+    for(const child of [...this.stationExtras.children])this.stationExtras.remove(child);
     for(const station of state.stations){
       const node=state.railway.nodes.find(item=>item.id===station.nodeId);if(!node)continue;
       const edge=state.railway.edges.find(item=>item.from===node.id||item.to===node.id),other=edge?state.railway.nodes.find(item=>item.id===(edge.from===node.id?edge.to:edge.from)):undefined;
       const yaw=station.layout.kind==='single-platform'?station.layout.orientationRad:other?Math.atan2(-(other.position.x-node.position.x),-(other.position.z-node.position.z)):0;
       const platform=createStationPlatform(station.layout.kind==='single-platform'?station.layout.pad.lengthM:28,currentYear(state),this.content.presentation.proceduralScenery==='southwest-study');platform.position.set(node.position.x,node.position.y,node.position.z);platform.rotation.y=yaw;platform.userData.selection={kind:'station',id:station.id} satisfies WorldSelection;this.trackGroup.add(platform);
+      if(station.layout.kind==='single-platform') {
+        // Further platform tracks get a narrow side platform, a bay its buffer stop; a goods shed stands past the platform on the building side.
+        for(const track of station.layout.tracks??[])platform.add(createTrackTwoFurniture(station.layout.pad.lengthM,track.offsetM,track.bay==='a'?1:track.bay==='b'?-1:null));
+        const shedId=['norway-goods-shed-1900-1','shared-goods-shed-1900-1'].find(id=>this.assetLevels.has(id));
+        if(station.layout.freight&&shedId){const shed=this.cloneLod(shedId,320),across=STATION_PLATFORM_EDGE_M+STATION_PLATFORM_WIDTH_M+5,along=station.layout.pad.lengthM/2-12,x=node.position.x+Math.cos(yaw)*across+Math.sin(yaw)*along,z=node.position.z-Math.sin(yaw)*across+Math.cos(yaw)*along;
+          shed.position.set(x,this.terrain.sample(Math.max(0,Math.min(this.terrain.widthM,x)),Math.max(0,Math.min(this.terrain.depthM,z))).elevationM,z);shed.rotation.y=yaw;shed.userData.selection={kind:'station',id:station.id} satisfies WorldSelection;if(!this.stationExtras.parent)this.scene.add(this.stationExtras);this.stationExtras.add(shed);}
+      }
     }
     this.tunnelView.rebuild(state,this.geometry);
     this.scene.add(this.trackGroup);if(this.assetLevels.size>0){this.rebuildAuthoredInfrastructure(state);this.replaceAuthoredScenery(state);}
@@ -537,7 +564,7 @@ export class FjordRenderer implements WorldRenderer {
   resize():void {const {width,height}=this.canvas.getBoundingClientRect();this.renderer.setSize(width,height,false);this.camera.aspect=width/height;this.camera.updateProjectionMatrix();this.realism.resize(width,height,this.renderer.getPixelRatio());}
   nudgeCamera(zoom:number,turnRad:number):void {if(turnRad)this.controls.rotateLeft(turnRad);if(zoom!==1)this.controls.dollyIn(zoom);}
   update(previous:Readonly<GameState>,current:Readonly<GameState>,alpha:number):void {
-    this.modelState=current;this.syncLabels(current);if(current.operations.terrain.revision!==this.terrainRevision)this.rebuildTerrain(current);if(this.platformEra!==settlementEra(currentYear(current))||current.railway.revision!==this.railwayRevision||railwayKey(current)!==this.railwaySignature||this.electrificationKey(current)!==this.electrificationSignature)this.rebuildTracks(current);else if(this.buildings.userData.roadEra!==streetEra(currentYear(current))||this.buildings.userData.roadTerrainRevision!==current.operations.terrain.revision)this.addVillageRoads(this.buildings,current);else if(this.buildings.userData.town&&this.town.changed(current))this.growTowns(current);this.updateTrainModels(current);this.syncSignals(current);this.syncStationModels(current);
+    this.modelState=current;this.syncLabels(current);if(current.operations.terrain.revision!==this.terrainRevision)this.rebuildTerrain(current);if(this.platformEra!==settlementEra(currentYear(current))||current.railway.revision!==this.railwayRevision||railwayKey(current)!==this.railwaySignature||this.electrificationKey(current)!==this.electrificationSignature||(current.railway.nodes.some(node=>node.turnout)&&detailedTrack(this.realism.shared)!==this.turnoutsDetailed))this.rebuildTracks(current);else if(this.buildings.userData.roadEra!==streetEra(currentYear(current))||this.buildings.userData.roadTerrainRevision!==current.operations.terrain.revision)this.addVillageRoads(this.buildings,current);else if(this.buildings.userData.town&&this.town.changed(current))this.growTowns(current);this.updateTrainModels(current);this.syncSignals(current);this.syncStationModels(current);
     this.syncOverlay(current);this.syncSelectionMarker(current);
     if(this.follow){const lead=followTarget(current,this.followedTrainId);if(!lead)this.follow=false;else{const old=this.trainPosition.clone(),position=motionPosition(lead.motion,this.geometry);this.trainPosition.set(position.x,position.y,position.z);const delta=this.trainPosition.clone().sub(old);this.controls.target.add(delta);this.camera.position.add(delta);this.liftFollowCamera(delta);}}
     const shift=new THREE.Vector3((this.keys.has('KeyD')?1:0)-(this.keys.has('KeyA')?1:0),0,(this.keys.has('KeyS')?1:0)-(this.keys.has('KeyW')?1:0)).applyAxisAngle(this.camera.up,this.controls.getAzimuthalAngle());

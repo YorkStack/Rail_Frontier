@@ -65,3 +65,40 @@ export function createSignals(signals:readonly SignalVisual[],year:number):{grou
   sync({operations:{reservations:[]} as unknown as GameState['operations']});
   return {group,sync};
 }
+
+/** Level crossings for the whole railway: a planked deck between and beside the rails, earth
+ * ramps for the street, and a warning cross on each side (with a lamp from 1960). Authored boxes
+ * only; three instanced meshes. */
+export function createLevelCrossings(crossings:readonly {position:{x:number;y:number;z:number};roadHeadingRad:number;trackHeadingRad:number;builtYear:number}[],year:number,ground:(x:number,z:number)=>number):THREE.Group {
+  const group=new THREE.Group();group.name='derived-level-crossings';if(!crossings.length)return group;
+  const dummy=new THREE.Object3D(),wood:THREE.Matrix4[]=[],road:THREE.Matrix4[]=[],white:THREE.Matrix4[]=[],dark:THREE.Matrix4[]=[];
+  const put=(list:THREE.Matrix4[],x:number,y:number,z:number,yaw:number,sx:number,sy:number,sz:number,tilt=0,roll=0)=>{dummy.position.set(x,y,z);dummy.rotation.set(0,0,0);dummy.rotateY(yaw);if(tilt)dummy.rotateX(tilt);if(roll)dummy.rotateZ(roll);dummy.scale.set(sx,sy,sz);dummy.updateMatrix();list.push(dummy.matrix.clone());};
+  for(const crossing of crossings) {
+    const {x,y,z}=crossing.position,track=crossing.trackHeadingRad,width=6,rx=Math.cos(track),rz=-Math.sin(track);
+    // Planks: one field between the rails and one outside each rail, with a flange gap at the rails. Local z runs along the track.
+    for(const [offset,span] of [[0,1.2],[-1.42,1.25],[1.42,1.25]] as const)put(wood,x+rx*offset,y-.035,z+rz*offset,track,span,.07,width);
+    // The street climbs to the deck on both sides, across the ballast shoulder.
+    for(const side of [-1,1]) {
+      const reach=7,from=2.05,mx=x+rx*side*(from+reach/2),mz=z+rz*side*(from+reach/2),outer=ground(x+rx*side*(from+reach),z+rz*side*(from+reach)),drop=y-.05-outer,length=Math.hypot(reach,drop);
+      put(road,mx,y-.05-drop/2-.06,mz,track,length,.12,width,0,-side*Math.atan2(drop,reach));
+      // Warning cross on the right of the street as it approaches.
+      const px=x+rx*side*4.2+Math.sin(track)*side*(width/2+.9),pz=z+rz*side*4.2+Math.cos(track)*side*(width/2+.9),base=ground(px,pz);
+      put(dark,px,base+1.5,pz,track,.12,3,.12);
+      for(const turn of [-1,1])put(white,px,base+2.75,pz,track+Math.PI/2,.06,.16,1.5,turn*Math.PI/4);
+      if(year>=1960)put(dark,px,base+2.05,pz,track+Math.PI/2,.1,.42,.42);
+    }
+  }
+  const make=(list:THREE.Matrix4[],color:string,name:string,roughness=.9)=>{if(list.length)group.add(box(list,new THREE.MeshStandardMaterial({color,roughness}),name));};
+  make(wood,'#6b5440','crossing-planks');make(road,'#7d7361','crossing-ramps',1);make(white,'#ece6d6','crossing-signs',.7);make(dark,'#3a3d3c','crossing-posts',.8);
+  return group;
+}
+
+/** Station furniture for further platform tracks: a narrow side platform and, for a bay, a buffer stop. Local +z follows the track. */
+export function createTrackTwoFurniture(lengthM:number,offsetM:number,buffer:null|1|-1):THREE.Group {
+  const group=new THREE.Group(),stone=new THREE.MeshStandardMaterial({color:'#8d8778',roughness:.95}),steel=new THREE.MeshStandardMaterial({color:'#4a3b32',roughness:.8});group.name='station-track-two';
+  const slab=new THREE.Mesh(new THREE.BoxGeometry(2.6,1.1,lengthM),stone);slab.name='side-platform';slab.position.set(-(offsetM+1.75+1.3),0,0);slab.receiveShadow=true;slab.castShadow=true;group.add(slab);
+  if(buffer){const z=buffer*(lengthM/2-.6),parts=new THREE.Group();parts.name='buffer-stop';
+    for(const x of [-.72,.72]){const post=new THREE.Mesh(new THREE.BoxGeometry(.18,1.2,.18),steel);post.position.set(-offsetM+x,.6,z);parts.add(post);const brace=new THREE.Mesh(new THREE.BoxGeometry(.14,1.5,.14),steel);brace.position.set(-offsetM+x,.55,z+buffer*.55);brace.rotation.x=-buffer*.75;parts.add(brace);}
+    const beam=new THREE.Mesh(new THREE.BoxGeometry(2.3,.3,.3),new THREE.MeshStandardMaterial({color:'#b3261c',roughness:.7}));beam.position.set(-offsetM,1.05,z);parts.add(beam);group.add(parts);}
+  return group;
+}

@@ -61,7 +61,7 @@ export function crossingSite(state:View,geometry:Geometry,position:Point):{ok:tr
 export interface CrossingCandidate {position:Vec3;roadHeadingRad:number;townId:string;streetId:string;main:boolean}
 /** Where the wished streets of the towns meet open ground-level track: the places a crossing
  * would join a town again. Main streets first, at most `maxPerTown` per town, well apart. */
-export function crossingCandidates(state:View,geometry:Geometry,streets:readonly {townId?:string|undefined;id?:string|undefined;role?:string|undefined;points:readonly Point[]}[]):CrossingCandidate[] {
+export function crossingCandidates(state:View,geometry:Geometry,streets:readonly {townId?:string|undefined;id?:string|undefined;role?:string|undefined;points:readonly Point[]}[],planned=false):CrossingCandidate[] {
   const found:CrossingCandidate[]=[];
   const ordered=[...streets].map((street,index)=>({street,index})).sort((a,b)=>Number(b.street.role==='main')-Number(a.street.role==='main')||a.index-b.index);
   for(const {street,index} of ordered) {
@@ -72,7 +72,8 @@ export function crossingCandidates(state:View,geometry:Geometry,streets:readonly
         const t=((c.x-a.x)*sz-(c.z-a.z)*sx)/denominator,u=((c.x-a.x)*rz-(c.z-a.z)*rx)/denominator;if(t<0||t>1||u<0||u>1)continue;
         const point={x:a.x+rx*t,z:a.z+rz*t},road=Math.atan2(rx,rz),rail=Math.atan2(sx,sz),angle=Math.abs(Math.atan2(Math.sin(road-rail),Math.cos(road-rail))),acute=Math.min(angle,Math.PI-angle);
         if(acute<CROSSING_RULES.minAngleRad)continue;
-        const site=crossingSite(state,geometry,point);if(!site.ok||!site.townId)continue;
+        // For a line that is only planned, the track rules are checked against the planned geometry alone.
+        const site=crossingSite(planned?{...state,railway:{...state.railway,edges:[...geometry.keys()].map(id=>({id}))} as View['railway']}:state,geometry,point);if(!site.ok||!site.townId)continue;
         if(found.some(other=>Math.hypot(other.position.x-site.position.x,other.position.z-site.position.z)<CROSSING_RULES.spacingM))continue;
         if(found.filter(other=>other.townId===site.townId).length+state.operations.network.crossings.filter(crossing=>crossing.townId===site.townId).length>=CROSSING_RULES.maxPerTown)continue;
         found.push({position:site.position,roadHeadingRad:road,townId:site.townId,streetId:street.id??`street:${index}`,main:street.role==='main'});
