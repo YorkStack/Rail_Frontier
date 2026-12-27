@@ -184,15 +184,19 @@ export function quoteSiding(state:GameState,terrain:Terrain,curves:readonly Cubi
   return {...quoted,lengthM,trackCost:quoted.cost-quoted.turnoutCost};
 }
 
-const proposalCache=new WeakMap<object,Map<string,SidingResult>>();
+const proposalCache=new Map<string,SidingResult>();
 /** The siding the game would build for a works today, or the reason why none is offered. It tries the nearest
  * stretch of open line on both sides of the works and the free rail ends nearby, lets the planner lay each
  * branch on the ground, and takes the one that reaches a station the works trades with, then the cheapest.
  * Takes tens to hundreds of milliseconds; the result is kept per committed state. */
 export function sidingProposal(state:Readonly<GameState>,terrain:Terrain,industryId:Id<'industry'>):SidingResult {
-  let cached=proposalCache.get(state);if(!cached){cached=new Map();proposalCache.set(state,cached);}
-  const key=`${industryId}:${state.railway.revision}:${state.operations.terrain.revision}`,known=cached.get(key);if(known)return known;
-  const result=planSiding(state as GameState,terrain,industryId);cached.set(key,result);return result;
+  // The same railway on the same ground gives the same answer, whichever snapshot of the company asks.
+  const edges=state.railway.edges,mark=edges.slice(-3).map(edge=>`${edge.id}@${edge.curve.p3.x.toFixed(2)},${edge.curve.p3.z.toFixed(2)}`).join(';');
+  const key=`${state.campaignId}:${state.world.seed}:${industryId}:${state.railway.revision}:${state.operations.terrain.revision}:${edges.length}:${state.stations.length}:${state.learning?.status??'-'}:${mark}`,known=proposalCache.get(key);if(known)return known;
+  const result=planSiding(state as GameState,terrain,industryId);
+  // A train in the way is gone a minute later: that answer is not kept.
+  if(result.ok||result.reason!=='train'){if(proposalCache.size>=96)proposalCache.delete(proposalCache.keys().next().value!);proposalCache.set(key,result);}
+  return result;
 }
 function planSiding(state:GameState,terrain:Terrain,industryId:Id<'industry'>):SidingResult {
   const industry=state.industries.find(item=>item.id===industryId);if(!industry||!sidingEligible(industry))return {ok:false,reason:'not-heavy'};
@@ -303,3 +307,22 @@ export function connectSiding(state:GameState,terrain:Terrain,command:ConnectSid
 }
 export const connectSidingHandler:CommandHandler<ConnectSiding>=(state,command,context)=>({createdIds:connectSiding(state,context.terrain,command).createdIds});
 export const sidingCommandHandlers:CommandHandlers={connectSiding:connectSidingHandler};
+
+/** The stops of a freight service for a loading point, in order: the loading point, then the nearest station the works
+ * trades with. Where a train from the loading point cannot run there without turning, the station it can reach comes
+ * in between and the train turns there. Null when the rails lead to no such station. */
+export function sidingServiceStops(state:Readonly<GameState>,stationId:Id<'station'>):Id<'station'>[]|null {
+  const siding=state.stations.find(station=>station.id===stationId),industryId=siding?.layout.kind==='works-siding'?siding.layout.industryId:null,industry=industryId?state.industries.find(item=>item.id===industryId):undefined;if(!siding||!industry)return null;
+  const network=new RailNetwork(state.railway),partners=tradePartners(state as GameState,industry),linked=new Map<string,number|null>();
+  const run=(from:Id<'station'>,to:Id<'station'>):number|null=>{
+    const key=`${from}>${to}`;if(linked.has(key))return linked.get(key)!;
+    const a=state.stations.find(station=>station.id===from)!.nodeId,b=state.stations.find(station=>station.id===to)!.nodeId,out=network.findPath(a,b),back=out&&network.findPath(b,a),length=out&&back?out.reduce((sum,leg)=>sum+network.geometry.get(leg.edgeId)!.lengthM,0):null;
+    linked.set(key,length);return length;
+  };
+  const others=state.stations.filter(station=>station.id!==stationId).map(station=>station.id).sort();let best:{stops:Id<'station'>[];lengthM:number}|null=null;
+  for(const partner of others.filter(id=>partners.has(id))) {
+    const direct=run(stationId,partner);if(direct!==null&&(!best||direct<best.lengthM))best={stops:[stationId,partner],lengthM:direct};
+    for(const turn of others){if(turn===partner)continue;const first=run(stationId,turn),second=first===null?null:run(turn,partner);if(first!==null&&second!==null&&(!best||first+second<best.lengthM))best={stops:[stationId,turn,partner],lengthM:first+second};}
+  }
+  return best?.stops??null;
+}

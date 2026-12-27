@@ -4,4 +4,5 @@ import type {Id} from '../domain/model.js';
 export const advisorActions:{
   buildLoop:((routeId:Id<'route'>)=>void)|null;
   expandStation:((stationId:Id<'station'>,option:'track'|'goods-shed')=>void)|null;
-}={buildLoop:null,expandStation:null};
+  connectSiding:((industryId:Id<'industry'>)=>void)|null;
+}={buildLoop:null,expandStation:null,connectSiding:null};
