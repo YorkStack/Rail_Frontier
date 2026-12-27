@@ -12,8 +12,7 @@ import {europeCampaigns} from '../src/content/europe.js';
 import {addRegionalIndustries} from '../src/content/industries.js';
 import {campaignContentRegistry} from '../src/content/registry.js';
 import {currentYear} from '../src/simulation/calendar.js';
-import {generateRegionalPlots} from '../src/rendering/regional-placement.js';
-import {generateNorwaySettlements} from '../src/rendering/settlement-placement.js';
+import {townPlotPlan} from '../src/rendering/town/plots.js';
 import {worksModels,worksRegisteredOnly,worksSiteFor,worksSites,worksVariant,type WorksRegion} from '../src/rendering/works/works-catalogue.js';
 import {coveredByWorks,isLegacyIndustryPlot,planWorks,yardLevel,WATER_SURFACE_M,type WorksAnchors} from '../src/rendering/works/works-placement.js';
 import {fillBucket,workFill,workSignature,workStatus} from '../src/rendering/works/works-state.js';
@@ -105,6 +104,9 @@ test('the motion hook patches the standard and the depth shader once and keeps t
   assert.ok(depth.includes('rfWorkApply(transformed,rfNormal,rfLocal);')&&!depth.includes('#define RF_WORK_LIT'));
   assert.equal(patchWorkVertex(lit,true),lit);assert.equal(patchWorkFragment(fragment),fragment);
   assert.ok(fragment.includes('totalEmissiveRadiance+=diffuseColor.rgb*(vRfWorkGlow*rfWorkGlow);')&&fragment.includes('#include <alphatest_fragment>'));
+  // On a material that already carries another vertex hook (the town's construction sites), both stay.
+  const site=THREE.ShaderLib.standard.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n{transformed.y+=0.0;/*site*/}').replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=objectNormal;/*site*/'),both=patchWorkVertex(site,true);
+  assert.equal(both.split('/*site*/').length,3);assert.ok(both.indexOf('transformed=rfPosition;')<both.indexOf('{transformed.y+=0.0;/*site*/}'),'the works motion sets the vertex, the other hook then moves it');
   const plain=new THREE.BufferGeometry();plain.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0],3));assert.equal(hasWorkMotion(plain),false);
   for(const name of ['_rf_pivot','_rf_axis'])plain.setAttribute(name,new THREE.Float32BufferAttribute([0,0,0],3));for(const name of ['_rf_anim','_rf_slew'])plain.setAttribute(name,new THREE.Float32BufferAttribute([0,0,0,0],4));assert.equal(hasWorkMotion(plain),true);
 });
@@ -170,7 +172,10 @@ test('every industry with a model finds its ground in the three shipped regions'
     const campaign=region==='norway'?norway:europeCampaigns[region],content=campaignContentRegistry.resolve({campaignId:campaign.id,campaignVersion:campaign.version,world:campaign.world}),terrain=content.worldGenerator.generate(campaign.world);
     const state=region==='norway'?createNorwayPreviewState(terrain,campaign):addRegionalIndustries(createInitialState(campaign),terrain),pack=packIds(region),anchors=new Map<string,WorksAnchors>();
     for(const id of worksModels())if(pack.has(id))anchors.set(id,await anchorsOf(pack.get(id)!));
-    const plots=region==='norway'?generateNorwaySettlements(terrain,state):generateRegionalPlots(terrain,state),obstacles=plots.filter(plot=>!isLegacyIndustryPlot(plot,state)).map(plot=>({x:plot.x,z:plot.z,radiusM:plot.footprintRadiusM*plot.scale}));
+    // As FjordRenderer does it: every plot of the town plan, reserve plots for later growth included, and the fixtures.
+    const town=townPlotPlan(terrain,state),plots=[...town.towns.flatMap(item=>item.slots.map(slot=>({id:`plot:${slot.townId}:${slot.slot}`,assetId:slot.initialAssetId??'reserve',townId:slot.townId as string|null,composition:slot.composition,x:slot.x,z:slot.z,footprintRadiusM:Math.max(slot.footprintRadiusM,10.5),scale:1}))),...town.fixtures.map(item=>({id:item.id,assetId:item.assetId,townId:item.townId,composition:item.composition,x:item.x,z:item.z,footprintRadiusM:item.footprintRadiusM,scale:item.scale}))];
+    const obstacles=plots.filter(plot=>!isLegacyIndustryPlot(plot,state)).map(plot=>({x:plot.x,z:plot.z,radiusM:plot.footprintRadiusM*plot.scale}));
+    assert.ok(plots.some(plot=>plot.assetId==='reserve'),`${region} plan has reserve plots`);assert.ok(plots.some(plot=>isLegacyIndustryPlot(plot,state)),`${region} plan has industry stand-ins`);
     const plan=planWorks({terrain,state,region,year:currentYear(state),level:()=>1,anchors:model=>anchors.get(model),obstacles});
     assert.deepEqual(plan.drawn.map(id=>state.industries.find(item=>item.id===id)!.definitionId).sort(),expected[region],region);assert.deepEqual(plan.skipped,[],region);
     for(const yard of plan.yards){

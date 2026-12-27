@@ -33,6 +33,7 @@
  */
 import * as THREE from 'three';
 import type {GameState} from '../../domain/model.js';
+import {createRoads} from './road-technique.js';
 import type {SettlementAccess} from '../../world/settlement-access.js';
 import {tierLevel,type GraphicsQuality} from '../graphics-quality.js';
 import {UI_LAYER,type RealismContext,type RealismFrame,type RealismShared,type RealismTechnique,type RealismUniforms} from './shared.js';
@@ -122,7 +123,7 @@ export class RealismPipeline {
       ['atmosphere',createAtmosphere(context,this.shared)],['shadows',createSunShadows(context,this.shared)],
       ['terrainDetail',createTerrainDetail(context,this.shared)],['water',createWaterTechnique(context,this.shared)],
       ['foliage',createFoliage(context,this.shared)],['emissive',createEmissive(context,this.shared)],
-      ['groundCover',createGroundCover(context,this.shared)],['reflection',this.reflection],['post',this.post]
+      ['groundCover',createGroundCover(context,this.shared)],['roads',createRoads(context,this.shared)],['reflection',this.reflection],['post',this.post]
     ];
     this.timerExtension=context.renderer.capabilities.isWebGL2===false?null:context.renderer.getContext().getExtension('EXT_disjoint_timer_query_webgl2');
   }

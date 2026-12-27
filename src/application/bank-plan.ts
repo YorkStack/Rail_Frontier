@@ -1,8 +1,12 @@
 import {stationDefinition} from '../content/stations.js';
-import type {GameState,Id,Money,Station} from '../domain/model.js';
+import type {CargoKind,GameState,Id,Money,Station} from '../domain/model.js';
 import {RailNetwork} from '../rail/graph.js';
 import {stationHasExternalConnection} from '../rail/station-layout.js';
-import {consistFigures,FORECAST_DAYS,forecastShuttle,paybackMonths,recommendedConsist,shortestPlatformM,type Consist,type ShuttleForecast} from '../simulation/forecast.js';
+import {currentYear} from '../simulation/calendar.js';
+import {industryCoverage,townCoverage} from '../simulation/coverage.js';
+import {townNeeds} from '../simulation/town-needs.js';
+import {availableVehicles,vehicleDefinition} from '../content/vehicles.js';
+import {forecastFreight,industryOutputPerDay,consistFigures,FORECAST_DAYS,forecastShuttle,paybackMonths,recommendedConsist,shortestPlatformM,type Consist,type ShuttleForecast} from '../simulation/forecast.js';
 import {validateCommand,type CommandContext} from './commands.js';
 import {constructionCommandHandlers} from './construction.js';
 import type {GameCommand} from './ports.js';
@@ -28,6 +32,8 @@ export interface PlanFigures {
   stationIds:Id<'station'>[];
   consist:Consist|null;
   forecast:ShuttleForecast|null;
+  /** Building material the line can carry from a producer at one stop to a town at the other, with one freight wagon. Its result and the wagon's price are part of the totals. */
+  freight:{kind:CargoKind;wagonId:string;unitsPerDay:number;profit:Money}|null;
   /** Daily upkeep the plan adds. */
   upkeepPerDay:Money;
   /** Cautious result of the plan per 30 days; negative when it only costs upkeep. */
@@ -77,7 +83,22 @@ export function planFigures(state:Readonly<GameState>,plan:PurchasePlan,context:
     }
     if(consist)trainCost=consistFigures(consist).purchaseCost;
   }
+  // Passengers and mail are the base. Where a producer of building material sits at one stop and the town at
+  // the other still takes it, one freight wagon behind the same train is counted too.
+  let freight:PlanFigures['freight']=null;
+  if(forecast&&consist&&stops.length===2&&!plan.train) {
+    const coverage=townCoverage(trial),industries=industryCoverage(trial),needs=townNeeds(trial),train=consistFigures(consist);
+    for(const [source,target] of [[stops[0]!,stops[1]!],[stops[1]!,stops[0]!]] as const) {
+      const need=needs.find(item=>coverage.get(item.townId)===target.id&&!item.material.localSupply&&item.material.accepts>0);if(!need)continue;
+      const kind=need.material.kind,wagon=[...availableVehicles(currentYear(trial),'wagon',trial.campaignId)].filter(item=>(item.capacity[kind]??0)>0).sort((a,b)=>a.purchaseCost-b.purchaseCost||a.id.localeCompare(b.id))[0];
+      const perDay=trial.industries.filter(industry=>industries.get(industry.id)===source.id).reduce((sum,industry)=>sum+industryOutputPerDay(industry,kind),0);
+      if(!wagon||perDay<=0||train.lengthM+wagon.lengthM>shortestPlatformM(stops))continue;
+      const result=forecastFreight(trial,{kind,lengthM:forecast.lengthM,seconds:forecast.runSeconds,sourcePerDay:perDay,sinkPerDay:(need.material.accepts+need.material.neededBySites)/FORECAST_DAYS,wagonSpace:wagon.capacity[kind]??0,runningCostPerKm:wagon.runningCostPerKm,upkeepPerDay:wagon.maintenancePerDay});
+      if(result.profit>0&&(!freight||result.profit>freight.profit)){freight={kind,wagonId:wagon.id,unitsPerDay:result.unitsPerDay,profit:result.profit};}
+    }
+    if(freight){const wagon=vehicleDefinition(freight.wagonId)!;trainCost+=wagon.purchaseCost;upkeepPerDay+=wagon.maintenancePerDay;}
+  }
   const cost=buildCost+trainCost,paidShare=stops.filter(fresh).reduce((sum,item)=>sum+item.constructionCost,0),projectCost=cost+paidShare;
-  const monthlyCost=forecast?.cost??FORECAST_DAYS*upkeepPerDay,monthlyProfit=forecast?.profit??-monthlyCost;
-  return {buildCost,trainCost,cost,paidShare,projectCost,stationIds:stops.map(item=>item.id),consist,forecast,upkeepPerDay,monthlyProfit,monthlyCost,paybackMonths:paybackMonths(projectCost,monthlyProfit)};
+  const monthlyCost=(forecast?.cost??FORECAST_DAYS*upkeepPerDay)+(freight?FORECAST_DAYS*vehicleDefinition(freight.wagonId)!.maintenancePerDay:0),monthlyProfit=(forecast?.profit??-monthlyCost)+(freight?.profit??0);
+  return {buildCost,trainCost,cost,paidShare,projectCost,stationIds:stops.map(item=>item.id),consist,forecast,freight,upkeepPerDay,monthlyProfit,monthlyCost,paybackMonths:paybackMonths(projectCost,monthlyProfit)};
 }

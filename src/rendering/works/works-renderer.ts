@@ -81,7 +81,7 @@ export class WorksRenderer {
   private batches:ModelBatches[]=[];
   private sites:Site[]=[];
   private yards:THREE.Mesh|null=null;
-  private state:Readonly<GameState>|null=null;private plannedFor:readonly LegacyPlot[]|null=null;
+  private state:Readonly<GameState>|null=null;
   private workTimeS=0;private lastSimS=Number.NaN;private lastVisualS=Number.NaN;
   private lastStateS=-Infinity;private lastSmokeS=-Infinity;private wallS=0;
   private readonly lastCamera=new THREE.Vector3(Infinity,0,0);
@@ -108,13 +108,11 @@ export class WorksRenderer {
   /** Plans the sites for a state. FjordRenderer calls this before it places the settlement
    * buildings, so the older industry stand-ins can be left out and the yards kept free. */
   prepare(state:Readonly<GameState>,plots:readonly LegacyPlot[]):WorksPlan {
-    // FjordRenderer asks twice per rebuild, once for the trees and once for the buildings.
-    if(state===this.state&&plots===this.plannedFor)return this.plan;
-    this.state=state;this.plannedFor=plots;
+    this.state=state;
     // Stand-in buildings of the older placement are no obstacle: they go when the site is drawn.
     const obstacles=plots.filter(plot=>!isLegacyIndustryPlot(plot,state)).map(plot=>({x:plot.x,z:plot.z,radiusM:plot.footprintRadiusM*plot.scale}));
     this.plan=planWorks({terrain:this.context.terrain,state,region:this.context.region,year:currentYear(state),level:industry=>industryLevel(state,industry),anchors:model=>this.context.assetLevels.has(model)?this.info.get(model)?.anchors:undefined,obstacles});
-    return this.plan;
+    this.yardList=null;return this.plan;
   }
   /** True where a yard or quay lies: FjordRenderer plants no tree there. */
   covers(x:number,z:number,marginM:number):boolean {return coveredByWorks(this.plan,x,z,marginM);}
@@ -122,12 +120,20 @@ export class WorksRenderer {
   replaces(plot:LegacyPlot):boolean {return this.state!==null&&isLegacyIndustryPlot(plot,this.state,this.plan.drawn);}
   /** Ground the yards and quays occupy, in the shape the settlement code expects of a building plot. */
   yardPlots():{id:string;assetId:string;townId:null;composition:'industry';x:number;y:number;z:number;rotationY:number;scale:number;footprintRadiusM:number}[] {
+    if(this.yardList)return this.yardList;return this.yardList=this.computeYardPlots();
+  }
+  private yardList:ReturnType<WorksRenderer['computeYardPlots']>|null=null;
+  private computeYardPlots():{id:string;assetId:string;townId:null;composition:'industry';x:number;y:number;z:number;rotationY:number;scale:number;footprintRadiusM:number}[] {
     return this.plan.footprints.map((item,index)=>({id:`works-yard:${index}`,assetId:'works-yard',townId:null,composition:'industry' as const,x:item.x,y:item.y,z:item.z,rotationY:item.yaw,scale:1,footprintRadiusM:item.radiusM}));
   }
 
   /** Builds the meshes of the last plan. `paths` keeps props on open ground off the village roads. */
   build(state:Readonly<GameState>,paths:Readonly<Pick<SettlementAccess,'paths'>>):void {
-    if(this.disposed)return;this.release();this.state=state;this.stale=false;
+    if(this.disposed)return;
+    // What every instance was doing, so a rebuild (new track, new era) does not restart the wheels.
+    const kept=new Map<string,number[]>(),ordinal=new Map<string,number>(),keyOf=(slot:Slot)=>{const base=`${slot.instance.siteId}|${slot.instance.model}`,n=ordinal.get(base)??0;ordinal.set(base,n+1);return `${base}|${n}`;};
+    for(const batches of this.batches)for(const slot of batches.slots){const {a,b}=batches.instances;kept.set(keyOf(slot),[a.getX(slot.index),a.getY(slot.index),a.getZ(slot.index),b.getX(slot.index),b.getY(slot.index),b.getZ(slot.index)]);}
+    ordinal.clear();this.release();this.state=state;this.stale=false;
     const onRoad=(x:number,z:number)=>paths.paths.some(path=>path.points.some((point,index)=>{if(index===0)return false;const a=path.points[index-1]!,dx=point.x-a.x,dz=point.z-a.z,length=dx*dx+dz*dz,t=length===0?0:Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/length));return Math.hypot(x-a.x-dx*t,z-a.z-dz*t)<path.width/2+2;}));
     const placed=this.plan.instances.filter(item=>this.context.assetLevels.has(item.model)&&!(item.onTerrain&&onRoad(item.x,item.z)));
     const byModel=new Map<string,WorksInstance[]>();for(const item of placed){const list=byModel.get(item.model);if(list)list.push(item);else byModel.set(item.model,[item]);}
@@ -165,7 +171,13 @@ export class WorksRenderer {
     }
     this.sites=[...sites.values()];this.yards=this.buildYards(this.plan.yards);if(this.yards)this.group.add(this.yards);
     this.smoke.setEmitters(this.sites.flatMap(site=>site.emitters));
-    this.syncState(true);this.lastCamera.set(Infinity,0,0);this.updateLod();this.lastSmokeS=-Infinity;
+    this.syncState(true);
+    if(kept.size){
+      for(const batches of this.batches)for(const slot of batches.slots){const was=kept.get(keyOf(slot));if(!was)continue;const {a,b}=batches.instances;a.setXYZ(slot.index,was[0]!,was[1]!,was[2]!);b.setXYZ(slot.index,was[3]!,was[4]!,was[5]!);a.needsUpdate=b.needsUpdate=true;}
+      // A site that started or stopped meanwhile ramps from where it was.
+      for(const site of this.sites)site.signature='';this.syncState(false);
+    }
+    this.lastCamera.set(Infinity,0,0);this.updateLod();this.lastSmokeS=-Infinity;
   }
 
   /** Call once per frame after the realism clock advanced and before the scene is drawn. */
@@ -190,11 +202,11 @@ export class WorksRenderer {
     this.wallS=performance.now()/1000;this.uniforms.rfWorkTime.value=this.workTimeS;
   }
   private applyQuality():void {
-    // Motion follows the water tier, the other technique that only moves: low is static.
-    this.uniforms.rfWorkMotion.value=tierLevel(this.context.shared.quality.water)>=2&&!reducedMotion?.matches?1:0;
+    // Tier low is static; a stored quality from before the `works` tier existed follows its preset.
+    this.uniforms.rfWorkMotion.value=tierLevel(this.context.shared.quality.works)>=2&&!reducedMotion?.matches?1:0;
     this.lastSmokeS=this.lastStateS=-Infinity;
   }
-  private smokeCap():number {const tier=this.uniforms.rfWorkMotion.value>0?tierLevel(this.context.shared.quality.water):0;return tier>=3?96:tier===2?48:0;}
+  private smokeCap():number {const tier=this.uniforms.rfWorkMotion.value>0?tierLevel(this.context.shared.quality.works):0;return tier>=3?96:tier===2?48:0;}
 
   private syncState(force:boolean):void {
     const state=this.state;if(!state)return;const year=currentYear(state);let emittersChanged=false;

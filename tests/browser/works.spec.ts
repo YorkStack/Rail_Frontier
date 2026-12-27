@@ -27,7 +27,7 @@ test('Norway sawmill turns while it produces, coasts to a halt when stalled and 
   const sawmill=start.sites.find(item=>item.definitionId==='sawmill')!,forest=start.sites.find(item=>item.definitionId==='forest')!;
   expect(sawmill.models).toEqual(expect.arrayContaining(['norway-sawmill-1900-1','shared-lumber-stack','shared-forestry-log-pile']));expect(forest.models).toEqual(expect.arrayContaining(['norway-forestry-1900-1','shared-forestry-log-pile','shared-forestry-stumps','shared-forestry-feller-1900','shared-forestry-horse-team-1900']));
   // The opening state: the forest fells, the sawmill waits for timber. The older stand-in buildings are gone, the houses stay.
-  expect(forest.running).toBe(true);expect(sawmill.running).toBe(false);expect(sawmill.reason).toBe('inputs');expect(sawmill.fill).toBe(.25);expect(start.buildings).toBe(45);
+  expect(forest.running).toBe(true);expect(sawmill.running).toBe(false);expect(sawmill.reason).toBe('inputs');expect(sawmill.fill).toBe(.25);
   expect(start.diagnostics.models).toEqual(expect.arrayContaining(['shared-fishing-boat-1900','shared-ship-coaster-1900']));
   await page.evaluate(id=>{const handle=(window.__railProbe as unknown as {works:WorksProbe}).works;window.__railProbe.setSpeed(1);handle.look(handle.sites().find(item=>item.id===id)!.position,{x:45,y:28,z:55});handle.force(id,'active');},sawmill.id);
   await page.waitForFunction(()=>(window.__railProbe as unknown as {works:WorksProbe}).works.diagnostics().particles>=16,null,{timeout:10_000});
@@ -66,6 +66,12 @@ test('Tyne colliery, steelworks, staith and harbour stand, move and stay within 
   await page.waitForTimeout(1_200);expect((await site(page,'coal-mine')).localTimeS-colliery.localTimeS).toBeGreaterThan(.6);
   await page.evaluate(()=>{const handle=(window.__railProbe as unknown as {works:WorksProbe}).works;for(const item of handle.sites())handle.force(item.id,'active');});await page.waitForTimeout(1_500);
   withinBudget(await budgets(page,['entry','regional','settlement','industry','coast']));
+  // A town that grows rebuilds its houses and sites, not the works: same instances, no restart, no extra writes beyond the state.
+  const grow=()=>page.evaluate(()=>{const probe=window.__railProbe as unknown as {townFastForward(days:number):{buildings:number;sites:unknown[]};towns():{buildings:number}},handle=(window.__railProbe as unknown as {works:WorksProbe}).works;return {before:probe.towns().buildings,local:handle.sites().find(item=>item.definitionId==='coal-mine')!.localTimeS,instances:handle.diagnostics().instances,grown:probe.townFastForward(900).buildings,after:handle.sites().find(item=>item.definitionId==='coal-mine')!.localTimeS,instancesAfter:handle.diagnostics().instances,yards:handle.instances().filter(item=>/colliery|steelworks|brickworks|goods-shed/.test(item.model))};});
+  const grown=await grow();expect(grown.grown).toBeGreaterThan(grown.before);expect(grown.instancesAfter).toBe(grown.instances);expect(grown.after-grown.local).toBeGreaterThanOrEqual(0);expect(grown.after-grown.local).toBeLessThan(.5);
+  // No house or site of the grown towns stands on a works building.
+  const overlaps=await page.evaluate(yards=>{const report=(window.__railProbe as unknown as {towns():{sites:{x:number;z:number}[]};settlementAccess():unknown}).towns();return report.sites.filter(site=>yards.some(yard=>Math.hypot(site.x-yard.x,site.z-yard.z)<18)).length;},grown.yards);expect(overlaps).toBe(0);
+  await page.waitForTimeout(800);withinBudget(await budgets(page,['settlement','industry']));
   expect(errors).toEqual([]);
 });
 
