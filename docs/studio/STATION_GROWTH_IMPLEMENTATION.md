@@ -34,6 +34,23 @@ Level crossings and reachable doors:
 | St. Goar, no railway at all | 15 with a path, 39 without | not a railway matter: the 39 have no path before any track exists, and no street meets the first line there |
 | Boppard, first Rhine line | 39 of 39 placed houses with a path, one street cut | the street stays whole; no door changes |
 
+## Cost of the views
+
+Measured in the browser journeys at preset high, main pass only (budget: 300 calls, 2.0 million triangles).
+
+| View | Main draw calls | Triangles |
+|---|---|---|
+| Granli with second track, throat turnout, two exit signals, goods shed and two trains | 190 to 197 | 1.44 to 1.45 million |
+| Passing loop in the forest with two turnouts, two signals and two trains | 116 | 2.00 million |
+
+The loop view is a free camera over dense forest and sits at the triangle limit without the loop; loop track, turnouts and signals add about 15,000 triangles. All turnouts of a railway share three instanced meshes, all signals two or three, all level crossings four.
+
+On the low tier the turnout timbers, the second track and the signals are rebuilt in the plain look when the tier changes (`station-throat-low.jpg`, `two-track-station-low.jpg`).
+
+## Pictures
+
+From `tests/browser/station-growth.spec.ts`, reduced copies in `docs/studio/station-growth/`: `card-1440.jpg`, `card-1210.jpg`, `card-preview.jpg`, `two-track-station.jpg`, `station-throat.jpg`, `two-trains-side-by-side.jpg`, `station-card-1440.jpg`, `station-card-1210.jpg`, `goods-shed.jpg`, `crossing-card-1440.jpg`, `crossing-card-1210.jpg`, `crossing-before.jpg`, `level-crossing-close.jpg`, `level-crossing-wide.jpg`, and the two low-tier pictures.
+
 ## Rules
 
 | Rule | Value |
