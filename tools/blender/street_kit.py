@@ -30,22 +30,25 @@ class Canvas:
         for q in ((u0, v0, u1, v0), (u1, v0, u1, v1), (u1, v1, u0, v1), (u0, v1, u0, v0)): self.line(*q, wide, colour)
         return self
     def disc(self, u, v, r, colour, inner=0): d = np.hypot((self.u - u) * self.ratio, self.v - v); self.px[(d <= r) & (d >= inner)] = colour; return self   # r in cell heights
-    def text(self, words, u0, v0, u1, v1, colour): self.px[lettering(words, self.w, self.h, (u0, v0, u1, v1))] = colour; return self
+    def text(self, words, u0, v0, u1, v1, colour): self.px[lettering(words, self.w, self.h, (u0, v0, u1, v1), 0 if 'M' in words else .012)] = colour; return self   # a bolder M folds over itself
 
 
 # ---------- model ----------
 def outline(hw, y0, y1, rx, ry=None, n=1):
     """Rounded rectangle, counter-clockwise from the rear right: [(x, y)], and one name per edge: R, FR, F, FL, L, BL, B, BR."""
-    ry = rx if ry is None else ry; pts, names = [], []
+    ry = rx if ry is None else ry; rx = min(rx, hw * .98); pts, names = [], []
     for cx, cy, start, corner, side in ((hw - rx, y1 - ry, 0, 'FR', 'F'), (rx - hw, y1 - ry, 1, 'FL', 'L'), (rx - hw, y0 + ry, 2, 'BL', 'B'), (hw - rx, y0 + ry, 3, 'BR', 'R')):
         for k in range(n + 1): t = math.pi / 2 * (start + k / n); pts.append((cx + rx * math.cos(t), cy + ry * math.sin(t))); names.append(corner if k < n else side)
     return pts, names
 
 
+def rect(hw, y0, y1): return [(hw, y0), (hw, y1), (-hw, y1), (-hw, y0)], ['R', 'F', 'L', 'B']
+
+
 class Model:
     def __init__(self, name, lod, palette, cells=None, smooth=38):
         """palette: name -> sRGB. cells: name -> (width, height in texels, painter(canvas), background colour name)."""
-        self.name, self.lod, self.smooth = name, lod, math.cos(math.radians(smooth)); self.colours = {**BASE, **palette}; self.cells = dict(cells or {}); self.cells.setdefault('wheel', (32, 32, lambda c: c.disc(.5, .5, .33, self.colours.get('hub', self.colours['steel'])).disc(.5, .5, .10, self.colours['iron']), 'tyre')); self.faces = []; self.move = works_kit.STILL; self.table = []; self.empties = {}; self.slots = {}; self.used = {}
+        self.name, self.lod, self.smooth = name, lod, math.cos(math.radians(smooth)); self.colours = {**BASE, **palette}; self.cells = dict(cells or {}); self.cells.setdefault('wheel', (32, 32, lambda c: c.disc(.5, .5, .33, self.colours.get('hub', self.colours['steel'])).disc(.5, .5, .10, self.colours['iron']), 'tyre')); self.faces = []; self.bend = None; self.move = works_kit.STILL; self.table = []; self.empties = {}; self.slots = {}; self.used = {}
         x, y, shelf = 0, H, 0                                          # shelves from the top of the sheet
         for key, (w, h, _paint, _back) in sorted(self.cells.items(), key=lambda c: -c[1][1]):
             if x + w > W: x, y = 0, y - shelf; shelf = 0
@@ -78,8 +81,11 @@ class Model:
 
     def part(self, name, pivot, axis, amplitude=0.):
         """Following faces move. spin: amplitude holds the wheel radius; swing: the largest angle. The rate is 0, the renderer drives it."""
-        self.move = works_kit.motion(name.split('_')[0], pivot, axis, 0, amplitude); self.table.append({'name': name, 'kind': name.split('_')[0], **{k: [round(float(x), 4) for x in v] for k, v in self.move.items()}})
-    def still(self): self.move = works_kit.STILL
+        self.move = works_kit.motion(name.split('_')[0], pivot, axis, 0, amplitude, slew=self.bend); self.table.append({'name': name, 'kind': name.split('_')[0], **{k: [round(float(x), 4) for x in v] for k, v in self.move.items()}})
+    def still(self): self.move = works_kit.motion('static', slew=self.bend, axis=(0, 0, 1)) | {'axis': (0, 0, 0)} if self.bend else works_kit.STILL
+    def half(self, share):
+        """Following faces belong to one rigid section of an articulated vehicle and turn by share * bend about the joint at the origin."""
+        self.bend = ((0, 0), 0, share) if share else None; self.still()
     def empty(self, name, at): self.empties[name] = tuple(at)
 
     # ---------- shapes ----------
@@ -148,9 +154,10 @@ class Model:
         if not self.near and len(stations[0][1]) == 4: stations = [(y, [p[0], p[1], p[3]]) for y, p in stations]; tex = (lambda j, y, f=tex: f(2 * j, y)) if callable(tex) else tex
         ys = {s[0] for s in stations} | set(extra); edge = {}
         for cy, cz, r in arches:
-            t0 = math.asin(max(-1, min(1, (sill - cz) / r)))
-            for i in range(n + 1): t = t0 + (math.pi - 2 * t0) * i / n; y = cy - r * math.cos(t); ys = {o for o in ys if abs(o - y) > .012}; ys.add(y); edge[y] = cz + r * math.sin(t)
-        for cy, cz, r in arches: ys = {y for y in ys if y in edge or abs(y - cy) > r * math.cos(math.asin(max(-1, min(1, (sill - cz) / r))))}
+            arc = [(-r, sill), *((-r * math.cos(math.pi * i / n), cz + r * math.sin(math.pi * i / n)) for i in range(1, n)), (r, sill)] if n < 4 else [(-r - .013, sill), *((-r * math.cos(math.pi * i / (n - 2)), cz + r * math.sin(math.pi * i / (n - 2))) for i in range(n - 1)), (r + .013, sill)]   # upright below the axle
+            if sill > cz: t0 = math.asin((sill - cz) / r); arc = [(-r * math.cos(t), cz + r * math.sin(t)) for t in (t0 + (math.pi - 2 * t0) * i / n for i in range(n + 1))]   # the skirt ends above the axle
+            ys = {o for o in ys if abs(o - cy) > arc[-1][0] + .012}
+            for dy, z in arc: ys.add(cy + dy); edge[cy + dy] = z
         ys = sorted(ys); keys = [s[0] for s in stations]
         def section(y):
             i = min(max(1, next((k for k, o in enumerate(keys) if o >= y - 1e-9), len(keys) - 1)), len(keys) - 1); a, b = stations[i - 1], stations[i]; f = min(1, max(0, (y - a[0]) / (b[0] - a[0]))); pts = [(p[0] + (q[0] - p[0]) * f, y, p[1] + (q[1] - p[1]) * f) for p, q in zip(a[1], b[1])]
@@ -173,7 +180,7 @@ class Model:
                 if front: q = [q[1], q[0], q[3], q[2]]; at = [(1 - u, v) for u, v in (at[1], at[0], at[3], at[2])]
                 self.face(q, name, at)
         for cy, cz, r in arches:                                       # dark lining and back wall
-            pts = [y for y in ys if y in edge and abs(y - cy) <= r + 1e-6]; at = lambda y, x: (x, y, edge[y])
+            pts = [y for y in ys if y in edge and abs(y - cy) <= r + .014]; at = lambda y, x: (x, y, edge[y])
             x = section(cy)[0][0]
             if self.near or lining:
                 for a, b in zip(pts, pts[1:]): self.both([at(b, section(b)[0][0]), at(a, section(a)[0][0]), at(a, x - depth), at(b, x - depth)], 'dark')
@@ -198,12 +205,12 @@ class Model:
             else: self.pane(q, u, v0, w, v1, frame, rim, sides == 'both', tex)
 
     # ---------- wheels, lamps ----------
-    def tyres(self, name, y, r, wide, track, rim='steel', hub=None, face=None, n=14, dual=False, inner=True):
+    def tyres(self, name, y, r, wide, track, rim='steel', hub=None, face=None, n=14, inner=True, tread='tyre'):
         """Axle with two disc wheels. track: distance between the outer faces. face: cell for the whole disc."""
         self.part('spin_' + name, (0, y, r), (-1, 0, 0), r); n = n if self.near else 6
         for s in (-1, 1):
             x = s * track / 2; w = s * wide; ring = [(math.cos(t) * r, math.sin(t) * r) for t in (math.tau * (i + .5) / n for i in range(n))]
-            for i in range(n): (a, b), (c, d) = ring[i], ring[(i + 1) % n]; q = [(x - w, y + a, r + b), (x, y + a, r + b), (x, y + c, r + d), (x - w, y + c, r + d)]; self.face(q[::-1] if s > 0 else q, 'tyre')
+            for i in range(n): (a, b), (c, d) = ring[i], ring[(i + 1) % n]; q = [(x - w, y + a, r + b), (x, y + a, r + b), (x, y + c, r + d), (x - w, y + c, r + d)]; self.face(q[::-1] if s > 0 else q, tread)
             if self.near and not face:                                 # tyre wall, dished rim, hub
                 k = n; o = [(math.cos(t), math.sin(t)) for t in (math.tau * (i + .5) / k for i in range(k))]; R = r * .64
                 for i in range(k): (a, b), (c, d) = o[i], o[(i + 1) % k]; q = [(x, y + a * r, r + b * r), (x, y + c * r, r + d * r), (x, y + c * R, r + d * R), (x, y + a * R, r + b * R)]; self.face(q if s > 0 else q[::-1], 'tyre', smooth=False)
@@ -211,10 +218,10 @@ class Model:
                 if hub: self.bar((x - s * .03, y, r), (x + s * .025, y, r), r * .52, hub, 8, False); self.disc(x + s * .025, y, r, r * .26, hub, s, 8)
             else:
                 self.disc(x, y, r, r, face or 'wheel', s, n)
-            if inner and self.near: self.disc(x - w, y, r, r, 'tyre', -s, n)
+            if inner and self.near: self.disc(x - w, y, r, r, tread, -s, n)
         self.still()
 
-    def spoked(self, name, y, r, track, wood='wheel', iron='tyre', spokes=8, n=12, wide=.06, face=None, z=None, axle=True):
+    def spoked(self, name, y, r, track, wood='spoke', iron='tyre', spokes=7, n=10, wide=.06, face=None, z=None, axle=True):
         """Axle with two open wooden wheels; the far level shows them as thin discs painted with `face`."""
         z = r if z is None else z; self.part('spin_' + name, (0, y, z), (-1, 0, 0), r)
         for s in (-1, 1):
@@ -264,51 +271,56 @@ class Model:
             if self.near: d = .008; self.both([at(x1 - d, r - d, i), at(x0, r - d, i), at(x0, r - d, i + 1), at(x1 - d, r - d, i + 1)], 'dark'); self.both([(p[0] - d, *p[1:]) for p in side[::-1]], 'dark')
 
     # ---------- people and horses ----------
-    def person(self, x, y, z, coat='coat', trousers='trousers', hat='hat', pose='sit', turn=0., top=False, reach=(.42, .30), brim=True):
-        """1.75 m tall figure. sit: z is the seat; stand: z is the floor. turn in degrees, 0 looks forward. reach: how far the hands go forward and up from the hip."""
+    def person(self, x, y, z, coat='coat', trousers='trousers', hat='hat', pose='sit', turn=0., top=False, reach=(.42, .30), brim=True, walk=None):
+        """1.75 m tall figure. sit: z is the seat; stand: z is the floor. walk: name of the two leg parts that swing about the hip. turn in degrees, 0 looks forward. reach: how far the hands go forward and up from the hip."""
         n = 6 if self.near else 4; c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn)); at = lambda a, b, h: (x + a * c - b * s, y + a * s + b * c, z + h); hip = .04 if pose == 'sit' else .86; axis = Vector((-s, c, 0)); side = Vector((c, s, 0))
         def ring(h, b, w, d): return [Vector(at(0, b, h)) + side * w * math.cos(t) + axis * d * math.sin(t) for t in (math.tau * (i + .5) / n for i in range(n))]
         flip = lambda rows: [r[::-1] for r in rows]
-        self.rings(flip([ring(hip - (.02 if pose == 'sit' else .22), 0, .19, .15), ring(hip + .22, 0, .165, .125), ring(hip + .46, .01, .215, .125), ring(hip + .56, .01, .09, .07)]), coat, (False, False))
-        self.rings(flip([ring(hip + .54, .02, .055, .06), ring(hip + .66, .03, .085, .10), ring(hip + .76, .03, .088, .105)]), 'skin', (False, False))
-        if brim: self.rings(flip([ring(hip + .755, .03, .15, .17), ring(hip + .775, .03, .15, .17)]), hat, (True, True))
+        self.rings(flip([ring(hip - (.02 if pose == 'sit' else .24), 0, .19 if pose == 'sit' else .235, .15), *([ring(hip + .22, 0, .165, .125)] if self.near else []), ring(hip + .46, .01, .215, .125), ring(hip + .56, .01, .09, .07)]), coat, (False, False))
+        self.rings(flip([ring(hip + .54, .02, .055, .06), *([ring(hip + .66, .03, .085, .10)] if self.near else []), ring(hip + .76, .03, .088, .105)]), 'skin', (False, False))
+        if brim and self.near: self.rings(flip([ring(hip + .755, .03, .15, .17), ring(hip + .775, .03, .15, .17)]), hat, (True, True))
         self.rings(flip([ring(hip + .765, .03, .095, .112), ring(hip + (.95 if top else .87), .03, .088 if top else .07, .10 if top else .08)]), hat)
         for e in (-1, 1):
-            if self.near: self.bar(at(e * .215, .01, hip + .49), at(e * .25, .05 + reach[0] * .35, hip + .24), .10, coat, 4, taper=.85); self.bar(at(e * .25, .05 + reach[0] * .30, hip + .25), at(e * .16, reach[0], hip + reach[1]), .085, coat, 4, taper=.75); self.bar(at(e * .16, reach[0] - .01, hip + reach[1]), at(e * .15, reach[0] + .08, hip + reach[1]), .07, 'skin', 4, True)
-            if pose == 'sit': self.bar(at(e * .10, -.02, .07), at(e * .12, .44, .09), .16, trousers, 4, taper=.85); self.bar(at(e * .12, .41, .12), at(e * .12, .47, -.36), .12, trousers, 4, taper=.8); self.near and self.box((at(e * .12, .47, 0)[0] - .05, at(e * .12, .40, 0)[1], z - .43), (at(e * .12, .47, 0)[0] + .05, at(e * .12, .64, 0)[1], z - .34), 'dark', skip='+U')
-            else: self.bar(at(e * .10, 0, hip - .15), at(e * .10, 0, 0), .15, trousers, 4, taper=.75)
+            if self.near: self.bar(at(e * .195, .0, hip + .50), at(e * .25, .05 + reach[0] * .33, hip + .23), .105, coat, 4, True, taper=.88); self.bar(at(e * .25, .05 + reach[0] * .30, hip + .25), at(e * .16, reach[0], hip + reach[1]), .085, coat, 4, taper=.75); self.bar(at(e * .16, reach[0] - .01, hip + reach[1]), at(e * .15, reach[0] + .08, hip + reach[1]), .07, 'skin', 4, True)
+            if pose == 'sit': self.bar(at(e * .10, -.02, .07), at(e * .12, .44, .09), .16, trousers, 4 if self.near else 3, taper=.85); self.near and self.bar(at(e * .12, .41, .12), at(e * .12, .47, -.36), .12, trousers, 4 if self.near else 3, taper=.8); self.near and self.box((at(e * .12, .47, 0)[0] - .05, at(e * .12, .40, 0)[1], z - .43), (at(e * .12, .47, 0)[0] + .05, at(e * .12, .64, 0)[1], z - .34), 'dark', skip='+U')
+            else:
+                if walk: self.part(f"swing_{walk}_{'r' if e > 0 else 'l'}", at(e * .10, 0, hip - .05), (1, 0, 0), .45 * e)
+                self.bar(at(e * .085, 0, hip - .12), at(e * .095, 0, .0), .135, trousers, 4, taper=.8)
+                if self.near: self.box((at(e * .10, 0, 0)[0] - .05, at(0, -.06, 0)[1], z), (at(e * .10, 0, 0)[0] + .05, at(0, .17, 0)[1], z + .09), 'dark')
+                self.still()
 
-    def horse(self, x, y, coat='horse', mane='mane', hoof='dark', harness='leather', blaze=None):
+    def horse(self, x, y, coat='horse', mane='mane', hoof='dark', harness='leather', n=8):
         """Work horse, 1.6 m at the withers, 2.4 m long, y at the middle of the trunk. Four legs swing about shoulder and hip: diagonal pairs carry opposite signs."""
-        near = self.near; n = 8 if near else 5; at = lambda b, h: (x, y + b, h); turn = math.pi / n if near else math.pi / 2
+        near = self.near; n = n if near else 6; at = lambda b, h: (x, y + b, h); turn = math.pi / n
         body = [(-.83, 1.32, .09, .12), (-.74, 1.27, .23, .26), (-.46, 1.24, .30, .34), (-.08, 1.18, .29, .32), (.28, 1.20, .27, .36), (.52, 1.22, .22, .32), (.68, 1.22, .12, .20)]
-        body = body if near else [body[i] for i in (1, 3, 5, 6)]
+        body = body if near else [(-.80, 1.29, .20, .25), (-.35, 1.22, .30, .34), (.50, 1.23, .24, .35)]
         self.rings([self.ring(at(b, h), (0, 1, 0), w, d, n, turn) for b, h, w, d in body], coat, (True, True))
-        neck = [(.36, 1.38, .17, .30), (.66, 1.68, .115, .20), (.88, 1.98, .085, .14)]; neck = neck if near else neck[::2]
+        neck = [(.36, 1.38, .17, .30), (.66, 1.68, .115, .20), (.88, 1.98, .085, .14)]; neck = neck if near else [(.30, 1.36, .17, .32), (.88, 1.98, .09, .15)]
         self.rings([self.ring(at(b, h), (0, .60, .74), w, d, n if near else 4, turn if near else math.pi / 4) for b, h, w, d in neck], coat, (False, True))
-        head = [(.84, 2.06, .07, .09), (.97, 1.96, .105, .15), (1.16, 1.74, .075, .105), (1.30, 1.57, .062, .075)]; head = head if near else head[1::2]
+        head = [(.84, 2.06, .07, .09), (.97, 1.96, .105, .15), (1.16, 1.74, .075, .105), (1.30, 1.57, .062, .075)]; head = head if near else [(.86, 2.05, .09, .15), (1.30, 1.57, .065, .08)]
         self.rings([self.ring(at(b, h), (0, .60, -.62), w, d, 6 if near else 4, math.pi / 6 if near else math.pi / 4) for b, h, w, d in head], (lambda i, j: 'muzzle' if i == 2 else coat) if near else coat, (True, True))
         crest = [(.26, 1.60), (.50, 1.88), (.76, 2.13), (.98, 2.12)]
+        if not near: self.bar(at(.34, 1.70), at(.92, 2.18), .06, mane, 3, high=.16)
         if near:
-            for a, b in zip(crest, crest[1:]): self.bar(at(a[0], a[1] - .03), at(b[0], b[1] - .03), .07, mane, 4, True, high=.17)
+            for a, b in zip(crest, crest[1:]): self.bar(at(a[0] - (b[0] - a[0]) * .12, a[1] - .03 - (b[1] - a[1]) * .12), at(b[0] + (b[0] - a[0]) * .12, b[1] - .03 + (b[1] - a[1]) * .12), .07, mane, 4, a[0] > .7, high=.17)
             for e in (-1, 1): self.bar((x + e * .06, y + .90, 2.08), (x + e * .075, y + .91, 2.24), .07, coat, 3, taper=.1)
-        self.bar(at(-.80, 1.44), at(-.96, 1.22), .10, mane, 5 if near else 3, taper=1.35); self.bar(at(-.955, 1.24), at(-1.0, .62), .14, mane, 5 if near else 3, True, taper=.45)
+        near and self.bar(at(-.80, 1.44), at(-.96, 1.22), .10, mane, 5, taper=1.35); self.bar(at(-.955, 1.24) if near else at(-.80, 1.44), at(-1.0, .62), .14, mane, 5 if near else 3, near, taper=.45)
         for name, e, b, sign in (('front_l', -1, .44, 1), ('front_r', 1, .44, -1), ('hind_l', -1, -.56, -1), ('hind_r', 1, -.56, 1)):
             top = (x + e * .15, y + b, 1.10); self.part('swing_leg_' + name, top, (1, 0, 0), .42 * sign); fore = b > 0; knee = (top[0], y + b + (.02 if fore else -.12), .52); foot = (top[0], y + b + (.0 if fore else -.07), .10)
-            if near: self.bar(top, knee, .20 if fore else .23, coat, 5, taper=.52, high=.26 if fore else .36); self.bar((knee[0], knee[1], knee[2] + .03), foot, .105, coat, 5, taper=.85); self.bar((foot[0], foot[1], .13), (foot[0], foot[1] + .03, .0), .115, hoof, 5, taper=1.3)
+            if near: self.bar(top, knee, .20 if fore else .23, coat, 5 if n > 7 else 4, taper=.52, high=.26 if fore else .36); self.bar((knee[0], knee[1], knee[2] + .03), foot, .105, coat, 5 if n > 7 else 4, taper=.85); self.bar((foot[0], foot[1], .13), (foot[0], foot[1] + .03, .0), .115, hoof, 5 if n > 7 else 4, taper=1.3)
             else: self.bar(top, (foot[0], foot[1], 0), .18, coat, 3, taper=.55)
         self.still()
-        if harness:                                                    # collar, saddle pad with girth, bridle
-            c = [self.ring(at(b, h), (0, .72, .60), w, d, 8 if near else 5, turn) for b, h, w, d in ((.42, 1.38, .235, .37), (.52, 1.42, .225, .35))]; self.rings([c[0], c[1]], harness, (False, False))
+        if harness and near:                                                    # collar, saddle pad with girth, bridle
+            c = [self.ring(at(b, h), (0, .72, .60), w, d, n, turn) for b, h, w, d in ((.42, 1.38, .235, .37), (.52, 1.42, .225, .35))]; self.rings([c[0], c[1]], harness, (False, False))
             if near:
-                inner = [self.ring(at(b, h), (0, .72, .60), w, d, 8, turn) for b, h, w, d in ((.53, 1.43, .13, .22), (.41, 1.37, .13, .22))]; self.rings([c[1], inner[0]], harness, (False, False)); self.rings([inner[1], c[0]], harness, (False, False))
-                g = [self.ring(at(b, 1.19), (0, 1, 0), .305, .365, 8, turn) for b in (.10, .20)]; self.rings(g, harness, (False, False)); self.box((x - .10, y + .06, 1.50), (x + .10, y + .24, 1.60), harness)
+                inner = [self.ring(at(b, h), (0, .72, .60), w, d, n, turn) for b, h, w, d in ((.53, 1.43, .13, .22), (.41, 1.37, .13, .22))]; self.rings([c[1], inner[0]], harness, (False, False)); self.rings([inner[1], c[0]], harness, (False, False))
+                g = [self.ring(at(b, 1.19), (0, 1, 0), .305, .365, n, turn) for b in (.10, .20)]; self.rings(g, harness, (False, False)); self.box((x - .10, y + .06, 1.50), (x + .10, y + .24, 1.60), harness)
                 k = [self.ring(at(b, h), (0, .60, -.62), w, d, 6, math.pi / 6) for b, h, w, d in ((1.14, 1.765, .088, .118), (1.17, 1.73, .086, .114))]; self.rings(k, harness, (False, False))
 
     def shafts(self, x, y, back, z0, wide=.36, tex='wood', reins=None):
         """Two shafts from the vehicle at `back` to the horse's collar, and the reins from the driver's hands to the bit."""
         for s in (-1, 1):
-            self.bar((x + s * (wide + .04), back, z0), (x + s * wide, y + .56, 1.12), .07, tex, 4 if self.near else 3, self.near)
+            self.bar((x + s * (wide + .04), back, z0), (x + s * wide, y + .56, 1.12), .055, tex, 4 if self.near else 3, self.near)
             if self.near: self.bar((x + s * (wide - .01), y + .15, 1.10), (x + s * .27, y + .15, 1.45), .035, 'leather', 3)
             if reins and self.near: self.bar((x + s * .14, reins[0], reins[1]), (x + s * .16, y + .40, 1.70), .018, 'leather', 3); self.bar((x + s * .16, y + .40, 1.70), (x + s * .08, y + 1.22, 1.68), .018, 'leather', 3)
 

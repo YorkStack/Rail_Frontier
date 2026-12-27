@@ -1,1 +1,87 @@
-{}
+{
+ "street-carriage-1900": {
+  "state": 0.8
+ },
+ "street-cart-1900": {
+  "state": 0.8
+ },
+ "street-handcart-1900": {
+  "state": 0.8
+ },
+ "tram-horse-1900": {
+  "state": 0.8
+ },
+ "tram-electric-1905": {
+  "at": [
+   0,
+   3.1,
+   1.9
+  ],
+  "close": 4.6
+ },
+ "tram-1930": {
+  "at": [
+   0,
+   3.9,
+   1.7
+  ],
+  "close": 5
+ },
+ "tram-1960": {
+  "at": [
+   0,
+   5.8,
+   1.7
+  ],
+  "close": 5.4
+ },
+ "tram-1990": {
+  "at": [
+   0,
+   11.9,
+   1.6
+  ],
+  "close": 5.2
+ },
+ "tram-track-straight": {
+  "size": 9.5,
+  "at": [
+   0,
+   1.5,
+   0
+  ],
+  "close": 3.2,
+  "closePitch": 35,
+  "man": -1.5
+ },
+ "tram-pole-1905": {
+  "at": [
+   0,
+   1.2,
+   5.6
+  ],
+  "close": 4,
+  "closeYaw": 100,
+  "man": -1
+ },
+ "tram-pole-1960": {
+  "at": [
+   0,
+   1.2,
+   6.6
+  ],
+  "close": 5.4,
+  "closeYaw": 100,
+  "closePitch": 6,
+  "man": -1
+ },
+ "tram-stop-sign": {
+  "at": [
+   0,
+   0,
+   2.1
+  ],
+  "close": 2.3,
+  "man": 0
+ }
+}

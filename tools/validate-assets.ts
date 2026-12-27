@@ -156,7 +156,8 @@ for(const region of ['norway','rhine','tyne','arizona']){
   const model=inspect(`assets/runtime${lod.path}`),large=/bus|tram-(horse|electric|1930|1960|1990)/.test(asset.id);
   assert.deepEqual(model.nodes.get('ground_origin'),[0,0,0]);assert.ok(model.materials<=3,`${asset.id} has more than body, glass and lamp`);assert.ok(model.embeddedTextureBytes<=Math.ceil(256*128*4*4/3),`${asset.id} texture exceeds 256 x 128 px`);
   assert.ok(model.triangles<=(level?large?400:260:large?2200:1400),`${asset.id} LOD${level} has ${model.triangles} triangles`);
-  const probe=model.nodes.get('forward_probe');if(probe){assert.ok(probe[2]!<0,`${asset.id} must face -Z`);const lamp=model.nodes.get('headlamp_l');if(lamp)assert.ok(lamp[2]!<0&&lamp[0]!<0,`${asset.id} headlamps belong to the front`);}
+  // The coach lamps hang beside the box, behind the horse and so behind the middle of the team.
+  const probe=model.nodes.get('forward_probe');if(probe){assert.ok(probe[2]!<0,`${asset.id} must face -Z`);const lamp=model.nodes.get('headlamp_l');if(lamp)assert.ok(lamp[0]!<0&&(lamp[2]!<0||asset.id==='street-carriage-1900'),`${asset.id} headlamps belong to the front`);}
  }
 }
 console.log(JSON.stringify({formatValidated:true,engineImportValidated:false,regionalPacks:europeResults,probe:probeResults,packs:[{campaignId:pack.campaignId,generator:pack.generator,decodedTextureBytes,assets:packResults},{campaignId:arizonaPack.campaignId,generator:arizonaPack.generator,decodedTextureBytes:arizonaDecodedTextureBytes,assets:arizonaResults}]},null,2));

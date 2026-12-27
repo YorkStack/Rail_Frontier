@@ -7,7 +7,7 @@ npx tsx tools/share-generated-assets.ts.
 import sys, math, traceback
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent)); from street_kit import Model, outline, register
+sys.path.insert(0, str(Path(__file__).resolve().parent)); from street_kit import Model, outline, rect, register
 
 MODELS = {}
 COLOURS = {}
@@ -269,7 +269,7 @@ def bus_1960(lod):
     m.panes(f('R', 0), W if m.near else [(-4.62, -1.2), (.42, 3.8)], a, b, .10, .88, 'chrome', .025, 'R'); m.panes(f('L', 0) and f('R', 0), [(-4.62, -3.66), (-3.54, -2.58), (-2.46, -1.50), (-1.38, -.42), (-.30, .66), (.78, 1.74), (1.86, 2.82), (2.94, 3.80), (3.95, 4.70)], a, b, .10, .88, 'chrome', .025, 'L')
     for y, w in D:                                                     # folding doors: two leaves of glass in a dark frame
         for k in range(2 if m.near else 1):
-            step = (w - y) / (2 if m.near else 1); q = [(1.25, y + k * step, .42), (1.25, y + (k + 1) * step, .42), (1.228, y + (k + 1) * step, 2.12), (1.228, y + k * step, 2.12)]; m.face(m.on(q, 0, 0, 1, 1, .012), 'chrome' if m.near else 'dark', smooth=False); m.face(m.on(q, .09, .06, .93, .96, .022), 'GLASS', smooth=False)
+            step = (w - y) / (2 if m.near else 1); q = [(1.25, y + k * step, .42), (1.25, y + (k + 1) * step, .42), (1.25, y + (k + 1) * step, 2.12), (1.25, y + k * step, 2.12)]; m.face(m.on(q, 0, 0, 1, 1, .012), 'chrome' if m.near else 'dark', smooth=False); m.face(m.on(q, .09, .06, .93, .96, .022), 'GLASS', smooth=False)
     if m.near: m.pane(f('F', 0), .02, .10, .487, .90, 'dark', .03); m.pane(f('F', 0), .513, .10, .98, .90, 'dark', .03); m.pane(f('B', 0), .10, .16, .90, .86, 'dark', .03)
     else: m.pane(f('F', 0), .02, .10, .98, .90); m.pane(f('B', 0), .10, .16, .90, .86)
     if m.near:                                                         # windscreen wraps round the corners
@@ -352,7 +352,7 @@ def lorry_1930(lod):
     for x, y in (((-.62, -2.62), (0, -2.60), (.62, -2.64), (-.62, -1.98), (.02, -1.96), (.63, -2.0)) if m.near else ((-.45, -2.5), (.45, -2.5), (0, -1.9))): barrel(x, y, .29 if m.near else .34)
     def crated(lo, hi): m.box(lo, hi, 'crate')
     if m.near: crated((-.86, -1.50, z), (-.10, -.75, z + .60)); crated((.02, -1.46, z), (.84, -.80, z + .50)); crated((-.80, -.66, z), (.10, -.10, z + .74)); crated((.20, -.70, z), (.86, -.08, z + .54)); crated((.10, -1.36, z + .50), (.66, -.90, z + .88))
-    else: m.box((-.86, -1.5, z), (.86, -.1, z + .62), 'crate', skip='F')
+    else: m.box((-.86, -1.5, z), (.86, -.1, z + .62), 'crate')
     if m.near: m.boxes((.32, 2.44, .52), (.38, 2.72, .60), 'iron'); m.boxes((.70, a - .03, .84), (.78, a + .01, .94), 'red', skip='+U'); m.bar((0, 2.50, 1.33), (0, 2.50, 1.41), .08, 'chrome', 6, True)
     return m
 
@@ -361,7 +361,7 @@ def lorry_1930(lod):
 def lorry_1960(lod):
     """Forward-control van lorry of about 1960; "HALVEN FRUIT" is an invented wholesaler."""
     P = (.22, .42, .47); top = 1.42; CR = (.84, .79, .65)
-    def sign(c): c.rect(0, 0, 1, .16, (.62, .57, .45)); c.text('HALVEN', .16, .48, .84, .82, (.16, .34, .38)); c.text('FRUIT  &  VEGETABLES', .16, .27, .84, .39, (.62, .22, .15)); [c.line(i / 6, .16, i / 6, 1, .35, (.70, .65, .52)) for i in range(1, 6)] if 0 else c.frame(.02, .20, .98, .96, .7, (.16, .34, .38))
+    def sign(c): c.rect(0, 0, 1, .16, (.62, .57, .45)); c.text('HALVEN', .16, .48, .84, .82, (.16, .34, .38)); c.text('FRUIT  &  VEGETABLES', .16, .27, .84, .39, (.62, .22, .15)); c.frame(.02, .20, .98, .96, .7, (.16, .34, .38))
     def doors(c): c.rect(0, 0, 1, 1, CR); c.rect(.49, 0, .51, 1, INK); c.frame(.02, .02, .98, .98, .6, (.55, .50, .40)); [c.rect(u, .05, u + .025, .95, (.45, .45, .44)) for u in (.40, .57)]; [c.rect(u, v, u + .09, v + .035, (.35, .35, .35)) for u in (.0, .91) for v in (.15, .5, .82)]
     def side(c): c.frame(.16, .10, .86, 1.0, LINE, shade(P, .3)); c.rect(.20, .74, .34, .79, (.86, .87, .86)); c.rect(0, .92, 1, .96, IVORY)
     def grille(c): c.rect(0, 0, 1, 1, (.80, .81, .80)); [c.rect(.03, .08 + i * .19, .97, .19 + i * .19, INK) for i in range(5)]
@@ -407,6 +407,329 @@ def lorry_1990(lod):
         for e in (-1, 1): m.box((min(e * 1.10, e * 1.40), 3.52, 2.34), (max(e * 1.10, e * 1.40), 3.56, 2.38), 'dark', skip='+U'); m.box((min(e * 1.26, e * 1.42), 3.48, 1.82), (max(e * 1.26, e * 1.42), 3.60, 2.36), 'dark', skip='+U')
         [m.bar((x, y1 + .01, 1.70), (x - .55, y1 - .10, 1.98), .03, 'dark', 3) for x in (.75, -.10)]; m.boxes((.70, y1 + .0, .44), (.95, y1 + .02, .50), 'iron')
     return m
+
+
+def spokes(rim, back=(.23, .22, .19), n=8):
+    """Far view of a wooden wheel."""
+    def draw(c):
+        c.rect(0, 0, 1, 1, back); [c.line(.5, .5, .5 + .44 * math.cos(math.tau * (i + .5) / n), .5 + .44 * math.sin(math.tau * (i + .5) / n), 1.1, rim) for i in range(n)]; c.disc(.5, .5, .47, rim, .36); c.disc(.5, .5, .56, (.12, .12, .12), .46); c.disc(.5, .5, .12, rim)
+    return draw
+
+
+@model('street-carriage-1900', '#20303c', '#2c3a2c', '#3a3026')
+def carriage_1900(lod):
+    """Closed one-horse carriage with a coachman on the box, carriage lamps and leaf springs."""
+    P = (.33, .11, .12); c = -1.45; WH = (.62, .47, .22)
+    def side(k): k.rect(0, .92, 1, 1, WH); k.line(.32, .10, .32, 1, LINE, INK); k.line(.80, .10, .80, 1, LINE, INK); k.line(.32, .10, .80, .10, LINE, INK); k.rect(.72, .70, .78, .76, (.82, .70, .40)); k.disc(.56, .50, .13, WH, .10)
+    m = Model('street-carriage-1900', lod, {'paint': P, 'spoke': WH, 'black': (.10, .10, .11), 'cushion': (.30, .19, .13), 'brass': (.74, .60, .32)}, {'paint_side': (64, 32, side, 'paint'), 'spokes': (32, 32, spokes(WH), 'dark')}, 44)
+    S = [(c - .86, [(.50, 1.02), (.55, 1.22), (.57, 1.46)]), (c - .62, [(.50, .80), (.57, 1.10), (.60, 1.46)]), (c + .10, [(.50, .74), (.57, 1.06), (.60, 1.46)]), (c + .36, [(.48, .90), (.55, 1.16), (.58, 1.46)])]
+    m.lofted(S if m.near else [S[0], S[2], S[3]], 'paint_side', (), .7, project=('paint_side', c - .86, .74, c + .36, 1.46), caps=('paint', 'paint'), top=None)
+    f = m.shell([(1.46, rect(.60, c - .86, c + .36)), (2.08, rect(.64, c - .92, c + .38)), (2.085, rect(.70, c - .98, c + .46)), (2.13, rect(.70, c - .98, c + .46)), (2.22, rect(.50, c - .78, c + .24))][:: 1 if m.near else 2], lambda name, band: 'black', lid='black')
+    m.pane(f('R', 0), .335, .06, .785, .84, 'brass', .02, True); m.pane(f('F', 0), .12, .10, .88, .84, 'brass', .02); m.near and m.pane(f('B', 0), .30, .30, .70, .75, 'brass', .02)
+    m.spoked('front', c + .72, .46, 1.46, face='spokes', n=10); m.spoked('rear', c - .72, .58, 1.50, face='spokes', n=10)
+    m.box((-.30, c + .34, .86), (.30, c + .74, 1.24), 'black', skip='' if m.near else 'BT'); m.box((-.42, c + .36, 1.24), (.42, c + .70, 1.34), 'cushion', skip='+U' if m.near else 'B')
+    m.face([(-.40, c + .74, .80), (.40, c + .74, .80), (.40, c + 1.16, 1.02), (-.40, c + 1.16, 1.02)], 'black', smooth=False); m.face([(.40, c + 1.16, 1.02), (-.40, c + 1.16, 1.02), (-.40, c + 1.24, 1.30), (.40, c + 1.24, 1.30)], 'black', smooth=False); m.face([(-.40, c + 1.145, 1.02), (.40, c + 1.145, 1.02), (.40, c + 1.225, 1.30), (-.40, c + 1.225, 1.30)], 'black', smooth=False)
+    if m.near:
+        m.face([(.40, c + .74, .785), (-.40, c + .74, .785), (-.40, c + 1.16, 1.005), (.40, c + 1.16, 1.005)], 'black', smooth=False)
+        for y, r in ((c + .72, .46), (c - .72, .58)): m.bar((-.50, y - .30, r + .20), (-.50, y + .30, r + .20), .05, 'iron', 3, high=.07); m.bar((.50, y - .30, r + .20), (.50, y + .30, r + .20), .05, 'iron', 3, high=.07)
+        m.box((.50, c - .1, .56), (.66, c + .22, .60), 'iron', skip='L')
+    m.near and m.bar((0, c - .72, .64), (0, c + .72, .64), .08, 'iron', 4)
+    m.person(0, c + .50, 1.34, coat='coat', top=True, reach=(.42, .20)); m.horse(0, 1.45, n=7); m.shafts(0, 1.45, c + .80, .72, reins=(c + 1.0, 1.60))
+    for s in (-1, 1):                                                  # carriage lamps beside the box
+        x = s * .69
+        if m.near: m.box((x - .055, c + .40, 1.48), (x + .055, c + .51, 1.72), 'brass', skip='+U'); m.box((x - .035, c + .43, 1.72), (x + .035, c + .48, 1.78), 'brass')
+        m.face([(x + .045, c + .516, 1.51), (x - .045, c + .516, 1.51), (x - .045, c + .516, 1.69), (x + .045, c + .516, 1.69)], 'LAMP', smooth=False); m.empty('headlamp_' + ('r' if s > 0 else 'l'), (x, c + .52, 1.60))
+    return m
+
+
+def sack(m, x, y, z, w, l, h, tex='sack'):
+    """Filled sack lying along Y with tied ends."""
+    if not m.near: m.box((x - w / 2, y - l / 2, z), (x + w / 2, y + l / 2, z + h), tex); return
+    n = 5; R = [m.ring((x, y + b * l / 2, z + h / 2), (0, 1, 0), w / 2 * k, h / 2 * k, n, math.pi / 6) for b, k in ((-1, .45), (-.72, .96), (.72, .96), (1, .45))]; m.rings(R, tex, (True, True))
+
+
+@model('street-cart-1900', '#3d5a4a', '#7a3b2e')
+def cart_1900(lod):
+    """Four-wheeled goods cart with one horse and a carter; load of sacks and two barrels."""
+    P = (.24, .36, .45); c = -1.40; WH = (.56, .22, .15); CO = (.62, .47, .30)
+    def boards(k): [k.line(0, v, 1, v, .5, shade(P, .45)) for v in (.02, .34, .67)]; [k.rect(u, 0, u + .02, 1, (.25, .25, .25)) for u in (.04, .48, .93)]
+    def deck(k): k.rect(0, 0, 1, 1, (.50, .39, .27)); [k.line(0, i / 6, 1, i / 6, .5, (.30, .22, .15)) for i in range(7)]
+    def staves(k): k.rect(0, 0, 1, 1, (.52, .35, .20)); [k.line(i / 8, 0, i / 8, 1, .4, (.30, .19, .11)) for i in range(9)]; [k.rect(0, v, 1, v + .09, (.24, .24, .24)) for v in (.06, .30, .62, .86)]
+    m = Model('street-cart-1900', lod, {'paint': P, 'spoke': WH, 'sack': (.66, .58, .43), 'sackdark': (.56, .48, .35), 'plank': CO, 'coat': (.33, .28, .22), 'hat': (.24, .20, .16), 'horse': (.35, .27, .20), 'waist': (.45, .20, .15)}, {'paint_boards': (64, 16, boards, 'paint'), 'deck': (48, 24, deck, 'wood'), 'staves': (32, 24, staves, 'wood'), 'spokes': (32, 32, spokes(WH), 'dark')}, 44)
+    a, b, X, z = c - 1.20, c + 1.05, .74, .86; m.box((-X, a, z), (X, b, z + .07), 'plank', top='deck')
+    y0, y1, x = a, b, X; m.both([(x, y0, z + .07), (x, y1, z + .07), (x + .08, y1, z + .40), (x + .08, y0, z + .40)], 'paint_boards', smooth=False); m.both([(x - .03, y1, z + .07), (x - .03, y0, z + .07), (x + .05, y0, z + .40), (x + .05, y1, z + .40)], 'plank', smooth=False)
+    m.box((-X - .04, a - .03, z + .02), (X + .04, a + .01, z + .38), 'paint_boards', top='paint', skip='' if m.near else 'RLF'); m.box((-X - .04, b - .01, z + .02), (X + .04, b + .03, z + .50), 'paint_boards', top='paint', skip='' if m.near else 'RL')
+    m.spoked('front', c + .66, .42, 1.44, face='spokes', n=10, spokes=6); m.spoked('rear', c - .72, .52, 1.48, face='spokes', n=10, spokes=6)
+    if m.near: [m.box((-.50, y - .05, r + .03), (.50, y + .05, z), 'wood', skip='TRL') for y, r in ((c + .66, .42), (c - .72, .52))]
+    L = [(-.36, -.62, 0), (.36, -.66, 0), (-.36, .06, 0), (.0, -.64, .26)] if m.near else [(-.02, -.62, 0), (.0, -.64, .26)]
+    for i, (x, y, h) in enumerate(L): sack(m, x, c + y - .08, z + .07 + h, .64 if m.near or h else 1.3, .92 if h == 0 else .84, .28, 'sack' if i % 2 else 'sackdark')
+    for x, y in ((.36, .14),):
+        n = 8 if m.near else 5; ring = lambda k, zz: [(x + math.cos(-math.tau * i / n) * k, c + y + math.sin(-math.tau * i / n) * k, zz) for i in range(n)]; h = .72; rows = [ring(.24, z + .07), ring(.28, z + .07 + h / 2), ring(.24, z + .07 + h)] if m.near else [ring(.28, z + .07), ring(.28, z + .07 + h)]
+        for j, (p, w) in enumerate(zip(rows, rows[1:])):
+            for i in range(n): k = (i + 1) % n; m.face([p[k], p[i], w[i], w[k]], 'staves', [(0, j / 2), (.25, j / 2), (.25, j / 2 + .5), (0, j / 2 + .5)])
+        m.face(rows[-1][::-1], 'plank', smooth=False)
+    m.box((-.62, c + .72, z + .50), (.62, c + 1.06, z + .57), 'plank', skip='+U' if m.near else 'B'); m.person(-.18, c + .88, z + .57, reach=(.40, .20)); m.horse(0, 1.50, n=6); m.shafts(0, 1.50, b, .82, reins=(c + 1.36, 1.68))
+    return m
+
+
+@model('street-handcart-1900', '#7a3b2e', '#4a5a66')
+def handcart_1900(lod):
+    """Two-wheeled handcart pushed by a porter; his legs swing, the cart carries parcels and a basket."""
+    P = (.30, .42, .33); WH = (.62, .47, .30)
+    def crate(k): k.rect(0, 0, 1, 1, (.66, .51, .34)); [k.line(0, i / 4, 1, i / 4, .4, (.40, .29, .18)) for i in (1, 2, 3)]; k.frame(.05, .08, .95, .92, 1.1, (.56, .42, .27))
+    def weave(k): k.rect(0, 0, 1, 1, (.62, .46, .26)); [k.line(0, i / 6, 1, i / 6, .5, (.42, .29, .16)) for i in range(7)]; [k.line(i / 8, 0, i / 8, 1, .3, (.48, .34, .19)) for i in range(9)]
+    m = Model('street-handcart-1900', lod, {'paint': P, 'spoke': WH, 'coat': (.30, .36, .42), 'hat': (.20, .20, .22), 'parcel': (.68, .55, .38)}, {'crate': (32, 24, crate, 'wood'), 'weave': (32, 16, weave, 'wood'), 'spokes': (32, 32, spokes(WH), 'dark')}, 44)
+    y0, y1, z = -.40, 1.10, .62; m.box((-.42, y0, z), (.42, y1, z + .06), 'woodlight', skip='+U' if m.near else ''); m.spoked('axle', .40, .46, 1.08, face='spokes', n=12, axle=True)
+    m.boxes((.38, y0, z + .06), (.43, y1, z + .28), 'paint'); m.box((-.42, y1 - .04, z + .06), (.42, y1, z + .28), 'paint')
+    m.box((-.34, .52, z + .06), (.30, 1.02, z + .50), 'crate'); m.box((-.32, -.22, z + .06), (.32, .42, z + .36), 'weave', top='parcel')
+    if m.near: m.box((-.20, .58, z + .50), (.22, .94, z + .72), 'parcel'); m.box((-.26, -.10, z + .36), (.10, .28, z + .54), 'trunk'); [m.box((e * .30 - .03, -.30, 0), (e * .30 + .03, -.24, z), 'wood') for e in (-1, 1)]
+    for e in (-1, 1): m.bar((e * .36, y0 + .1, z + .03), (e * .17, -1.0, 1.02), .05, 'woodlight', 4 if m.near else 3, m.near)
+    m.person(0, -1.36, 0, pose='stand', reach=(.32, .15), walk='leg'); return m
+
+
+RAIL = (.42, .41, .40)
+def platform(m, y0, y1, hw, z, roof, dash, sign, driver=False, step=True):
+    """Open end platform of an early tram between the saloon end y0 and the dash y1; sign +1 at the front."""
+    n = 4 if m.near else 2; arc = [(hw * math.cos(t) , y1 - sign * .30 + sign * .30 * math.sin(t)) for t in (math.pi * i / n for i in range(n + 1))]; arc = [(hw, y0 + sign * .55), *arc, (-hw, y0 + sign * .55)]
+    if sign < 0: arc = arc[::-1]
+    o = arc if sign > 0 else arc
+    for (a, b), (c, d) in zip(o, o[1:]):
+        m.face([(a, b, z - .12), (c, d, z - .12), (c, d, dash), (a, b, dash)], 'paint'); k = .03; m.face([(c * .96, d - sign * k, z), (a * .96, b - sign * k, z), (a * .96, b - sign * k, dash), (c * .96, d - sign * k, dash)], 'dark')
+        if m.near: m.face([(a, b, dash), (c, d, dash), (c * .94, d - sign * .05, dash + .02), (a * .94, b - sign * .05, dash + .02)], 'brass', smooth=False)
+    lo, hi = sorted((y0, y1 - sign * .28)); m.box((-hw + .04, lo, z - .10), (hw - .04, hi, z), 'plank', skip='FBRL')
+    for s in (-1, 1):
+        m.bar((s * (hw - .05), y1 - sign * .36, dash), (s * (hw - .05), y1 - sign * .36, roof), .05, 'brass' if m.near else 'iron', 4 if m.near else 3)
+        if m.near: m.bar((s * hw, y0 + sign * .12, z + .1), (s * hw, y0 + sign * .12, roof - .3), .035, 'brass', 3)
+        if step: lo, hi = sorted((y0 + sign * .06, y0 + sign * .52)); m.box((min(s * (hw - .2), s * (hw + .06)), lo, .36), (max(s * (hw - .2), s * (hw + .06)), hi, .42), 'plank', skip='+U' if m.near else 'LB' if s > 0 else 'RB')
+    if driver: m.person(0 if sign > 0 else .3, y1 - sign * .72, z, pose='stand', hat='cap', reach=(.34, .22), turn=0)
+
+
+@model('tram-horse-1900', '#7a2f2a', '#3a5846')
+def tram_horse_1900(lod):
+    """One-horse tram: small saloon with six windows a side, two open platforms, driver at the reins and conductor at the back."""
+    P = (.20, .33, .43); c = -1.75; hw = .98; L = 1.55; z = .66; top = 1.42; ROOF = 2.62
+    def side(k): k.rect(0, .90, 1, 1, IVORY); k.rect(0, .12, 1, .15, (.80, .66, .36)); k.rect(0, .72, 1, .75, (.80, .66, .36)); k.text('CITY  LINE', .14, .28, .86, .60, (.86, .74, .44))
+    m = Model('tram-horse-1900', lod, {'paint': P, 'ivory': IVORY, 'plank': (.50, .38, .26), 'brass': (.74, .60, .32), 'roof': (.66, .64, .58), 'cap': (.13, .15, .22), 'coat': (.16, .19, .28), 'hub': (.45, .20, .15)}, {'paint_side': (160, 32, side, 'paint'), 'wheel': (32, 32, spokes((.42, .20, .15), n=6), 'dark')}, 40)
+    m.both([(hw, c - L, z), (hw, c + L, z), (hw, c + L, top), (hw, c - L, top)], 'paint_side', read=True, smooth=False)
+    for y, s in ((c - L, -1), (c + L, 1)): q = [(-hw, y, z), (hw, y, z), (hw, y, 2.36), (-hw, y, 2.36)]; q = q if s < 0 else [q[1], q[0], q[3], q[2]]; m.face(q, 'ivory', smooth=False); m.face(m.on(q, .36, .03, .64, .90), 'dark', smooth=False); m.face(m.on(q, .39, .40, .61, .86, .02), 'GLASS', smooth=False); [m.pane(q, u, .50, u + .22, .86, 'dark', .02) for u in (.09, .69)]
+    u = [(hw, c - L, top), (hw, c + L, top), (hw, c + L, 2.36), (hw, c - L, 2.36)]; m.both(u, 'ivory', smooth=False); m.panes(u, [(c - L + .08 + i * .505, c - L + .50 + i * .505) for i in range(6)], c - L, c + L, .08, .80, 'dark', .02)
+    E = 2.62; levels = [(2.36, outline(1.06, c - E, c + E, .30, .30, 2 if m.near else 1)), (2.44, outline(1.08, c - E, c + E, .30, .30, 2 if m.near else 1)), (2.56, outline(.78, c - E + .25, c + E - .25, .25, .25, 2 if m.near else 1))]; m.shell(levels, 'roof', lid='roof')
+    if m.near: m.face([(x, y, 2.36) for x, y in outline(1.06, c - E, c + E, .30, .30, 2)[0]][::-1], 'ivory', smooth=False)
+    m.box((-.46, c - L + .1, 2.52), (.46, c + L - .1, 2.72), 'ivory', top='roof')
+    if m.near: m.box((-.54, c - L, 2.72), (.54, c + L, 2.77), 'roof', skip='+U'); [m.both(m.on([(.46, c - L + .1, 2.52), (.46, c + L - .1, 2.52), (.46, c + L - .1, 2.72), (.46, c - L + .1, 2.72)], u0, .22, u0 + .13, .86), 'GLASS', smooth=False) for u0 in (.04, .20, .36, .52, .68, .84)]
+    platform(m, c + L, c + 2.55, .90, z, 2.38, 1.55, 1, True); platform(m, c - L, c - 2.55, .90, z, 2.38, 1.55, -1, m.near)
+    m.box((-.62, c - 1.5, .40), (.62, c + 1.5, .64), 'dark', skip='T'); r = .38; [m.tyres(n, c + y, r, .12, 1.50, face='wheel', tread='iron', n=12) for n, y in (('front', .85), ('rear', -.85))]
+    m.lamp(.0, c + 2.57, 1.18, .10, 'brass', .10, name='headlamp', both=False); m.horse(0, 3.25, n=8 if m.near else 5, coat='horse')
+    for s in (-1, 1): m.bar((s * .34, 3.60, 1.10), (s * .30, 1.75, .74), .035, 'leather', 3); m.near and m.bar((s * .12, c + 2.26, 1.72), (s * .09, 4.40, 1.70), .02, 'leather', 3)
+    if m.near: m.bar((-.42, 1.75, .74), (.42, 1.75, .74), .07, 'wood', 4 if m.near else 3); m.bar((0, 1.75, .74), (0, c + 2.45, .60), .05, 'iron', 3)
+    return m
+
+
+def bow_truck(m, base, r, hw=.86, axles=None):
+    """Two-axle truck under a short tram: side frames, axle boxes, springs."""
+    for k, y in axles or (('front', base), ('rear', -base)): m.tyres(k, y, r, .13, 1.56, face='wheel', tread='iron', n=12)
+    lo = min(y for _k, y in (axles or ((0, base), (0, -base)))); hi = max(y for _k, y in (axles or ((0, base), (0, -base)))); m.both([(hw, lo - .45, .34), (hw, hi + .45, .34), (hw, hi + .45, .50), (hw, lo - .45, .50)], 'iron', smooth=False)
+    if m.near: m.boxes((.70, lo - .45, .34), (hw - .004, hi + .45, .50), 'iron', skip='R'); [m.boxes((hw, y - .13, .28), (hw + .07, y + .13, .54), 'iron', skip='+U') for _k, y in axles or ((0, base), (0, -base))]; m.box((-.60, lo + .5, .22), (.60, hi - .5, .60), 'dark', skip='T')
+    else: m.box((-.60, lo - .3, .22), (.60, hi + .3, .60), 'dark', skip='T')
+
+
+WIRE = 5.50                                                            # height of the overhead wire above the road
+
+
+@model('tram-electric-1905', '#7a2f2a', '#5f6b3e')
+def tram_electric_1905(lod):
+    """Two-axle electric tram of about 1905 with open platforms, clerestory roof and trolley pole."""
+    P = (.17, .33, .28); hw = 1.05; L = 2.45; z = .78; top = 1.58; Y = 3.95; GOLD = (.80, .66, .36)
+    def side(k): k.rect(0, .92, 1, 1, IVORY); k.frame(.01, .12, .99, .82, .4, GOLD); k.text('CITY  LINE', .24, .32, .76, .62, (.86, .74, .44))
+    m = Model('tram-electric-1905', lod, {'paint': P, 'ivory': IVORY, 'plank': (.50, .38, .26), 'brass': (.74, .60, .32), 'roof': (.60, .58, .53), 'cap': (.13, .15, .22), 'coat': (.16, .19, .28), 'hub': RAIL}, {'paint_side': (208, 32, side, 'paint'), 'board': (80, 16, board('STATION'), 'dark')}, 40)
+    m.both([(hw, -L, z - .14), (hw, L, z - .14), (hw, L, top), (hw, -L, top)], 'paint_side', read=True, smooth=False)
+    for y, s in ((-L, -1), (L, 1)): q = [(-hw, y, z), (hw, y, z), (hw, y, 2.62), (-hw, y, 2.62)]; q = q if s < 0 else [q[1], q[0], q[3], q[2]]; m.face(q, 'ivory', smooth=False); m.face(m.on(q, .37, .02, .63, .90), 'dark', smooth=False); m.face(m.on(q, .40, .42, .60, .86, .02), 'GLASS', smooth=False); [m.pane(q, u, .50, u + .22, .86, 'dark', .02) for u in (.10, .68)]
+    u = [(hw, -L, top), (hw, L, top), (hw, L, 2.62), (hw, -L, 2.62)]; m.both(u, 'ivory', smooth=False); m.panes(u, [(-L + .10 + i * .805, -L + .77 + i * .805) for i in range(6)], -L, L, .08, .74, 'dark', .025)
+    if m.near: [m.both(m.on(u, .02 + i * .1643, .80, .158 + i * .1643, .94), 'GLASS', smooth=False) for i in range(6)]
+    n = 3 if m.near else 1; levels = [(2.62, outline(1.12, -Y, Y, .45, .40, n)), (2.70, outline(1.14, -Y, Y, .45, .40, n)), (2.84, outline(.80, -Y + .3, Y - .3, .35, .30, n))]; m.shell(levels, 'roof', lid='roof'); m.near and m.face([(x, y, 2.62) for x, y in levels[0][1][0]][::-1], 'ivory', smooth=False)
+    m.box((-.52, -2.6, 2.80), (.52, 2.6, 3.06), 'ivory', top='roof')
+    if m.near: m.box((-.60, -2.7, 3.06), (.60, 2.7, 3.11), 'roof', skip='+U'); [m.both(m.on([(.52, -2.6, 2.80), (.52, 2.6, 2.80), (.52, 2.6, 3.06), (.52, -2.6, 3.06)], .02 + i * .123, .22, .115 + i * .123, .86), 'GLASS', smooth=False) for i in range(8)]
+    platform(m, L, 3.90, 1.0, z, 2.64, 1.72, 1, True); platform(m, -L, -3.90, 1.0, z, 2.64, 1.72, -1, False); bow_truck(m, .95, .41)
+    m.lamp(0, 3.92, 1.30, .13, 'brass', .10, both=False)
+    for s in (1, -1):
+        q = [(.55, s * 3.72, 2.83), (-.55, s * 3.72, 2.83), (-.55, s * 3.72, 3.05), (.55, s * 3.72, 3.05)]; m.face(q if s > 0 else [q[1], q[0], q[3], q[2]], 'board', smooth=False)
+        if m.near: m.box((-.58, min(s * 3.71, s * 3.62), 2.70), (.58, max(s * 3.71, s * 3.62), 3.08), 'dark', skip='+U'); m.box((-.80, min(s * 3.86, s * 4.06), .48), (.80, max(s * 3.86, s * 4.06), .60), 'iron', skip='+U'); m.bar((.25, s * 3.62, z), (.25, s * 3.62, 1.78), .20, 'iron', 6, True, 'brass'); m.bar((.25, s * 3.62, 1.80), (.05, s * 3.66, 1.84), .035, 'brass', 4, True)
+    tip = (0, -3.55, WIRE - .04); m.box((-.16, -.9, 3.08), (.16, -.1, 3.26), 'iron'); m.bar((0, -.5, 3.24), tip, .055, 'iron', 4 if m.near else 3, taper=.6); m.bar((tip[0] - .025, *tip[1:]), (tip[0] + .025, *tip[1:]), .10, 'brass', 6 if m.near else 3, True); m.empty('wire_contact', (0, -3.55, WIRE))
+    if m.near: m.bar((0, -.5, 3.26), (0, -1.15, 3.42), .10, 'steel', 5); m.bar(tip, (.10, -3.90, 1.80), .012, 'wood', 3)
+    return m
+
+
+@model('tram-1930', '#2f4f63', '#66703f')
+def tram_1930(lod):
+    """Enclosed two-axle tram of about 1930 with rounded vestibules and a bow collector."""
+    P = (.52, .20, .16); hw = 1.08; Y = 4.75; z0 = .52; top = 1.52; a, b = -Y + .55, Y - .55
+    def side(k):
+        k.rect(0, .93, 1, 1, IVORY); k.rect(0, .70, 1, .725, IVORY); k.rect(0, .15, 1, .175, IVORY); k.rect(0, 0, 1, .05, shade(P, .5)); k.disc(.5, .44, .19, IVORY, .15); k.disc(.5, .44, .09, IVORY)
+    m = Model('tram-1930', lod, {'paint': P, 'ivory': IVORY, 'plank': (.50, .38, .26), 'brass': (.74, .60, .32), 'roof': (.55, .54, .50), 'hub': RAIL}, {'paint_side': (240, 32, side, 'paint'), 'board': (80, 16, board('7  STATION'), 'dark')}, 40)
+    f, e = m.coach(hw, -Y, Y, (.45, .55), z0, top, [(top, hw, -Y, Y), (2.52, hw - .03, -Y + .04, Y - .04), (2.74, hw - .06, -Y + .08, Y - .08), (2.92, .84, -Y + .38, Y - .38), (3.0, .50, -Y + .9, Y - .9)], 'paint', (), n=3, cell='paint_side', over=lambda name, band: 'ivory' if band < 2 else 'roof')
+    m.panes(f('R', 0), [(-2.80 + i * .945, -1.97 + i * .945) for i in range(6)], a, b, .06, .90, 'dark', .025)
+    for y in (-3.52, 3.52):                                            # sliding doors on both sides
+        q = [(hw, y - .42, .66), (hw, y + .42, .66), (hw, y + .42, 2.46), (hw, y - .42, 2.46)]; m.both(m.on(q, 0, 0, 1, 1), 'dark', smooth=False); m.both(m.on(q, .08, .44, .92, .95, .022), 'GLASS', smooth=False); m.both(m.on(q, .06, .03, .94, .40, .022), 'paint', smooth=False)
+        if m.near: m.boxes((.86, y - .42, .34), (1.12, y + .42, .40), 'plank', skip='+U')
+    for k, s in (('F', 1), ('B', -1)):
+        m.pane(f(k, 0), .04, .06, .96, .90, 'dark', .03)
+        if m.near:                                                     # corner windows
+            o, u = outline(hw, -Y, Y, .45, .55, 3), outline(hw - .03, -Y + .04, Y - .04, .45, .55, 3)
+            for i in ((1, 2, 4, 5) if s > 0 else (9, 10, 12, 13)): p, q = (o[0][i], o[0][i + 1]), (u[0][i], u[0][i + 1]); m.face(m.on([(*p[0], top), (*p[1], top), (*q[1], 2.52), (*q[0], 2.52)], .06, .06, .94, .90, .015), 'GLASS', smooth=False)
+        q = [(.46, s * (Y + .0), 2.54), (-.46, s * (Y + .0), 2.54), (-.46, s * (Y + .0), 2.74), (.46, s * (Y + .0), 2.74)]; m.face(q if s > 0 else [q[1], q[0], q[3], q[2]], 'board', smooth=False)
+        if m.near: m.box((-.50, min(s * (Y - .01), s * (Y - .12)), 2.52), (.50, max(s * (Y - .01), s * (Y - .12)), 2.77), 'roof', skip='+U'); m.box((-.16, min(s * (Y - .1), s * (Y + .20)), .54), (.16, max(s * (Y - .1), s * (Y + .20)), .66), 'iron', skip='+U'); m.box((-.70, min(s * (Y - .3), s * (Y + .02)), .16), (.70, max(s * (Y - .3), s * (Y + .02)), .50), 'dark', skip='T')
+    m.lamp(0, Y + .02, 1.12, .13, 'chrome', .06, both=False); [m.plate((min(e * .44, e * .58), -Y - .05, .80), (max(e * .44, e * .58), -Y + .02, .96), 'red', -1) for e in (-1, 1)]; bow_truck(m, 1.35, .42)
+    w = .62; m.box((-.70, -.7, 2.96), (.70, .5, 3.06), 'iron', skip='' if m.near else 'FB'); y = -.95     # bow: two arms and a curved head
+    for s in (-1, 1): m.bar((s * w, -.1, 3.04), (s * w, y, WIRE - .28), .045, 'iron', 4 if m.near else 3); m.bar((s * w, y, WIRE - .28), (s * .40, y - .06, WIRE - .02), .045, 'iron', 4 if m.near else 3)
+    m.bar((-.42, y - .06, WIRE - .025), (.42, y - .06, WIRE - .025), .05, 'steel', 4 if m.near else 3, m.near); m.empty('wire_contact', (0, y - .06, WIRE))
+    if m.near: m.bar((-w, -.52, 4.24), (w, -.52, 4.24), .04, 'iron', 4); m.bar((-w, -.12, 3.10), (w, -.52, 4.22), .03, 'iron', 3); m.bar((w, -.12, 3.10), (-w, -.52, 4.22), .03, 'iron', 3); m.box((-.35, 1.4, 2.96), (.35, 2.4, 3.10), 'roof'); m.box((-.35, -3.0, 2.96), (.35, -2.0, 3.10), 'roof')
+    return m
+
+
+def pantograph(m, y, z, reach=.62):
+    """Diamond pantograph up to the wire."""
+    k = (WIRE - .05 + z) / 2 + .02; n = 4 if m.near else 3; m.box((-.62, y - .55, z - .08), (.62, y + .55, z), 'iron', skip='' if m.near else 'FB')
+    for s in (-1, 1):
+        for e in (-1, 1) if m.near else (1,):
+            m.bar((s * .52, y + e * .22, z), (s * .46, y + e * reach, k), .04, 'iron', n); m.bar((s * .46, y + e * reach, k), (s * .34, y + e * .05, WIRE - .06), .035, 'iron', n)
+    if m.near: [m.bar((-.46, y + e * reach, k), (.46, y + e * reach, k), .035, 'iron', 4) for e in (-1, 1)]
+    for e in (-1, 1) if m.near else (0,): m.bar((-.50, y + e * .12, WIRE - .03), (.50, y + e * .12, WIRE - .03), .05, 'steel', n, m.near); m.near and m.boxes((.50, y + e * .12 - .02, WIRE - .12), (.72, y + e * .12 + .02, WIRE - .07), 'steel', skip='+U')
+    m.empty('wire_contact', (0, y, WIRE))
+
+
+def bogie(m, name, y, r, base=.90, hw=.90):
+    """Two axles in a frame under a long tram."""
+    for k, e in (('a', 1), ('b', -1)): m.tyres(f'{name}_{k}', y + e * base, r, .12, 1.56, face='wheel', tread='iron', n=10)
+    if m.near: m.boxes((.74, y - base - .30, r - .05), (hw, y + base + .30, r + .16), 'iron', skip='+U')
+
+
+@model('tram-1960', '#7a3a30', '#3f6350')
+def tram_1960(lod):
+    """Four-axle bogie tram of about 1960, 13.8 m: curved ends, wide windows, pantograph, three folding doors on the right."""
+    P = (.30, .43, .53); hw = 1.10; Y = 6.85; z0 = .36; top = 1.46; a, b = -Y + .60, Y - .60; D = [(4.90, 5.90), (-.60, .75), (-5.70, -4.75)]
+    def side(k):
+        U = lambda y: (y - a) / (b - a); k.rect(0, .94, 1, 1, (.80, .81, .80)); k.rect(0, .30, 1, .325, (.80, .81, .80)); k.rect(0, 0, 1, .06, shade(P, .45)); [k.line(U(y), .06, U(y), .94, .4, shade(P, .6)) for y in (-4.4, -2.6, -1.0, 1.1, 2.8, 4.6)]
+    m = Model('tram-1960', lod, {'paint': P, 'ivory': IVORY, 'roof': (.58, .58, .55), 'hub': RAIL}, {'paint_side': (256, 32, side, 'paint'), 'board': (96, 16, board('7  STATION'), 'dark')}, 40)
+    r = .34
+    f, e = m.coach(hw, -Y, Y, (.50, .60), z0, top, [(top, hw, -Y, Y), (2.44, hw - .03, -Y + .22, Y - .22), (2.70, hw - .07, -Y + .34, Y - .34), (2.92, .82, -Y + .70, Y - .70), (3.0, .48, -Y + 1.2, Y - 1.2)], 'paint', (), n=3, cell='paint_side', over=lambda name, band: 'ivory' if band < 2 else 'roof')
+    G = dict(frame='chrome', rim=.02); R = [(-4.60, -3.32), (-3.22, -1.98), (-1.88, -.72), (.88, 2.14), (2.24, 3.48), (3.58, 4.80)]; LW = [(-5.85 + i * 1.30, -4.65 + i * 1.30) for i in range(9)]
+    if m.near: m.panes(f('R', 0), R, a, b, .06, .90, sides='R', **G); m.panes(f('R', 0), LW, a, b, .06, .90, sides='L', **G)
+    else: [m.panes(f('R', 0), w, a, b, .06, .90, sides='R') for w in ([(-4.6, -.72)], [(.88, 4.8)])]; m.panes(f('R', 0), [(-5.85, 5.75)], a, b, .06, .90, sides='L')
+    for y, w in D:
+        for k in range(2 if m.near else 1): step = (w - y) / (2 if m.near else 1); q = [(hw, y + k * step, .42), (hw, y + (k + 1) * step, .42), (hw, y + (k + 1) * step, 2.38), (hw, y + k * step, 2.38)]; m.face(m.on(q, 0, 0, 1, 1, .012), 'chrome' if m.near else 'dark', smooth=False); m.face(m.on(q, .09, .06, .93, .96, .022), 'GLASS', smooth=False)
+    o, u = outline(hw, -Y, Y, .50, .60, 3), outline(hw - .03, -Y + .22, Y - .22, .50, .60, 3)
+    for k, s in (('F', 1), ('B', -1)):
+        m.pane(f(k, 0), .02, .06, .98, .92, 'dark', .02)
+        if m.near:
+            for i in ((0, 1, 2, 4, 5, 6) if s > 0 else (9, 10, 12, 13)): p, q = (o[0][i], o[0][i + 1]), (u[0][i], u[0][i + 1]); m.face(m.on([(*p[0], top), (*p[1], top), (*q[1], 2.44), (*q[0], 2.44)], .05, .06, .95, .92, .015), 'GLASS', smooth=False)
+        q = [(.50, s * (Y - .20), 2.46), (-.50, s * (Y - .20), 2.46), (-.50, s * (Y - .29), 2.68), (.50, s * (Y - .29), 2.68)]; m.face(q if s > 0 else [q[1], q[0], q[3], q[2]], 'board', smooth=False)
+        m.plate((-.60, min(s * (Y - .05), s * (Y + .07)), .42), (.60, max(s * (Y - .05), s * (Y + .07)), .58), 'iron', s)
+    m.lamp(.34, Y + .015, 1.02, .11, 'chrome', .05); [m.plate((min(s * .40, s * .54), -Y - .02, .92), (max(s * .40, s * .54), -Y + .03, 1.10), 'red', -1) for s in (-1, 1)]
+    m.box((-.80, -6.0, .22), (.80, 6.0, .40), 'dark', skip='T'); bogie(m, 'front', 3.70, r); bogie(m, 'rear', -3.35, r)
+    pantograph(m, 1.6, 3.08)
+    if m.near: m.box((-.55, -4.6, 2.94), (.55, -2.6, 3.12), 'roof'); m.box((-.45, 3.6, 2.94), (.45, 4.8, 3.08), 'roof'); [m.bar((x, Y + .02, 1.50), (x - .30, Y - .12, 2.10), .025, 'dark', 3) for x in (.45, -.10)]; m.boxes((hw - .02, 6.02, 1.98), (hw + .14, 6.06, 2.02), 'iron', skip='+U'); m.boxes((hw + .06, 6.0, 1.68), (hw + .18, 6.07, 2.04), 'iron', skip='+U')
+    return m
+
+
+@model('tram-1990', '#3f6b57', '#a07a35', '#4a5f86')
+def tram_1990(lod):
+    """Articulated low-floor tram of about 1990, 26 m: two rigid halves that turn about `joint`, bellows between them, pantograph on the front half."""
+    P = (.60, .24, .20); WH = (.80, .80, .77); hw = 1.18; Y = 13.0; G0 = .32; z0 = .30; top = 1.12; end = .90; J = .34
+    def side(k): k.rect(0, 0, 1, .08, (.20, .20, .21)); k.rect(0, .84, 1, 1, WH); [k.line(u, .08, u, .84, .4, shade(P, .6)) for u in (.12, .26, .40, .56, .72, .86)]
+    m = Model('tram-1990', lod, {'paint': P, 'white': WH, 'roof': (.66, .67, .66), 'plastic': (.21, .215, .22), 'hub': RAIL, 'bellows': (.17, .17, .18), 'fold': (.27, .27, .28)}, {'paint_side': (240, 28, side, 'paint'), 'board': (112, 16, board('3  STATION', (.98, .66, .18), (.05, .05, .05)), 'dark')}, 34)
+    m.empty('joint', (0, 0, 0))
+    for s in (1, -1):                                                  # each half: raked cab at the outer end, flat wall at the joint
+        m.half(.5 * s); a, b = J, Y - end; T = lambda q: q if s > 0 else [(-x, -y, z) for x, y, z in q]                      # the rear half is the front half turned by 180 degrees
+        put = lambda q, tex, uv=None, smooth=True: m.face(T(q), tex, uv, smooth); glass = lambda q, u0, v0, u1, v1, frame='dark', rim=.04: m.pane(T(q), u0, v0, u1, v1, frame, rim)
+        for e in (1, -1):
+            quad = lambda y0, y1, lo, hi: [(hw, y0, lo), (hw, y1, lo), (hw, y1, hi), (hw, y0, hi)] if e > 0 else [(-hw, y1, lo), (-hw, y0, lo), (-hw, y0, hi), (-hw, y1, hi)]
+            put(quad(a, b, z0, top), 'paint_side', None if e > 0 else [(1, 0), (0, 0), (0, 1), (1, 1)], False); W = quad(a, b, top, 2.50); put(W, 'white', smooth=False)
+            put([(e * hw, a, 2.50), (e * hw, b, 2.50), (e * (hw - .22), b, 2.72), (e * (hw - .22), a, 2.72)][::e], 'roof'); right = (e * s) > 0
+            spans = [(.55, 2.05), (2.15, 3.65), (5.15, 6.65), (6.75, 8.25), (9.75, 10.95)] if right else [(.55, 2.35), (2.45, 4.25), (4.35, 6.15), (6.25, 8.05), (8.15, 9.95), (10.05, 11.85)]
+            if not m.near: spans = [(.55, 3.65), (5.15, 8.25), (9.75, 10.95)] if right else [(.55, 11.85)]
+            for y0, y1 in spans: u = [(y0 - a) / (b - a), (y1 - a) / (b - a)]; u = u if e > 0 else [1 - u[1], 1 - u[0]]; glass(W, u[0], .0, u[1], .84)
+            if right:
+                for y0, y1 in ((3.78, 5.02), (8.38, 9.62), (11.12, 12.02)):
+                    for k in range(2 if m.near and y1 < 11.5 else 1): st = (y1 - y0) / (2 if m.near and y1 < 11.5 else 1); q = quad(y0 + k * st, y0 + (k + 1) * st, .36, 2.40); put(m.on(q, 0, 0, 1, 1, .012), 'plastic', None, False); put(m.on(q, .06, .03, .95, .97, .022), 'GLASS', None, False)
+        n = 3 if m.near else 1                                         # cab: tapered nose with a raked screen
+        prof = [(z0, Y - .10, .80), (.75, Y, .84), (top, Y - .03, .86), (2.40, Y - .50, .90), (2.72, Y - .66, .86)]; prof = prof if m.near else [prof[i] for i in (0, 2, 3, 4)]
+        for i, ((l0, y0, w0), (l1, y1, w1)) in enumerate(zip(prof, prof[1:])):
+            screen = l0 >= top - .01 and l1 <= 2.41; tex = 'paint' if l1 <= top + .01 else 'white' if screen else 'roof'; F = [(w0, y0, l0), (-w0, y0, l0), (-w1, y1, l1), (w1, y1, l1)]; put(F, tex)
+            for e in (1, -1):
+                X = hw if l1 <= 2.5 else hw - .22; lo, hi = (2.50 if 2.3 < l0 < 2.6 else l0), (2.50 if 2.3 < l1 < 2.6 else l1); q = [(e * hw, b, lo), (e * w0, y0, l0), (e * w1, y1, l1), (e * X, b, hi)]; q = q if e > 0 else [q[1], q[0], q[3], q[2]]; put(q, tex)
+                if screen and m.near: glass(q, .22 if e > 0 else .02, .06, .98 if e > 0 else .78, .92, 'dark', .02)
+            if screen: glass(F, .0, .02, 1.0, .95, 'dark', .03)
+        put([(.78, Y - .503, 2.43), (-.78, Y - .503, 2.43), (-.78, Y - .623, 2.67), (.78, Y - .623, 2.67)], 'board', None, False)
+        put([(-hw + .22, a, 2.72), (hw - .22, a, 2.72), (hw - .22, b, 2.72), (-hw + .22, b, 2.72)], 'roof', None, False); put([(-(hw - .22), b, 2.72), (hw - .22, b, 2.72), (.86, Y - .66, 2.72), (-.86, Y - .66, 2.72)], 'roof', None, False)
+        put([(-hw, a, z0), (hw, a, z0), (hw, a, 2.50), (-hw, a, 2.50)], 'bellows', None, False); put([(-hw, a, 2.50), (hw, a, 2.50), (hw - .22, a, 2.72), (-hw + .22, a, 2.72)], 'bellows', None, False)
+        def box(lo, hi, tex, skip=''): x0, x1 = sorted((lo[0] * s, hi[0] * s)); y0, y1 = sorted((lo[1] * s, hi[1] * s)); m.box((x0, y0, lo[2]), (x1, y1, hi[2]), tex, skip=skip)
+        # bellows: folds that reach a little past the joint, so a bend opens no gap
+        if m.near:
+            for i, w in ((0, .10), (1, .16), (2, .10)): y0 = J - .115 * (i + 1); box((-hw + w, y0, z0 + .10), (hw - w, y0 + .115, 2.66 - w * .5), 'bellows' if i % 2 else 'fold')
+        else: box((-hw + .10, -.02, z0 + .10), (hw - .10, J, 2.58), 'bellows', 'FB')
+        for lo, hi, h in ((1.0, 3.6, .30), (4.3, 5.9, .24), (9.4, 11.2, .30)) if m.near else ((1.0, 3.6, .30), (9.4, 11.2, .30)): box((-.82, lo, 2.70), (.82, hi, 2.72 + h), 'white')
+        box((-1.02, J + .2, .20), (1.02, Y - .7, .34), 'dark', 'T'); m.plate((-.82, min(s * (Y - .12), s * (Y + .05)), .32), (.82, max(s * (Y - .12), s * (Y + .05)), .56), 'plastic', s)
+        name = 'front' if s > 0 else 'rear'
+        for k, d in (('a', .9), ('b', -.9)): m.tyres(f'{name}_{k}', s * 6.0 + d, .32, .12, 2.10, face='wheel', tread='iron', n=10)
+        if s > 0: m.lens(.46, .78, Y + .012, .78, .92, name='headlamp')
+        else: m.plate((-.80, -Y - .02, .78), (-.50, -Y + .03, .92), 'red', -1); m.plate((.50, -Y - .02, .78), (.80, -Y + .03, .92), 'red', -1)
+        if s > 0: pantograph(m, 7.4, 2.82, .55)
+        if m.near: [m.bar(*(tuple((x * s, y * s, z)) for x, y, z in ((.60 - d, Y - .02, 1.20), (.10 - d, Y - .24, 1.76))), .03, 'dark', 3) for d in (0, .62)]
+    m.half(None); return m
+
+
+@model('tram-track-straight')
+def tram_track(lod):
+    """10 m of grooved rail in setts, 2.6 m wide and 3 cm thick; five equal lengths near, so a street can bend it."""
+    def setts(k):
+        import numpy as np
+        rng = np.random.default_rng(4); w, h = 80, 20; r = (k.v * h).astype(int).clip(0, h - 1); x = k.u * w + .5 * (r % 2); col = x.astype(int) % w; tone = rng.uniform(.82, 1.14, (h, w))[r, col]; k.px[:] = np.array((.47, .45, .42)) * tone[..., None]; f, g = k.v * h % 1, x % 1; k.px[(f < .16) | (g < .16)] = (.29, .28, .26)
+    m = Model('tram-track-straight', lod, {'rail': (.66, .67, .67), 'groove': (.13, .12, .12), 'edge': (.40, .38, .36)}, {'setts': (240, 60, setts, 'edge')}, 20)
+    n = 5 if m.near else 1; X = 1.30; Z = .03; half = 1.435 / 2; ys = [-5 + 10 * i / n for i in range(n + 1)]
+    for a, b in zip(ys, ys[1:]):
+        u0, u1 = (a + 5) / 10, (b + 5) / 10; m.face([(X, a, Z), (X, b, Z), (-X, b, Z), (-X, a, Z)], 'setts', [(u0, 0), (u1, 0), (u1, 1), (u0, 1)], False); m.both([(X + .06, a, 0), (X + .06, b, 0), (X, b, Z), (X, a, Z)], 'edge', smooth=False)
+        for x0, x1, h, tex in ((half, half + .065, .038, 'rail'), (half - .042, half, .034, 'groove'), (half - .064, half - .042, .038, 'rail')) if m.near else ((half, half + .065, .040, 'rail'), (half - .05, half, .036, 'groove')): m.both([(x1, a, h), (x1, b, h), (x0, b, h), (x0, a, h)], tex, smooth=False)
+    return m
+
+
+@model('tram-pole-1905')
+def tram_pole_1905(lod):
+    """Cast and tubular pole with a scrolled bracket arm towards +Y; `wire` marks the contact wire at 5.50 m."""
+    G = (.18, .27, .23); m = Model('tram-pole-1905', lod, {'pole': G, 'gold': (.70, .58, .32), 'porcelain': (.80, .78, .70)}, {}, 40); n = 8 if m.near else 4; A = 2.7; T = 5.95
+    R = [(.0, .20), (.18, .20), (.26, .15), (1.15, .13), (1.22, .16), (1.30, .10), (3.6, .085), (3.66, .105), (3.74, .078), (6.45, .06)] if m.near else [(0, .19), (1.2, .13), (6.5, .06)]
+    m.rings([m.ring((0, 0, z), (0, 0, 1), r, r, n, math.pi / n) for z, r in R], 'pole')
+    if m.near: m.rings([m.ring((0, 0, z), (0, 0, 1), r, r, 8, math.pi / 8) for z, r in ((6.45, .03), (6.53, .08), (6.61, .03), (6.78, .008))], 'gold')
+    m.bar((0, 0, T), (0, A, T + .10), .06, 'pole', 5 if m.near else 3, True); m.bar((0, .05, 5.10), (0, 1.55, T + .02), .035, 'pole', 4 if m.near else 3)
+    if m.near:                                                         # scrolls between arm and stay
+        for cy, cz, r in ((.40, 5.72, .19), (.86, 5.80, .12)): pts = [(0, cy + r * math.cos(math.tau * i / 10), cz + r * math.sin(math.tau * i / 10)) for i in range(11)]; [m.bar(p, q, .028, 'pole', 3) for p, q in zip(pts, pts[1:])]
+        m.bar((0, A - .15, T + .08), (0, A - .15, WIRE + .14), .025, 'iron', 4); m.bar((0, A - .15, WIRE + .24), (0, A - .15, WIRE + .10), .09, 'porcelain', 6, True)
+    m.bar((0, A - .15, WIRE + .12 if m.near else T + .08), (0, A - .15, WIRE), .035, 'iron', 4 if m.near else 3, True); m.empty('wire', (0, A - .15, WIRE)); return m
+
+
+@model('tram-pole-1960')
+def tram_pole_1960(lod):
+    """Tapered steel mast with a straight arm, a stay rod and a street lamp on top."""
+    m = Model('tram-pole-1960', lod, {'mast': (.56, .59, .58), 'band': (.36, .39, .39)}, {}, 40); n = 8 if m.near else 4; A = 3.0; T = 5.92
+    m.rings([m.ring((0, 0, z), (0, 0, 1), r, r, n, math.pi / n) for z, r in (((0, .14), (.9, .135), (.92, .115), (7.6, .06)) if m.near else ((0, .14), (7.6, .06)))], 'mast')
+    m.bar((0, 0, T), (0, A, T), .055, 'mast', 5 if m.near else 3, True); m.bar((0, .03, 6.95), (0, A - .4, T + .02), .022, 'iron', 3)
+    if m.near: m.box((-.10, -.10, T - .10), (.10, .10, T + .10), 'band', skip='+U'); m.box((-.085, -.085, 6.88), (.085, .085, 7.02), 'band', skip='+U'); m.box((-.06, .115, .35), (.06, .14, .75), 'band', skip='+U'); m.bar((0, A - .15, T), (0, A - .15, WIRE + .16), .025, 'iron', 4); m.bar((0, A - .15, WIRE + .24), (0, A - .15, WIRE + .12), .08, 'band', 6, True)
+    m.bar((0, A - .15, WIRE + .14 if m.near else T), (0, A - .15, WIRE), .035, 'iron', 4 if m.near else 3, True)
+    m.bar((0, 0, 7.55), (0, .95, 7.95), .06, 'mast', 5 if m.near else 3); a, b = .80, 1.55; m.box((-.13, a, 7.90), (.13, b, 8.02), 'mast', skip='+U' if m.near else ''); m.face([(-.10, b - .06, 7.895), (.10, b - .06, 7.895), (.10, a + .10, 7.895), (-.10, a + .10, 7.895)], 'LAMP', smooth=False); m.empty('lamp', (0, (a + b) / 2, 7.88)); m.empty('wire', (0, A - .15, WIRE)); return m
+
+
+@model('tram-stop-sign')
+def tram_stop(lod):
+    """Stop post with a round sign readable from both directions of the street and a timetable case."""
+    GR, YE = (.16, .36, .29), (.86, .74, .36)
+    def sign(k): k.rect(0, 0, 1, 1, GR); k.disc(.5, .5, .5, GR); k.disc(.5, .5, .46, YE, .40); k.text('TRAM', .20, .44, .80, .64, YE); k.text('STOP', .32, .26, .68, .37, YE)
+    def times(k): k.rect(0, 0, 1, 1, (.90, .88, .80)); k.rect(.0, .84, 1, 1, GR); [k.rect(.10, .10 + i * .09, .90, .135 + i * .09, (.45, .45, .44)) for i in range(8)]; [k.rect(u, .08, u + .04, .82, (.90, .88, .80)) for u in (.33, .62)]; k.frame(.0, .0, 1, 1, 1, (.25, .27, .26))
+    m = Model('tram-stop-sign', lod, {'post': (.30, .33, .32), 'green': GR}, {'sign': (48, 48, sign, 'green'), 'times': (32, 48, times, 'cream')}, 30); n = 16 if m.near else 8
+    m.bar((0, 0, 0), (0, 0, 3.02), .07, 'post', 6 if m.near else 3, True); z, r = 2.66, .32; m.near and m.bar((0, 0, 0), (0, 0, .10), .22, 'post', 8, True)
+    for s in (1, -1): m.disc(0, s * .05, z, r, 'sign', s, n, 'y')
+    ring = lambda y: [(math.cos(math.tau * (i + .5) / n) * r, y, z + math.sin(math.tau * (i + .5) / n) * r) for i in range(n)]; p, q = ring(-.05), ring(.05)
+    if m.near: [m.face([p[(i + 1) % n], p[i], q[i], q[(i + 1) % n]], 'green') for i in range(n)]
+    if m.near: m.box((-.20, .04, 1.15), (.20, .09, 1.75), 'post', front='times', skip='+U'); m.box((-.20, -.09, 1.15), (.20, -.04, 1.75), 'post', skip='+UB')
+    y = .09 if m.near else .04; m.near or m.face([(.20, y, 1.15), (-.20, y, 1.15), (-.20, y, 1.75), (.20, y, 1.75)], 'times', smooth=False); m.face([(-.20, -y, 1.15), (.20, -y, 1.15), (.20, -y, 1.75), (-.20, -y, 1.75)], 'times', smooth=False); return m
 
 
 if __name__ == '__main__':

@@ -38,9 +38,9 @@ FAR = {'boards': 20, 'lap': 4, 'deck': 4, 'logs': 4, 'brick': (5, 14), 'ashlar':
 LETTERS = {'lorry_side': 'BRENNIK  TRANSPORT', 'lorry_door': 'BRENNIK', 'sign_bahnhof': 'BAHNHOF', 'sign_station': 'STATION', 'sign_stasjon': 'STASJON', 'sign_depot': 'DEPOT', 'sign_waren': 'WAREN', 'sign_stores': 'STORES'}   # an invented haulier
 
 
-def lettering(text, w, h, box):
+def lettering(text, w, h, box, bold=.012):
     """Coverage mask of a line of text inside box (u0, v0, u1, v1), drawn from Blender's own font. v counts from the bottom."""
-    curve = bpy.data.curves.new('text', 'FONT'); curve.body = text; curve.offset = .012; obj = bpy.data.objects.new('text', curve); bpy.context.collection.objects.link(obj); bpy.context.view_layer.update(); mesh = obj.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); mesh.calc_loop_triangles()
+    curve = bpy.data.curves.new('text', 'FONT'); curve.body = text; curve.offset = bold; obj = bpy.data.objects.new('text', curve); bpy.context.collection.objects.link(obj); bpy.context.view_layer.update(); mesh = obj.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); mesh.calc_loop_triangles()
     p = np.array([v.co[:2] for v in mesh.vertices]); tris = [tuple(t.vertices) for t in mesh.loop_triangles]; low, high = p.min(0), p.max(0); u0, v0, u1, v1 = box; p = (p - low) / (high - low) * ((u1 - u0) * w, (v1 - v0) * h) + (u0 * w, v0 * h); mask = np.zeros((h, w), bool)
     for t in tris:
         a, b, c = p[list(t)]; x0, y0 = np.maximum(np.floor(np.minimum(np.minimum(a, b), c)).astype(int), 0); x1, y1 = np.ceil(np.maximum(np.maximum(a, b), c)).astype(int); x1, y1 = min(x1, w), min(y1, h)

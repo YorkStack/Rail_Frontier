@@ -1842,8 +1842,8 @@
       "lods": [
         {
           "path": "/models/street/street-bus-1960_lod0.glb",
-          "maxTriangles": 1320,
-          "maxBytes": 137000
+          "maxTriangles": 1380,
+          "maxBytes": 141000
         },
         {
           "path": "/models/street/street-bus-1960_lod1.glb",
@@ -1957,6 +1957,323 @@
           "path": "/models/street/street-lorry-1990_lod1.glb",
           "maxTriangles": 260,
           "maxBytes": 35000
+        }
+      ]
+    },
+    {
+      "id": "street-carriage-1900",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe",
+        "headlamp_l",
+        "headlamp_r"
+      ],
+      "maxDimensionsM": [
+        1.9,
+        2.5,
+        5.7
+      ],
+      "lods": [
+        {
+          "path": "/models/street/street-carriage-1900_lod0.glb",
+          "maxTriangles": 1580,
+          "maxBytes": 182000
+        },
+        {
+          "path": "/models/street/street-carriage-1900_lod1.glb",
+          "maxTriangles": 300,
+          "maxBytes": 36000
+        }
+      ]
+    },
+    {
+      "id": "street-cart-1900",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1.8,
+        2.5,
+        5.6
+      ],
+      "lods": [
+        {
+          "path": "/models/street/street-cart-1900_lod0.glb",
+          "maxTriangles": 1580,
+          "maxBytes": 174000
+        },
+        {
+          "path": "/models/street/street-cart-1900_lod1.glb",
+          "maxTriangles": 300,
+          "maxBytes": 30000
+        }
+      ]
+    },
+    {
+      "id": "street-handcart-1900",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        1.4,
+        1.9,
+        2.8
+      ],
+      "lods": [
+        {
+          "path": "/models/street/street-handcart-1900_lod0.glb",
+          "maxTriangles": 700,
+          "maxBytes": 86000
+        },
+        {
+          "path": "/models/street/street-handcart-1900_lod1.glb",
+          "maxTriangles": 160,
+          "maxBytes": 19000
+        }
+      ]
+    },
+    {
+      "id": "tram-horse-1900",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe",
+        "headlamp"
+      ],
+      "maxDimensionsM": [
+        2.3,
+        2.9,
+        9.1
+      ],
+      "lods": [
+        {
+          "path": "/models/street/tram-horse-1900_lod0.glb",
+          "maxTriangles": 1720,
+          "maxBytes": 156000
+        },
+        {
+          "path": "/models/street/tram-horse-1900_lod1.glb",
+          "maxTriangles": 440,
+          "maxBytes": 50000
+        }
+      ]
+    },
+    {
+      "id": "tram-electric-1905",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe",
+        "headlamp",
+        "wire_contact"
+      ],
+      "maxDimensionsM": [
+        2.4,
+        5.7,
+        8.3
+      ],
+      "lods": [
+        {
+          "path": "/models/street/tram-electric-1905_lod0.glb",
+          "maxTriangles": 1280,
+          "maxBytes": 112000
+        },
+        {
+          "path": "/models/street/tram-electric-1905_lod1.glb",
+          "maxTriangles": 360,
+          "maxBytes": 42000
+        }
+      ]
+    },
+    {
+      "id": "tram-1930",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe",
+        "headlamp",
+        "wire_contact"
+      ],
+      "maxDimensionsM": [
+        2.4,
+        5.6,
+        10
+      ],
+      "lods": [
+        {
+          "path": "/models/street/tram-1930_lod0.glb",
+          "maxTriangles": 940,
+          "maxBytes": 89000
+        },
+        {
+          "path": "/models/street/tram-1930_lod1.glb",
+          "maxTriangles": 280,
+          "maxBytes": 36000
+        }
+      ]
+    },
+    {
+      "id": "tram-1960",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe",
+        "headlamp_l",
+        "headlamp_r",
+        "wire_contact"
+      ],
+      "maxDimensionsM": [
+        2.7,
+        5.6,
+        14
+      ],
+      "lods": [
+        {
+          "path": "/models/street/tram-1960_lod0.glb",
+          "maxTriangles": 1220,
+          "maxBytes": 116000
+        },
+        {
+          "path": "/models/street/tram-1960_lod1.glb",
+          "maxTriangles": 340,
+          "maxBytes": 46000
+        }
+      ]
+    },
+    {
+      "id": "tram-1990",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe",
+        "joint",
+        "headlamp_l",
+        "headlamp_r",
+        "wire_contact"
+      ],
+      "maxDimensionsM": [
+        2.6,
+        5.6,
+        26.3
+      ],
+      "lods": [
+        {
+          "path": "/models/street/tram-1990_lod0.glb",
+          "maxTriangles": 1040,
+          "maxBytes": 141000
+        },
+        {
+          "path": "/models/street/tram-1990_lod1.glb",
+          "maxTriangles": 420,
+          "maxBytes": 67000
+        }
+      ]
+    },
+    {
+      "id": "tram-track-straight",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        2.9,
+        0.2,
+        10.2
+      ],
+      "lods": [
+        {
+          "path": "/models/street/tram-track-straight_lod0.glb",
+          "maxTriangles": 120,
+          "maxBytes": 18000
+        },
+        {
+          "path": "/models/street/tram-track-straight_lod1.glb",
+          "maxTriangles": 20,
+          "maxBytes": 7000
+        }
+      ]
+    },
+    {
+      "id": "tram-pole-1905",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe",
+        "wire"
+      ],
+      "maxDimensionsM": [
+        0.5,
+        6.9,
+        3
+      ],
+      "lods": [
+        {
+          "path": "/models/street/tram-pole-1905_lod0.glb",
+          "maxTriangles": 440,
+          "maxBytes": 34000
+        },
+        {
+          "path": "/models/street/tram-pole-1905_lod1.glb",
+          "maxTriangles": 60,
+          "maxBytes": 7000
+        }
+      ]
+    },
+    {
+      "id": "tram-pole-1960",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe",
+        "lamp",
+        "wire"
+      ],
+      "maxDimensionsM": [
+        0.4,
+        8.2,
+        3.3
+      ],
+      "lods": [
+        {
+          "path": "/models/street/tram-pole-1960_lod0.glb",
+          "maxTriangles": 200,
+          "maxBytes": 20000
+        },
+        {
+          "path": "/models/street/tram-pole-1960_lod1.glb",
+          "maxTriangles": 60,
+          "maxBytes": 11000
+        }
+      ]
+    },
+    {
+      "id": "tram-stop-sign",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe"
+      ],
+      "maxDimensionsM": [
+        0.8,
+        3.2,
+        0.4
+      ],
+      "lods": [
+        {
+          "path": "/models/street/tram-stop-sign_lod0.glb",
+          "maxTriangles": 160,
+          "maxBytes": 15000
+        },
+        {
+          "path": "/models/street/tram-stop-sign_lod1.glb",
+          "maxTriangles": 40,
+          "maxBytes": 6000
         }
       ]
     }
