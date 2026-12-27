@@ -40,7 +40,7 @@ test('existing assigned trains remain selectable without buying another train',a
  await page.goto('/?skip-menu=1&lang=en');await page.waitForFunction(()=>window.__railProbe?.ready);
  await page.getByRole('button',{name:'Pause',exact:true}).click();await page.locator('#operations').click();
  await expect(page.locator('#assign-route')).toBeHidden();await page.locator('#manage-service').click();await expect(page.locator('#assign-train')).toBeVisible();await expect(page.locator('#assign-train')).toBeFocused();
- await expect(page.locator('#assignment-guidance')).toContainText('Pausing time alone');await expect(page.locator('#assign-route button')).toBeDisabled();
+ await expect(page.locator('#assignment-guidance')).toContainText('Pausing time alone');/* The form also holds the passing-loop offer now; the button meant here is the one that assigns the service. */await expect(page.locator('#assign-route .office-action')).toBeDisabled();
  expect(await page.locator('#assign-train option').count()).toBe(await page.evaluate(()=>window.__railProbe.snapshot().trains.length));
 });
 

@@ -31,7 +31,7 @@ test('runtime asset, camera, alignment, pause and durable save validation',async
   mkdirSync('artifacts/evidence',{recursive:true});await page.screenshot({path:'artifacts/evidence/train-close.png'});
   await page.getByRole('button',{name:'Overview'}).click();await page.waitForFunction(()=>window.__railProbe.stats().lod===1);
   await page.screenshot({path:'artifacts/evidence/norway-desktop.png'});
-  await page.getByRole('button',{name:/Sundvik Harbour/}).click();await page.screenshot({path:'artifacts/evidence/station-close.png'});
+  /* Stations have no map label of their own any more; the settlement list brings the camera to Sundvik and its station. */await page.getByRole('navigation',{name:'Focus a settlement'}).getByRole('button',{name:'Sundvik'}).click();await page.waitForTimeout(600);await page.screenshot({path:'artifacts/evidence/station-close.png'});
   await page.setViewportSize({width:390,height:844});await page.screenshot({path:'artifacts/evidence/norway-mobile.png'});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.getByRole('button',{name:'1×',exact:true}).click();await page.waitForFunction(tick=>window.__railProbe.snapshot().tick>tick+10,saved.tick);
