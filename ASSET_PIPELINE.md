@@ -185,6 +185,10 @@ All models of `assets/runtime/models/works/` and `assets/runtime/models/yard/` h
 
 The older static `norway-sawmill`, `norway-timber-yard` and the mine, factory, warehouse and crane of Rhine and Tyne stay until the renderer places the new works. Removing `norway-sawmill` and the four mines and cranes afterwards frees texture memory.
 
+### Street vehicles
+
+Carriages, cars, buses, lorries, trams and tram street furniture are in `assets/runtime/models/street/`, shared by all packs. `tools/blender/generate_street_vehicles.py` draws them. They face -Z, use the motion attributes with rate 0 (wheel radius in `_RF_ANIM.z`) and add `_RF_TINT`, a scalar that is 1 on body paint. See [the vehicle record](docs/art/STREET_VEHICLES.md).
+
 ### Texture format
 
 Opaque textures inside GLBs are WebP through the required glTF extension `EXT_texture_webp`, which the installed Three.js `GLTFLoader` reads natively. `tools/blender/glb_webp.py` does the conversion; the importer calls it after every export, and it can be run on existing files (`--edge N` also shrinks them, `--tiles N` limits small repeating tiles). Cutout foliage stays PNG, because lossy WebP discards the colour under transparent texels and gives dark fringes. Validation accepts both formats.

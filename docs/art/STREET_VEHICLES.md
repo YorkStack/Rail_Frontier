@@ -26,7 +26,7 @@ Status: a model in this table is finished, checked and in all four packs.
 | `street-bus-1930` | 7.14 x 2.60 x 2.86 | 1416/308 | front 0.46, rear 0.46 | - | headlamp_l, headlamp_r | #335745 #7a3b2e #2f4a5c #6b6a48 |
 | `street-car-1930-a` | 3.78 x 1.58 x 1.66 | 1208/244 | front 0.35, rear 0.35 | - | headlamp_l, headlamp_r | #334c6b #5a2a2a #3c4a3a #7a6a4c |
 | `street-car-1930-b` | 3.70 x 1.58 x 1.76 | 1076/244 | front 0.35, rear 0.35 | - | headlamp_l, headlamp_r | #405e4a #4d5a66 #6b3a2c #8a7b58 |
-| `street-lorry-1930` | 5.78 x 2.05 x 2.18 | 1392/257 | front 0.43, rear 0.43 | - | headlamp_l, headlamp_r | #733629 #2f4a5c #4a5a38 #5a5a5a |
+| `street-lorry-1930` | 5.78 x 2.05 x 2.18 | 1392/259 | front 0.43, rear 0.43 | - | headlamp_l, headlamp_r | #733629 #2f4a5c #4a5a38 #5a5a5a |
 | `tram-1930` | 9.90 x 2.24 x 5.49 | 834/245 | front 0.42, rear 0.42 | - | headlamp, wire_contact | #853329 #2f4f63 #66703f |
 | `street-bus-1960` | 10.58 x 2.96 x 2.90 | 1230/282 | front 0.5, rear 0.5 | - | headlamp_l, headlamp_r | #8c3029 #35566b #5d6b45 #8a6a35 |
 | `street-car-1960-a` | 4.30 x 1.70 x 1.41 | 1308/220 | front 0.31, rear 0.31 | - | headlamp_l, headlamp_r | #5c8085 #b9a987 #7d3b34 #8b9474 |
