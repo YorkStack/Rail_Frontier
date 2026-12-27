@@ -1,36 +1,23 @@
 {
- "authored": false,
+ "authored": true,
  "outputs": [
   {
    "region": "norway",
    "folder": "works",
    "id": "norway-sawmill-1900-2",
    "kind": "building",
-   "slots": [
-    "timber",
-    "iron",
-    "stone",
-    "steel",
-    "pine",
-    "bark",
-    "logend",
-    "slate",
-    "brick",
-    "red",
-    "dark"
-   ],
+   "recipe": "norway_sawmill_2",
    "texture": [
-    256,
+    384,
     128
    ],
-   "gamma": 0.85,
    "maxTriangles": [
-    3600,
-    650
+    3400,
+    670
    ],
    "maxBytes": [
     700000,
-    130000
+    140000
    ],
    "nodes": {
     "ground_origin": [
@@ -44,43 +31,12 @@
     "rail_side"
    ],
    "maxDimensionsM": [
-    48,
+    50,
     20,
     32
    ],
    "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
-   "recipe": "norway_sawmill_large",
-   "bodies": [
-    {
-     "source": "sawmill2",
-     "job": "8f278fe2-bd59-47f3-bac7-579f6c6a0d41",
-     "model": "tripo_3d",
-     "prompt": "A large Norwegian riverside sawmill from 1900, long two-part wooden building with weathered falu red vertical board walls, open sawing hall at ground level with wide openings along the long front, second lower wing at one end, dark slate gable roofs, small ventilation ridge turret, grey stone foundation, realistic, no signs, neutral even lighting, clean game asset, isolated building",
-     "negative_prompt": "text, sign, lettering, people, ground, trees, water wheel, logs, vehicles",
-     "rotate": [
-      0,
-      0,
-      0
-     ],
-     "size": [
-      38,
-      11.5,
-      12.5
-     ],
-     "lod0": 1900,
-     "lod1": 250,
-     "rebakeNear": {
-      "voxel": 0.1,
-      "reach": 0.26,
-      "crumbs": 0.004
-     },
-     "rebake": {
-      "voxel": 0.2,
-      "reach": 0.48,
-      "crumbs": 0.02
-     }
-    }
-   ]
+   "quality": 88
   }
  ]
 }

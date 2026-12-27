@@ -1,18 +1,11 @@
 {
- "source": "site-small-roofing",
- "job": "5c00e931-ab4b-4bbd-b1f6-e0915db609f1",
- "model": "tripo_3d",
- "prompt": "A small two-storey brick house under construction, early 1900s, walls complete up to the eaves with empty dark window and door openings, gable roof with exposed raw timber rafters on one half and brown roof tiles already laid on the other half, wooden pole scaffolding with plank walkway along the front, one wooden ladder, realistic, neutral even lighting, clean game asset, isolated building",
- "negative_prompt": "text, sign, lettering, people, vehicles, glass",
+ "authored": true,
  "outputs": [
   {
    "region": "norway",
    "folder": "site",
    "id": "site-small-roofing",
    "kind": "building",
-   "smooth": 30,
-   "lod0": 1740,
-   "lod1": 390,
    "texture": [
     256,
     128
@@ -25,26 +18,6 @@
     220000,
     40000
    ],
-   "rotate": [
-    0,
-    0,
-    -90
-   ],
-   "size": [
-    11.2,
-    12.8,
-    9.6
-   ],
-   "mesh": "RF_Site_Body",
-   "material": "RF_Site_small_roofing",
-   "gamma": 0.85,
-   "saturation": 0.85,
-   "colours": 256,
-   "rebake": {
-    "voxel": 0.26,
-    "reach": 0.5,
-    "crumbs": 0.03
-   },
    "nodes": {
     "ground_origin": [
      0,
@@ -85,13 +58,11 @@
     15
    ],
    "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
-   "openRoof": {
-    "axis": 1,
-    "from": -4.2,
-    "to": 0.6,
-    "ridge": 0.15,
-    "eave": 4.6
-   }
+   "recipe": "roofing",
+   "options": {
+    "size": "small"
+   },
+   "clip": true
   }
  ]
 }

@@ -1,33 +1,23 @@
 {
- "authored": false,
+ "authored": true,
  "outputs": [
   {
    "region": "rhine",
    "folder": "works",
    "id": "shared-steelworks-1900-1",
    "kind": "building",
-   "slots": [
-    "iron",
-    "ore",
-    "coal",
-    "fire",
-    "brick",
-    "dark",
-    "steel",
-    "timber"
-   ],
+   "recipe": "steelworks",
    "texture": [
-    256,
+    384,
     128
    ],
-   "gamma": 0.85,
    "maxTriangles": [
     6000,
     930
    ],
    "maxBytes": [
     1100000,
-    130000
+    140000
    ],
    "nodes": {
     "ground_origin": [
@@ -42,83 +32,11 @@
    ],
    "maxDimensionsM": [
     112,
-    38,
+    42,
     66
    ],
    "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
-   "recipe": "steelworks",
-   "bodies": [
-    {
-     "source": "furnace",
-     "job": "1999e21b-b9b6-4fb8-94fa-0579c8940599",
-     "model": "tripo_3d",
-     "prompt": "An ironworks blast furnace from 1900, one massive round riveted dark iron furnace stack on a masonry base with a charging platform on top, three tall domed cylindrical hot blast stoves standing beside it in a row, thick pipes connecting them, small brick engine house, realistic, no signs, neutral even lighting, clean game asset, isolated industrial building group",
-     "negative_prompt": "text, sign, lettering, people, ground, trees, vehicles, fire",
-     "rotate": [
-      0,
-      0,
-      0
-     ],
-     "size": [
-      39,
-      29,
-      33
-     ],
-     "lod0": 2100,
-     "lod1": 340,
-     "rebakeNear": {
-      "voxel": 0.18,
-      "reach": 0.46799999999999997,
-      "crumbs": 0.004
-     },
-     "rebake": {
-      "voxel": 0.34,
-      "reach": 0.8160000000000001,
-      "crumbs": 0.02
-     },
-     "offset": [
-      -29.5,
-      -2,
-      0
-     ],
-     "share": 1.2
-    },
-    {
-     "source": "hall",
-     "job": "7025ed3c-7895-4f68-830d-5e2caf2a7694",
-     "model": "tripo_3d",
-     "prompt": "A long steelworks casting and rolling hall from 1900, sooty dark red brick walls with tall arched windows, two parallel gable roofs with raised ventilation ridges covered in grey corrugated iron, large open gateway in the gable end, three round brick chimneys along the back, realistic, no signs, neutral even lighting, clean game asset, isolated building",
-     "negative_prompt": "text, sign, lettering, people, ground, trees, vehicles",
-     "rotate": [
-      0,
-      0,
-      -90
-     ],
-     "size": [
-      58,
-      28,
-      19.5
-     ],
-     "lod0": 1500,
-     "lod1": 230,
-     "rebakeNear": {
-      "voxel": 0.2,
-      "reach": 0.52,
-      "crumbs": 0.004
-     },
-     "rebake": {
-      "voxel": 0.36,
-      "reach": 0.864,
-      "crumbs": 0.02
-     },
-     "offset": [
-      31.5,
-      9,
-      0
-     ],
-     "share": 1
-    }
-   ]
+   "quality": 88
   }
  ]
 }

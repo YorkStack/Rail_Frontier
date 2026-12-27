@@ -207,11 +207,11 @@ class Kit:
 
     def empty(self, name, position): self.empties[name] = tuple(position)
 
-    def mesh(self, name):
+    def mesh(self, name, moving=True):
         """All parts as one Blender object with UVs and motion attributes."""
         verts, faces, uvs, moves = [], [], [], []
         for part in (self.base, *self.parts.values()):
             base = len(verts); verts += part.verts; faces += [tuple(i + base for i in f) for f in part.faces]; uvs += part.uvs; moves += part.moves
         data = bpy.data.meshes.new(name); data.from_pydata(verts, [], faces); layer = data.uv_layers.new(name='UVMap')
         for loop in data.loops: layer.data[loop.index].uv = uvs[loop.vertex_index]
-        write_motion(data, moves); data.update(); obj = bpy.data.objects.new(name, data); bpy.context.collection.objects.link(obj); return obj
+        write_motion(data, moves) if moving else None; data.update(); obj = bpy.data.objects.new(name, data); bpy.context.collection.objects.link(obj); return obj

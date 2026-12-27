@@ -957,6 +957,14 @@ Generated on 2026-12-26 with the same account, model (`tripo_3d`) and rules as a
 - Prompt: An American strip mall unit from 1990 in Arizona, long single-storey building almost twice as long as deep, sand coloured stucco walls, covered arcade with square stucco columns along the long front, four glazed shop fronts with glass doors behind it, a raised blank gable in the middle, terracotta tiled canopy edge, flat roof behind parapet, realistic, no signs, no lettering, neutral even lighting, clean game asset, isolated building
 - Negative prompt: text, sign, lettering, logo, people, ground, cactus, vehicles
 
+## Models that no longer contain generated geometry (2026-12-27)
+
+The art audit replaced the following models by meshes and textures drawn in Blender. Their sections above stay as a record of what was generated; the shipped files contain nothing from it. No new generations were made for the audit.
+
+`arizona-house-1930-a`, `arizona-house-1960-a`, `norway-cooperative-1900-1`, `norway-forestry-1900-1`, `norway-goods-shed-1900-1`, `norway-house-1960-a`, `norway-house-1990-a`, `norway-sawmill-1900-2`, `norway-shop-1930`, `rhine-cooperative-1900-1`, `rhine-house-1960-a`, `rhine-quarry-1900-1`, `rhine-shop-1960`, `rhine-shop-1990`, `shared-brickworks-1900-1`, `shared-cement-1930-1`, `shared-cooperative-1900-1`, `shared-farmstead-1900-1`, `shared-fishing-boat-1900`, `shared-goods-shed-1900-1`, `shared-harbour-quay-1900-1`, `shared-ship-coaster-1900`, `shared-steelworks-1900-1`, `shared-workshop-1900-1`, `site-handcart-1900`, `site-large-foundation`, `site-large-frame`, `site-large-frame-modern`, `site-large-roofing`, `site-rubble-large`, `site-rubble-small`, `site-sand-heap`, `site-small-foundation`, `site-small-frame`, `site-small-frame-modern`, `site-small-roofing`, `tyne-colliery-1900-1`, `tyne-fish-quay-1900-1`, `tyne-house-1930-a`, `tyne-house-1990-a`, `tyne-shop-1960`.
+
+`shared-forestry-horse-team-1900` and `shared-farm-plough-team-1900` keep the generated horses and the ploughman. Log, plough and harness parts are drawn in `tools/blender/repair_teams.py`.
+
 ## Generated but not used
 
 | Job | Library file | Reason |

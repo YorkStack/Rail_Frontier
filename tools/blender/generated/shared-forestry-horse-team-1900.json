@@ -66,9 +66,10 @@
    "maxDimensionsM": [
     1.6,
     2.4,
-    4.2
+    7.4
    ],
-   "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb"
+   "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb",
+   "repairedBy": "tools/blender/repair_teams.py"
   }
  ]
 }

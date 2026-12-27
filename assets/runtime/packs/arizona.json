@@ -928,12 +928,12 @@
       "lods": [
         {
           "path": "/models/site/site-large-frame_lod0.glb",
-          "maxTriangles": 2000,
+          "maxTriangles": 2300,
           "maxBytes": 220000
         },
         {
           "path": "/models/site/site-large-frame_lod1.glb",
-          "maxTriangles": 400,
+          "maxTriangles": 440,
           "maxBytes": 40000
         }
       ]
@@ -956,12 +956,12 @@
       "lods": [
         {
           "path": "/models/site/site-large-frame-modern_lod0.glb",
-          "maxTriangles": 2000,
+          "maxTriangles": 2300,
           "maxBytes": 220000
         },
         {
           "path": "/models/site/site-large-frame-modern_lod1.glb",
-          "maxTriangles": 400,
+          "maxTriangles": 440,
           "maxBytes": 40000
         }
       ]
@@ -984,12 +984,12 @@
       "lods": [
         {
           "path": "/models/site/site-large-roofing_lod0.glb",
-          "maxTriangles": 2000,
+          "maxTriangles": 2300,
           "maxBytes": 220000
         },
         {
           "path": "/models/site/site-large-roofing_lod1.glb",
-          "maxTriangles": 400,
+          "maxTriangles": 440,
           "maxBytes": 40000
         }
       ]
@@ -1292,7 +1292,7 @@
         },
         {
           "path": "/models/site/site-rubble-large_lod1.glb",
-          "maxTriangles": 150,
+          "maxTriangles": 160,
           "maxBytes": 25000
         }
       ]
@@ -1548,7 +1548,7 @@
       ],
       "maxDimensionsM": [
         3,
-        8.2,
+        9.2,
         2
       ],
       "lods": [
@@ -1560,7 +1560,7 @@
         {
           "path": "/models/works/shared-signal-semaphore-1900_lod1.glb",
           "maxTriangles": 150,
-          "maxBytes": 45000
+          "maxBytes": 140000
         }
       ]
     },
@@ -1572,8 +1572,8 @@
       ],
       "maxDimensionsM": [
         1.2,
-        6,
-        1.2
+        7,
+        1.8
       ],
       "lods": [
         {
@@ -1584,7 +1584,7 @@
         {
           "path": "/models/works/shared-signal-light-1960_lod1.glb",
           "maxTriangles": 150,
-          "maxBytes": 45000
+          "maxBytes": 140000
         }
       ]
     },
@@ -1595,9 +1595,9 @@
         "ground_origin"
       ],
       "maxDimensionsM": [
-        1.6,
+        2.4,
         2,
-        1
+        1.2
       ],
       "lods": [
         {
@@ -1608,7 +1608,7 @@
         {
           "path": "/models/works/shared-switch-stand-1900_lod1.glb",
           "maxTriangles": 150,
-          "maxBytes": 45000
+          "maxBytes": 140000
         }
       ]
     },
@@ -1620,8 +1620,8 @@
       ],
       "maxDimensionsM": [
         3,
-        1.7,
-        3.8
+        2.4,
+        4.6
       ],
       "lods": [
         {
@@ -1632,7 +1632,7 @@
         {
           "path": "/models/works/shared-buffer-stop_lod1.glb",
           "maxTriangles": 150,
-          "maxBytes": 45000
+          "maxBytes": 140000
         }
       ]
     }

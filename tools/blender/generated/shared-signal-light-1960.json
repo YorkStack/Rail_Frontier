@@ -7,13 +7,6 @@
    "id": "shared-signal-light-1960",
    "kind": "infrastructure",
    "recipe": "signal_light",
-   "slots": [
-    "red",
-    "green",
-    "iron",
-    "steel",
-    "dark"
-   ],
    "texture": [
     128,
     64
@@ -24,7 +17,7 @@
    ],
    "maxBytes": [
     160000,
-    45000
+    140000
    ],
    "nodes": {
     "ground_origin": [
@@ -38,10 +31,11 @@
    ],
    "maxDimensionsM": [
     1.2,
-    6,
-    1.2
+    7,
+    1.8
    ],
-   "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb"
+   "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb",
+   "quality": 88
   }
  ]
 }

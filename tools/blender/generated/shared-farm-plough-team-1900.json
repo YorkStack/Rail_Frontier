@@ -18,12 +18,12 @@
     64
    ],
    "maxTriangles": [
-    1490,
-    350
+    1540,
+    430
    ],
    "maxBytes": [
-    130000,
-    45000
+    180000,
+    50000
    ],
    "rotate": [
     0,
@@ -68,7 +68,8 @@
     2.6,
     6.8
    ],
-   "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb"
+   "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb",
+   "repairedBy": "tools/blender/repair_teams.py"
   }
  ]
 }

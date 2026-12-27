@@ -1,19 +1,12 @@
 {
- "source": "tyne-house-1990-a",
- "job": "33b61bd2-1025-4226-a907-9a640fde4ab9",
- "model": "tripo_3d",
- "prompt": "An English brick estate house from 1990, detached, two storeys, bright orange-red brick walls with a band of yellow brick, white plastic framed windows on all four sides, small tiled porch canopy over the front door in the middle of the front, one gabled front projection, steep gable roof with brown concrete tiles, realistic, no signs, neutral even lighting, clean game asset, isolated building",
- "negative_prompt": "text, sign, lettering, people, ground, trees, vehicles",
+ "authored": true,
  "outputs": [
   {
    "region": "tyne",
    "id": "tyne-house-1990-a",
    "kind": "building",
-   "smooth": 30,
-   "lod0": 2780,
-   "lod1": 580,
    "texture": [
-    512,
+    384,
     64
    ],
    "maxTriangles": [
@@ -24,30 +17,6 @@
     400000,
     60000
    ],
-   "rotate": [
-    0,
-    0,
-    -90
-   ],
-   "size": [
-    11.6,
-    10.2,
-    9.8
-   ],
-   "mesh": "RF_Body",
-   "material": "RF_HF_tyne_house_1990_a",
-   "glassMesh": "RF_Window",
-   "glassMaterial": "RF_Glass_tyne",
-   "gamma": 0.85,
-   "rebakeNear": {
-    "voxel": 0.09,
-    "reach": 0.25
-   },
-   "rebake": {
-    "voxel": 0.13,
-    "reach": 0.35,
-    "crumbs": 0.02
-   },
    "nodes": {
     "ground_origin": [
      0,
@@ -88,119 +57,8 @@
     15
    ],
    "beside": "assets/runtime/models/tyne/tyne-brick-house_lod0.glb",
-   "openings": {
-    "front": [
-     [
-      -3.9,
-      -3.15,
-      3.68,
-      4.73,
-      2,
-      2
-     ],
-     [
-      -1.41,
-      -0.66,
-      3.68,
-      4.73,
-      2,
-      2
-     ],
-     [
-      0.73,
-      1.48,
-      3.68,
-      4.73,
-      2,
-      2
-     ],
-     [
-      3.15,
-      3.9,
-      3.68,
-      4.73,
-      2,
-      2
-     ],
-     [
-      -3.9,
-      -3.15,
-      1.15,
-      2.19,
-      2,
-      2
-     ],
-     [
-      0.73,
-      1.48,
-      1.15,
-      2.19,
-      2,
-      2
-     ],
-     [
-      3.15,
-      3.9,
-      1.15,
-      2.19,
-      2,
-      2
-     ]
-    ],
-    "right": [],
-    "back": [
-     [
-      -3.94,
-      -3.19,
-      3.68,
-      4.73,
-      2,
-      2
-     ],
-     [
-      -1.48,
-      -0.73,
-      3.68,
-      4.73,
-      2,
-      2
-     ],
-     [
-      0.62,
-      1.38,
-      3.68,
-      4.73,
-      2,
-      2
-     ],
-     [
-      3.08,
-      3.83,
-      3.68,
-      4.73,
-      2,
-      2
-     ],
-     [
-      -3.94,
-      -3.19,
-      1.15,
-      2.19,
-      2,
-      2
-     ],
-     [
-      -1.48,
-      -0.73,
-      1.15,
-      2.19,
-      2,
-      2
-     ]
-    ],
-    "left": []
-   },
-   "saturation": 0.65
+   "recipe": "tyne_house_1990",
+   "glass": true
   }
  ]
 }

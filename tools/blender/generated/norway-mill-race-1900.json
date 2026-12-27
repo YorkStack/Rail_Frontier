@@ -1,0 +1,43 @@
+{
+ "authored": true,
+ "outputs": [
+  {
+   "region": "norway",
+   "folder": "yard",
+   "id": "norway-mill-race-1900",
+   "kind": "building",
+   "recipe": "mill_race",
+   "texture": [
+    256,
+    64
+   ],
+   "maxTriangles": [
+    1500,
+    300
+   ],
+   "maxBytes": [
+    160000,
+    140000
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "stream_in",
+    "stream_out"
+   ],
+   "maxDimensionsM": [
+    13.4,
+    8.4,
+    22
+   ],
+   "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
+   "quality": 88
+  }
+ ]
+}

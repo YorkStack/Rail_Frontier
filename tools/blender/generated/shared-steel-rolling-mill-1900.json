@@ -1,0 +1,42 @@
+{
+ "authored": true,
+ "outputs": [
+  {
+   "region": "rhine",
+   "folder": "yard",
+   "id": "shared-steel-rolling-mill-1900",
+   "kind": "building",
+   "recipe": "rolling_mill",
+   "texture": [
+    384,
+    128
+   ],
+   "maxTriangles": [
+    3600,
+    620
+   ],
+   "maxBytes": [
+    700000,
+    140000
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "rail_side"
+   ],
+   "maxDimensionsM": [
+    62,
+    36,
+    32
+   ],
+   "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
+   "quality": 88
+  }
+ ]
+}
