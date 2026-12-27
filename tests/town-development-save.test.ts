@@ -6,7 +6,7 @@ import {deserialize,serialize} from '../src/persistence/save.js';
 
 test('schema 12 gains town development and the 360-day year without changing the company',()=>{
   const state=createNorwayGameState();state.operations.townEconomy['town:2']!.connectedDays=9;state.company.cash-=700;state.company.openingCash-=700;
-  const old=JSON.parse(serialize(state));delete old.state.operations.townDevelopment;delete old.state.daysPerYear;delete old.state.company.bank;delete old.state.operations.network;delete old.state.operations.lineStats;old.schemaVersion=12;old.gameVersion='0.12.0';const json=JSON.stringify(old),loaded=deserialize(json);
+  const old=JSON.parse(serialize(state));delete old.state.operations.townDevelopment;delete old.state.daysPerYear;delete old.state.company.bank;delete old.state.operations.network;delete old.state.operations.lineStats;delete old.state.operations.stationStats;delete old.state.operations.advice;old.schemaVersion=12;old.gameVersion='0.12.0';const json=JSON.stringify(old),loaded=deserialize(json);
   const expected=structuredClone(state);expected.operations.townDevelopment['town:2']!.growthPoints=FIRST_SERVICE_POINTS;
   assert.deepEqual(loaded,expected);assert.equal(loaded.daysPerYear,360);assert.equal(JSON.stringify(old),json);assert.deepEqual(deserialize(serialize(loaded)),loaded);
   assert.deepEqual(Object.values(loaded.operations.townDevelopment).map(town=>town.phase),[2,1,3]);

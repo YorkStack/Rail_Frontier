@@ -30,7 +30,15 @@ export interface StationPort {
 }
 export type StationLayout=
   | {kind:'legacy-node';version:1}
-  | {kind:'single-platform';version:1;orientationRad:number;stopNodeId:Id<'node'>;ports:[StationPort,StationPort];internalEdgeIds:[Id<'edge'>,Id<'edge'>];pad:{center:Vec3;lengthM:number;widthM:number;maxReliefM:number}};
+  | {kind:'single-platform';version:1;orientationRad:number;stopNodeId:Id<'node'>;ports:[StationPort,StationPort];internalEdgeIds:[Id<'edge'>,Id<'edge'>];pad:{center:Vec3;lengthM:number;widthM:number;maxReliefM:number};
+     /** Platform tracks beyond the first, in building order. */
+     tracks?:StationTrack[]|undefined;
+     /** The one freight facility of the station. */
+     freight?:StationFreight|null|undefined};
+/** A further platform track beside the first. `edgeIds` run from throat to throat (or to the buffer
+ * stop of a bay); `bay` names the port side on which a bay track joins the line. */
+export interface StationTrack {index:2|3|4;stopNodeId:Id<'node'>;edgeIds:Id<'edge'>[];offsetM:number;bay:null|'a'|'b';builtYear:number;constructionCost:Money}
+export interface StationFreight {kind:'goods-shed'|'freight-yard';side:1|-1;builtYear:number;constructionCost:Money}
 export interface Station { id: Id<'station'>; nodeId: Id<'node'>; townId: Id<'town'> | null; classId: string; storage: CargoLot[]; layout:StationLayout; constructionCost:Money }
 export interface Route { id: Id<'route'>; stops: Id<'station'>[]; mode: 'shuttle' | 'loop' }
 export interface Town { id: Id<'town'>; name: string; position: Vec3; population: number }

@@ -137,7 +137,7 @@ const networkedStateSchema=bankedStateSchema.extend({
   railway:railwayV14.extend({nodes:z.array(railwayV14.shape.nodes.element.extend({turnout:z.literal(true).optional()})),edges:z.array(railwayV14.shape.edges.element.extend({preferred:z.enum(['forward','reverse']).optional()}))}),
   operations:operationsV14.extend({network:networkSchema,lineStats:lineStatsSchema,
     trainServices:z.record(id('train'),operationsV14.shape.trainServices.valueType.extend({hold:trainHoldSchema.nullable().optional(),waitingSinceTick:nonnegative.nullable().optional(),passUntilLeg:nonnegative.nullable().optional()}))})
-}) satisfies z.ZodType<GameState>;
+});
 const stateV5Schema=stateV6Schema.extend({operations:operationsV5Schema});
 const stateV4Schema=stateV5Schema.omit({startingYear:true});
 const stateV3Schema=stateV4Schema.extend({
@@ -165,6 +165,17 @@ const versionTwelveEnvelope=versionElevenEnvelope.extend({schemaVersion:z.litera
 const envelope=versionTwelveEnvelope.extend({schemaVersion:z.literal(13),gameVersion:z.literal('0.13.0'),state:stateSchema});
 const bankedEnvelope=envelope.extend({schemaVersion:z.literal(14),gameVersion:z.literal('0.14.0'),state:bankedStateSchema});
 const networkedEnvelope=bankedEnvelope.extend({schemaVersion:z.literal(15),gameVersion:z.literal('0.15.0'),state:networkedStateSchema});
+// Schema 16: station tracks and freight facility, station counters, dismissed advice, level crossings.
+const stationTrackSchema=z.strictObject({index:z.union([z.literal(2),z.literal(3),z.literal(4)]),stopNodeId:id('node'),edgeIds:z.array(id('edge')).min(2).max(64),offsetM:finite,bay:z.enum(['a','b']).nullable(),builtYear:integer,constructionCost:nonnegative});
+const stationFreightSchema=z.strictObject({kind:z.enum(['goods-shed','freight-yard']),side:z.union([z.literal(1),z.literal(-1)]),builtYear:integer,constructionCost:nonnegative});
+const stationV15=networkedStateSchema.shape.stations.element,layoutV15=stationV15.shape.layout,platformV15=layoutV15.options[1],operationsV15=networkedStateSchema.shape.operations;
+const stationStatsSchema=z.record(id('station'),z.strictObject({day:nonnegative,platformWaitTicks:z.array(nonnegative).length(10),freightLeftBehind:z.array(nonnegative).length(10),freightHandled:z.array(nonnegative).length(30)}));
+const crossingSchema=z.strictObject({key:z.string().min(1).max(80),position:vec,roadHeadingRad:finite,townId:id('town').nullable(),builtYear:integer,constructionCost:nonnegative});
+const stationedStateSchema=networkedStateSchema.extend({
+  stations:z.array(stationV15.extend({layout:z.discriminatedUnion('kind',[layoutV15.options[0],platformV15.extend({tracks:z.array(stationTrackSchema).max(3).optional(),freight:stationFreightSchema.nullable().optional()})])})),
+  operations:operationsV15.extend({stationStats:stationStatsSchema,advice:z.strictObject({dismissedUntilDay:z.record(z.string().min(1).max(120),nonnegative)}),network:operationsV15.shape.network.extend({crossings:z.array(crossingSchema).max(2_000)})})
+}) satisfies z.ZodType<GameState>;
+const stationedEnvelope=networkedEnvelope.extend({schemaVersion:z.literal(16),gameVersion:z.literal('0.16.0'),state:stationedStateSchema});
 export interface SaveDocument {state:GameState;planning:PlanningDraft|null}
 function validatePlanning(value:unknown,state:GameState):PlanningDraft|null {
  const planning=planningSchema.parse(value);if(!planning)return null;
@@ -180,7 +191,7 @@ const versionThreeEnvelope=z.strictObject({schemaVersion:z.literal(3),gameVersio
 const versionTwoEnvelope=z.strictObject({schemaVersion:z.literal(2),gameVersion:z.literal('0.2.0'),state:stateV2Schema});
 const legacyEnvelope=z.strictObject({schemaVersion:z.literal(1),gameVersion:z.literal('0.1.0'),state:stateV3Schema.omit({operations:true})});
 export function validateState(value: unknown): GameState {
-  const state=networkedStateSchema.parse(value), geometry=compileGraph(state.railway);
+  const state=stationedStateSchema.parse(value), geometry=compileGraph(state.railway);
   const entities=[...state.railway.nodes,...state.railway.edges,...state.stations,...state.trains,...state.routes,...state.towns,...state.industries,state.company,...state.company.ledger,...state.company.bank.loans];
   const ids=new Set<string>(entities.map(e=>e.id));
   if(ids.size!==entities.length || entities.some(e=>Number(e.id.split(':')[1])>=state.nextEntityId)) throw new Error('Duplicate ID or stale ID counter');
@@ -266,13 +277,16 @@ export function validateState(value: unknown): GameState {
   const nodeDegree=new Map<string,number>();for(const edge of state.railway.edges)for(const nodeId of [edge.from,edge.to])nodeDegree.set(nodeId,(nodeDegree.get(nodeId)??0)+1);
   for(const node of state.railway.nodes)if(node.turnout&&(nodeDegree.get(node.id)??0)<3)throw new Error('Turnout node needs three tracks');
   for(const nodeId of Object.keys(state.operations.network.turnouts)){requireRef(nodeId);if(!state.railway.nodes.find(node=>node.id===nodeId)?.turnout)throw new Error('Turnout record without turnout node');}
+  for(const station of state.stations)if(station.layout.kind==='single-platform')for(const track of station.layout.tracks??[]){requireRef(track.stopNodeId);track.edgeIds.forEach(requireRef);}
+  for(const stationId of Object.keys(state.operations.stationStats))requireRef(stationId);
+  for(const crossing of state.operations.network.crossings)requireRef(crossing.townId);
   const loopKeys=new Set<string>();
   for(const loop of state.operations.network.loops){requireRef(loop.nodeA);requireRef(loop.nodeB);requireRef(loop.townId);if(loop.nodeA===loop.nodeB||loopKeys.has(loop.key)||loop.clearM*2+loop.usableLengthM>1e6)throw new Error('Invalid passing loop');loopKeys.add(loop.key);}
   for(const routeId of Object.keys(state.operations.lineStats))requireRef(routeId);
   for(const [trainId,service] of Object.entries(state.operations.trainServices)){const hold=service.hold;if(hold){requireRef(hold.stationId);requireRef(hold.otherTrainId);if(hold.loopKey!==null&&!loopKeys.has(hold.loopKey))throw new Error(`Unknown loop in hold of ${trainId}`);}if(service.waitingSinceTick!=null&&service.waitingSinceTick>state.tick)throw new Error('Train waits from the future');}
   return state;
 }
-const emptyVersionTwoOperations=()=>{const {townEconomy:_,townDevelopment:____,terrain:___,network:_____,lineStats:______,delivered,...previous}=emptyOperations();const {mail:__,...legacyDelivered}=delivered;return {...previous,delivered:legacyDelivered};};
+const emptyVersionTwoOperations=()=>{const {townEconomy:_,townDevelopment:____,terrain:___,network:_____,lineStats:______,stationStats:_______,advice:________,delivered,...previous}=emptyOperations();const {mail:__,...legacyDelivered}=delivered;return {...previous,delivered:legacyDelivered};};
 export const migrations=new Map<number,(value:unknown)=>unknown>([
   [1,(value)=>{const legacy=legacyEnvelope.parse(value);return {schemaVersion:2,gameVersion:'0.2.0',state:{...legacy.state,operations:emptyVersionTwoOperations()}};}],
   [2,(value)=>{const previous=versionTwoEnvelope.parse(value);return {schemaVersion:3,gameVersion:'0.3.0',state:{...previous.state,operations:{...previous.state.operations,townEconomy:initialTownEconomy(previous.state.towns)}}};}],
@@ -295,9 +309,11 @@ export const migrations=new Map<number,(value:unknown)=>unknown>([
   [13,(value)=>{const previous=envelope.parse(value);return {...previous,schemaVersion:14,gameVersion:'0.14.0',state:{...previous.state,company:{...previous.state.company,bank:emptyBank()}}};}],
   // Turnouts and passing loops: an empty network record and empty waiting statistics. Old junction
   // nodes get no turnout mark, so every path that existed stays valid.
-  [14,(value)=>{const previous=bankedEnvelope.parse(value);return {...previous,schemaVersion:15,gameVersion:'0.15.0',state:{...previous.state,operations:{...previous.state.operations,network:{version:1,turnouts:{},loops:[]},lineStats:{}}}};}]
+  [14,(value)=>{const previous=bankedEnvelope.parse(value);return {...previous,schemaVersion:15,gameVersion:'0.15.0',state:{...previous.state,operations:{...previous.state.operations,network:{version:1,turnouts:{},loops:[]},lineStats:{}}}};}],
+  // Station growth and level crossings: empty counters, no dismissed advice, no crossings. Stations keep their single track.
+  [15,(value)=>{const previous=networkedEnvelope.parse(value);return {...previous,schemaVersion:16,gameVersion:'0.16.0',state:{...previous.state,operations:{...previous.state.operations,stationStats:{},advice:{dismissedUntilDay:{}},network:{...previous.state.operations.network,crossings:[]}}}};}]
 ]);
-export function serialize(state:GameState,planning:PlanningDraft|null=null):string { return JSON.stringify({schemaVersion:15,gameVersion:'0.15.0',state:validateState(state),planning:validatePlanning(planning,state)}); }
+export function serialize(state:GameState,planning:PlanningDraft|null=null):string { return JSON.stringify({schemaVersion:16,gameVersion:'0.16.0',state:validateState(state),planning:validatePlanning(planning,state)}); }
 export function deserialize(json:string):GameState {return deserializeDocument(json).state;}
 export function deserializeDocument(json:string):SaveDocument {
   if(json.length>SAVE_LIMITS.bytes||new TextEncoder().encode(json).byteLength>SAVE_LIMITS.bytes) throw new Error('Save exceeds 20 MB limit');
@@ -305,7 +321,7 @@ export function deserializeDocument(json:string):SaveDocument {
   preflightEnvelope(value);
   const header=z.object({schemaVersion:integer.positive()});
   let version=header.parse(value).schemaVersion;
-  if(version>15) throw new Error('Save was created by a newer game');
-  while(version<15) {const migrate=migrations.get(version);if(!migrate)throw new Error('Missing migration');value=migrate(value);const next=header.parse(value).schemaVersion;if(next!==version+1)throw new Error('Migration must advance exactly one schema version');version=next;}
-  const parsed=networkedEnvelope.parse(value),state=validateState(parsed.state);return {state,planning:validatePlanning(parsed.planning,state)};
+  if(version>16) throw new Error('Save was created by a newer game');
+  while(version<16) {const migrate=migrations.get(version);if(!migrate)throw new Error('Missing migration');value=migrate(value);const next=header.parse(value).schemaVersion;if(next!==version+1)throw new Error('Migration must advance exactly one schema version');version=next;}
+  const parsed=stationedEnvelope.parse(value),state=validateState(parsed.state);return {state,planning:validatePlanning(parsed.planning,state)};
 }
