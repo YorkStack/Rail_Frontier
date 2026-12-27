@@ -38,10 +38,10 @@ void main(){
   if(kind<1.5){
     age=fract(rfWorkTime/life+puffA.x);
     float born=rfWorkTime-age*life,seconds=age*life,steam=step(.5,kind),hash=fract(sin(puffA.x*91.7)*43758.5);
-    centre+=vec3(0.0,mix(1.7,3.2,steam)*seconds*(1.0-.4*age),0.0)+rfWind*(seconds*(.25+.75*age))+vec3(sin(puffA.x*40.0+seconds*.7),0.0,cos(puffA.x*23.0+seconds*.5))*(.22*seconds);
-    size*=mix(.7,mix(2.6,2.0,steam),pow(age,.7));spin=age*1.4*(hash-.5);
+    centre+=vec3(0.0,mix(1.45,3.2,steam)*seconds*(1.0-.4*age),0.0)+rfWind*(seconds*(.25+.75*age))+vec3(sin(puffA.x*40.0+seconds*.7),0.0,cos(puffA.x*23.0+seconds*.5))*(.22*seconds);
+    size*=mix(.8,mix(2.9,2.0,steam),pow(age,.7));spin=age*1.4*(hash-.5);
     // Steam leaves in bursts; smoke is steady.
-    alpha=step(puffB.x,born)*step(born,puffB.y)*smoothstep(0.0,.07,age)*pow(1.0-age,1.15)*mix(.92,.8*step(.4,fract(born*.19+hash)),steam);
+    alpha=step(puffB.x,born)*step(born,puffB.y)*smoothstep(0.0,.02,age)*pow(1.0-age,.9)*mix(.95,.8*step(.4,fract(born*.19+hash)),steam);
   }
   float angle=puffA.x*6.2832+spin,c=cos(angle),s=sin(angle);
   vec4 mvPosition=viewMatrix*vec4(centre,1.0);
@@ -56,11 +56,12 @@ varying vec2 vPuffUv;
 varying vec4 vPuff;
 #include <fog_pars_fragment>
 void main(){
-  float d=length(vPuffUv),soft=smoothstep(1.0,.12,d);
+  // smoothstep with its edges swapped is undefined in GLSL, so the falloff is written the long way.
+  float d=length(vPuffUv),soft=1.0-smoothstep(.3,1.0,d);
   if(soft*vPuff.x<.004)discard;
   float lump=.76+.24*sin(vPuffUv.x*4.6+vPuff.w*17.0)*sin(vPuffUv.y*4.1-vPuff.w*11.0);
   float lamp=step(1.5,vPuff.y),steam=step(.5,vPuff.y)*(1.0-lamp);
-  vec3 colour=mix(mix(vec3(.07,.068,.066),vec3(.3,.295,.29),vPuff.z),vec3(.9,.91,.92),steam)*rfSmokeLight;
+  vec3 colour=mix(mix(vec3(.025,.024,.023),vec3(.2,.196,.19),vPuff.z),vec3(.9,.91,.92),steam)*rfSmokeLight;
   colour=mix(colour,vec3(1.0,.74,.4)*4.0,lamp);
   float alpha=mix(soft*lump,soft*soft,lamp)*vPuff.x;
   #ifdef USE_FOG

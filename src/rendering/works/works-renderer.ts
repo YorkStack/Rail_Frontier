@@ -100,7 +100,7 @@ export class WorksRenderer {
     const anchors:Record<string,readonly [number,number,number]>={},emitters:ModelInfo['emitters']=[],point=new THREE.Vector3();
     root.traverse(object=>{
       if(object instanceof THREE.Mesh||object.children.length>0||!object.name)return;object.getWorldPosition(point);const at=[point.x,point.y,point.z] as const;anchors[object.name]=at;
-      if(object.name.startsWith('smoke_origin'))emitters.push({at,kind:'smoke'});else if(object.name.startsWith('steam_origin'))emitters.push({at,kind:'steam'});else if(/^lamp(_\d+)?$/.test(object.name)&&id.includes('quay'))emitters.push({at,kind:'lamp'});
+      if(object.name.startsWith('smoke_origin'))emitters.push({at:chimneyTop(root,point),kind:'smoke'});else if(object.name.startsWith('steam_origin'))emitters.push({at,kind:'steam'});else if(/^lamp(_\d+)?$/.test(object.name)&&id.includes('quay'))emitters.push({at,kind:'lamp'});
     });
     this.info.set(id,{anchors,emitters});
   }
@@ -324,3 +324,19 @@ void main() {`).replace('#include <color_fragment>','#include <color_fragment>\n
 }
 
 const triangleCount=(geometry:THREE.BufferGeometry):number=>(geometry.index?.count??geometry.getAttribute('position').count)/3;
+
+/** Where the smoke of a `smoke_origin` leaves the model. Two delivered models carry the empty
+ * metres beside their chimney, hanging in the air; there the nearest high point of the mesh is
+ * taken instead: the highest vertex within 12 m that is no more than 3 m lower. */
+function chimneyTop(root:THREE.Object3D,origin:THREE.Vector3):readonly [number,number,number] {
+  let below=-Infinity,found=false;const vertex=new THREE.Vector3(),best=new THREE.Vector3(0,-Infinity,0);
+  root.traverse(object=>{
+    if(!(object instanceof THREE.Mesh))return;const positions=object.geometry.getAttribute('position');
+    for(let index=0;index<positions.count;index++){
+      vertex.fromBufferAttribute(positions,index).applyMatrix4(object.matrixWorld);const flat=Math.hypot(vertex.x-origin.x,vertex.z-origin.z);
+      if(flat<1.5)below=Math.max(below,vertex.y);
+      if(flat<12&&vertex.y>=origin.y-3&&vertex.y>best.y){best.copy(vertex);found=true;}
+    }
+  });
+  return origin.y-below<=2||!found?[origin.x,origin.y,origin.z]:[best.x,best.y+.3,best.z];
+}
