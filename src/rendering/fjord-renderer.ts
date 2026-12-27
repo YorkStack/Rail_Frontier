@@ -439,10 +439,20 @@ export class FjordRenderer implements WorldRenderer {
   setPreview(geometry:TrackGeometry|null,color='#edc879'):void {
     this.setAlignmentPreview(geometry?[geometry]:[],color);
   }
-  setAlignmentPreview(geometries:readonly TrackGeometry[],color='#edc879',spans?:readonly (readonly EngineeringInterval[])[]):void {
+  /** `ribbonM` lays a band of that width under the line, for a plan the player did not draw and has to find on the map. */
+  setAlignmentPreview(geometries:readonly TrackGeometry[],color='#edc879',spans?:readonly (readonly EngineeringInterval[])[],ribbonM=0):void {
     if(this.preview){this.scene.remove(this.preview);disposeObject(this.preview);this.preview=null;}
     if(geometries.length===0)return;
     const group=new THREE.Group(),material=new THREE.LineBasicMaterial({color,depthTest:false});
+    if(ribbonM>0){
+      const positions:number[]=[],half=ribbonM/2;
+      for(const geometry of geometries)for(let index=1;index<geometry.samples.length;index++){
+        const a=geometry.samples[index-1]!.position,b=geometry.samples[index]!.position,dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz)||1,nx=dz/length*half,nz=-dx/length*half;
+        positions.push(a.x-nx,a.y+.5,a.z-nz,a.x+nx,a.y+.5,a.z+nz,b.x+nx,b.y+.5,b.z+nz,a.x-nx,a.y+.5,a.z-nz,b.x+nx,b.y+.5,b.z+nz,b.x-nx,b.y+.5,b.z-nz);
+      }
+      const band=new THREE.BufferGeometry();band.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+      const mesh=new THREE.Mesh(band,new THREE.MeshBasicMaterial({color,transparent:true,opacity:.82,depthTest:false,side:THREE.DoubleSide}));mesh.renderOrder=5;mesh.name='alignment-preview-band';group.add(mesh);
+    }
     geometries.forEach((geometry,index)=>{
       const sections=spans?.[index];if(!sections){const points=geometry.samples.map(s=>new THREE.Vector3(s.position.x,s.position.y+.6,s.position.z));group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),material));return;}
       for(const span of sections){const count=Math.max(2,Math.min(128,Math.ceil((span.endM-span.startM)/12))),points=Array.from({length:count+1},(_,i)=>{const p=sampleDistance(geometry,span.startM+(span.endM-span.startM)*i/count);return new THREE.Vector3(p.x,p.y+1,p.z);});

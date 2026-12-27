@@ -684,7 +684,7 @@ if(selectedStation)element<HTMLSelectElement>('#station-class').value=selectedSt
   // The private siding of a heavy works: offer and gold preview on the industry card.
   const sidingUi = createSidingUi({ state: () => state, terrain: () => sessionHost.terrain, toast, money, guided: () => state.learning?.status === 'active', stationName,
     dispatch: (command) => {const result = game.dispatch({ sequence: state.operations.lastCommandSequence + 1, command });state = game.snapshot();if (result.ok) {syncCash();if (!element('#operations-panel').hidden) renderOperations();}return result;},
-    preview: (geometries, focus) => {view.setAlignmentPreview(geometries ?? []);if (focus) view.focus(focus);} });
+    preview: (geometries, focus) => {view.setAlignmentPreview(geometries ?? [], '#f0c35a', undefined, 3.2);if (focus) view.focus(focus);} });
   advisorActions.connectSiding = (industryId) => {selectWorld({ kind: 'industry', id: industryId }, true);sidingUi.open(industryId);renderContext();};
   advisorActions.buildLoop = (routeId) => {togglePlanner(true);loopUi.open(routeId);};
   advisorActions.expandStation = (stationId, option) => {selectWorld({ kind: 'station', id: stationId }, true);growthUi.open(stationId, option);};

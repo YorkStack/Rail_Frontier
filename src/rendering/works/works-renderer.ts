@@ -236,7 +236,8 @@ export class WorksRenderer {
   }
   /** Where every rake stands and whether it moves. */
   rakeReports():WorksRakeReport[] {
-    return this.rakes.map(rake=>{const travel=rakeTravel(rake.run,this.siteTime(rake.site)),run=rake.run,along=(WORKS_RAILWAY.endM+travel.distanceM)/run.lengthM,industry=this.state?.industries.find(item=>item.id===run.siteId);
+    const still=this.uniforms.rfWorkMotion.value<=0;
+    return this.rakes.map(rake=>{const clock=rakeTravel(rake.run,this.siteTime(rake.site)),travel=still&&!Number.isNaN(rake.distanceM)?{...clock,distanceM:rake.distanceM,moving:false}:clock,run=rake.run,along=(WORKS_RAILWAY.endM+travel.distanceM)/run.lengthM,industry=this.state?.industries.find(item=>item.id===run.siteId);
       return {siteId:run.siteId,definitionId:run.definitionId,models:run.rake.map(item=>item.model),lengthM:run.lengthM,travelM:run.travelM,cycleS:run.cycleS,distanceM:travel.distanceM,moving:travel.moving&&Boolean(rake.site?.status?.running)&&Boolean(industry),x:run.a.x+(run.b.x-run.a.x)*along,y:run.a.y+(run.b.y-run.a.y)*along,z:run.a.z+(run.b.z-run.a.z)*along,a:{...run.a},b:{...run.b}};});
   }
 

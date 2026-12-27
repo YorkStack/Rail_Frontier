@@ -106,7 +106,7 @@ export function createTrackTwoFurniture(lengthM:number,offsetM:number,buffer:nul
 
 /** A timber buffer stop across the end of a track, as one mesh. Origin at rail level on the track's end, +z beyond it. */
 export function createBufferStop():THREE.Mesh {
-  const parts:THREE.BufferGeometry[]=[],colours:number[]=[],add=(geometry:THREE.BufferGeometry,colour:string,place:(geometry:THREE.BufferGeometry)=>void)=>{place(geometry);const c=new THREE.Color(colour),count=geometry.getAttribute('position').count;for(let index=0;index<count;index++)colours.push(c.r,c.g,c.b);parts.push(geometry.toNonIndexed());};
+  const parts:THREE.BufferGeometry[]=[],colours:number[]=[],add=(indexed:THREE.BufferGeometry,colour:string,place:(geometry:THREE.BufferGeometry)=>void)=>{place(indexed);const geometry=indexed.toNonIndexed(),c=new THREE.Color(colour),count=geometry.getAttribute('position').count;for(let index=0;index<count;index++)colours.push(c.r,c.g,c.b);parts.push(geometry);indexed.dispose();};
   for(const x of [-.72,.72]){add(new THREE.BoxGeometry(.2,1.25,.2),'#4a3b32',geometry=>geometry.translate(x,.62,-.3));add(new THREE.BoxGeometry(.16,1.6,.16),'#4a3b32',geometry=>{geometry.rotateX(-.75);geometry.translate(x,.56,.3);});}
   add(new THREE.BoxGeometry(2.5,.34,.32),'#b3261c',geometry=>geometry.translate(0,1.08,-.34));
   // A heap of ballast behind the beam, as on any siding.
