@@ -70,7 +70,7 @@ export interface WorksContext {
   /** Merged levels of every loaded asset, as FjordRenderer keeps them. */
   readonly assetLevels:ReadonlyMap<string,readonly THREE.Object3D[]>;
   readonly controlsTarget:()=>THREE.Vector3;
-  /** Colours of open ground and of bare soil, for the yards. */
+  /** Colours of open ground and of bare soil, for the worn ground at the works. */
   readonly groundColor:string;readonly soilColor:string;
 }
 
@@ -112,7 +112,7 @@ export class WorksRenderer {
   }
 
   /** Plans the sites for a state. FjordRenderer calls this before it places the settlement
-   * buildings, so the older industry stand-ins can be left out and the yards kept free. */
+   * buildings, so the older industry stand-ins can be left out and the ground of the works kept free. */
   prepare(state:Readonly<GameState>,plots:readonly LegacyPlot[]):WorksPlan {
     this.state=state;const started=performance.now();
     // Stand-in buildings of the older placement are no obstacle: they go when the site is drawn.
