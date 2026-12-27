@@ -262,7 +262,7 @@ export class FjordRenderer implements WorldRenderer {
   private legacyAuthoredBuildings(state:Readonly<GameState>,count:number):THREE.Group {
     const random=new SeededRandom(144),placements:THREE.Matrix4[]=[],dummy=new THREE.Object3D();
     for(let index=0;index<count;index++){const town=state.towns[index%state.towns.length]!;let x=town.position.x,z=town.position.z;for(let attempt=0;attempt<24;attempt++){const angle=random.next()*Math.PI*2,radius=Math.sqrt(random.next())*400;x=Math.max(2,Math.min(this.terrain.widthM-2,town.position.x+Math.cos(angle)*radius));z=Math.max(2,Math.min(this.terrain.depthM-2,town.position.z+Math.sin(angle)*radius));if(Math.abs(x-this.corridorX(z))>58)break;}dummy.position.set(x,Math.max(.5,this.terrain.sample(x,z).elevationM),z);dummy.rotation.set(0,Math.round(random.next()*3)*Math.PI/2,0);dummy.scale.setScalar(.72+random.next()*.48);dummy.updateMatrix();placements.push(dummy.matrix.clone());}
-    this.buildingCount=count;return this.instancedAsset('norway-house',0,placements);
+    this.buildingCount=count;return this.instancedAsset('norway-house-red-white',0,placements);
   }
   /** Town buildings on their fixed plots with two detail levels, fixtures, roads and forecourts. */
   private authoredSettlements(state:Readonly<GameState>):THREE.Group {
@@ -512,7 +512,7 @@ export class FjordRenderer implements WorldRenderer {
   }
   setStress(state:GameState,enabled:boolean):void {
     this.scene.remove(this.trees);disposeObject(this.trees);this.trees=enabled?(this.assetLevels.has('norway-spruce')?this.authoredForest(20000):this.createForest(20000)):(this.assetLevels.has('norway-pine')?this.authoredScenery(state):this.assetLevels.has('norway-spruce')?this.authoredForest(this.profile.vegetation.density):this.createForest(this.profile.vegetation.density));this.scene.add(this.trees);
-    this.scene.remove(this.buildings);disposeObject(this.buildings);this.town.reset();this.buildings=new THREE.Group();if(enabled&&this.assetLevels.has('norway-house'))this.buildings=this.legacyAuthoredBuildings(state,2000);else if(!enabled&&this.assetLevels.has('norway-house-red-white'))this.buildings=this.authoredSettlements(state);else if(this.assetLevels.has('norway-house'))this.buildings=this.legacyAuthoredBuildings(state,360);else this.createBuildings(state,enabled?2000:90);this.scene.add(this.buildings);
+    this.scene.remove(this.buildings);disposeObject(this.buildings);this.town.reset();this.buildings=new THREE.Group();if(enabled&&this.assetLevels.has('norway-house-red-white'))this.buildings=this.legacyAuthoredBuildings(state,2000);else if(!enabled&&this.assetLevels.has('norway-house-red-white'))this.buildings=this.authoredSettlements(state);else if(this.assetLevels.has('norway-house-red-white'))this.buildings=this.legacyAuthoredBuildings(state,360);else this.createBuildings(state,enabled?2000:90);this.scene.add(this.buildings);
     if(this.stressTrains){this.scene.remove(this.stressTrains);disposeObject(this.stressTrains);this.stressTrains=null;}
     if(this.stressTrack){this.scene.remove(this.stressTrack);disposeObject(this.stressTrack);this.stressTrack=null;}
     this.stressCount=enabled?100:1;
