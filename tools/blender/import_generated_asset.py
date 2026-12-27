@@ -15,7 +15,7 @@ from mathutils.bvhtree import BVHTree
 
 ROOT = Path(__file__).resolve().parents[2]
 ARGS = sys.argv[sys.argv.index('--') + 1:]
-sys.path.insert(0, str(Path(__file__).resolve().parent)); from glb_webp import convert as webp; import works_kit, works_recipes
+sys.path.insert(0, str(Path(__file__).resolve().parent)); from glb_webp import convert as webp; import works_kit, works_recipes, works_arch, works_sites
 SPEC = json.loads(Path(ARGS[0]).read_text()); RAW = Path(ARGS[1])
 ONLY = ARGS[ARGS.index('--only') + 1] if '--only' in ARGS else None
 WORK = ROOT / 'artifacts/generated-textures'; WORK.mkdir(parents=True, exist_ok=True)
@@ -529,7 +529,7 @@ def cut_motion(obj, rules, table):
 
 def build_works(out, lod):
     """Generated body (optional) + authored recipe -> one mesh, one material, motion in vertex attributes."""
-    reset(); kit = works_kit.Kit(out.get('slots', ()), bool(out.get('bodies'))); table = kit.table; obj = None; pieces = []
+    site = getattr(works_sites, out.get('recipe', ''), None); reset(); kit = works_arch.ArchKit(lod) if site else works_kit.Kit(out.get('slots', ()), bool(out.get('bodies'))); table = kit.table; obj = None; pieces = []
     for index, body in enumerate(out.get('bodies', [])):             # several generations may form one works; each gets its own part of the facade square
         for done, _rgb, _body in pieces:
             if done.name in bpy.context.collection.objects: bpy.context.collection.objects.unlink(done)   # load() joins every mesh of the scene
@@ -547,7 +547,11 @@ def build_works(out, lod):
         for piece, _rgb, _body in pieces: piece.select_set(True)
         if len(pieces) > 1: bpy.ops.object.join()
         cut_motion(obj, out.get('animated', []) if not lod or out.get('animatedLod1', True) else [], table)
-    if 'recipe' in out: getattr(works_recipes, out['recipe'])(kit, lod, **out.get('options', {}))
+    if site:
+        site(kit, lod, **out.get('options', {})); kit.sheet.baked = facade
+        if pieces:                                                   # the rock surface moves into its rows of the sheet
+            for loop in obj.data.uv_layers.active.data: loop.uv.y = works_kit.BODY + (loop.uv.y - works_kit.BODY) / (1 - works_kit.BODY) * .125 * kit.sheet.facade
+    elif 'recipe' in out: getattr(works_recipes, out['recipe'])(kit, lod, **out.get('options', {}))
     authored = kit.mesh('RF_Works_Kit') if any(p.faces for p in (kit.base, *kit.parts.values())) else None
     if authored:
         for polygon in authored.data.polygons: polygon.use_smooth = False
@@ -555,9 +559,11 @@ def build_works(out, lod):
         else: obj = authored
     obj.name = out.get('mesh', 'RF_Works_Body'); obj.data.name = obj.name; obj.data.materials.clear()
     for polygon in obj.data.polygons: polygon.material_index = 0
-    texture = WORK / f"{out['id']}_lod{lod}.png"; srgb_png(texture, works_kit.compose(out['texture'][lod], kit.slots, facade)); obj.data.materials.append(material(out.get('material', 'RF_Works_' + out['id'].replace('-', '_')), texture, roughness=out.get('roughness', .9)))
+    texture = WORK / f"{out['id']}_lod{lod}.png"; srgb_png(texture, kit.sheet.paint(out['texture'][lod]) if site else works_kit.compose(out['texture'][lod], kit.slots, facade)); obj.data.materials.append(material(out.get('material', 'RF_Works_' + out['id'].replace('-', '_')), texture, roughness=out.get('roughness', .9)))
     low, _high = bounds(obj)
-    if -.3 < low[2] < 0:                                             # feet of slanted poles: flatten them on the ground
+    if site:
+        if low[2] < -2.6: raise ValueError(f"{out['id']} reaches {low[2]:.2f} m below its floor")
+    elif -.3 < low[2] < 0:                                             # feet of slanted poles: flatten them on the ground
         for vertex in obj.data.vertices: vertex.co.z = max(0, vertex.co.z)
     elif low[2] <= -.3: raise ValueError(f"{out['id']} reaches {low[2]:.2f} m below ground")
     obj['rf_animated'] = json.dumps(table)
@@ -626,7 +632,7 @@ def sheet(out, old):
     bpy.ops.object.light_add(type='SUN', rotation=(.75, .15, .5)); bpy.context.object.data.energy = 3.6
     scene = bpy.context.scene; scene.world = scene.world or bpy.data.worlds.new('sheet'); scene.world.use_nodes = True; scene.world.node_tree.nodes['Background'].inputs[0].default_value = (.62, .72, .82, 1); scene.world.node_tree.nodes['Background'].inputs[1].default_value = .7
     height = top * 1.45 + x * .02; target = Vector((x / 2, 0, top * .5)); bpy.ops.object.camera_add(location=target + Vector((0, -200, 70))); camera = bpy.context.object; camera.rotation_euler = (target - camera.location).to_track_quat('-Z', 'Y').to_euler(); camera.data.type = 'ORTHO'; camera.data.ortho_scale = max(x, height); camera.data.clip_end = 1000; scene.camera = camera
-    scene.render.engine = 'BLENDER_EEVEE'; scene.view_settings.view_transform = 'Standard'; scene.render.resolution_x = 1400; scene.render.resolution_y = max(220, min(1000, int(1400 * height / max(x, height)))); scene.render.image_settings.file_format = 'PNG'; scene.render.image_settings.color_mode = 'RGB'
+    scene.render.engine = 'CYCLES'; scene.cycles.device = 'CPU'; scene.cycles.samples = 12; scene.cycles.use_denoising = True; scene.render.threads_mode = 'FIXED'; scene.render.threads = 4; scene.view_settings.view_transform = 'Standard'; scene.render.resolution_x = 1400; scene.render.resolution_y = max(220, min(1000, int(1400 * height / max(x, height)))); scene.render.image_settings.file_format = 'PNG'; scene.render.image_settings.color_mode = 'RGB'
     path = SHEETS / f"{out['id']}.png"; scene.render.filepath = str(path); bpy.ops.render.render(write_still=True)
     image = pixels(bpy.data.images.load(str(path)))
     for limit in (160, 64, 32, 20):                                  # contact sheets stay below 300 KB

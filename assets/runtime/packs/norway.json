@@ -2525,8 +2525,8 @@
       ],
       "maxDimensionsM": [
         30,
-        16,
-        30
+        14,
+        28
       ],
       "lods": [
         {
@@ -2536,8 +2536,8 @@
         },
         {
           "path": "/models/works/norway-sawmill-1900-1_lod1.glb",
-          "maxTriangles": 640,
-          "maxBytes": 130000
+          "maxTriangles": 600,
+          "maxBytes": 140000
         }
       ]
     },
@@ -2549,20 +2549,20 @@
         "rail_side"
       ],
       "maxDimensionsM": [
-        48,
+        50,
         20,
         32
       ],
       "lods": [
         {
           "path": "/models/works/norway-sawmill-1900-2_lod0.glb",
-          "maxTriangles": 3600,
+          "maxTriangles": 3400,
           "maxBytes": 700000
         },
         {
           "path": "/models/works/norway-sawmill-1900-2_lod1.glb",
           "maxTriangles": 650,
-          "maxBytes": 130000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2574,9 +2574,9 @@
         "rail_side"
       ],
       "maxDimensionsM": [
-        25,
-        13,
-        20
+        24,
+        17,
+        18
       ],
       "lods": [
         {
@@ -2586,8 +2586,8 @@
         },
         {
           "path": "/models/works/norway-cooperative-1900-1_lod1.glb",
-          "maxTriangles": 620,
-          "maxBytes": 130000
+          "maxTriangles": 600,
+          "maxBytes": 140000
         }
       ]
     },
@@ -2600,8 +2600,8 @@
       ],
       "maxDimensionsM": [
         24,
-        6,
-        18
+        8,
+        20
       ],
       "lods": [
         {
@@ -2612,7 +2612,7 @@
         {
           "path": "/models/works/norway-forestry-1900-1_lod1.glb",
           "maxTriangles": 600,
-          "maxBytes": 130000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2625,9 +2625,9 @@
         "worker_1"
       ],
       "maxDimensionsM": [
-        20,
-        7,
-        11
+        24,
+        10,
+        14
       ],
       "lods": [
         {
@@ -2638,7 +2638,7 @@
         {
           "path": "/models/works/norway-goods-shed-1900-1_lod1.glb",
           "maxTriangles": 600,
-          "maxBytes": 130000
+          "maxBytes": 140000
         }
       ]
     },

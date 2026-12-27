@@ -1,31 +1,23 @@
 {
- "authored": false,
+ "authored": true,
  "outputs": [
   {
    "region": "rhine",
    "folder": "works",
    "id": "shared-farmstead-1900-1",
    "kind": "building",
-   "slots": [
-    "timber",
-    "straw",
-    "iron",
-    "stone",
-    "brick",
-    "dark"
-   ],
+   "recipe": "farmstead",
    "texture": [
-    256,
+    384,
     128
    ],
-   "gamma": 0.85,
    "maxTriangles": [
     3400,
     620
    ],
    "maxBytes": [
     700000,
-    130000
+    140000
    ],
    "nodes": {
     "ground_origin": [
@@ -40,48 +32,12 @@
     "smoke_origin_1"
    ],
    "maxDimensionsM": [
-    34,
-    16,
-    36
+    30,
+    14,
+    26
    ],
    "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
-   "recipe": "farmstead",
-   "bodies": [
-    {
-     "source": "farmstead",
-     "job": "c8a5eda7-aa53-4d6e-822c-00f164cd32e9",
-     "model": "tripo_3d",
-     "prompt": "A European farmstead from 1900, large timber barn with open threshing doors joined at a right angle to a lower stable and a small two-storey farmhouse, whitewashed walls with weathered wooden upper boards, brown tiled gable roofs, compact courtyard group, realistic, no signs, neutral even lighting, clean game asset, isolated building group",
-     "negative_prompt": "text, sign, lettering, people, animals, ground, trees, vehicles",
-     "rotate": [
-      0,
-      0,
-      0
-     ],
-     "size": [
-      28,
-      17.5,
-      11.6
-     ],
-     "lod0": 2500,
-     "lod1": 410,
-     "rebakeNear": {
-      "voxel": 0.13,
-      "reach": 0.338,
-      "crumbs": 0.004
-     },
-     "rebake": {
-      "voxel": 0.26,
-      "reach": 0.624,
-      "crumbs": 0.02
-     },
-     "offset": [
-      0,
-      2,
-      0
-     ]
-    }
-   ]
+   "quality": 88
   }
  ]
 }

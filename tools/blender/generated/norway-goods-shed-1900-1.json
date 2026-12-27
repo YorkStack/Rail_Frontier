@@ -1,27 +1,23 @@
 {
- "authored": false,
+ "authored": true,
  "outputs": [
   {
    "region": "norway",
    "folder": "works",
    "id": "norway-goods-shed-1900-1",
    "kind": "building",
-   "slots": [
-    "timber",
-    "pine"
-   ],
+   "recipe": "goods_shed",
    "texture": [
-    256,
+    384,
     128
    ],
-   "gamma": 0.85,
    "maxTriangles": [
     3400,
     600
    ],
    "maxBytes": [
     700000,
-    130000
+    140000
    ],
    "nodes": {
     "ground_origin": [
@@ -36,58 +32,12 @@
     "worker_1"
    ],
    "maxDimensionsM": [
-    20,
-    7,
-    11
+    24,
+    10,
+    14
    ],
    "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
-   "options": {
-    "door": [
-     -2.6,
-     -1.85,
-     1.15,
-     2.3,
-     2.5
-    ],
-    "crates": [
-     4.0,
-     -3.1,
-     1.1
-    ],
-    "rail": -5.6
-   },
-   "recipe": "goods_shed",
-   "bodies": [
-    {
-     "source": "nshed",
-     "job": "b54a864a-ca81-4c54-a616-ece7075b745c",
-     "model": "tripo_3d",
-     "prompt": "A Norwegian railway goods shed from 1900, long low single-storey wooden building with dark red vertical board walls and white trim, raised timber loading platform along the long front, two large sliding doors, wide overhanging slate gable roof on brackets, realistic, no signs, neutral even lighting, clean game asset, isolated building",
-     "negative_prompt": "text, sign, lettering, people, ground, rails, trees, vehicles",
-     "rotate": [
-      0,
-      0,
-      180
-     ],
-     "size": [
-      18.4,
-      7.6,
-      6.0
-     ],
-     "lod0": 2600,
-     "lod1": 480,
-     "rebakeNear": {
-      "voxel": 0.1,
-      "reach": 0.26,
-      "crumbs": 0.004
-     },
-     "rebake": {
-      "voxel": 0.2,
-      "reach": 0.48,
-      "crumbs": 0.02
-     }
-    }
-   ]
+   "quality": 88
   }
  ]
 }

@@ -1,31 +1,23 @@
 {
- "authored": false,
+ "authored": true,
  "outputs": [
   {
    "region": "rhine",
    "folder": "works",
    "id": "rhine-cooperative-1900-1",
    "kind": "building",
-   "slots": [
-    "timber",
-    "rope",
-    "iron",
-    "pine",
-    "red",
-    "stone"
-   ],
+   "recipe": "rhine_winery",
    "texture": [
-    256,
+    384,
     128
    ],
-   "gamma": 0.85,
    "maxTriangles": [
     3400,
     620
    ],
    "maxBytes": [
     700000,
-    130000
+    140000
    ],
    "nodes": {
     "ground_origin": [
@@ -39,43 +31,12 @@
     "rail_side"
    ],
    "maxDimensionsM": [
-    24,
-    16,
-    24
+    26,
+    17,
+    22
    ],
    "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
-   "recipe": "winery",
-   "bodies": [
-    {
-     "source": "winery",
-     "job": "3eac252e-2c99-4582-a0f0-e972a92edd9b",
-     "model": "tripo_3d",
-     "prompt": "A Rhineland wine cooperative press house from 1900, two storeys, rough grey-brown slate stone walls, half-timbered upper gable, steep slate hipped roof with small dormers, large round-arched cellar gate and wooden double doors on the long front, small covered loading ramp, realistic, no signs, neutral even lighting, clean game asset, isolated building",
-     "negative_prompt": "text, sign, lettering, people, ground, trees, vines, vehicles",
-     "rotate": [
-      0,
-      0,
-      -90
-     ],
-     "size": [
-      17.0,
-      13.4,
-      14.8
-     ],
-     "lod0": 2400,
-     "lod1": 440,
-     "rebakeNear": {
-      "voxel": 0.1,
-      "reach": 0.26,
-      "crumbs": 0.004
-     },
-     "rebake": {
-      "voxel": 0.2,
-      "reach": 0.48,
-      "crumbs": 0.02
-     }
-    }
-   ]
+   "quality": 88
   }
  ]
 }

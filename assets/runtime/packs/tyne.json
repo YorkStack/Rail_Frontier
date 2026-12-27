@@ -2272,20 +2272,20 @@
         "rail_side"
       ],
       "maxDimensionsM": [
-        52,
+        48,
         32,
-        56
+        46
       ],
       "lods": [
         {
           "path": "/models/works/tyne-colliery-1900-1_lod0.glb",
           "maxTriangles": 6000,
-          "maxBytes": 700000
+          "maxBytes": 1100000
         },
         {
           "path": "/models/works/tyne-colliery-1900-1_lod1.glb",
           "maxTriangles": 900,
-          "maxBytes": 130000
+          "maxBytes": 140000
         }
       ]
     },

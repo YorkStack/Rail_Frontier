@@ -2273,9 +2273,9 @@
         "worker_1"
       ],
       "maxDimensionsM": [
-        22,
-        7,
-        13
+        26,
+        10,
+        14
       ],
       "lods": [
         {
@@ -2286,7 +2286,7 @@
         {
           "path": "/models/works/shared-goods-shed-1900-1_lod1.glb",
           "maxTriangles": 600,
-          "maxBytes": 130000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2298,20 +2298,20 @@
         "rail_side"
       ],
       "maxDimensionsM": [
-        27,
-        13,
+        28,
+        17,
         18
       ],
       "lods": [
         {
           "path": "/models/works/shared-cooperative-1900-1_lod0.glb",
-          "maxTriangles": 3400,
+          "maxTriangles": 3600,
           "maxBytes": 700000
         },
         {
           "path": "/models/works/shared-cooperative-1900-1_lod1.glb",
           "maxTriangles": 620,
-          "maxBytes": 130000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2324,19 +2324,19 @@
       ],
       "maxDimensionsM": [
         56,
-        33,
+        34,
         42
       ],
       "lods": [
         {
           "path": "/models/works/shared-brickworks-1900-1_lod0.glb",
           "maxTriangles": 4600,
-          "maxBytes": 700000
+          "maxBytes": 900000
         },
         {
           "path": "/models/works/shared-brickworks-1900-1_lod1.glb",
           "maxTriangles": 840,
-          "maxBytes": 130000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2348,20 +2348,20 @@
         "rail_side"
       ],
       "maxDimensionsM": [
-        32,
-        14,
+        34,
+        16,
         36
       ],
       "lods": [
         {
           "path": "/models/works/rhine-mine-1900-1_lod0.glb",
-          "maxTriangles": 3400,
+          "maxTriangles": 3600,
           "maxBytes": 700000
         },
         {
           "path": "/models/works/rhine-mine-1900-1_lod1.glb",
           "maxTriangles": 640,
-          "maxBytes": 130000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2449,7 +2449,7 @@
       ],
       "maxDimensionsM": [
         36,
-        18,
+        19,
         24
       ],
       "lods": [
@@ -2461,7 +2461,7 @@
         {
           "path": "/models/works/shared-workshop-1900-1_lod1.glb",
           "maxTriangles": 620,
-          "maxBytes": 130000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2473,9 +2473,9 @@
         "rail_side"
       ],
       "maxDimensionsM": [
-        24,
-        16,
-        24
+        26,
+        17,
+        22
       ],
       "lods": [
         {
@@ -2486,7 +2486,7 @@
         {
           "path": "/models/works/rhine-cooperative-1900-1_lod1.glb",
           "maxTriangles": 620,
-          "maxBytes": 130000
+          "maxBytes": 140000
         }
       ]
     },
@@ -2499,9 +2499,9 @@
         "smoke_origin_1"
       ],
       "maxDimensionsM": [
-        34,
-        16,
-        36
+        30,
+        14,
+        26
       ],
       "lods": [
         {
@@ -2512,7 +2512,7 @@
         {
           "path": "/models/works/shared-farmstead-1900-1_lod1.glb",
           "maxTriangles": 620,
-          "maxBytes": 130000
+          "maxBytes": 140000
         }
       ]
     },

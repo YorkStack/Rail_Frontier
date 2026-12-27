@@ -1,31 +1,23 @@
 {
- "authored": false,
+ "authored": true,
  "outputs": [
   {
    "region": "rhine",
    "folder": "works",
    "id": "shared-cooperative-1900-1",
    "kind": "building",
-   "slots": [
-    "timber",
-    "rope",
-    "canvas",
-    "iron",
-    "green",
-    "stone"
-   ],
+   "recipe": "grain_store",
    "texture": [
-    256,
+    384,
     128
    ],
-   "gamma": 0.85,
    "maxTriangles": [
-    3400,
+    3600,
     620
    ],
    "maxBytes": [
     700000,
-    130000
+    140000
    ],
    "nodes": {
     "ground_origin": [
@@ -39,43 +31,12 @@
     "rail_side"
    ],
    "maxDimensionsM": [
-    27,
-    13,
+    28,
+    17,
     18
    ],
    "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
-   "recipe": "grain_store",
-   "bodies": [
-    {
-     "source": "coop",
-     "job": "69b5a687-46de-44e6-8bca-d96db95b6f10",
-     "model": "tripo_3d",
-     "prompt": "An agricultural cooperative storehouse from 1900, long three-storey yellow-brown brick granary with rows of small segment-arched windows, loading doors one above the other in the middle of the long front under a small gabled dormer for a hoist, loading platform along the front, slate gable roof, realistic, no signs, neutral even lighting, clean game asset, isolated building",
-     "negative_prompt": "text, sign, lettering, people, ground, trees, vehicles",
-     "rotate": [
-      0,
-      0,
-      -90
-     ],
-     "size": [
-      25.0,
-      8.6,
-      12.4
-     ],
-     "lod0": 2300,
-     "lod1": 430,
-     "rebakeNear": {
-      "voxel": 0.1,
-      "reach": 0.26,
-      "crumbs": 0.004
-     },
-     "rebake": {
-      "voxel": 0.2,
-      "reach": 0.48,
-      "crumbs": 0.02
-     }
-    }
-   ]
+   "quality": 88
   }
  ]
 }
