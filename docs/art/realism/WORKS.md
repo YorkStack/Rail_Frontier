@@ -57,7 +57,7 @@ State-driven parts have rate 0 in the model: semaphore arm, switch stand, doors,
 
 The work clock `rfWorkTime` follows simulation time, at most at twice real time, and rests while the game is paused. `WorksRenderer` writes it each frame.
 
-Motion follows the water tier. On `low`, and for players who ask for reduced motion, `rfWorkMotion` is 0: every part stands in its drawn pose and there is no smoke. Fill and state still apply, and a state change is then instant.
+Motion has its own graphics technique, `works` (`graphics-quality.ts`; label "Industrie-Animation" / "Industry animation" in the locale files, for the day the settings list single techniques). On `low`, and for players who ask for reduced motion, `rfWorkMotion` is 0: every part stands in its drawn pose and there is no smoke. Fill and state still apply, and a state change is then instant.
 
 ### Using it for signals, switch stands and site cranes
 
@@ -91,6 +91,17 @@ A land site gets a levelled yard near the industry. The search tries positions u
 A shore group goes to the nearest bank of open water, first within 360 m, then up to 4.5 km. Water counts as open when it reaches 130 m out from the bank and 55 m to both sides. The height model leaves puddles in flat country, and the Tyne export harbour sits beside two of them; a ship in a puddle looks absurd, so the quay goes to the coast. On a shelving beach the quay reaches up to 17 m further out until a ship floats at its berth.
 
 Trees, bushes and rocks are left out of the yards. The yards enter the plot list that grass, animals and village paths avoid.
+
+## Sharing the ground with the towns
+
+Houses, construction sites and fixtures are drawn by `TownScene` (`src/rendering/town/`), industries by this module. They meet in four places:
+
+1. `FjordRenderer.replaceAuthoredScenery` plans the works first. The obstacles are every plot of `townPlotPlan`, reserve plots for later growth included, and its fixtures. A yard therefore never takes ground a town will build on.
+2. `TownScene` asks its host `skip(plot)` before it draws a fixture. The host answers with `works.replaces(plot)`, which is true for the industry stand-ins of the plot plan where the catalogue draws the industry.
+3. `TownScene` passes `yards()` to `planTownLayout`. The road planner takes each yard as an obstacle, and the yards join `roadPlots`, the list that grass, animals and shadow stand-ins read.
+4. The works are built once per scenery rebuild, after the streets exist. A town that grows goes through `growTowns`, which touches neither plan nor meshes of the works. A scenery rebuild (new track, new era) keeps the local time, running flag and state of every instance, so wheels do not restart.
+
+The construction-site cranes of the town keep their own shader hook (`animate` in `town/sites.ts`). Its program key (`town-sites-…`) and its names (`aPivot`, `rfSite…`) do not meet those of the works hook (`rf-work-motion-v1-…`, `_rf_…`, `rfWork…`), and the works hook chains whatever hook a material already has; a unit test patches a shader with both.
 
 ## Cost
 
@@ -141,8 +152,7 @@ In `docs/art/realism/works/`:
 
 - The Rhine steelworks stands on a 13 % slope. Its yard is banked about 12 m on the valley side and cut as deep into the hill. Only siting by slope (design C.5) cures that.
 - A yard is drawn on top of the terrain; the terrain is not cut. On the cut side the ground covers the back of the building.
-- A rebuild of the scenery (new track, new era) restarts the local times, so wheels jump once.
 - The work clock rests while the game is paused, so nothing at the works moves during the paused building phase. Water and clouds do, because they use the wall clock.
 - At 8× speed the works run at twice real time, as the design asks.
 - Felling coupes, fields, the falling tree and moving ships (design C.6, H.5) are not built.
-- Two models carry `smoke_origin_1` beside the chimney in mid air: `norway-sawmill-1900-1` (9 m off) and `shared-steelworks-1900-1` (about 10 m off). The renderer moves such an emitter to the nearest high point of the mesh; the models should be corrected.
+- For the artist: two models carry `smoke_origin_1` beside the chimney in mid air: `norway-sawmill-1900-1` (9 m off) and `shared-steelworks-1900-1` (about 10 m off). The renderer moves such an emitter to the nearest high point of the mesh; the models should be corrected (move the empty onto the chimney top: about (-3.5, 12.9, 1.0) in the sawmill, about (-18, 33.1, 9) in the steelworks, runtime axes). The snap stays as a fallback.

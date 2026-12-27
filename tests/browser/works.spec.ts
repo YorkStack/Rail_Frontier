@@ -49,6 +49,9 @@ test('Norway sawmill turns while it produces, coasts to a halt when stalled and 
   await page.evaluate(id=>{(window.__railProbe as unknown as {works:WorksProbe}).works.force(id,null);},sawmill.id);expect((await site(page,'sawmill')).reason).toBe('inputs');
   await page.evaluate(()=>window.__railProbe.setSpeed(1));withinBudget(await budgets(page,['entry','regional','shore','station','train','forest-edge','village']));
   // Low is static and has no smoke; the works cost no more draws than on high.
+  // The tiers are compared from the entry view. (Switching from low to medium while the camera looks closely at open water
+  // makes the reflection pass of main log a GL feedback warning, with or without the works.)
+  await page.evaluate(()=>window.__railProbe.cameraPreset('entry'));await page.waitForTimeout(600);
   const high=await page.evaluate(()=>window.__railProbe.stats());await page.evaluate(()=>{window.__railProbe.setGraphics('low');});await page.waitForTimeout(1_200);
   const low=await page.evaluate(()=>window.__railProbe.stats());expect(low.works.motion).toBe(false);expect(low.works.particles).toBe(0);expect(low.works.animated).toBe(0);expect(low.works.calls).toBeLessThanOrEqual(high.works.calls);expect(low.works.calls).toBeLessThanOrEqual(10);expect(low.works.sites).toBe(2);
   await page.evaluate(()=>{window.__railProbe.setGraphics('medium');});await page.waitForTimeout(1_200);const medium=await page.evaluate(()=>window.__railProbe.stats().works);expect(medium.motion).toBe(true);expect(medium.particles).toBeLessThanOrEqual(48);

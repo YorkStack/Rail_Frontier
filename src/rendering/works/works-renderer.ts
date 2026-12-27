@@ -39,6 +39,8 @@ export interface WorksDiagnostics {
   /** Attribute writes since the scene was built: starts, stops, pile layers, particle sets. */
   writes:number;
   motion:boolean;workTimeS:number;
+  /** Milliseconds the last plan and the last build of the meshes took. */
+  planMs:number;buildMs:number;
   skipped:string[];
   models:string[];
 }
@@ -85,6 +87,7 @@ export class WorksRenderer {
   private workTimeS=0;private lastSimS=Number.NaN;private lastVisualS=Number.NaN;
   private lastStateS=-Infinity;private lastSmokeS=-Infinity;private wallS=0;
   private readonly lastCamera=new THREE.Vector3(Infinity,0,0);
+  private planMs=0;private buildMs=0;
   private stale=false;private disposed=false;private probed=false;private probe:WorksProbe|null=null;
   private readonly unsubscribe:()=>void;
 
@@ -108,11 +111,11 @@ export class WorksRenderer {
   /** Plans the sites for a state. FjordRenderer calls this before it places the settlement
    * buildings, so the older industry stand-ins can be left out and the yards kept free. */
   prepare(state:Readonly<GameState>,plots:readonly LegacyPlot[]):WorksPlan {
-    this.state=state;
+    this.state=state;const started=performance.now();
     // Stand-in buildings of the older placement are no obstacle: they go when the site is drawn.
     const obstacles=plots.filter(plot=>!isLegacyIndustryPlot(plot,state)).map(plot=>({x:plot.x,z:plot.z,radiusM:plot.footprintRadiusM*plot.scale}));
     this.plan=planWorks({terrain:this.context.terrain,state,region:this.context.region,year:currentYear(state),level:industry=>industryLevel(state,industry),anchors:model=>this.context.assetLevels.has(model)?this.info.get(model)?.anchors:undefined,obstacles});
-    this.yardList=null;return this.plan;
+    this.yardList=null;this.planMs=performance.now()-started;return this.plan;
   }
   /** True where a yard or quay lies: FjordRenderer plants no tree there. */
   covers(x:number,z:number,marginM:number):boolean {return coveredByWorks(this.plan,x,z,marginM);}
@@ -129,7 +132,7 @@ export class WorksRenderer {
 
   /** Builds the meshes of the last plan. `paths` keeps props on open ground off the village roads. */
   build(state:Readonly<GameState>,paths:Readonly<Pick<SettlementAccess,'paths'>>):void {
-    if(this.disposed)return;
+    if(this.disposed)return;const started=performance.now();
     // What every instance was doing, so a rebuild (new track, new era) does not restart the wheels.
     const kept=new Map<string,number[]>(),ordinal=new Map<string,number>(),keyOf=(slot:Slot)=>{const base=`${slot.instance.siteId}|${slot.instance.model}`,n=ordinal.get(base)??0;ordinal.set(base,n+1);return `${base}|${n}`;};
     for(const batches of this.batches)for(const slot of batches.slots){const {a,b}=batches.instances;kept.set(keyOf(slot),[a.getX(slot.index),a.getY(slot.index),a.getZ(slot.index),b.getX(slot.index),b.getY(slot.index),b.getZ(slot.index)]);}
@@ -177,7 +180,7 @@ export class WorksRenderer {
       // A site that started or stopped meanwhile ramps from where it was.
       for(const site of this.sites)site.signature='';this.syncState(false);
     }
-    this.lastCamera.set(Infinity,0,0);this.updateLod();this.lastSmokeS=-Infinity;
+    this.lastCamera.set(Infinity,0,0);this.updateLod();this.lastSmokeS=-Infinity;this.buildMs=performance.now()-started;
   }
 
   /** Call once per frame after the realism clock advanced and before the scene is drawn. */
@@ -305,7 +308,7 @@ void main() {`).replace('#include <color_fragment>','#include <color_fragment>\n
       if(batches.near.animated&&this.uniforms.rfWorkMotion.value>0)for(const slot of batches.slots)if(slot.lod>=0&&batches.instances.isRunning(slot.index))animated++;
     }
     const works=this.sites.filter(site=>site.industryId!==null);
-    return {sites:works.length,instances:this.batches.reduce((sum,item)=>sum+item.slots.length,0),animated,active:works.filter(site=>site.status?.running).length,stalled:works.filter(site=>site.status&&!site.status.running).length,particles:this.smoke.particles,calls,triangles,writes,motion:this.uniforms.rfWorkMotion.value>0,workTimeS:this.workTimeS,skipped:[...this.plan.skipped],models:this.batches.map(item=>item.model).sort()};
+    return {sites:works.length,instances:this.batches.reduce((sum,item)=>sum+item.slots.length,0),animated,active:works.filter(site=>site.status?.running).length,stalled:works.filter(site=>site.status&&!site.status.running).length,particles:this.smoke.particles,calls,triangles,writes,motion:this.uniforms.rfWorkMotion.value>0,workTimeS:this.workTimeS,planMs:Math.round(this.planMs),buildMs:Math.round(this.buildMs),skipped:[...this.plan.skipped],models:this.batches.map(item=>item.model).sort()};
   }
   /** Holds an industry running or stalled whatever its store says; null returns it to the simulation. */
   force(industryId:string,mode:ForcedWork):boolean {
