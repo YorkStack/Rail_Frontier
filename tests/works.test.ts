@@ -15,7 +15,7 @@ import {currentYear} from '../src/simulation/calendar.js';
 import {townPlotPlan} from '../src/rendering/town/plots.js';
 import {worksModels,worksRegisteredOnly,worksSiteFor,worksSites,worksVariant,type WorksRegion} from '../src/rendering/works/works-catalogue.js';
 import {APPROACH_FALL,APPROACH_MAX_M,APPROACH_STEP_M,coveredByWorks,isLegacyIndustryPlot,planWorks,WATER_SURFACE_M,type WorksAnchors} from '../src/rendering/works/works-placement.js';
-import {FLOOR_BURY_M,SITE_RADIUS_M,SITE_SLACK_M,SITE_WIDE_RADIUS_M,SKIRT_REACH_M,fitFootprint,seatHeight,siteCandidates,turned} from '../src/rendering/works/works-siting.js';
+import {FLOOR_BURY_M,SITE_RADIUS_M,SITE_SLACK_M,SITE_WIDE_RADIUS_M,SKIRT_REACH_M,fitFootprint,seatHeight,siteCandidates,turned} from '../src/world/works-siting.js';
 import {BROOK_LIFT_M,BROOK_LIMITS,CULVERT_WATER_M,MILL_RACE_AT,POND_RIM_M,TAILRACE_WATER_M,deriveHeadwater,deriveTailwater,millRaceJoint,type BrookWorld} from '../src/rendering/works/brook.js';
 import {TRACK_CLEARANCE_M} from '../src/rendering/realism/blocked-ground.js';
 import {buildWorksGround,brookWidth} from '../src/rendering/works/works-ground.js';

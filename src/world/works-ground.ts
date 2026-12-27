@@ -76,7 +76,8 @@ export const benchSeat=(operation:WorksBenchOperation):{x:number;y:number;z:numb
  * the towns, reserve plots included: no bench and no slope of one touches them. */
 export function planWorksBenches(terrain:Terrain,state:Readonly<Pick<GameState,'industries'|'towns'|'operations'>>,obstacles:readonly {readonly x:number;readonly z:number;readonly radiusM:number}[]=[]):WorksBenchOperation[] {
   const benches:WorksBenchOperation[]=[],taken:{x:number;z:number;radiusM:number}[]=[...obstacles];
-  const ground=(x:number,z:number)=>terrain.sample(x,z).elevationM;let sequence=state.operations.terrain.operations.reduce((max,operation)=>Math.max(max,operation.sequence),0);
+  const ground=(x:number,z:number)=>terrain.sample(x,z).elevationM;// One batch of operations: they share the sequence number after the current revision, as a station with its tracks does.
+  const sequence=state.operations.terrain.revision+1;
   /** Room a bench needs around its footprint for the level margin and a slope of a few metres. */
   const ROOM_M=BENCH_LEVEL_MARGIN_M+14;
   const clear=(x:number,z:number,yaw:number,halfX:number,halfZ:number,own:{x:number;z:number})=>{
@@ -111,7 +112,7 @@ export function planWorksBenches(terrain:Terrain,state:Readonly<Pick<GameState,'
     }
     }
     if(!best||best.ok&&!spec.always)continue;
-    const seat=best,made=spec.parts.map((part,index)=>{const offset=turned(seat.yaw,part.centre[0],part.centre[1]);return worksBenchOperation(terrain,industry.id,++sequence,{x:seat.x+offset.x,z:seat.z+offset.z,yaw:seat.yaw,halfX:part.halfM[0],halfZ:part.halfM[1]},index);});
+    const seat=best,made=spec.parts.map((part,index)=>{const offset=turned(seat.yaw,part.centre[0],part.centre[1]);return worksBenchOperation(terrain,industry.id,sequence,{x:seat.x+offset.x,z:seat.z+offset.z,yaw:seat.yaw,halfX:part.halfM[0],halfZ:part.halfM[1]},index);});
     // Buildings whose levels come out nearly equal share one level.
     const levels=made.map(operation=>operation.targetElevationM),shared=Math.max(...levels)-Math.min(...levels)<BENCH_SHARED_LEVEL_M&&made.length>1?Math.round(levels.reduce((sum,value)=>sum+value,0)/levels.length*1000)/1000:null;
     for(const [index,operation] of made.entries()){const part=spec.parts[index]!,bench=shared===null?operation:worksBenchOperation(terrain,industry.id,operation.sequence,{x:operation.center.x,z:operation.center.z,yaw:seat.yaw,halfX:part.halfM[0],halfZ:part.halfM[1]},index,shared);benches.push(bench);taken.push({x:bench.center.x,z:bench.center.z,radiusM:Math.hypot(bench.halfXM,bench.halfZM)+BENCH_REACH_M});}
@@ -123,5 +124,5 @@ export function planWorksBenches(terrain:Terrain,state:Readonly<Pick<GameState,'
 export function gradeWorksGrounds(state:GameState,terrain:Terrain,obstacles:readonly {readonly x:number;readonly z:number;readonly radiusM:number}[]=[]):GameState {
   if(state.operations.terrain.operations.some(operation=>operation.kind==='works-bench'))return state;
   const benches=planWorksBenches(terrain,state,obstacles);if(!benches.length)return state;
-  state.operations.terrain.operations.push(...benches);state.operations.terrain.revision++;return state;
+  state.operations.terrain.operations.push(...benches);state.operations.terrain.revision=benches[0]!.sequence;return state;
 }
