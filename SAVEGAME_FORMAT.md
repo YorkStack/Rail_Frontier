@@ -78,3 +78,14 @@ New optional fields, absent in migrated saves until the game writes them:
 Validation: a turnout node has at least three tracks; every turnout record names a marked node; loop nodes and hold references exist; loop keys are unique.
 
 `operations.reservations` keeps its shape but changes meaning. It used to be rebuilt from nothing every tick. It is now the saved set of grants: a train keeps an edge until its tail has left it. Reservations for trains or edges that no longer exist are dropped on the next tick.
+
+### Schema 15 → 16: station tracks, goods shed, station counters, advice, level crossings
+
+Format `{ "schemaVersion": 16, "gameVersion": "0.16.0", ... }`. The migration adds `operations.stationStats = {}`, `operations.advice = {dismissedUntilDay: {}}` and `operations.network.crossings = []`. Stations, rails, trains and cash stay as they are; every station keeps its single platform track.
+
+- A `single-platform` station layout may carry `tracks[]` and `freight`. A track has `index` (2 to 4), its own `stopNodeId`, the `edgeIds` from throat to throat (or to the buffer stop), `offsetM`, `bay` (`a`, `b` or null), year and price. `freight` is `{kind: "goods-shed" | "freight-yard", side, builtYear, constructionCost}` or null. The layout kind and version did not change, so code that only knows the first track keeps working.
+- `operations.stationStats[stationId]` has `day` and daily counts with index 0 for `day`: `platformWaitTicks` (10 days), `freightLeftBehind` (10 days, units) and `freightHandled` (30 days, units). A record is written when the first event happens.
+- `operations.advice.dismissedUntilDay[key]` is the day a dismissed suggestion card may return.
+- `operations.network.crossings[]` holds `key`, `position`, `roadHeadingRad`, `townId`, year and price of each level crossing.
+
+Validation: track nodes and edges exist; counters belong to existing stations; a crossing's town exists.

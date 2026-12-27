@@ -39,7 +39,7 @@ test('a second platform track lies 4.5 m beside the first on the far side of the
     const lateral=(stop.x-centre.x)*building.x+(stop.z-centre.z)*building.z,lengthwise=(stop.x-centre.x)*along.x+(stop.z-centre.z)*along.z;
     assert.ok(Math.abs(lateral+STATION_TRACK.offsetM)<.05,`track 2 is ${lateral.toFixed(2)} m from track 1`);assert.ok(Math.abs(lengthwise)<.5,'its stop is beside the first stop');assert.ok(Math.abs(stop.y-centre.y)<.05);
     const end=plan.curves.at(-1)!.p3;assert.ok(Math.abs(Math.abs((end.x-centre.x)*along.x+(end.z-centre.z)*along.z)-station.layout.pad.lengthM/2)<.5,'the bay ends at the end of the pad');
-    for(const curve of plan.curves)assert.ok(certifyCurve(curve,turnoutConstraints(plan.template,'local')).valid);
+    for(const curve of plan.curves)assert.ok(certifyCurve(curve,{...turnoutConstraints(plan.template,'local'),minRadiusM:STATION_TRACK.minTrackRadiusM}).valid);
     assert.equal(plan.turnoutCost,turnoutTemplates.T190.price);assert.equal(plan.cost,STATION_TRACK.price+plan.trackCost+plan.turnoutCost);assert.ok(plan.cost>8_000_000&&plan.cost<14_000_000,`price ${plan.cost}`);
   }
 });

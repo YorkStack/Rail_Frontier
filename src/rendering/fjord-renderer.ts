@@ -527,8 +527,9 @@ export class FjordRenderer implements WorldRenderer {
       if(station.layout.kind==='single-platform') {
         // Further platform tracks get a narrow side platform, a bay its buffer stop; a goods shed stands past the platform on the building side.
         for(const track of station.layout.tracks??[])platform.add(createTrackTwoFurniture(station.layout.pad.lengthM,track.offsetM,track.bay==='a'?1:track.bay==='b'?-1:null));
+        platform.updateMatrixWorld(true);
         const shedId=['norway-goods-shed-1900-1','shared-goods-shed-1900-1'].find(id=>this.assetLevels.has(id));
-        if(station.layout.freight&&shedId){const shed=this.cloneLod(shedId,320),across=STATION_PLATFORM_EDGE_M+STATION_PLATFORM_WIDTH_M+5,along=station.layout.pad.lengthM/2-12,x=node.position.x+Math.cos(yaw)*across+Math.sin(yaw)*along,z=node.position.z-Math.sin(yaw)*across+Math.cos(yaw)*along;
+        if(station.layout.freight&&shedId){const shed=this.cloneLod(shedId,320),spot=platform.localToWorld(new THREE.Vector3(STATION_PLATFORM_EDGE_M+STATION_PLATFORM_WIDTH_M+5,0,station.layout.pad.lengthM/2-12)),x=spot.x,z=spot.z;
           shed.position.set(x,this.terrain.sample(Math.max(0,Math.min(this.terrain.widthM,x)),Math.max(0,Math.min(this.terrain.depthM,z))).elevationM,z);shed.rotation.y=yaw;shed.userData.selection={kind:'station',id:station.id} satisfies WorldSelection;if(!this.stationExtras.parent)this.scene.add(this.stationExtras);this.stationExtras.add(shed);}
       }
     }

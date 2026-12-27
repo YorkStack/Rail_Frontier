@@ -103,7 +103,8 @@ export const expandStationHandler:CommandHandler<ExpandStation>=(state,command,c
   if(!quote.track) {
     // The shed stands on the building side, behind the platform.
     station.layout.freight={kind:'goods-shed',side:1,builtYear:year,constructionCost:quote.cost};
-    postExpense(state,'construction',quote.cost,station.id,'Goods shed');return {createdIds:[]};
+    // The drawing of a station follows the railway revision.
+    postExpense(state,'construction',quote.cost,station.id,'Goods shed');state.railway.revision++;return {createdIds:[]};
   }
   const plan=quote.track,createdIds:string[]=[],definition=trackClass('local');
   if(state.nextEntityId+plan.curves.length*2+12>Number.MAX_SAFE_INTEGER)throw new Error('Invalid ID counter');

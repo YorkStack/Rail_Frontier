@@ -18,7 +18,18 @@ The first stage retains the conservative corridor rule:
 2. New railway geometry causes the settlement paths and their navigation graph to be rebuilt together. If a checked route around a finite rail obstruction exists, the new route follows that detour.
 3. A cut-off entrance is blocked rather than connected by an invisible edge. Existing station access messages show the derived status. The town's chosen hub remains the definition of connected access; disconnected neighbourhoods are not silently given independent hubs.
 4. Paths are ground-level. At this stage even the projected line of a bridge or tunnel remains an obstacle; no unverified vertical-clearance shortcut is invented.
-5. Gates, managed level crossings, underpasses, crossing prices and route-build impact previews remain separate future work. Catchment-based passenger demand and current station construction eligibility are unchanged.
+5. Underpasses and footbridges remain future work. Catchment-based passenger demand and current station construction eligibility are unchanged.
+
+### Managed level crossings (2026-12-27, save schema 16)
+
+Rule 1 stands: nothing crosses a railway without an explicit crossing. That crossing now exists as a saved record, `operations.network.crossings[]`, created by the command `buildLevelCrossing`.
+
+- Where. On ground-level track outside station tracks, at least 6 m past a platform end, 60 m from a turnout and 60 m from the next crossing, within 1,400 m of a town centre, at most four per town, on grades up to 3%. Bridges and tunnels are refused.
+- What it does. The road and path planner receives the rails with an opening of 8 m to each side of the crossing (`gapRails` in `src/world/level-crossings.ts`). Wished streets, door paths and the navigation graph pass there like on open ground. No edge is invented: a street has to lead to the opening.
+- Candidates. `generateSettlementAccess` reports where a wished street meets the track at more than 36 degrees and no crossing exists (`crossingCandidates`, main streets first). The interface offers these on a card when the town has cut-off doors, and builds them with a line the player has just built through a town; the route review names their number and price beforehand.
+- Trains. A crossing changes nothing about train running. Trains have priority and no road traffic is simulated.
+- Price. 1,500 per crossing, charged by the command.
+- Building one raises the railway revision, so streets, plots and paths are derived again.
 
 A deterministic fixture cuts a connected house/station network with a railway extending across the map: the station becomes blocked and no route crosses the line. Removing that obstruction reconstructs the original network exactly. A finite obstruction yields a validated walk around its end instead.
 

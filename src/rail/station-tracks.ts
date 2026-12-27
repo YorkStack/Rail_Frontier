@@ -70,7 +70,7 @@ export function planStationTrack(state:View,geometry:Geometry,terrain:Terrain,st
   const station=state.stations.find(item=>item.id===stationId);if(!station||station.layout.kind!=='single-platform')return {ok:false,reason:'no-platform'};
   if((station.layout.tracks?.length??0)>=1)return {ok:false,reason:'full'};
   const line=stationChain(state,geometry,station);if(!line)return {ok:false,reason:'no-platform'};
-  const {chain,stopM}=line,half=station.layout.pad.lengthM/2,template=turnoutFor(trackClassId),transition=loopProfile(template,0).transitionM,limits=turnoutConstraints(template,trackClassId),definition=trackClass(trackClassId);
+  const {chain,stopM}=line,half=station.layout.pad.lengthM/2,template=turnoutFor(trackClassId),transition=loopProfile(template,0).transitionM,limits={...turnoutConstraints(template,trackClassId),minRadiusM:STATION_TRACK.minTrackRadiusM},definition=trackClass(trackClassId);
   const connectedA=line.approachA>1,connectedB=line.approachB>1;if(!connectedA&&!connectedB)return {ok:false,reason:'unconnected'};
   let first:StationTrackRefusal|null=null;
   // Try a through track first, then a bay from either side; each with as much extension as fits.
