@@ -42,7 +42,7 @@ def pack_motion(path):
     moving = {index for mesh in doc['meshes'] for primitive in mesh['primitives'] for name, index in primitive['attributes'].items() if name.startswith('_RF_')}; moved = {}
     for index, accessor in enumerate(doc['accessors']):
         if index in moving:
-            width = {'VEC3': 3, 'VEC4': 4}[accessor['type']]; assert accessor['componentType'] == 5126; values = np.frombuffer(read(accessor['bufferView']), np.float32, accessor['count'] * width, accessor.get('byteOffset', 0)).reshape(-1, width); used = np.nonzero(np.abs(values).max(axis=1) > 0)[0]
+            width = {'SCALAR': 1, 'VEC3': 3, 'VEC4': 4}[accessor['type']]; assert accessor['componentType'] == 5126; values = np.frombuffer(read(accessor['bufferView']), np.float32, accessor['count'] * width, accessor.get('byteOffset', 0)).reshape(-1, width); used = np.nonzero(np.abs(values).max(axis=1) > 0)[0]
             for key in ('bufferView', 'byteOffset', 'min', 'max', 'sparse'): accessor.pop(key, None)
             if len(used): accessor['sparse'] = {'count': len(used), 'indices': {'bufferView': store(used.astype(np.uint16 if accessor['count'] < 65536 else np.uint32).tobytes()), 'componentType': 5123 if accessor['count'] < 65536 else 5125}, 'values': {'bufferView': store(values[used].tobytes())}}
             else: accessor['sparse'] = {'count': 1, 'indices': {'bufferView': store(np.zeros(1, np.uint16).tobytes()), 'componentType': 5123}, 'values': {'bufferView': store(np.zeros(width, np.float32).tobytes())}}

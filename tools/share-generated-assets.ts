@@ -24,6 +24,9 @@ const shared:Record<string,Record<string,readonly [string,string]>>={
 };
 const file=(region:string)=>`assets/runtime/packs/${region}.json`,packs=new Map<string,Pack>();
 for(const region of ['norway','rhine','tyne','arizona'])packs.set(region,JSON.parse(readFileSync(file(region),'utf8')) as Pack);
+/** Street traffic (tools/blender/generate_street_vehicles.py) is the same in every region. */
+const street=packs.get('norway')!.assets.filter(asset=>asset.lods[0]!.path.startsWith('/models/street/')).map(asset=>asset.id);
+for(const region of ['rhine','tyne','arizona'])Object.assign(shared[region]!,from('norway',street));
 const orphans=new Set<string>();
 for(const [region,entries] of Object.entries(shared)){
   const pack=packs.get(region)!;

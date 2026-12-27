@@ -2834,6 +2834,168 @@
           "maxBytes": 140000
         }
       ]
+    },
+    {
+      "id": "street-car-1960-a",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe",
+        "headlamp_l",
+        "headlamp_r"
+      ],
+      "maxDimensionsM": [
+        1.9,
+        1.6,
+        4.5
+      ],
+      "lods": [
+        {
+          "path": "/models/street/street-car-1960-a_lod0.glb",
+          "maxTriangles": 1480,
+          "maxBytes": 150000
+        },
+        {
+          "path": "/models/street/street-car-1960-a_lod1.glb",
+          "maxTriangles": 260,
+          "maxBytes": 35000
+        }
+      ]
+    },
+    {
+      "id": "street-car-1960-b",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe",
+        "headlamp_l",
+        "headlamp_r"
+      ],
+      "maxDimensionsM": [
+        1.9,
+        1.7,
+        4.6
+      ],
+      "lods": [
+        {
+          "path": "/models/street/street-car-1960-b_lod0.glb",
+          "maxTriangles": 1520,
+          "maxBytes": 152000
+        },
+        {
+          "path": "/models/street/street-car-1960-b_lod1.glb",
+          "maxTriangles": 240,
+          "maxBytes": 34000
+        }
+      ]
+    },
+    {
+      "id": "street-car-1990-a",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe",
+        "headlamp_l",
+        "headlamp_r"
+      ],
+      "maxDimensionsM": [
+        1.9,
+        1.8,
+        4
+      ],
+      "lods": [
+        {
+          "path": "/models/street/street-car-1990-a_lod0.glb",
+          "maxTriangles": 1200,
+          "maxBytes": 132000
+        },
+        {
+          "path": "/models/street/street-car-1990-a_lod1.glb",
+          "maxTriangles": 260,
+          "maxBytes": 35000
+        }
+      ]
+    },
+    {
+      "id": "street-car-1990-b",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe",
+        "headlamp_l",
+        "headlamp_r"
+      ],
+      "maxDimensionsM": [
+        2,
+        1.6,
+        4.7
+      ],
+      "lods": [
+        {
+          "path": "/models/street/street-car-1990-b_lod0.glb",
+          "maxTriangles": 1220,
+          "maxBytes": 133000
+        },
+        {
+          "path": "/models/street/street-car-1990-b_lod1.glb",
+          "maxTriangles": 260,
+          "maxBytes": 35000
+        }
+      ]
+    },
+    {
+      "id": "street-car-1930-a",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe",
+        "headlamp_l",
+        "headlamp_r"
+      ],
+      "maxDimensionsM": [
+        1.7,
+        1.8,
+        3.9
+      ],
+      "lods": [
+        {
+          "path": "/models/street/street-car-1930-a_lod0.glb",
+          "maxTriangles": 1360,
+          "maxBytes": 137000
+        },
+        {
+          "path": "/models/street/street-car-1930-a_lod1.glb",
+          "maxTriangles": 280,
+          "maxBytes": 36000
+        }
+      ]
+    },
+    {
+      "id": "street-car-1930-b",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe",
+        "headlamp_l",
+        "headlamp_r"
+      ],
+      "maxDimensionsM": [
+        1.7,
+        1.9,
+        3.8
+      ],
+      "lods": [
+        {
+          "path": "/models/street/street-car-1930-b_lod0.glb",
+          "maxTriangles": 1220,
+          "maxBytes": 130000
+        },
+        {
+          "path": "/models/street/street-car-1930-b_lod1.glb",
+          "maxTriangles": 280,
+          "maxBytes": 37000
+        }
+      ]
     }
   ],
   "textures": [
