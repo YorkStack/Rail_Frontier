@@ -1,26 +1,20 @@
 # Gallery review fixes
 
-Interim status, 2026-12-27, branch `studio/art5`. Paused before any model was changed. No GLB, manifest, validator, `src/` or test file differs from the base (`origin/studio/works2`).
+Interim status, 2026-12-27, branch `studio/art5`. Sheets: `docs/art/generated/review/gallery-fixes/<id>.jpg`.
 
 ## The 13 notes
 
-| # | Model | Status | Known so far |
-|---|---|---|---|
-| 1 | norway-house | not started | Still in the Norway pack (100/36 triangles, no texture). `src/rendering/fjord-renderer.ts` uses it in `legacyAuthoredBuildings` and `setStress`; `generate_norway_pack.py` still builds it. |
-| 2 | norway-house-charcoal-dark | not started | Generated model, 768/128 px. Siblings to check: charcoal-white, red-dark, white-dark. |
-| 3 | rhine-mine | in progress | Not in the Rhine pack. The only `src/` mention found is the retired list in `works-catalogue.ts`. Its old spec `rhine-mine.json` remains. Sharpness of `rhine-mine-1900-1` not checked. |
-| 4 | rhine-station-modern | not started | Old blockout, 1094/890 triangles, no embedded texture. |
-| 5 | rhine-warehouse | not started | Old blockout, 626/530 triangles, no embedded texture. |
-| 6 | rhine-villa | not started | Generated model, 2786/576 triangles, 768/128 px. |
-| 7 | shared-cement-1930-1 | not started | LOD1 not examined. `review_works.py --inside` already renders both LODs, so it needs no extension for that. |
-| 8 | site-lorry-1960 | not started | Authored in `generate_site_props.py` with a 128 px atlas; its docstring says no lettering. |
-| 9 | site-rubble-large | not started | 708/153 triangles, 256/64 px. |
-| 10 | site-rubble-small | not started | 628/145 triangles, 256/64 px. |
-| 11 | site-small-frame | not started | 1602/366 triangles, 256/128 px. |
-| 12 | site-small-frame-modern | not started | 1540/298 triangles, 256/128 px. |
-| 13 | site-small-roofing | not started | 1682/328 triangles, 256/128 px. |
-
-No note has been judged as already fixed by the audit: the overview renders exist but have not been looked at.
+| # | Model | Status |
+|---|---|---|
+| 1 | norway-house | done: deleted (0a2fd8a), no `src/` edit needed |
+| 2 | norway-house-charcoal-dark | not started |
+| 3 | rhine-mine | retired; `rhine-mine-1900-1` still to be checked |
+| 4 | rhine-station-modern | model done |
+| 5 | rhine-warehouse | model done |
+| 6 | rhine-villa | next |
+| 7 | shared-cement-1930-1 | winding counted on every model, LOD1 fix open |
+| 8 | site-lorry-1960 | done (586ef2b) |
+| 9-13 | rubble and site stages | done (033fd2b) |
 
 ## What remains
 

@@ -245,20 +245,20 @@
         "roof_eave_right"
       ],
       "maxDimensionsM": [
-        40,
-        45,
-        45
+        17,
+        11,
+        19
       ],
       "lods": [
         {
           "path": "/models/tyne/tyne-station-interwar_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 4500,
+          "maxBytes": 600000
         },
         {
           "path": "/models/tyne/tyne-station-interwar_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 1300,
+          "maxBytes": 300000
         }
       ]
     },
@@ -274,20 +274,20 @@
         "roof_eave_right"
       ],
       "maxDimensionsM": [
-        40,
-        45,
-        45
+        17,
+        11,
+        19
       ],
       "lods": [
         {
           "path": "/models/tyne/tyne-station-modern_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 4500,
+          "maxBytes": 600000
         },
         {
           "path": "/models/tyne/tyne-station-modern_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 1300,
+          "maxBytes": 300000
         }
       ]
     },
@@ -322,20 +322,20 @@
         "ground_origin"
       ],
       "maxDimensionsM": [
-        40,
-        45,
-        45
+        25,
+        17,
+        30
       ],
       "lods": [
         {
           "path": "/models/tyne/tyne-warehouse_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 4000,
+          "maxBytes": 600000
         },
         {
           "path": "/models/tyne/tyne-warehouse_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 900,
+          "maxBytes": 120000
         }
       ]
     },

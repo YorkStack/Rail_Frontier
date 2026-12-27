@@ -1,0 +1,43 @@
+{
+ "authored": true,
+ "outputs": [
+  {
+   "region": "rhine",
+   "id": "rhine-warehouse",
+   "kind": "building",
+   "texture": [
+    384,
+    128
+   ],
+   "quality": 88,
+   "maxTriangles": [
+    4000,
+    900
+   ],
+   "maxBytes": [
+    600000,
+    120000
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin"
+   ],
+   "maxDimensionsM": [
+    25,
+    17,
+    30
+   ],
+   "recipe": "warehouse",
+   "options": {
+    "wall": "brick",
+    "roof": "slate"
+   }
+  }
+ ]
+}

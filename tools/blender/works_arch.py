@@ -17,7 +17,7 @@ SKINS = {'red': ('boards', (.47, .185, .14), 3.6), 'ochre': ('boards', (.66, .52
          'lap': ('lap', (.79, .77, .70), 1.5), 'logs': ('logs', (.47, .35, .24), 1.5), 'brick': ('brick', (.56, .31, .23), 1.25), 'brown_brick': ('brick', (.47, .30, .24), 1.25), 'yellow_brick': ('brick', (.66, .54, .34), 1.25), 'ashlar': ('ashlar', (.55, .53, .48), 1.6), 'rubble': ('rubble', (.51, .48, .42), 1.7), 'slatestone': ('rubble', (.43, .41, .37), 1.5),
          'plaster': ('plaster', (.78, .74, .64), 2.6), 'concrete': ('plaster', (.60, .59, .55), 2.6), 'slate': ('slate', (.34, .36, .39), 1.6), 'redtile': ('tile', (.60, .32, .22), 1.6), 'browntile': ('tile', (.47, .32, .24), 1.6), 'iron_roof': ('ribs', (.50, .51, .50), 3.4), 'rust_iron': ('ribs', (.50, .37, .29), 3.4), 'loose': ('loose', (.56, .54, .50), 1.5), 'turf': ('turf', (.34, .37, .21), 2.2), 'rock': ('rock', (.50, .48, .45), 2.6), 'darkrock': ('rock', (.37, .37, .38), 2.6), 'sheeting': ('boards', (.52, .54, .55), 3.6), 'cobble': ('rubble', (.47, .45, .41), 1.4), 'plate': ('plate', (.42, .40, .39), 1.8), 'deck': ('deck', (.60, .50, .37), 1.6), 'hull': ('plate', (.17, .17, .18), 1.6), 'bottom': ('plate', (.47, .18, .14), 1.6), 'hullwood': ('lap', (.45, .30, .19), 1.0), 'whitewood': ('lap', (.82, .80, .74), 1.0), 'earth': ('plaster', (.47, .38, .28), 2.6), 'sand': ('plaster', (.76, .66, .47), 1.2), 'debris': ('loose', (.55, .41, .34), 1.7), 'blocks': ('ashlar', (.63, .62, .59), 1.0), 'cream': ('plaster', (.82, .76, .60), 2.6), 'rose': ('plaster', (.76, .58, .50), 2.6), 'chalk': ('plaster', (.83, .82, .78), 2.6), 'sandlap': ('lap', (.74, .68, .57), 1.5), 'felt': ('plaster', (.42, .43, .44), 2.6), 'newbrick': ('brick', (.62, .37, .27), 1.25), 'buffbrick': ('brick', (.62, .54, .41), 1.25), 'lorry_side': ('lettered', (.17, .33, .41), .56)}
 LINES = {'timber': (.50, .40, .30), 'pine': (.74, .60, .40)}           # beams and sawn wood: grain along U
-CELLS = {'window': 1, 'arched': 1, 'factory': 1, 'door': 1, 'gate': 2, 'shutter': 1, 'shop': 2, 'modern': 1, 'glassdoor': 1, 'lorry_door': 3, 'grille': 1, 'headlamp': 1}
+CELLS = {'window': 1, 'arched': 1, 'factory': 1, 'door': 1, 'gate': 2, 'shutter': 1, 'shop': 2, 'modern': 1, 'glassdoor': 1, 'lorry_door': 3, 'grille': 1, 'headlamp': 1, 'clock': 1, 'poster': 1, 'sign_bahnhof': 2, 'sign_station': 2, 'sign_stasjon': 2, 'sign_depot': 2}
 LIGHTS = {'window': (2, 3, .11, .075, (.86, .84, .78)), 'arched': (2, 4, .11, .07, (.80, .78, .70)), 'factory': (4, 5, .05, .045, (.62, .63, .60)), 'shop': (3, 1, .035, .022, (.34, .35, .35)), 'modern': (2, 1, .09, .06, (.88, .87, .84)), 'glassdoor': (2, 1, .10, .09, (.36, .37, .37))}   # columns, rows, frame, bar, paint
 PLAIN = {'glass': (.20, .26, .30), 'dark': (.075, .07, .065), 'fire': (1.0, .50, .13), 'iron': (.33, .32, .31), 'steel': (.58, .59, .59), 'trim': (.84, .82, .76), 'rope': (.55, .47, .34), 'coal': (.11, .11, .115), 'ore': (.44, .27, .20), 'gravel': (.55, .52, .47), 'sawdust': (.78, .64, .42), 'lamp': (1.0, .87, .55), 'logend': (.74, .59, .39), 'bark': (.45, .35, .26), 'sack': (.70, .63, .50), 'fish': (.62, .66, .66), 'red_paint': (.60, .19, .14), 'green_paint': (.27, .40, .31), 'straw': (.78, .65, .37), 'sheaf': (.80, .66, .37), 'clay': (.58, .37, .26), 'foam': (.86, .90, .90), 'brass': (.66, .52, .26), 'canvas': (.74, .69, .57), 'blue_paint': (.30, .40, .50), 'stonecap': (.62, .60, .55), 'net': (.30, .37, .33), 'cement': (.70, .69, .65), 'limestone': (.68, .66, .60), 'char': (.16, .15, .14), 'plank': (.46, .37, .28), 'boardside': (.76, .62, .42), 'boardend': (.72, .57, .38), 'bank': (.34, .36, .21), 'dung': (.27, .21, .15), 'grit': (.50, .49, .46), 'red_lens': (.86, .16, .11), 'green_lens': (.20, .72, .42), 'woodpile': (.70, .55, .37), 'lorry_paint': (.17, .33, .41), 'lorry_cream': (.84, .78, .62), 'tyre': (.10, .10, .105), 'amber': (.90, .50, .10), 'windscreen': (.23, .32, .37), 'brick_cap': (.55, .32, .25)}
 
@@ -35,7 +35,7 @@ def cloud(h, w, cell, rng, amount):
 FAR = {'boards': 20, 'lap': 4, 'deck': 4, 'logs': 4, 'brick': (5, 14), 'ashlar': (3, 8), 'slate': (4, 18), 'tile': (4, 18), 'ribs': 22, 'rubble': 46, 'loose': 80}   # joints that survive on a small far texture
 
 
-LETTERS = {'lorry_side': 'BRENNIK  TRANSPORT', 'lorry_door': 'BRENNIK'}   # an invented haulier
+LETTERS = {'lorry_side': 'BRENNIK  TRANSPORT', 'lorry_door': 'BRENNIK', 'sign_bahnhof': 'BAHNHOF', 'sign_station': 'STATION', 'sign_stasjon': 'STASJON', 'sign_depot': 'DEPOT'}   # an invented haulier
 
 
 def lettering(text, w, h, box):
@@ -72,7 +72,7 @@ def skin(kind, tone, w, h, rng, far=False):
     elif kind == 'rock':
         n = 26; edge = np.sort(rng.random(n)); c = np.searchsorted(edge, (u + .012 * np.sin(v * 7 + 3 * np.sin(u * 31))) % 1) % n; image *= rng.uniform(.80, 1.16, n)[c][..., None]; d = np.min(np.abs(((u + .012 * np.sin(v * 7 + 3 * np.sin(u * 31))) % 1)[..., None] - edge), axis=-1); image[d < .0022] *= .55
         lay = np.abs(((v * 3.3 + .35 * np.sin(u * math.tau * 5 + c)) % 1) - .5); image[lay < .03] *= .62; image *= (1 + cloud(h, w, 16, rng, .10))[..., None]
-    elif kind == 'plaster': image *= (1 + cloud(h, w, 40, rng, .030) + cloud(h, w, 12, rng, .018))[..., None]
+    elif kind == 'plaster': image *= (1 + cloud(h, w, 40, rng, .016) + cloud(h, w, 12, rng, .010))[..., None]
     elif kind == 'turf': image *= (1 + cloud(h, w, 30, rng, .10) + cloud(h, w, 5, rng, .09))[..., None]; image[rng.random((h, w)) < .05] *= (1.18, 1.1, .92)
     elif kind == 'lettered':                                           # planked side of a lorry bed with painted lettering
         f = v * 4 % 1; image *= rng.uniform(.95, 1.05, 4)[np.minimum((v * 4).astype(int), 3)][..., None]; image[(f < .07) & (v > .1)] *= .55; image[(v < .05) | (v > .95)] *= .7; cream = np.array(PLAIN['lorry_cream'])
@@ -90,6 +90,12 @@ def cell(name, w, h, rng):
     y, x = np.mgrid[0:h, 0:w]; u, v = x / w, 1 - y / h
     if name == 'lorry_door':
         image = np.ones((h, w, 3)) * np.array(PLAIN['lorry_paint']); cream = np.array(PLAIN['lorry_cream']); image[(np.abs(u - .5) > .475) | (v < .05)] *= .45; image[np.abs(v - .90) < .05] = cream; image[lettering(LETTERS[name], w, h, (.10, .38, .90, .68))] = cream; image[(np.abs(v - .25) < .022) & (np.abs(u - .5) < .36)] = cream; image[(np.abs(v - .78) < .03) & (np.abs(u - .13) < .06)] = (.80, .81, .80); return image
+    if name.startswith('sign_'):
+        image = np.ones((h, w, 3)) * (.13, .20, .30); image[(np.abs(u - .5) > .475) | (np.abs(v - .5) > .42)] = (.86, .84, .78); image[lettering(LETTERS[name], w, h, (.10, .26, .90, .74))] = (.93, .91, .85); return image
+    if name == 'clock':
+        d = np.hypot(u - .5, v - .5); image = np.ones((h, w, 3)) * (.93, .92, .87); a = np.arctan2(u - .5, v - .5); image[(d > .34) & (d < .42) & (np.abs((a / math.tau * 12) % 1 - .5) > .36)] = .12; image[d > .44] = (.16, .17, .18); image[(np.abs((u - .5) * .87 + (v - .5) * .5) < .02) & (d < .30) & (u > .5)] = .10; image[(np.abs(u - .5) < .025) & (v < .5) & (v > .27)] = .10; return image
+    if name == 'poster':
+        image = np.ones((h, w, 3)) * (.90, .88, .80); image[(np.abs(u - .5) > .46) | (np.abs(v - .5) > .47)] = (.25, .27, .27); image[(np.abs(v - .86) < .05) & (np.abs(u - .5) < .36)] = (.62, .20, .15); image[(v < .74) & (v > .10) & (v * 13 % 1 < .42) & (np.abs(u - .5) < .38) & (u * 4.2 % 1 > .10)] = (.36, .36, .36); return image
     if name == 'grille':
         image = np.ones((h, w, 3)) * (.07, .07, .075); image[(u * 7 % 1 < .36)] = (.70, .71, .70); image[(np.abs(u - .5) > .44) | (np.abs(v - .5) > .45) | (np.abs(v - .5) < .025)] = (.80, .81, .80); return image
     if name == 'headlamp':
@@ -184,7 +190,7 @@ class Arch(Part):
 
     def strip(self, corners, tex, u=(0, 1), rise=None, moves=None):
         """Quad a, b, c, d with U along ab in metres; split upwards so each strip height covers its natural rise."""
-        a, b, c, d = (Vector(p) for p in corners); low, high = self.kit.sheet.row(tex); metres = (d - a).length; rise = rise or (SKINS[tex][2] if tex in SKINS else metres); n = max(1, round(metres / rise)) if not self.lod else max(1, round(metres / rise / 2)); full = metres / rise / n; full = min(1, full) if n == 1 else 1
+        a, b, c, d = (Vector(p) for p in corners); low, high = self.kit.sheet.row(tex); metres = (d - a).length; rise = rise or (SKINS[tex][2] if tex in SKINS else metres); n = max(1, round(metres / rise)) if not self.lod or self.kit.same else max(1, round(metres / rise / 2)); full = metres / rise / n; full = min(1, full) if n == 1 else 1
         for k in range(n):
             f, g = k / n, (k + 1) / n; q = [a.lerp(d, f), b.lerp(c, f), b.lerp(c, g), a.lerp(d, g)]; top = low + (high - low) * full; self.add(q, [(u[0], low), (u[1], low), (u[1], top), (u[0], top)], moves)
 
@@ -194,7 +200,7 @@ class Arch(Part):
 
     def tri(self, a, b, c, tex, z0=0):
         """Gable triangle a, b (base) and c (apex): U in metres, V from the strip, cut into strips of its rise."""
-        a, b, c = Vector(a), Vector(b), Vector(c); low, high = self.kit.sheet.row(tex); rise = SKINS[tex][2]; h = c.z - a.z; n = max(1, round(h / rise)) if not self.lod else 1; L = (b - a).length; foot = (c - a).dot((b - a).normalized())
+        a, b, c = Vector(a), Vector(b), Vector(c); low, high = self.kit.sheet.row(tex); rise = SKINS[tex][2]; h = c.z - a.z; n = max(1, round(h / rise)) if not self.lod or self.kit.same else 1; L = (b - a).length; foot = (c - a).dot((b - a).normalized())
         for k in range(n):
             f, g = k / n, (k + 1) / n; p, q, r, s = a.lerp(c, f), b.lerp(c, f), b.lerp(c, g), a.lerp(c, g); at = lambda t, side: ((foot * t if side == 0 else L + (foot - L) * t) / REPEAT); top = high if n > 1 else low + (high - low) * min(1, h / rise)
             if k == n - 1: self.add([p, q, c], [(at(f, 0), low), (at(f, 1), low), (foot / REPEAT, top)])
@@ -360,10 +366,10 @@ def tex_cap(kit, tex): return ('logend' if 'logend' in kit.sheet.slots else 'tim
 
 
 class ArchKit(Kit):
-    def __init__(self, lod, glass=False, clip=False): super().__init__(); self.lod = lod; self.sheet = None; self.size, self.compact = 384, False; self.panes = [] if glass else None; self.clip = clip; self.base = Arch(self, STILL)
+    def __init__(self, lod, glass=False, clip=False): super().__init__(); self.lod = lod; self.sheet = None; self.size, self.compact, self.same = 384, False, False; self.panes = [] if glass else None; self.clip = clip; self.base = Arch(self, STILL)
 
     def use(self, skins, cells=(), plain=(), facade=0):
-        need = ['stonecap', 'dark', 'trim']; self.sheet = Sheet(skins, cells, list(dict.fromkeys([*plain, *need])), facade, self.size, self.compact, bool(self.lod)); return self.base
+        need = ['stonecap', 'dark', 'trim']; self.sheet = Sheet(skins, cells, list(dict.fromkeys([*plain, *need])), facade, self.size, self.compact, bool(self.lod) and not self.same); return self.base
 
     def region(self, name): return self.sheet.region(name)
 
