@@ -20,6 +20,8 @@ export interface TrafficWorld {
   /** Height of the ground; the street surface lies a little above it. */
   readonly groundAt?:(x:number,z:number)=>number;
   readonly rails?:readonly (readonly PathPoint[])[];
+  /** Phase of each town as it is drawn; the state decides where a town is missing. */
+  readonly phases?:Readonly<Record<string,1|2|3|4>>|undefined;
 }
 /** Streets lie this far above the terrain (rendering/town/roads-mesh.ts). */
 export const STREET_LIFT_M=.16;
@@ -53,7 +55,7 @@ export function streetHeight(groundAt:(x:number,z:number)=>number,crossings:read
 /** The planner's input for one town. */
 export function townTrafficInput(world:TrafficWorld,townId:string):TrafficTownInput|null {
   const {state}=world,index=state.towns.findIndex(town=>town.id===townId),town=state.towns[index];if(!town)return null;
-  const region=roadRegion(state.world.biomeId,world.southwest),year=world.year??currentYear(state),phaseOf=(id:string,population:number)=>(state.operations?.townDevelopment as Record<string,{phase:1|2|3|4}>|undefined)?.[id]?.phase??townPhaseFor(population);
+  const region=roadRegion(state.world.biomeId,world.southwest),year=world.year??currentYear(state),phaseOf=(id:string,population:number)=>world.phases?.[id]??(state.operations?.townDevelopment as Record<string,{phase:1|2|3|4}>|undefined)?.[id]?.phase??townPhaseFor(population);
   const rails=world.rails??trafficRails(state),crossings=state.operations?.network?.crossings??[],groundAt=world.groundAt;
   const near=(p:{x:number;z:number})=>Math.hypot(p.x-town.position.x,p.z-town.position.z)<1600;
   return {townId,seed:state.world.seed,year,phase:phaseOf(town.id,town.population),region,farm:isFarmTown(region,index),leftHand:region==='tyne',density:world.density,
@@ -62,7 +64,7 @@ export function townTrafficInput(world:TrafficWorld,townId:string):TrafficTownIn
     ...(groundAt?{heightAt:streetHeight(groundAt,crossings.filter(crossing=>near(crossing.position)),rails)}:{})};
 }
 /** Changes when the plan of a town has to be made again: a new year or phase. Streets and railway are compared by the caller. */
-export function trafficKey(world:Pick<TrafficWorld,'state'|'year'|'density'>,townId:string):string {
+export function trafficKey(world:Pick<TrafficWorld,'state'|'year'|'density'|'phases'>,townId:string):string {
   const {state}=world,year=world.year??currentYear(state);
-  return `${townId}|${year}|${world.density}|${state.towns.map(town=>state.operations?.townDevelopment?.[town.id]?.phase??townPhaseFor(town.population)).join('')}|${state.operations?.network?.crossings.length??0}`;
+  return `${townId}|${year}|${world.density}|${state.towns.map(town=>world.phases?.[town.id]??state.operations?.townDevelopment?.[town.id]?.phase??townPhaseFor(town.population)).join('')}|${state.operations?.network?.crossings.length??0}`;
 }

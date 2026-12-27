@@ -51,6 +51,7 @@ import {sunOffsetFor} from './realism/atmosphere.js';
 import {createWaterMaterial} from './realism/water-material.js';
 import {WorksRenderer,type WorksDiagnostics} from './works/works-renderer.js';
 import {TownScene} from './town/town-scene.js';
+import {TrafficRenderer} from './traffic/traffic-renderer.js';
 import {SiteLibrary} from './town/sites.js';
 import type {FastForwardOptions} from './town/town-state.js';
 import {townPlotPlan} from './town/plots.js';
@@ -158,6 +159,8 @@ export class FjordRenderer implements WorldRenderer {
   private readonly works:WorksRenderer;
   /** Houses, construction sites and town growth; see town/town-scene.ts. */
   private readonly town:TownScene;
+  /** Street vehicles and trams, scenery only; see traffic/traffic-renderer.ts. */
+  private readonly traffic:TrafficRenderer;
   constructor(private readonly canvas:HTMLCanvasElement,terrain:GridTerrain,state:GameState,private readonly content:CampaignContent,sharedRenderer?:THREE.WebGLRenderer,quality:GraphicsQuality=graphicsPresets[defaultGraphicsPreset],private readonly packs:PackLibrary=new PackLibrary()) {
     this.terrain=terrain;this.profile=content.presentation.biome;this.modelState=state;this.geometry=compileGraph(state.railway);this.railwayRevision=state.railway.revision;this.terrainRevision=state.operations.terrain.revision;this.railwaySignature=railwayKey(state);this.electrificationSignature=this.electrificationKey(state);
     this.ownsRenderer=sharedRenderer===undefined;this.renderer=sharedRenderer??createWebGLRenderer(canvas);configureWebGLRenderer(this.renderer);
@@ -168,6 +171,7 @@ export class FjordRenderer implements WorldRenderer {
     this.realism=timed('scene: realism pipeline',()=>new RealismPipeline({renderer:this.renderer,scene:this.scene,camera:this.camera,sun:this.sun,terrain,profile:this.profile,content,landscape:()=>this.landscape,water:()=>this.water,controlsTarget:()=>this.controls.target},quality));
     const scenery=content.presentation.proceduralScenery;this.works=timed('scene: works plan',()=>new WorksRenderer({scene:this.scene,camera:this.camera,terrain,shared:this.realism.shared,region:scenery==='norway-fallback'?'norway':scenery==='rhine'||scenery==='tyne'?scenery:null,assetLevels:this.assetLevels,controlsTarget:()=>this.controls.target,groundColor:this.profile.palette.lowland,soilColor:this.profile.surface?.soil??'#6b6150'}));
     this.town=timed('scene: town plots',()=>new TownScene({terrain,scene:this.scene,camera:this.camera,southwest:content.presentation.proceduralScenery==='southwest-study',time:this.realism.shared.uniforms.rfTime,instanced:(id,lod,capacity)=>this.assetLevels.get(id)?.[lod]?this.instancedAsset(id,lod,Array.from({length:capacity},()=>new THREE.Matrix4())):null,hasAsset:id=>this.assetLevels.has(id),doors:()=>this.buildingAccess,assetHeight:id=>this.assets.find(asset=>asset.name===id&&asset.lod===0)?.sizeM[1]??9,skip:plot=>this.works.replaces(plot),workGrounds:()=>this.works.groundPlots()},state));
+    this.traffic=new TrafficRenderer({scene:this.scene,camera:this.camera,terrain,shared:this.realism.shared,assetLevels:this.assetLevels,controlsTarget:()=>this.controls.target,southwest:content.presentation.proceduralScenery==='southwest-study',tracks:()=>this.geometry});
     this.landscape=timed('scene: terrain mesh',()=>terrainMesh(terrain,this.profile,this.realism.shared));this.terrainSurfaceMaterial=this.landscape.material as THREE.Material;this.scene.add(this.landscape);
     this.water=timed('scene: water',()=>this.createWater());this.water.visible=terrain.waterLevelM!==null;this.scene.add(this.water);
     this.shoreContact=timed('scene: water',()=>this.createShoreContact());this.scene.add(this.shoreContact);
@@ -279,7 +283,7 @@ export class FjordRenderer implements WorldRenderer {
     group.add(createVillageRoads(this.terrain,this.settlementPaths.paths.map(path=>({points:path.points,width:path.width,surface:streetSurface(year,southwest,!southwest&&path.townId===state.towns[1]?.id,path.kind==='street')})),southwest,{year}));
     const oldCourts=group.getObjectByName('station-forecourts');if(oldCourts){group.remove(oldCourts);disposeObject(oldCourts);}const courts=new THREE.Group();courts.name='station-forecourts';for(const court of this.settlementPaths.forecourts)courts.add(createStationForecourt(court,this.terrain));group.add(courts);
     group.userData.roadEra=streetEra(currentYear(state));group.userData.roadTerrainRevision=state.operations.terrain.revision;
-    this.realism.worldChanged(state,this.settlementPaths);
+    this.realism.worldChanged(state,this.settlementPaths);this.traffic.setWorld(this.town.effective(state),layout.access,layout.accessPlots);
   }
   /** Every plot of the town plan, reserve plots for later growth included, and its fixtures: ground a works site must leave free. */
   private townObstacles(state:Readonly<GameState>) {
@@ -596,6 +600,7 @@ export class FjordRenderer implements WorldRenderer {
     if(!this.planningGesture)this.controls.update();this.sun.target.position.copy(this.controls.target);this.sun.position.copy(this.controls.target).add(this.sunOffset);this.updateSceneryLod();this.updateSouthwestLod();this.town.updateLod();
     const visualTimeS=this.realism.advanceClock(current.tick*.05);
     this.works.update(previous,current,alpha);if(this.works.needsRebuild&&this.assetLevels.size>0)this.replaceAuthoredScenery(current);
+    this.traffic.update(previous,current,alpha);
     this.water.material.uniforms.time!.value=visualTimeS;
     this.waterfall.material.uniforms.time!.value=visualTimeS;
     if(this.stressTrains){const dummy=new THREE.Object3D(),track=[...this.geometry.values()][1]!;for(let i=0;i<99;i++){const s=(i*11+current.tick*.9)%track.lengthM,p=sampleDistance(track,s),q=sampleDistance(track,Math.min(track.lengthM,s+1));dummy.position.set(p.x,p.y+1.6,p.z);dummy.rotation.y=Math.atan2(q.x-p.x,q.z-p.z);dummy.updateMatrix();this.stressTrains.setMatrixAt(i,dummy.matrix);}this.stressTrains.instanceMatrix.needsUpdate=true;}
@@ -648,7 +653,7 @@ export class FjordRenderer implements WorldRenderer {
   townReport():Record<string,unknown> {return this.town.report();}
   /** Test probe: draw the towns as they would be `days` later (real rules, every town served). Nothing is saved. */
   townFastForward(options:Partial<FastForwardOptions>):Record<string,unknown> {this.town.setFastForward(options);if(this.buildings.userData.town&&this.town.changed(this.modelState))this.growTowns(this.modelState);return this.town.report();}
-  dispose():void {window.removeEventListener('resize',this.onResize);window.removeEventListener('keydown',this.keyDown);window.removeEventListener('keyup',this.keyUp);window.removeEventListener('blur',this.clearKeys);this.controls.removeEventListener('start',this.controlStart);this.controls.dispose();if(this.terrainBlockoutMaterial){setTerrainMaterial(this.landscape,this.terrainSurfaceMaterial);this.terrainBlockoutMaterial.dispose();this.terrainBlockoutMaterial=null;}this.works.dispose();this.realism.dispose();this.tunnelView.dispose();this.town.dispose();disposeObject(this.scene);if(this.ownsRenderer){this.renderer.dispose();this.renderer.forceContextLoss();}}
+  dispose():void {window.removeEventListener('resize',this.onResize);window.removeEventListener('keydown',this.keyDown);window.removeEventListener('keyup',this.keyUp);window.removeEventListener('blur',this.clearKeys);this.controls.removeEventListener('start',this.controlStart);this.controls.dispose();if(this.terrainBlockoutMaterial){setTerrainMaterial(this.landscape,this.terrainSurfaceMaterial);this.terrainBlockoutMaterial.dispose();this.terrainBlockoutMaterial=null;}this.works.dispose();this.traffic.dispose();this.realism.dispose();this.tunnelView.dispose();this.town.dispose();disposeObject(this.scene);if(this.ownsRenderer){this.renderer.dispose();this.renderer.forceContextLoss();}}
 }
 export class CampaignRenderHost {
   readonly renderer:THREE.WebGLRenderer;
