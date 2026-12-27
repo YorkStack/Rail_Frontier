@@ -1,5 +1,9 @@
-/** Ad hoc A/B of experiment switches (globalThis.__rfExp, read by the code under test) in one view.
- * Usage: npx tsx tools/perf/experiment.ts <baseUrl> <viewId> <dpr> '<json exp A>' '<json exp B>' ... */
+/** Ad hoc A/B in one view: each variant is measured between two baseline measurements (preset high) and repeated when those
+ * disagree by more than 12 %, because the GPU of the reference machine changes speed.
+ * A variant is JSON. `gfx` is a preset name or single techniques, for example '{"gfx":"low"}' or '{"gfx":{"reflection":"off"}}'.
+ * Any other key is written to `globalThis.__rfExp` for code under test to read while an experiment is in the source
+ * (the stabilization read postSamples, reflSamples and similar there; none of those switches is in the code now).
+ * Usage: npx tsx tools/perf/experiment.ts <baseUrl> <viewId> <devicePixelRatio> '<variant>' ['<variant>' ...] */
 import {chromium} from '@playwright/test';
 import {perfViews} from '../../tests/browser/support/perf-views.js';
 const [baseUrl,viewId,dpr,...variants]=process.argv.slice(2);const view=perfViews.find(item=>item.id===viewId)!;
