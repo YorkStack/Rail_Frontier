@@ -263,7 +263,7 @@ export function planWorks(world:WorksWorld):WorksPlan {
       // On a shelving beach the quay reaches further out, until a ship floats at its berth.
       const berth=anchors.berth_1?turned(yaw,anchors.berth_1[0],anchors.berth_1[2]):null,shallow=berth?Math.max(0,1.2-depth(x+berth.x,z+berth.z)):0;
       // The land side should meet the deck: a track or a cart reaches a quay at its own height, not up a ladder.
-      const cost=(bank.distanceM-shores[0]!.distanceM)*.03+dry*4+buried*4+shallow*5+further*.15+gap*.8;if(cost<60&&(!best||cost<best.cost-1e-9))best={x,y,z,yaw,deckY,cost};
+      const cost=(bank.distanceM-shores[0]!.distanceM)*.03+dry*4+buried*4+shallow*5+further*.15+gap*(axis==='+x'?3:.8);if(cost<60&&(!best||cost<best.cost-1e-9))best={x,y,z,yaw,deckY,cost};
     }
     if(!best)return false;
     const origin={x:best.x,y:best.y,z:best.z,yaw:best.yaw};coverRect(best.x,best.deckY,best.z,best.yaw,halfX,halfZ);

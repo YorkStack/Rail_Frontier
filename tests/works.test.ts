@@ -18,6 +18,8 @@ import {coveredByWorks,isLegacyIndustryPlot,planWorks,WATER_SURFACE_M,type Works
 import {FLOOR_BURY_M,SITE_RADIUS_M,SITE_SLACK_M,SITE_WIDE_RADIUS_M,SKIRT_REACH_M,fitFootprint,seatHeight,siteCandidates,turned} from '../src/rendering/works/works-siting.js';
 import {BROOK_LIFT_M,BROOK_LIMITS,CULVERT_WATER_M,MILL_RACE_AT,POND_RIM_M,TAILRACE_WATER_M,deriveHeadwater,deriveTailwater,millRaceJoint,type BrookWorld} from '../src/rendering/works/brook.js';
 import {TRACK_CLEARANCE_M} from '../src/rendering/realism/blocked-ground.js';
+import {buildWorksGround,brookWidth} from '../src/rendering/works/works-ground.js';
+import type {RealismShared} from '../src/rendering/realism/shared.js';
 import {compileGraph} from '../src/rail/graph.js';
 import {fillBucket,workFill,workSignature,workStatus} from '../src/rendering/works/works-state.js';
 import {WORK_RAMP_S,WORK_STATE_S,WorkInstances,hasWorkMotion,patchWorkFragment,patchWorkVertex,workLocalTime,type WorkUniforms} from '../src/rendering/works/work-motion.js';
@@ -288,6 +290,27 @@ test('the water mill is built only where a brook reaches it; without water the s
   const dry=planWorks(millWorld(new Heightfield(81,81,25,new Float64Array(81*81).fill(12),null)));
   assert.deepEqual(dry.brooks,[]);assert.ok(dry.instances.some(item=>item.model==='norway-sawmill-1900-2')&&!dry.instances.some(item=>item.model==='norway-sawmill-1900-1'||item.model==='norway-mill-race-1900'));
   assert.equal(dry.instances.filter(item=>item.model==='shared-forestry-log-pile').length,1);assert.deepEqual(dry.skipped,[]);
+});
+
+test('the worn ground and the brook follow the terrain: no table, no raised edge, water never under the ground',()=>{
+  const plan=planWorks(millWorld(valley)),height=(x:number,z:number)=>valley.sample(Math.max(0,Math.min(valley.widthM,x)),Math.max(0,Math.min(valley.depthM,z))).elevationM;
+  const uniforms:WorkUniforms={rfWorkTime:{value:0},rfWorkMotion:{value:1},rfWorkGlow:{value:1}},shared={uniforms:{rfSunColor:{value:new THREE.Color(1,1,1)}}} as unknown as RealismShared;
+  const {decal,water}=buildWorksGround(plan.grounds,plan.brooks,valley,{ground:'#6f7f45',soil:'#6b6150'},shared,uniforms);assert.ok(decal&&water);
+  // Every vertex of the decal lies a hand above the ground under it, wherever the ground goes; its rim is transparent.
+  const position=decal.geometry.getAttribute('position'),colour=decal.geometry.getAttribute('color');let lowest=Infinity,highest=-Infinity,opaque=0;
+  for(let i=0;i<position.count;i++){const lift=position.getY(i)-height(position.getX(i),position.getZ(i));assert.ok(Math.abs(lift-.09)<1e-4,`decal vertex ${lift} m over the ground`);lowest=Math.min(lowest,position.getY(i));highest=Math.max(highest,position.getY(i));if(colour.getW(i)>.5)opaque++;assert.ok(colour.getW(i)>=0&&colour.getW(i)<=1);}
+  assert.ok(highest-lowest>3,'the decal climbs the hill with the brook; a levelled yard would not');assert.ok(opaque>50&&opaque<position.count);
+  assert.ok((decal.material as THREE.Material).transparent&&!(decal.material as THREE.Material).depthWrite&&!decal.castShadow);
+  // Water: on the ground it lies its lift above it, in the launder above that, and nowhere below.
+  const wet=water.geometry.getAttribute('position'),flow=water.geometry.getAttribute('aFlow');let timber=0,pond=0;
+  for(let i=0;i<wet.count;i++){for(const value of [wet.getX(i),wet.getY(i),wet.getZ(i),flow.getX(i),flow.getY(i),flow.getW(i)])assert.ok(Number.isFinite(value));if(flow.getZ(i)===1)timber++;else if(flow.getZ(i)===2)pond++;}
+  const brook=plan.brooks[0]!,raised=brook.head.filter(point=>point.raisedM).length;assert.equal(timber>0,raised>0,'timber only where the water crosses air');assert.equal(pond>0,brook.pond!==null);
+  for(const point of [...brook.head,...brook.tail.slice(1,-1)])assert.ok(point.y>=height(point.x,point.z)+BROOK_LIFT_M-1e-9);
+  for(const along of [0,7,40,133,290])assert.ok(brookWidth(along)>=1.3&&brookWidth(along)<=2.3);
+  const triangles=(decal.geometry.getIndex()!.count+water.geometry.getIndex()!.count)/3;assert.ok(triangles<12_000,`${triangles} triangles for ground and brook`);
+  // Without a brook there is no water mesh, and without sites nothing at all.
+  const dry=buildWorksGround(plan.grounds,[],valley,{ground:'#6f7f45',soil:'#6b6150'},shared,uniforms);assert.ok(dry.decal&&dry.water===null);assert.deepEqual(buildWorksGround([],[],valley,{ground:'#6f7f45',soil:'#6b6150'},shared,uniforms),{decal:null,water:null});
+  for(const mesh of [decal,water,dry.decal]){mesh.geometry.dispose();(mesh.material as THREE.Material).dispose();}
 });
 
 test('every industry with a model finds its ground in the three shipped regions',async()=>{

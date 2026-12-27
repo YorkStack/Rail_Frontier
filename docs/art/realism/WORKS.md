@@ -4,15 +4,15 @@ Slices D0 and I1a of `docs/studio/NETWORK_AND_INDUSTRY_DESIGN.md`. Code in `src/
 
 ## What is drawn
 
-A site is drawn only for an industry that exists in the simulation. The older stand-in buildings (`norway-sawmill`, `norway-timber-yard`, `norway-boathouse`, `norway-barn`, `norway-stabbur` at industries; `mine`, `factory`, `warehouse`, `crates`, `crane` of Rhine and Tyne) are left out wherever the catalogue has a model. They stay where it has none.
+A site is drawn only for an industry that exists in the simulation. The older stand-in buildings are left out wherever the catalogue has a model, and they stay where it has none. Eight of them are never drawn any more and have left their packs: `norway-sawmill`, `norway-timber-yard`, `norway-boathouse`, `norway-barn`, `norway-stabbur`, `rhine-mine`, `rhine-factory`, `tyne-factory` (`retiredStandIns` in `works-catalogue.ts`). The town plan still lists them, because its order is part of every saved town. `tyne-mine` stays for the Tyne iron mine; warehouses, crates and cranes stay for the oil terminals.
 
 | Region | Industry | Models | Moves while producing |
 |---|---|---|---|
 | Norway | Forest | `norway-forestry-1900-1`, two log piles, three stump fields, two fellers, a horse team, two men at the cabin | cabin smoke; log piles follow the timber in store |
-| Norway | Sawmill | `norway-sawmill-1900-1` (`-2` from level 2), three lumber stacks, a log pile, labourer and porter | water wheel, flume, saw frame, chimney smoke; stacks follow lumber, the pile follows timber |
+| Norway | Sawmill | `norway-sawmill-1900-1` with `norway-mill-race-1900` and a brook where water reaches it, else `norway-sawmill-1900-2` (also from level 2); three lumber stacks, a log pile, labourer and porter | water wheel, flume and tailrace water, saw frame, chimney smoke; stacks follow lumber, the pile follows timber; the brook flows |
 | Rhine, Tyne | Brickworks | `shared-brickworks-1900-1`, two men | conveyor, wagon, chimney smoke; its own brick piles follow the store |
 | Rhine | Iron mine | `rhine-mine-1900-1`, two ore heaps, two men | wagon, conveyor, smoke |
-| Rhine, Tyne | Steelworks | `shared-steelworks-1900-1`, a coal and two ore heaps, two men | skip, wagon, three furnace glows, three smoke plumes, steam |
+| Rhine, Tyne | Steelworks | `shared-steelworks-1900-1`, beside it `shared-steel-rolling-mill-1900` on its own ground, a coal and two ore heaps, two men | skip, wagon, furnace glow, red-hot bars on the roller table, six smoke plumes, steam |
 | Rhine | Coal wharf | goods shed, three coal heaps, yard crane and porter at the industry; quay with harbour crane and three men at the river | cranes, steam, quay door |
 | Rhine | Export harbour | goods shed, yard crane and porter at the industry; quay with two harbour cranes at the river | cranes, steam, quay door |
 | Tyne | Colliery | `tyne-colliery-1900-1`, two coal heaps, two men | both headframe wheels, conveyor, wagon, chimney smoke, steam |
@@ -84,30 +84,63 @@ Furnaces glow with their own texture colour, scaled by `rfWindowGlow` and the bl
 
 ## Placement
 
-`works-placement.ts` is pure and deterministic.
+`works-placement.ts`, `works-siting.ts` and `brook.ts` are pure and deterministic. They read the terrain and the railway and change neither. Nothing is saved.
 
-A land site gets a levelled yard near the industry. The search tries positions up to 160 m away and sixteen headings, and weighs height difference, distance, turning away from the nearest track (or the town while there is no track), and a rail side dug into the hill. The yard keeps 6 m from the formation, 34 m from a station and clear of house plots. Up to 3 m of height difference it sits on the highest ground and is banked all round. On steeper ground it is cut in: half of the rest is fill, half disappears into the hill.
+### No levelled yard
 
-A shore group goes to the nearest bank of open water, first within 360 m, then up to 4.5 km. Water counts as open when it reaches 130 m out from the bank and 55 m to both sides. The height model leaves puddles in flat country, and the Tyne export harbour sits beside two of them; a ship in a puddle looks absurd, so the quay goes to the coast. On a shelving beach the quay reaches up to 17 m further out until a ship floats at its berth.
+Every works model carries its own foundation: walls, posts and plinths reach 1.8 m below the floor. A building therefore stands on natural ground. The rules:
 
-Trees, bushes and rocks are left out of the yards. The yards enter the plot list that grass, animals and village paths avoid.
+1. Candidates are the industry's position and a 20 m grid within 160 m of it, each at sixteen headings. The first heading points the rail side (+z) at the nearest track, or at the town while there is no track.
+2. A candidate is within tolerance when the ground under the footprint differs by no more than 1.65 m (the skirt less a hand), falls toward the rail side by no more than the model's slope from the audit table, and across by half of that. 0.3 m beyond counts as within.
+3. Among those the cheapest wins: 80 m of distance, a turn of 55° away from the railway and 2 m of relief weigh the same. A rail side that looks uphill costs extra.
+4. The floor lies at most 0.12 m below the highest ground under the footprint and never more than 1.65 m above the lowest. So nothing floats, and nothing is buried while the tolerance holds.
+5. Where no spot within 160 m is within tolerance, the search goes on to 320 m. Where that fails too, the flattest spot is taken and the plan says so (`withinTolerance: false`, `buriedM`).
+6. A second building of a site (the rolling mill) is seated on its own: beside the first with the fronts in line where the ground allows, otherwise on the nearest ground that takes it within 90 m, parallel to the first. On a slope the site steps down.
+7. Piles, cranes, stumps and men stand singly at the height of the ground under them. A man stands at floor height only where his empty lies on a floor or platform of the model; the renderer checks that against the mesh.
+8. The site keeps 6 m from the formation, 34 m from a station, and clear of house plots, water and brooks.
+
+The renderer lays a worn patch over each footprint and a little beyond it on the rail side. It is a decal 9 cm above the terrain, sampled every 3 m, with an uneven outline that fades into the grass. It has no edge and no height of its own.
+
+### Water for the water mill
+
+`norway-sawmill-1900-1` is built only where water can reach it. The search above gets three more conditions for it:
+
+- `norway-mill-race-1900` stands at (8.75, 0, −21.2) of the mill with the same heading, so its `stream_out` is the mill's `stream_in`. Its banks must reach the ground and its pond must not be buried.
+- The floor height follows the water: the brook should arrive at the culvert (3.95 m above the floor, 30 m behind the mill) on the ground. The hill must lie behind the mill.
+- The tailrace hands its water to ground that lies at or below it.
+
+The brook itself comes from the terrain. From the culvert the course climbs by steepest ascent in 4 m steps, up to 280 m, until the ground stops rising or something stands in the way; read from the top, that is the headwater. Where the ground at the culvert lies below its water, the brook leaves the ground further up and crosses the last metres (at most 32 m long and 2.6 m high) in a timber launder on trestles. From the tailrace the course follows the steepest descent until it meets open water. Where the ground lies flat first, or a railway or a house is near, it ends in a pond 4 to 9 m across, level with the brook. A brook never enters the clearance of a track; there is no culvert piece for that.
+
+If no candidate gives a headwater of at least 40 m with 1.5 m of fall and a tailwater, the steam mill `norway-sawmill-1900-2` is built instead, whatever the level.
+
+At Sundvik the mill stands 28 m from the industry's position at the foot of the eastern hillside. The brook rises 280 m up the hill at 108 m, reaches the pond of the race at 33.4 m, and its tailwater runs 30 m onto the village terrace into a pond. The terrace is a bowl in the height model, so no course leads on to the fjord.
+
+The water is one mesh with a small shader of its own: a ribbon 1.5 to 2.1 m wide on the ground, 14 cm above it, lighter and broken where the course is steep, with wet gravel banks in the decal. It flows with the work clock and stands still on the low tier. The wheel, flume and tailrace of the models run with the mill; the water mill exists only together with its brook, so a turning wheel is always a fed one.
+
+### Harbours
+
+A shore group goes to the nearest bank of open water, first within 360 m, then up to 4.5 km. Water counts as open when it reaches 130 m out from the bank and 55 m to both sides. The height model leaves puddles in flat country, and the Tyne export harbour sits beside two of them; a ship in a puddle looks absurd, so the quay goes to the coast. On a shelving beach the quay reaches up to 17 m further out until a ship floats at its berth. The `waterline` empty lies at the local water level. Land that lies well below the deck costs extra, so a quay or staith prefers a bank of its own height. The harbour cranes stand on `crane_1` and `crane_2`, which the audit lowered onto the quay rails.
+
+Trees, bushes and rocks are left off the ground of the works and off the brook. That ground enters the plot list that grass, animals and village paths avoid.
 
 ## Sharing the ground with the towns
 
 Houses, construction sites and fixtures are drawn by `TownScene` (`src/rendering/town/`), industries by this module. They meet in four places:
 
-1. `FjordRenderer.replaceAuthoredScenery` plans the works first. The obstacles are every plot of `townPlotPlan`, reserve plots for later growth included, and its fixtures. A yard therefore never takes ground a town will build on.
+1. `FjordRenderer.replaceAuthoredScenery` plans the works first. The obstacles are every plot of `townPlotPlan`, reserve plots for later growth included, and its fixtures. A works site and its brook therefore never take ground a town will build on.
 2. `TownScene` asks its host `skip(plot)` before it draws a fixture. The host answers with `works.replaces(plot)`, which is true for the industry stand-ins of the plot plan where the catalogue draws the industry.
-3. `TownScene` passes `yards()` to `planTownLayout`. The road planner takes each yard as an obstacle, and the yards join `roadPlots`, the list that grass, animals and shadow stand-ins read.
+3. `TownScene` passes `workGrounds()` to `planTownLayout`. These are circles over the footprints, the quays and the course of the brook. The road planner takes each as an obstacle, and they join `roadPlots`, the list that grass, animals and shadow stand-ins read. Nothing is levelled there; the name says what it is.
 4. The works are built once per scenery rebuild, after the streets exist. A town that grows goes through `growTowns`, which touches neither plan nor meshes of the works. A scenery rebuild (new track, new era) keeps the local time, running flag and state of every instance, so wheels do not restart.
 
 The construction-site cranes of the town keep their own shader hook (`animate` in `town/sites.ts`). Its program key (`town-sites-…`) and its names (`aPivot`, `rfSite…`) do not meet those of the works hook (`rf-work-motion-v1-…`, `_rf_…`, `rfWork…`), and the works hook chains whatever hook a material already has; a unit test patches a shader with both.
 
 ## Cost
 
-One instanced draw per model and level, one merged mesh for all yards, one batch for smoke. Each level of a model is culled by the instances it shows. Props are shown to 450 m, figures to 220 m; buildings switch level at 300 m with 15 % hysteresis.
+One instanced draw per model and level, one decal for the worn ground of all sites, one mesh for the brooks, one batch for smoke. Each level of a model is culled by the instances it shows. Props are shown to 450 m, figures to 220 m; buildings switch level at 300 m with 15 % hysteresis.
 
 Smoke: 8 puffs per chimney, at most 96 instances on high and 48 on medium, none on low. A puff has no state; its age is `fract(rfWorkTime / life + seed)`. An emitter carries the clock window in which puffs are born, so a chimney that stops lets its last smoke drift away.
+
+The table below was measured before the works moved onto natural ground (levelled yard, no brook, no rolling mill). The decal replaces the yard mesh one for one; the brook, the mill race and the rolling mill add one call each where they are in view. New numbers follow with the browser run.
 
 Measured on the test build at 1440 × 900, graphics high, every site forced to run. "Works" is the difference between the frame with and without this module.
 
@@ -150,9 +183,12 @@ In `docs/art/realism/works/`:
 
 ## Known limits
 
-- The Rhine steelworks stands on a 13 % slope. Its yard is banked about 12 m on the valley side and cut as deep into the hill. Only siting by slope (design C.5) cures that.
-- A yard is drawn on top of the terrain; the terrain is not cut. On the cut side the ground covers the back of the building.
-- The work clock rests while the game is paused, so nothing at the works moves during the paused building phase. Water and clouds do, because they use the wall clock.
+- The Rhine steelworks has no ground it can stand on. The valley side falls at 13 %, and the only level ground within 320 m is the town. The furnace (59 × 46 m) is seated on the flattest free spot, 313 m from the industry's position, over 6.2 m of relief: the skirt reaches the ground on the valley side, and on the hill side the ground rises 4.4 m against the rear wall. That is less than half of the old 12 m bank, and it is not a cure. A cure needs a terrace in the height model or an industry position on level ground; both belong to content, not to rendering.
+- The Tyne rolling mill finds no level ground in line with its furnace and stands 7 m lower beside it, with 0.7 m of ground against its uphill wall.
+- The Tyne staith stands on a flat coast. Its deck is 6 m above the land at its landward end, so no track could enter it at deck height without an approach trestle. There is no such model and no such track yet.
+- A brook is water lying on the ground. It has no bed cut into the terrain, casts and receives no shadow, and is not mirrored. Seen from very low it is a ribbon 14 cm above the grass.
+- The brook of Sundvik ends in a pond on the village terrace because the height model drains the terrace toward its middle.
+- A site may now stand up to 320 m from the label of its industry.
+- The work clock rests while the game is paused, so nothing at the works moves during the paused building phase, the brook included. Water and clouds do, because they use the wall clock.
 - At 8× speed the works run at twice real time, as the design asks.
 - Felling coupes, fields, the falling tree and moving ships (design C.6, H.5) are not built.
-- For the artist: two models carry `smoke_origin_1` beside the chimney in mid air: `norway-sawmill-1900-1` (9 m off) and `shared-steelworks-1900-1` (about 10 m off). The renderer moves such an emitter to the nearest high point of the mesh; the models should be corrected (move the empty onto the chimney top: about (-3.5, 12.9, 1.0) in the sawmill, about (-18, 33.1, 9) in the steelworks, runtime axes). The snap stays as a fallback.
