@@ -140,29 +140,22 @@ One instanced draw per model and level, one decal for the worn ground of all sit
 
 Smoke: 8 puffs per chimney, at most 96 instances on high and 48 on medium, none on low. A puff has no state; its age is `fract(rfWorkTime / life + seed)`. An emitter carries the clock window in which puffs are born, so a chimney that stops lets its last smoke drift away.
 
-The table below was measured before the works moved onto natural ground (levelled yard, no brook, no rolling mill). The decal replaces the yard mesh one for one; the brook, the mill race and the rolling mill add one call each where they are in view. New numbers follow with the browser run.
-
-Measured on the test build at 1440 × 900, graphics high, every site forced to run. "Works" is the difference between the frame with and without this module.
+Measured on the test build at 1440 × 900, graphics high, every site forced to run, on battery power. "Works" is the difference between the frame with and without this module. The views are those of `tools/capture-works-siting.ts`.
 
 | View | Main calls | of which works | Main triangles | of which works |
 |---|---|---|---|---|
-| Norway preset entry | 76 | 6 | 1,112k | 6,591 |
-| Norway preset regional | 178 | 4 | 1,210k | 1,427 |
-| Norway preset shore | 192 | 4 | 1,588k | 1,443 |
-| Norway preset village | 131 | 6 | 1,652k | 2,135 |
-| Norway forest camp, close | 115 | 9 | 1,557k | 7,089 |
-| Norway sawmill, close | 54 | 7 | 1,126k | 6,203 |
-| Rhine preset regional | 48 | 6 | 861k | 4,532 |
-| Rhine preset industry | 38 | 5 | 874k | 3,815 |
-| Rhine iron mine, close | 48 | 8 | 979k | 9,574 |
-| Rhine steelworks, close | 42 | 7 | 912k | 11,458 |
-| Rhine brickworks, close | 48 | 7 | 1,017k | 8,725 |
-| Rhine quay, close | 42 | 6 | 935k | 11,998 |
-| Tyne preset industry | 47 | 5 | 1,110k | 3,520 |
-| Tyne colliery, close | 39 | 6 | 1,175k | 8,636 |
-| Tyne steelworks, close | 43 | 5 | 1,182k | 8,460 |
-| Tyne quay and coaster, close | 33 | 8 | 1,071k | 16,130 |
-| Tyne staith, close | 34 | 9 | 1,046k | 7,748 |
+| Sundvik sawmill, owner's close angle | 44 | 9 | 309k | 8,490 |
+| Sundvik sawmill, owner's high angle | 31 | 9 | 223k | 7,184 |
+| Sundvik brook from the hill | 52 | 9 | 240k | 7,184 |
+| Sundvik race and launder | 170 | 6 | 1,832k | 4,016 |
+| Sundvik sawmill, grazing | 172 | 10 | 1,817k | 8,850 |
+| Granli forest camp, grazing | 64 | 8 | 334k | 10,122 |
+| Rhine brickworks, grazing | 44 | 7 | 642k | 9,712 |
+| Rhine steelworks and rolling mill | 30 | 7 | 147k | 15,023 |
+| Rhine steelworks, rear | 62 | 7 | 381k | 15,023 |
+| Tyne colliery, grazing | 52 | 8 | 715k | 12,638 |
+| Tyne steelworks and rolling mill | 39 | 7 | 285k | 14,797 |
+| Tyne staith with approach trestle | 36 | 10 | 540k | 11,772 |
 
 Limits: 10 calls and 60,000 triangles for the works, 300 calls and 2.0 M triangles for the view. The browser spec checks every preset and every site in all three regions against them. No textures are added.
 
@@ -174,12 +167,13 @@ Limits: 10 calls and 60,000 triangles for the works, 300 calls and 2.0 M triangl
 
 ## Evidence
 
-In `docs/art/realism/works/`:
+In `docs/art/realism/works-siting/`, taken with `tools/capture-works-siting.ts`. The cameras are given in the axes of the building, so the views stay the same when the siting search moves a site.
 
-- `norway-sawmill-running-a.jpg` and `-b.jpg`, half a second apart: the wheel has turned, the smoke has risen.
-- `norway-sawmill-stalled-full.jpg`: no timber, the store full of lumber. The wheel stands, the chimney is cold, the stacks show all four layers and the log cradle is empty.
-- `norway-forest-camp.jpg`, `rhine-brickworks.jpg`, `rhine-steelworks.jpg`, `tyne-colliery.jpg`, `tyne-staith.jpg`.
-- `tyne-harbour-a.jpg` and `-b.jpg`, 0.7 s apart: cranes, ship and boats have moved.
+- `sundvik-sawmill-owner-a.jpg`, `sundvik-sawmill-owner-b.jpg`: the two angles of the owner's screenshots. Mill on its stone skirt, race and flume, brook into the culvert, tailrace into the pond.
+- `sundvik-brook-down-to-mill.jpg`: the brook from the hillside down to the race.
+- `sundvik-sawmill-grazing.jpg`, `granli-forest-camp-grazing.jpg`, `rhine-brickworks-grazing.jpg`, `tyne-colliery-grazing.jpg`: low views. Nothing floats and there is no table of earth.
+- `rhine-steelworks-rolling-mill.jpg`, `rhine-steelworks-rear.jpg`: furnace and rolling mill on their plinths on the valley side.
+- `tyne-staith-harbour.jpg`: the staith with its approach trestle, the quay behind.
 
 ## Known limits
 
