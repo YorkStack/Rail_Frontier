@@ -20,6 +20,7 @@ const LOOKAHEAD_M=150;
 /** Track behind a train is free once the head is the train length plus this margin past it. */
 const TAIL_MARGIN_M=10;
 const PLATFORM_STOP_MARGIN_M=2;
+const STOP_TOLERANCE_M=.1;
 /** After this many ticks without any way forward, one train of a locked group may pass. */
 export const DEADLOCK_BREAKER_TICKS=200;
 
@@ -107,7 +108,8 @@ export function updateReservations(state:GameState,network:RailNetwork=new RailN
     }
     if(service?.passUntilLeg!=null&&service.passUntilLeg>k){k=Math.min(last,service.passUntilLeg);hold=null;}
     const distanceM=usable(k),toEnd=k>=last;
-    if(distanceM>EPSILON||toEnd&&k>=leg) {
+    // Braking toward the end of a grant never quite arrives: the last decimetre counts as standing.
+    if(distanceM>STOP_TOLERANCE_M||toEnd&&k>=leg) {
       allowed.add(train.id);authority.set(train.id,{distanceM,toEnd});if(toEnd)reservedNext.add(train.id);train.phase='running';
       if(service&&(service.hold||service.waitingSinceTick!=null)&&(hold===null||train.speedMps>EPSILON)){service.hold=null;service.waitingSinceTick=null;}
     } else {

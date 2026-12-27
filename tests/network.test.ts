@@ -191,3 +191,27 @@ test('the track tool joins a new halt to the middle of the line: planned by the 
   assert.equal(paths.filter(path=>path!==null).length,1,'the new halt is reached from the side the turnout faces');
   assert.deepEqual(deserialize(serialize(after as GameState)),after);
 });
+
+test('turnout drawing data: timbers, frog, check rails, sleeper gaps, a lower branch bed and two loop signals',async()=>{
+  const {turnoutLayout,signalClear}=await import('../src/rendering/turnout-layout.js'),{holdText,loopName}=await import('../src/ui/passing-loop.js'),{setLanguage}=await import('../src/i18n/index.js');
+  const world=builtOpening();buildLoop(world,1467);const state=world.snapshot(),layout=turnoutLayout(state,world.network().geometry),loop=state.operations.network.loops[0]!;
+  assert.equal(layout.turnouts.length,2);assert.equal(layout.signals.length,2);
+  for(const turnout of layout.turnouts) {
+    assert.ok(turnout.timbers.length>40&&turnout.timbers.length<70,`${turnout.timbers.length} timbers`);assert.ok(turnout.frog);assert.equal(turnout.checkRails.length,2);
+    const lengths=turnout.timbers.map(timber=>timber.lengthM);assert.ok(lengths[0]!<2.7&&lengths.at(-1)!>5,'timbers grow from sleeper length to both tracks');
+    assert.ok(lengths.every((length,index)=>index===0||length>=lengths[index-1]!-1e-6));
+  }
+  const gapped=[...layout.options.values()].filter(option=>option.sleeperGaps.length),lowered=[...layout.options].filter(([,option])=>option.bedDropM>0).map(([edgeId])=>edgeId);
+  assert.ok(gapped.length>=4,'through and branch track lose their plain sleepers under the timbers');
+  assert.ok(lowered.length>0&&lowered.every(edgeId=>state.railway.edges.find(edge=>edge.id===edgeId)!.preferred==='reverse'),'only the new track lies lower');
+  // A signal clears when the train on its track holds the line beyond.
+  const signal=layout.signals[0]!,held=structuredClone(state) as GameState;assert.equal(signalClear(held,signal),false);
+  held.operations.reservations=[{edgeId:signal.trackEdgeId,trainId:'train:1'},{edgeId:signal.beyondEdgeId!,trainId:'train:1'}];assert.equal(signalClear(held,signal),true);
+  held.operations.reservations[1]!.trainId='train:2';assert.equal(signalClear(held,signal),false);
+  // The waiting sentence names the loop and the other train.
+  world.startTrain();addTrain(world,1);const named=structuredClone(world.snapshot()) as GameState,[first,second]=named.trains;
+  named.operations.trainServices[first!.id]!.hold={reason:'line',stationId:null,loopKey:loop.key,otherTrainId:second!.id};
+  try{setLanguage('de');assert.equal(holdText(named,first!,id=>id),`Wartet in der Ausweiche ${loopName(named,loop)} auf Zug ${second!.id.split(':')[1]}`);assert.match(loopName(named,loop),/^(Sundvik|Granli) (Nord|Süd|Ost|West|Nordost|Nordwest|Südost|Südwest)$/);
+    named.operations.trainServices[first!.id]!.hold={reason:'platform',stationId:named.stations[0]!.id,loopKey:null,otherTrainId:second!.id};assert.equal(holdText(named,first!,()=>'Sundvik'),`Wartet in Sundvik: Zug ${second!.id.split(':')[1]} steht am nächsten Bahnsteig`);}
+  finally{setLanguage('en');}
+});

@@ -15,11 +15,12 @@ const compassOf=(dx:number,dz:number)=>(['e','se','s','sw','w','nw','n','ne'] as
 export function loopName(state:Pick<GameState,'towns'>,loop:Pick<PassingLoop,'townId'|'direction'>):string {
   const town=state.towns.find(item=>item.id===loop.townId);return town?`${town.name} ${translate(`net.compass.${loop.direction}`)}`:translate(`net.compass.${loop.direction}`);
 }
-export const trainName=(state:Pick<GameState,'trains'>,trainId:Id<'train'>):string=>translate('net.train',{number:String([...state.trains].sort((a,b)=>Number(a.id.split(':')[1])-Number(b.id.split(':')[1])).findIndex(train=>train.id===trainId)+1)});
+/** Trains are called by their number everywhere in the office: "Train 44". */
+export const trainName=(trainId:Id<'train'>):string=>translate('net.train',{number:trainId.split(':')[1]??''});
 /** Where a held train waits and for whom, in one sentence. */
-export function holdText(state:Pick<GameState,'trains'|'towns'|'operations'>,train:Pick<Train,'id'>,stationName:(id:string)=>string):string {
+export function holdText(state:Pick<GameState,'towns'|'operations'>,train:Pick<Train,'id'>,stationName:(id:string)=>string):string {
   const hold=state.operations.trainServices[train.id]?.hold;if(!hold)return translateSource('Waiting for clear track');
-  const other=hold.otherTrainId?trainName(state,hold.otherTrainId):translate('net.hold.someone'),loop=hold.loopKey?state.operations.network.loops.find(item=>item.key===hold.loopKey):undefined;
+  const other=hold.otherTrainId?trainName(hold.otherTrainId):translate('net.hold.someone'),loop=hold.loopKey?state.operations.network.loops.find(item=>item.key===hold.loopKey):undefined;
   if(loop)return translate('net.hold.loop',{loop:loopName(state,loop),train:other});
   if(hold.stationId)return translate(hold.reason==='platform'?'net.hold.station.platform':'net.hold.station.line',{station:stationName(hold.stationId),train:other});
   return translate('net.hold.line',{train:other});
@@ -57,7 +58,10 @@ export function createPassingLoopUi(host:PassingLoopHost) {
     const proposal=passingLoopProposal(state,host.terrain(),routeId);cache={key,routeId,proposal,at:now};return proposal;
   };
   const stopConfirming=()=>{if(confirming){confirming=null;host.preview(null,null);}};
+  const shown=(selector:string)=>{const panel=document.querySelector<HTMLElement>(selector);return Boolean(panel&&!panel.hidden);};
   const render=()=>{
+    // Nothing to work out while both panels are closed.
+    if(!confirming&&!shown('#planner')&&!shown('#operations-panel'))return;
     const state=host.state(),routeId=host.guided()?null:routeFor(state);
     if(confirming&&(confirming.command.expectedRevision!==state.railway.revision||confirming.routeId!==routeId))stopConfirming();
     for(const item of boxes) {

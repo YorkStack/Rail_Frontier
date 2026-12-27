@@ -38,6 +38,15 @@ function routeSections(state:Readonly<GameState>,network:RailNetwork,routeId:Id<
   return {route,slots:slots.size,sections};
 }
 
+/** Trains a route carries without locking each other: its waiting places minus one, at least one. */
+const capacities=new Map<string,number>();
+export function routeCapacity(state:Readonly<GameState>,routeId:Id<'route'>):number {
+  // Asked on every refresh of the office; the answer changes only with the railway or the route's stops.
+  const route=state.routes.find(item=>item.id===routeId),key=`${state.campaignId}:${state.world.seed}:${state.nextEntityId}:${state.railway.revision}:${state.railway.edges.length}:${state.operations.network.loops.length}:${routeId}:${route?.stops.join(',')??''}`;
+  let value=capacities.get(key);if(value===undefined){if(capacities.size>64)capacities.clear();value=Math.max(1,(routeSections(state,new RailNetwork(state.railway),routeId)?.slots??2)-1);capacities.set(key,value);}
+  return value;
+}
+
 /** Waiting on each route with at least one train. */
 export function lineDelay(state:Readonly<GameState>):LineDelay[] {
   const network=new RailNetwork(state.railway);

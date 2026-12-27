@@ -7,7 +7,7 @@ State of branch `studio/net`, slices N1a and N1b of `NETWORK_AND_INDUSTRY_DESIGN
 - Start or end a drawn route on any open line. A diamond marks the place; it slides up to 60 m to the nearest spot where a turnout fits and says why ("Zu nah am Bahnhof. Eine Weiche braucht 80 m Abstand."). The review names the turnout and its price ("Darin enthalten: 1 Weiche für 12.000 NOK").
 - Build a passing loop with "Ausweiche bauen" in the track tool, or in the railway office when a second train is about to share a line. The first click shows the loop in gold on the map with its price, the second builds it.
 - Run two trains on a single line with a loop. They take different tracks by direction and cross in the loop.
-- Read why a train waits, in the office, the train list and the train card: "Wartet in der Ausweiche Sundvik Südost auf Zug 1".
+- Read why a train waits, in the office, the train list and the train card: "Wartet in der Ausweiche Sundvik Südost auf Zug 44".
 - Load an older company and keep playing. Two trains on a line without a loop still run.
 
 The guided first ride shows none of this: the snap marker and the loop offer stay off while the lesson is active.
@@ -19,7 +19,7 @@ Measured with the real simulation (`tests/net-fixture.ts`, town growth on, no fr
 | Setup | Revenue | Running cost and upkeep | Operating profit | Passengers |
 |---|---|---|---|---|
 | 1 train | 630,429 | 145,716 | 484,713 | 11,315 |
-| 2 trains, no loop | 587,124 | 238,745 | 348,379 | 10,407 |
+| 2 trains, no loop | 585,047 | 238,774 | 346,272 | 10,360 |
 | 2 trains, loop | 833,089 | 261,255 | 571,834 | 13,715 |
 | 3 trains, loop | 814,155 | 351,079 | 463,076 | 13,571 |
 
@@ -53,6 +53,10 @@ passingLoopProposal(state:Readonly<GameState>,terrain:Terrain,routeId:Id<'route'
 
 `heldTrainHours30d` counts game hours (a day has 24). The proposal is the argument of a `buildPassingLoop` command with `quotedCost: cost`, `expectedRevision` and `rulesVersion` added. `refusalMessage(reason)` in `src/ui/branch-planning.ts` gives the sentence for a refusal. `passingLoopProposal` quotes earthworks and takes some tens of milliseconds; cache it per railway revision.
 
+## Pictures
+
+From `tests/browser/branch-and-loop.spec.ts`, reduced copies in `docs/studio/network/`: `turnout-close.jpg`, `turnout-frog.jpg`, `turnout-wide.jpg`, `branch-turnout.jpg` (turnouts on the ballast bed), `trains-cross.jpg`, `loop-preview.jpg`, `office-line-full.jpg`, `office-second-train.jpg`, `train-waits-in-loop.jpg`, `branch-snap.jpg`, `branch-refused.jpg`, `branch-review.jpg`.
+
 ## Where it differs from the design
 
 - No `legacy` turnout records. Old junctions are simply nodes without the turnout mark.
@@ -62,6 +66,8 @@ passingLoopProposal(state:Readonly<GameState>,terrain:Terrain,routeId:Id<'route'
 - Loop grade limit is 2.0% (design: 1.5%). The first Norwegian line climbs at 1.5% almost everywhere.
 - Hold reasons are `line`, `platform` and `loop`. A train without a path or without overhead line is reported as before.
 - Signals stand at the exits of loop tracks only.
+- Two trains that meet almost on time do not stop: the one that arrives first slows down in the loop and gets the line as soon as the other is inside. A hold is reported only when a train comes to a stand.
+- The office's note "a second train has to wait" now follows the route's capacity (`lineBusy` in `src/ui/finance-notices.ts`).
 
 ## Not built
 

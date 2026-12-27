@@ -23,50 +23,54 @@ async function opening(page:Page){
   if(await page.locator('#operations-panel').isVisible())await page.locator('#close-operations').click();
 }
 
-test('one click builds a passing loop; a second train crosses the first there and both earn',async({page})=>{
+test('a second train makes the office offer a passing loop; one click builds it and the trains cross there',async({page})=>{
   test.setTimeout(600000);const errors=watch(page);await opening(page);
   const before=await snapshot(page);
-  // The track tool offers the loop with its price; the first click only shows it.
-  await page.locator('#plan').click();const offer=page.locator('#planner .loop-offer');await expect(offer).toBeVisible({timeout:20000});
-  await expect(offer.locator('.loop-build')).toHaveText(/Ausweiche bauen · \d{2}\.\d{3}\sNOK/);await expect(offer).toContainText('Platz für 1 Zug');
-  await offer.locator('.loop-build').click();await expect(offer).toContainText('Noch ist nichts gebaut');await expect(offer.locator('.loop-build')).toHaveText(/Jetzt bauen für \d{2}\.\d{3}\sNOK/);
-  expect((await snapshot(page)).company.cash).toBe(before.company.cash);await shoot(page,'loop-preview');
+  // The track tool offers the loop with its price before anything is drawn.
+  await page.locator('#plan').click();const inPlanner=page.locator('#planner .loop-offer');await expect(inPlanner).toBeVisible({timeout:20000});
+  await expect(inPlanner.locator('.loop-build')).toHaveText(/Ausweiche bauen · \d{2}\.\d{3}\sNOK/);await expect(inPlanner).toContainText('Platz für 1 Zug');await page.locator('#close-planner').click();
+  // Second train through the railway office: the line is full, and the offer stands beside that note.
+  await page.locator('#operations').click();await expect(page.locator('#operations-panel')).toBeVisible();
+  if(await page.locator('#manage-service').isVisible())await page.locator('#manage-service').click();
+  await page.locator('#purchase-station').selectOption(before.stations[1]!.id);await page.locator('#purchase-train .office-action').click();
+  await expect.poll(async()=>(await snapshot(page)).trains.length).toBe(2);
+  const second=(await snapshot(page)).trains[1]!.id;await page.locator('#assign-train').selectOption(second);await page.locator('#assign-route-select').selectOption(before.routes[0]!.id);
+  await expect(page.locator('#line-busy-note')).toBeVisible();const offer=page.locator('#assign-route .loop-offer');await expect(offer).toBeVisible();await expect(offer).toContainText('Platz für 1 Zug');await shoot(page,'office-line-full');
+  // The first click only shows the loop on the map.
+  const cash=(await snapshot(page)).company.cash;await offer.locator('.loop-build').click();await expect(offer).toContainText('Noch ist nichts gebaut');await expect(offer.locator('.loop-build')).toHaveText(/Jetzt bauen für \d{2}\.\d{3}\sNOK/);
+  expect((await snapshot(page)).company.cash).toBe(cash);await shoot(page,'loop-preview');
   await offer.locator('.loop-build').click();await expect(page.locator('#toast')).toHaveText(/Ausweiche \S+ \S+ gebaut/);
   const built=await snapshot(page),loop=built.operations.network.loops[0]!;expect(built.operations.network.loops).toHaveLength(1);
-  expect(Object.keys(built.operations.network.turnouts)).toHaveLength(2);expect(before.company.cash-built.company.cash).toBeGreaterThan(4_000_000);expect(before.company.cash-built.company.cash).toBeLessThan(9_000_000);
-  await expect(offer).toContainText('Platz für 3 Züge');
-  if(await page.locator('#planner').isVisible())await page.locator('#close-planner').click();
+  expect(Object.keys(built.operations.network.turnouts)).toHaveLength(2);expect(cash-built.company.cash).toBeGreaterThan(4_000_000);expect(cash-built.company.cash).toBeLessThan(9_000_000);
+  // Now the line has room: the note and the offer are gone, and the train is assigned.
+  await expect(page.locator('#line-busy-note')).toBeHidden();await expect(offer).toBeHidden();await shoot(page,'office-second-train');
+  // The new train still stands at Granli's only platform. The first one runs as far as the loop and says why it waits there.
+  await page.evaluate(()=>window.__railProbe.setSpeed(1));let held=false;
+  for(let step=0;step<150&&!held;step++){const state=await page.evaluate(()=>{window.__railProbe.advanceDays(.02);return window.__railProbe.snapshot();}),first=state.trains[0]!;held=first.phase==='blocked'&&Boolean(state.operations.trainServices[first.id]?.hold?.loopKey);}
+  await page.evaluate(()=>window.__railProbe.setSpeed(0));expect(held,'the first train waited in the loop').toBe(true);
+  if(await page.locator('#advanced-operations').evaluate(node=>!(node as HTMLDetailsElement).open))await page.locator('#advanced-operations summary').click();
+  await expect(page.locator('#train-roster')).toContainText(new RegExp(`Wartet in der Ausweiche \\S+ \\S+ auf Zug ${second.split(':')[1]}`));await page.locator('#train-roster').scrollIntoViewIfNeeded();await shoot(page,'train-waits-in-loop');
+  await page.locator('#assign-route .office-action').click();await expect.poll(async()=>(await snapshot(page)).trains[1]!.routeId).toBe(before.routes[0]!.id);
+  await page.locator('#close-operations').click();
   // The turnout, seen from close by.
   const toe=built.railway.nodes.find(node=>node.id===loop.nodeA)!.position;await closeUp(page,toe,11);await shoot(page,'turnout-close');
   const far=built.railway.nodes.find(node=>node.id===loop.nodeB)!.position,span=Math.hypot(far.x-toe.x,far.z-toe.z),frog={x:toe.x+(far.x-toe.x)*24/span,y:toe.y+(far.y-toe.y)*24/span,z:toe.z+(far.z-toe.z)*24/span};
-  await closeUp(page,frog,13);await shoot(page,'turnout-frog');
-  await closeUp(page,toe,7);await shoot(page,'turnout-wide');
-  // Second train through the railway office.
-  await page.locator('#operations').click();await expect(page.locator('#operations-panel')).toBeVisible();
-  if(await page.locator('#manage-service').isVisible())await page.locator('#manage-service').click();
-  await page.locator('#purchase-station').selectOption(built.stations[1]!.id);await page.locator('#purchase-train .office-action').click();
-  await expect.poll(async()=>(await snapshot(page)).trains.length).toBe(2);
-  const second=(await snapshot(page)).trains[1]!.id;await page.locator('#assign-train').selectOption(second);await page.locator('#assign-route-select').selectOption(built.routes[0]!.id);await shoot(page,'office-second-train');
-  await page.locator('#assign-route .office-action').click();await expect.poll(async()=>(await snapshot(page)).trains[1]!.routeId).toBe(built.routes[0]!.id);
-  await page.locator('#close-operations').click();
+  await closeUp(page,frog,13);await shoot(page,'turnout-frog');await closeUp(page,toe,7);await shoot(page,'turnout-wide');
   // Both run. Step time until both stand on loop track at once, then look at them.
   await page.evaluate(()=>window.__railProbe.setSpeed(1));
-  const loopEdges=new Set(built.railway.edges.filter(edge=>edge.preferred).map(edge=>edge.id));let crossed=false,waited='';
-  for(let step=0;step<400&&!crossed;step++){
+  const loopEdges=new Set(built.railway.edges.filter(edge=>edge.preferred).map(edge=>edge.id)),middle={x:(toe.x+far.x)/2,y:(toe.y+far.y)/2,z:(toe.z+far.z)/2};let crossed=false;
+  for(let step=0;step<600&&!crossed;step++){
     const state=await page.evaluate(()=>{window.__railProbe.advanceDays(.02);return window.__railProbe.snapshot();});
-    const inLoop=state.trains.filter(train=>loopEdges.has(train.motion.path[train.motion.leg]?.edgeId as never));crossed=inLoop.length===2;
-    for(const train of state.trains){const hold=state.operations.trainServices[train.id]?.hold;if(hold?.loopKey)waited=train.id;}
+    if(!crossed&&state.trains.filter(train=>loopEdges.has(train.motion.path[train.motion.leg]?.edgeId as never)).length===2){
+      crossed=true;await page.evaluate(()=>window.__railProbe.setSpeed(0));await closeUp(page,middle,6);await shoot(page,'trains-cross');await page.evaluate(()=>window.__railProbe.setSpeed(1));
+    }
   }
   expect(crossed,'both trains were on the loop at the same time').toBe(true);
-  await page.evaluate(()=>window.__railProbe.setSpeed(0));
-  const centre=built.railway.nodes.find(node=>node.id===loop.nodeB)!.position,middle={x:(toe.x+centre.x)/2,y:(toe.y+centre.y)/2,z:(toe.z+centre.z)/2};
-  await closeUp(page,middle,6);await shoot(page,'trains-cross');
   // A month later both have earned and nobody had to be let through.
-  await page.evaluate(()=>window.__railProbe.setSpeed(1));for(let chunk=0;chunk<6;chunk++)await page.evaluate(()=>window.__railProbe.advanceDays(5));
+  for(let chunk=0;chunk<6;chunk++)await page.evaluate(()=>window.__railProbe.advanceDays(5));
   const after=await snapshot(page);
-  for(const train of after.trains)expect(after.operations.trainServices[train.id]!.revenue).toBeGreaterThan(0);
+  for(const train of after.trains){expect(after.operations.trainServices[train.id]!.revenue).toBeGreaterThan(0);expect(after.operations.trainServices[train.id]!.passUntilLeg??null).toBeNull();}
   expect(after.operations.reservations.length).toBe(new Set(after.operations.reservations.map(item=>item.edgeId)).size);
-  expect(waited===''||waited.startsWith('train:')).toBe(true);
   expect(errors).toEqual([]);
 });
 

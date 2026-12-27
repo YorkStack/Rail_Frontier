@@ -1,3 +1,4 @@
+import {routeCapacity} from '../simulation/dispatch-stats.js';
 import type {GameState,Id,Money} from '../domain/model.js';
 import {financeStatus,type FinanceStatus} from '../simulation/finance.js';
 import {starterAidStatus} from '../simulation/starter-aid.js';
@@ -30,12 +31,15 @@ export function moneyHelp(state:Readonly<GameState>,missing:Money|null):MoneyHel
   return aid.used?{kind:'aid-used'}:{kind:'none'};
 }
 
-/** Another train already runs between two stops of this line: on a single track the second one has to wait. */
-export function lineBusy(state:Pick<GameState,'routes'|'trains'>,routeId:Id<'route'>|null,trainId:Id<'train'>|null):boolean {
+/** As many trains already run between two stops of this line as it has room for: one on a plain
+ * single track, more where passing loops give them places to cross. The next one has to wait. */
+export function lineBusy(state:Pick<GameState,'routes'|'trains'>&Partial<Pick<GameState,'railway'|'stations'|'operations'>>,routeId:Id<'route'>|null,trainId:Id<'train'>|null):boolean {
   const route=state.routes.find(item=>item.id===routeId);if(!route)return false;
-  return state.trains.some(train=>{
+  const sharing=state.trains.filter(train=>{
     if(train.id===trainId||train.routeId===null)return false;
     const other=state.routes.find(item=>item.id===train.routeId);
     return other!==undefined&&other.stops.filter(stop=>route.stops.includes(stop)).length>=2;
-  });
+  }).length;
+  const loops=state.operations?.network.loops.length??0,capacity=loops&&state.railway&&state.stations?routeCapacity(state as GameState,route.id):1;
+  return sharing>=capacity;
 }
