@@ -2237,7 +2237,7 @@
         },
         {
           "path": "/models/works/shared-goods-shed-1900-1_lod1.glb",
-          "maxTriangles": 600,
+          "maxTriangles": 760,
           "maxBytes": 140000
         }
       ]
@@ -2262,7 +2262,7 @@
         },
         {
           "path": "/models/works/shared-cooperative-1900-1_lod1.glb",
-          "maxTriangles": 620,
+          "maxTriangles": 760,
           "maxBytes": 140000
         }
       ]
@@ -2287,7 +2287,7 @@
         },
         {
           "path": "/models/works/shared-brickworks-1900-1_lod1.glb",
-          "maxTriangles": 840,
+          "maxTriangles": 1000,
           "maxBytes": 140000
         }
       ]
@@ -2312,7 +2312,7 @@
         },
         {
           "path": "/models/works/rhine-mine-1900-1_lod1.glb",
-          "maxTriangles": 640,
+          "maxTriangles": 760,
           "maxBytes": 140000
         }
       ]
@@ -2337,7 +2337,7 @@
         },
         {
           "path": "/models/works/shared-cement-1930-1_lod1.glb",
-          "maxTriangles": 900,
+          "maxTriangles": 1150,
           "maxBytes": 140000
         }
       ]
@@ -2362,7 +2362,7 @@
         },
         {
           "path": "/models/works/shared-steelworks-1900-1_lod1.glb",
-          "maxTriangles": 930,
+          "maxTriangles": 1150,
           "maxBytes": 140000
         }
       ]
@@ -2387,7 +2387,7 @@
         },
         {
           "path": "/models/works/rhine-quarry-1900-1_lod1.glb",
-          "maxTriangles": 860,
+          "maxTriangles": 1000,
           "maxBytes": 140000
         }
       ]
@@ -2412,7 +2412,7 @@
         },
         {
           "path": "/models/works/shared-workshop-1900-1_lod1.glb",
-          "maxTriangles": 620,
+          "maxTriangles": 760,
           "maxBytes": 140000
         }
       ]
@@ -2437,7 +2437,7 @@
         },
         {
           "path": "/models/works/rhine-cooperative-1900-1_lod1.glb",
-          "maxTriangles": 620,
+          "maxTriangles": 760,
           "maxBytes": 140000
         }
       ]
@@ -2463,7 +2463,7 @@
         },
         {
           "path": "/models/works/shared-farmstead-1900-1_lod1.glb",
-          "maxTriangles": 620,
+          "maxTriangles": 760,
           "maxBytes": 140000
         }
       ]
@@ -2779,7 +2779,7 @@
         },
         {
           "path": "/models/works/shared-harbour-crane-1900_lod1.glb",
-          "maxTriangles": 600,
+          "maxTriangles": 760,
           "maxBytes": 140000
         }
       ]
@@ -2805,7 +2805,7 @@
         },
         {
           "path": "/models/works/shared-harbour-quay-1900-1_lod1.glb",
-          "maxTriangles": 900,
+          "maxTriangles": 1150,
           "maxBytes": 140000
         }
       ]
@@ -2830,7 +2830,7 @@
         },
         {
           "path": "/models/yard/shared-steel-rolling-mill-1900_lod1.glb",
-          "maxTriangles": 620,
+          "maxTriangles": 760,
           "maxBytes": 140000
         }
       ]

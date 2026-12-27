@@ -2370,7 +2370,7 @@
         },
         {
           "path": "/models/works/norway-sawmill-1900-1_lod1.glb",
-          "maxTriangles": 600,
+          "maxTriangles": 760,
           "maxBytes": 140000
         }
       ]
@@ -2395,7 +2395,7 @@
         },
         {
           "path": "/models/works/norway-sawmill-1900-2_lod1.glb",
-          "maxTriangles": 670,
+          "maxTriangles": 760,
           "maxBytes": 140000
         }
       ]
@@ -2420,7 +2420,7 @@
         },
         {
           "path": "/models/works/norway-cooperative-1900-1_lod1.glb",
-          "maxTriangles": 600,
+          "maxTriangles": 760,
           "maxBytes": 140000
         }
       ]
@@ -2445,7 +2445,7 @@
         },
         {
           "path": "/models/works/norway-forestry-1900-1_lod1.glb",
-          "maxTriangles": 600,
+          "maxTriangles": 760,
           "maxBytes": 140000
         }
       ]
@@ -2471,7 +2471,7 @@
         },
         {
           "path": "/models/works/norway-goods-shed-1900-1_lod1.glb",
-          "maxTriangles": 600,
+          "maxTriangles": 760,
           "maxBytes": 140000
         }
       ]
@@ -2496,7 +2496,7 @@
         },
         {
           "path": "/models/works/shared-harbour-crane-1900_lod1.glb",
-          "maxTriangles": 600,
+          "maxTriangles": 760,
           "maxBytes": 140000
         }
       ]
@@ -2522,7 +2522,7 @@
         },
         {
           "path": "/models/works/shared-harbour-quay-1900-1_lod1.glb",
-          "maxTriangles": 900,
+          "maxTriangles": 1150,
           "maxBytes": 140000
         }
       ]
@@ -2548,7 +2548,7 @@
         },
         {
           "path": "/models/works/norway-fishing-harbour-1900-1_lod1.glb",
-          "maxTriangles": 900,
+          "maxTriangles": 1150,
           "maxBytes": 140000
         }
       ]
@@ -2749,7 +2749,7 @@
         },
         {
           "path": "/models/works/shared-workshop-1900-1_lod1.glb",
-          "maxTriangles": 620,
+          "maxTriangles": 760,
           "maxBytes": 140000
         }
       ]
@@ -2775,7 +2775,7 @@
         },
         {
           "path": "/models/works/shared-farmstead-1900-1_lod1.glb",
-          "maxTriangles": 620,
+          "maxTriangles": 760,
           "maxBytes": 140000
         }
       ]
