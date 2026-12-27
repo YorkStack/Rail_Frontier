@@ -56,7 +56,7 @@ interface Slot {readonly instance:WorksInstance;readonly index:number;readonly b
 interface ModelBatches {readonly model:string;readonly near:WorkBatch;readonly far:WorkBatch;readonly instances:WorkInstances;readonly slots:Slot[];readonly triangles:[number,number]}
 interface Site {readonly id:string;readonly industryId:string|null;readonly slots:Slot[];readonly emitters:SmokeEmitter[];readonly fills:WorksFill[];signature:string;status:WorkStatus|null;variant:string}
 
-const NEAR_M=300,HYSTERESIS=1.15,PROP_RANGE_M=450,FIGURE_RANGE_M=220,FIGURE_NEAR_M=70,STATE_INTERVAL_S=.5,SMOKE_INTERVAL_S=.5;
+const BROOK_RANGE_M=900,NEAR_M=300,HYSTERESIS=1.15,PROP_RANGE_M=450,FIGURE_RANGE_M=220,FIGURE_NEAR_M=70,STATE_INTERVAL_S=.5,SMOKE_INTERVAL_S=.5;
 const ZERO=new THREE.Matrix4().makeScale(0,0,0);
 const reducedMotion=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null;
 const debug=import.meta.env?.DEV===true||import.meta.env?.MODE==='test';
@@ -242,6 +242,8 @@ export class WorksRenderer {
 
   private updateLod():void {
     const camera=this.context.camera.position;this.lastCamera.copy(camera);
+    // Brook, launder, trestle and plinths are small things: beyond 900 m they are not drawn.
+    if(this.brook){this.brook.geometry.boundingSphere??this.brook.geometry.computeBoundingSphere();const sphere=this.brook.geometry.boundingSphere!;this.brook.visible=sphere.center.distanceTo(camera)<sphere.radius+BROOK_RANGE_M;}
     for(const batches of this.batches){
       let near=false,far=false,changed=false;
       for(const slot of batches.slots){
@@ -258,7 +260,7 @@ export class WorksRenderer {
   }
 
   diagnostics():WorksDiagnostics {
-    let animated=0,calls=(this.ground?1:0)+(this.brook?1:0)+(this.smoke.mesh.visible?1:0),triangles=(this.ground?triangleCount(this.ground.geometry):0)+(this.brook?triangleCount(this.brook.geometry):0),writes=this.smoke.writes;
+    let animated=0,calls=(this.ground?1:0)+(this.brook?.visible?1:0)+(this.smoke.mesh.visible?1:0),triangles=(this.ground?triangleCount(this.ground.geometry):0)+(this.brook?.visible?triangleCount(this.brook.geometry):0),writes=this.smoke.writes;
     for(const batches of this.batches){
       writes+=batches.instances.writes;
       for(const [lod,batch] of [batches.near,batches.far].entries())if(batch.mesh.visible){calls++;triangles+=batches.triangles[lod as 0|1]*batch.mesh.count;}
