@@ -48,7 +48,7 @@ def rect(hw, y0, y1): return [(hw, y0), (hw, y1), (-hw, y1), (-hw, y0)], ['R', '
 class Model:
     def __init__(self, name, lod, palette, cells=None, smooth=38):
         """palette: name -> sRGB. cells: name -> (width, height in texels, painter(canvas), background colour name)."""
-        self.name, self.lod, self.smooth = name, lod, math.cos(math.radians(smooth)); self.colours = {**BASE, **palette}; self.cells = dict(cells or {}); self.cells.setdefault('wheel', (32, 32, lambda c: c.disc(.5, .5, .33, self.colours.get('hub', self.colours['steel'])).disc(.5, .5, .10, self.colours['iron']), 'tyre')); self.faces = []; self.bend = None; self.move = works_kit.STILL; self.table = []; self.empties = {}; self.slots = {}; self.used = {}
+        self.name, self.lod, self.smooth = name, lod, math.cos(math.radians(smooth)); self.colours = {**BASE, **palette}; self.cells = dict(cells or {}); self.cells.setdefault('wheel', (32, 32, lambda c: c.disc(.5, .5, .33, self.colours.get('hub', self.colours['steel'])).disc(.5, .5, .10, self.colours['iron']), 'tyre')); self.faces = []; self.shrink = 1; self.bend = None; self.move = works_kit.STILL; self.table = []; self.empties = {}; self.slots = {}; self.used = {}
         x, y, shelf = 0, H, 0                                          # shelves from the top of the sheet
         for key, (w, h, _paint, _back) in sorted(self.cells.items(), key=lambda c: -c[1][1]):
             if x + w > W: x, y = 0, y - shelf; shelf = 0
@@ -348,7 +348,7 @@ class Model:
 
     def write(self, colours=(), roughness=.55, glass=(.06, .10, .12)):
         path = OUT / f'{self.name}_lod{self.lod}.glb'; path.parent.mkdir(parents=True, exist_ok=True); WORK.mkdir(parents=True, exist_ok=True); bpy.ops.wm.read_factory_settings(use_empty=True)
-        normals = self.normals(); image = self.paint(1 if self.near else 2); h, w, _ = image.shape; pic = bpy.data.images.new('sheet', w, h); pic.pixels.foreach_set(np.concatenate([np.clip(image[::-1], 0, 1), np.ones((h, w, 1))], 2).astype(np.float32).ravel()); png = WORK / f'{self.name}_lod{self.lod}.png'; pic.filepath_raw = str(png); pic.file_format = 'PNG'; pic.save(); count = 0; k = 0; spans = []
+        normals = self.normals(); image = self.paint((1 if self.near else 2) * self.shrink); h, w, _ = image.shape; pic = bpy.data.images.new('sheet', w, h); pic.pixels.foreach_set(np.concatenate([np.clip(image[::-1], 0, 1), np.ones((h, w, 1))], 2).astype(np.float32).ravel()); png = WORK / f'{self.name}_lod{self.lod}.png'; pic.filepath_raw = str(png); pic.file_format = 'PNG'; pic.save(); count = 0; k = 0; spans = []
         for face in self.faces: spans.append(k); k += len(face[1])
         for layer, mesh, material, colour, rough in (('BODY', 'RF_Street_Body', 'RF_Street_' + self.name.replace('-', '_'), None, roughness), ('GLASS', 'RF_Street_Window', 'RF_Glass', glass, .25), ('LAMP', 'RF_Street_Lamp', 'RF_Lamp_Head', (.95, .86, .62), .3)):
             picked = [i for i, f in enumerate(self.faces) if f[0] == layer]

@@ -695,7 +695,7 @@ def tram_track(lod):
 @model('tram-pole-1905')
 def tram_pole_1905(lod):
     """Cast and tubular pole with a scrolled bracket arm towards +Y; `wire` marks the contact wire at 5.50 m."""
-    G = (.18, .27, .23); m = Model('tram-pole-1905', lod, {'pole': G, 'gold': (.70, .58, .32), 'porcelain': (.80, .78, .70)}, {}, 40); n = 8 if m.near else 4; A = 2.7; T = 5.95
+    G = (.18, .27, .23); m = Model('tram-pole-1905', lod, {'pole': G, 'gold': (.70, .58, .32), 'porcelain': (.80, .78, .70)}, {}, 40); m.shrink = 4 if m.near else 2; n = 8 if m.near else 4; A = 2.7; T = 5.95
     R = [(.0, .20), (.18, .20), (.26, .15), (1.15, .13), (1.22, .16), (1.30, .10), (3.6, .085), (3.66, .105), (3.74, .078), (6.45, .06)] if m.near else [(0, .19), (1.2, .13), (6.5, .06)]
     m.rings([m.ring((0, 0, z), (0, 0, 1), r, r, n, math.pi / n) for z, r in R], 'pole')
     if m.near: m.rings([m.ring((0, 0, z), (0, 0, 1), r, r, 8, math.pi / 8) for z, r in ((6.45, .03), (6.53, .08), (6.61, .03), (6.78, .008))], 'gold')
@@ -709,7 +709,7 @@ def tram_pole_1905(lod):
 @model('tram-pole-1960')
 def tram_pole_1960(lod):
     """Tapered steel mast with a straight arm, a stay rod and a street lamp on top."""
-    m = Model('tram-pole-1960', lod, {'mast': (.56, .59, .58), 'band': (.36, .39, .39)}, {}, 40); n = 8 if m.near else 4; A = 3.0; T = 5.92
+    m = Model('tram-pole-1960', lod, {'mast': (.56, .59, .58), 'band': (.36, .39, .39)}, {}, 40); m.shrink = 4 if m.near else 2; n = 8 if m.near else 4; A = 3.0; T = 5.92
     m.rings([m.ring((0, 0, z), (0, 0, 1), r, r, n, math.pi / n) for z, r in (((0, .14), (.9, .135), (.92, .115), (7.6, .06)) if m.near else ((0, .14), (7.6, .06)))], 'mast')
     m.bar((0, 0, T), (0, A, T), .055, 'mast', 5 if m.near else 3, True); m.bar((0, .03, 6.95), (0, A - .4, T + .02), .022, 'iron', 3)
     if m.near: m.box((-.10, -.10, T - .10), (.10, .10, T + .10), 'band', skip='+U'); m.box((-.085, -.085, 6.88), (.085, .085, 7.02), 'band', skip='+U'); m.box((-.06, .115, .35), (.06, .14, .75), 'band', skip='+U'); m.bar((0, A - .15, T), (0, A - .15, WIRE + .16), .025, 'iron', 4); m.bar((0, A - .15, WIRE + .24), (0, A - .15, WIRE + .12), .08, 'band', 6, True)

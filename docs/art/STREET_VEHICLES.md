@@ -4,6 +4,12 @@ Scenery traffic for the towns: carriages, cars, buses, lorries and trams of 1900
 
 Contact sheets: `docs/art/generated/street/<id>.jpg` (near, far, close-up, rear; the orange post is 1.8 m tall). They are Blender renders with back faces hidden. Nothing was checked in the running game.
 
+## Axes and scale
+
+The brief asked for +Z as the front. The existing vehicles (rail stock, `site-lorry-1960`) face runtime **-Z**, and so do these. `forward_probe` is at (0, 0, -1). Y is up, +X is the right side, one unit is one metre. The origin is on the ground at the middle of the vehicle. For teams it is the middle of horse and vehicle together, and for `tram-1990` it is the joint.
+
+Doors of `street-bus-1960`, `street-bus-1990`, `tram-1960` and `tram-1990` are on the right side, so a town with left-hand traffic shows them towards the middle of the road.
+
 ## Models
 
 Status: a model in this table is finished, checked and in all four packs.
@@ -36,3 +42,52 @@ Status: a model in this table is finished, checked and in all four packs.
 | `tram-stop-sign` | 0.20 x 0.63 x 3.02 | 132/24 | - | - | - | fixed |
 | `tram-track-straight` | 10.00 x 2.72 x 0.04 | 90/14 | - | - | - | fixed |
 <!-- /table -->
+
+The three buses and the longer trams stay well inside the bus and tram limits (2200/400). All others stay inside 1400/260. `tools/validate-assets.ts` checks this for every pack.
+
+## Driving them
+
+Every vertex carries the baked motion attributes of ASSET_PIPELINE.md. All rates are 0, which means the renderer supplies the state.
+
+- **Wheels** are kind 1 (`spin_*`). `_rf_anim.z` holds the wheel radius in metres. The axis points to -X, so the angle is `distance / _rf_anim.z` with a positive distance for driving forward. One travelled distance per instance turns wheels of every size. The works shader ignores `anim.z` for kind 1 and would leave the wheels still.
+- **Legs** are kind 2 (`swing_leg_*`), for horses and for the porter of `street-handcart-1900`. The angle is `_rf_anim.z * s`, with `s` between -1 and 1. The sign of `anim.z` already alternates between diagonal pairs, so `s = sin(2 * PI * distance / stride)` is enough. A stride of 1.8 m suits the horses and 1.4 m the porter. At `s = 0` they stand.
+- **Bend of `tram-1990`**: both halves are rigid and are joined in one mesh. `_rf_slew` turns them about the vertical through `joint`, with `w` 0.5 for the front half and -0.5 for the rear half. Place the tram on the joint, give it the mean heading of both halves and turn each vertex by `_rf_slew.w * (front heading - rear heading)` after its own motion. The works shader skips the slew of vertices of kind 0, so street traffic needs its own rule. At 0 the tram is straight. The overlapping bellows were not tested at an angle.
+
+## Paint
+
+The texture shows the first colour of the table. `_rf_tint` is 1 on body paint and 0 on everything else (glass, tyres, chrome, roofs, lettering, people). For another colour, set the instance colour to `alternative / first colour`, both converted to linear, and multiply in the fragment shader by `mix(vec3(1.0), instanceColour, tint)`. Components may be above 1, so keep the instance colour as floats. The plain Three.js instance colour without the mask would tint the whole vehicle. The body mesh lists the colours in `userData.rf_paint` and `userData.rf_colours`. Handles and thin trim lines painted into the side texture take the tint too.
+
+## Materials
+
+| Mesh | Material | Use |
+|---|---|---|
+| `RF_Street_Body` | `RF_Street_<id>` | everything textured, 256 x 128 px near and 128 x 64 px far (both poles 64 x 32) |
+| `RF_Street_Window` | `RF_Glass` | windows, lit by the existing emissive code |
+| `RF_Street_Lamp` | `RF_Lamp_Head` | headlamp lenses, the coach lamps and the street lamp of `tram-pole-1960`; the mesh name contains "Lamp", which is what `emissive.ts` looks for |
+
+That is up to three draw calls per model and level. Tail lamps are painted red and do not glow.
+
+## Trams
+
+- The contact wire is at 5.50 m. `wire_contact` on the electric trams and `wire` on the poles mark it.
+- The poles reach towards their front (-Z): the wire hangs 2.55 m (`tram-pole-1905`) or 2.85 m (`tram-pole-1960`) from the mast.
+- `tram-track-straight` is 10 m long, 2.6 m wide between its bevels, 1.435 m gauge, and rises 4 cm. The near level has five equal lengths, so it can follow a gentle bend. There is no separate rail strip texture, because the model covers that.
+- `tram-stop-sign` can be read from both directions.
+
+## Regions
+
+All four packs use the same models. Lettering is neutral or invented: "STATION", "CITY LINE", and the merchants VELTRA, HALVEN and TRANSVIK. The 1930 cars, bus and lorry with upright radiator and open wings, and the open-platform tram with clerestory roof, also suit Arizona. The vehicles of 1960 and 1990 look European. No Arizona-only models were made.
+
+## Checks
+
+- `review_works.py --inside` on both levels of every model, four views each. The pixels it counts are thin parts seen edge-on: the backs of far bumpers, far coach wheels, spokes and the timetable of the far stop sign.
+- `check_folds.py` lists none of these models at its default limit.
+
+## Rebuild
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python tools/blender/generate_street_vehicles.py -- all
+npx tsx tools/share-generated-assets.ts
+python3 tools/blender/street_table.py
+python3 tools/blender/street_sheet.py <id>... --inside
+```
