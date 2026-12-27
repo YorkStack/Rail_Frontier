@@ -19,7 +19,8 @@ const paths={
   mouseRight:'<rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 3v7M6 10h12"/><path class="icon-fill" d="M12 3a6 6 0 0 1 6 6v1h-6z"/>',
   mouseWheel:'<rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v4"/><path d="m3 9-1.5 1.5M3 15l-1.5-1.5"/>',
   touch:'<path d="M9 12V5.5a1.5 1.5 0 0 1 3 0V11l5 1.2a2.5 2.5 0 0 1 1.9 2.9L18 20H10l-4.5-5a1.5 1.5 0 0 1 2.2-2z"/>',
-  arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>'
+  arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+  works:'<path d="M3 20.5V11l5 3.2V11l5 3.2V11l3 1.9V4.5h3.5v16zM2 20.5h20M7 17.5h2M12 17.5h2"/>'
 } as const;
 export type IconName=keyof typeof paths;
 export const iconNames=Object.keys(paths) as IconName[];

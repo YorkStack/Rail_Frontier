@@ -1144,3 +1144,9 @@ Generated on 2026-12-26 and 2026-12-27 with the same account, model (`tripo_3d`)
 - Library file: `hf_20261226_224644_c8a5eda7-aa53-4d6e-822c-00f164cd32e9.glb`
 - Prompt: A European farmstead from 1900, large timber barn with open threshing doors joined at a right angle to a lower stable and a small two-storey farmhouse, whitewashed walls with weathered wooden upper boards, brown tiled gable roofs, compact courtyard group, realistic, no signs, neutral even lighting, clean game asset, isolated building group
 - Negative prompt: text, sign, lettering, people, animals, ground, trees, vehicles
+
+## Works railway (authored, not generated)
+
+- IDs: `shared-works-shunter-1900`, `shared-works-ladle-car`, `shared-works-ingot-car`, `shared-works-tub-wagon`
+- Files: `assets/runtime/models/works/<id>_lod0.glb`, `_lod1.glb`
+- Source: authored on 2026-12-27 by `tools/blender/generate_works_railway.py` in Blender, from boxes and tubes written in that script and a 128 px atlas of plain colours it paints itself. No generated input, no third-party mesh or texture. They are original work of this project under its own licence.

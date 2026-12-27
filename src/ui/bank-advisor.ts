@@ -58,6 +58,7 @@ export function createAdvisorFlow(host:AdvisorHost,words:()=>AdvisorWords,couple
     // Loop and station expansion show their own preview with the price; nothing is bought here.
     if(action.type==='build-loop'){advisorActions.buildLoop?.(action.routeId);return;}
     if(action.type==='expand-station'){advisorActions.expandStation?.(action.stationId,action.option);return;}
+    if(action.type==='connect-siding'){advisorActions.connectSiding?.(action.industryId);return;}
     if(action.type==='buy-train') {
       host.openOffice();if(!action.wagonId)return;
       // A freight train is put together in the detailed forms: station, freight and the right wagon are chosen already.

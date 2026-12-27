@@ -13,7 +13,9 @@ const people=['staffage-traveller','staffage-railway-worker','staffage-woman-bas
 const sites=['site-small-foundation','site-small-frame','site-small-frame-modern','site-small-roofing','site-large-foundation','site-large-frame','site-large-frame-modern','site-large-roofing','site-derrick-1900','site-tower-crane-1960','site-scaffold-module','site-hoarding-fence','site-brick-pile','site-timber-stack','site-sand-heap','site-cement-mixer','site-handcart-1900','site-lorry-1960','site-rubble-small','site-rubble-large','staffage-builder-1900','staffage-builder-1960','staffage-surveyor'];
 /** Works, yard and harbour models: [source pack, ids]; each region lists what its chains need (NETWORK_AND_INDUSTRY_DESIGN.md, C.4, E and H). */
 const track=['shared-signal-semaphore-1900','shared-signal-light-1960','shared-switch-stand-1900','shared-buffer-stop'];
-const yard=[...track,'shared-yard-ramp-1900','shared-yard-crane-1900','shared-yard-porter','shared-lumber-stack','shared-farm-plough-team-1900','shared-farm-sheaves','shared-stockpile-bulk','shared-works-labourer','shared-harbour-crane-1900','shared-harbour-quay-1900-1'];
+/** The works railway: authored by tools/blender/generate_works_railway.py into the Norway pack. */
+const worksRailway=['shared-works-shunter-1900','shared-works-ladle-car','shared-works-ingot-car','shared-works-tub-wagon'];
+const yard=[...track,...worksRailway,'shared-yard-ramp-1900','shared-yard-crane-1900','shared-yard-porter','shared-lumber-stack','shared-farm-plough-team-1900','shared-farm-sheaves','shared-stockpile-bulk','shared-works-labourer','shared-harbour-crane-1900','shared-harbour-quay-1900-1'];
 const from=(pack:string,ids:readonly string[])=>Object.fromEntries(ids.map(id=>[id,[pack,id] as const]));
 /** target pack → target id → [source pack, source id] */
 const shared:Record<string,Record<string,readonly [string,string]>>={

@@ -14,6 +14,9 @@ export type GameCommand =
   | { type:'upgradeStation'; stationId:Id<'station'>; classId:string }
   /** A second platform track, or a goods shed, at a station that has a built platform. */
   | { type:'expandStation'; stationId:Id<'station'>; option:'track'|'goods-shed'; expectedRevision:number; quotedCost:number }
+  /** A private siding: turnout, branch and loading track to a heavy works, as `sidingProposal` planned them. The last
+   * curve is the loading track along the works' rail side; its end becomes a freight stop of that works. */
+  | { type:'connectSiding'; industryId:Id<'industry'>; curves:CubicCurve[]; from:RailAnchor; expectedRevision:number; quotedCost:number; rulesVersion?:number }
   /** Sends a suggestion card away for 30 days. */
   | { type:'dismissAdvice'; key:string }
   /** A managed level crossing where a town street meets ground-level track. */

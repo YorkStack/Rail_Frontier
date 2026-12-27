@@ -116,7 +116,7 @@ test('schema 15 saves gain empty station counters and keep their single-track st
   const json=JSON.stringify(old),loaded=deserialize(json);assert.equal(JSON.stringify(old),json);assert.deepEqual(loaded,state);
   assert.deepEqual(loaded.operations.advice,{dismissedUntilDay:{}});assert.deepEqual(loaded.operations.network.crossings,[]);
   const earned=revenue(loaded);run(loaded,5*DAY);assert.ok(revenue(loaded)>earned);
-  assert.throws(()=>deserialize(json.replace('"schemaVersion":15','"schemaVersion":17')),/newer/);
+  assert.throws(()=>deserialize(json.replace('"schemaVersion":15','"schemaVersion":18')),/newer/);
 });
 
 test('720 days with three trains, second tracks at both halts and a loop: no deadlock, identical after reload',()=>{

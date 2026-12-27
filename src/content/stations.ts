@@ -1,4 +1,5 @@
 import type { StationDefinition } from '../domain/operations.js';
+import {WORKS_SIDING_CLASS,worksSidingDefinition} from './sidings.js';
 
 export const stationDefinitions=Object.freeze({
   'rural-halt':Object.freeze<StationDefinition>({id:'rural-halt',purchaseCost:2_500_000,maintenancePerDay:2_500,coverageRadiusM:900,storageCapacity:500,platformLengthM:90}),
@@ -10,5 +11,6 @@ export const stationDefinitions=Object.freeze({
 });
 
 export type StationClassId=keyof typeof stationDefinitions;
-export const stationDefinition=(id:string):StationDefinition|undefined=>stationDefinitions[id as StationClassId];
+/** The classes a player builds are in `stationDefinitions`; the loading point of a private siding is a class of its own. */
+export const stationDefinition=(id:string):StationDefinition|undefined=>id===WORKS_SIDING_CLASS?worksSidingDefinition:stationDefinitions[id as StationClassId];
 export const stationClassName=(id:string):string=>id.split('-').map(part=>part[0]!.toUpperCase()+part.slice(1)).join(' ');

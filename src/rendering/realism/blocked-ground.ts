@@ -37,7 +37,8 @@ export class BlockedGround {
 export function stationGrounds(state:Readonly<Pick<GameState,'stations'|'railway'>>):StationGround[] {
   const result:StationGround[]=[];
   for(const station of state.stations){
-    const node=state.railway.nodes.find(item=>item.id===station.nodeId);if(!node)continue;
+    // A loading point has no platform, building or forecourt.
+    const node=state.railway.nodes.find(item=>item.id===station.nodeId);if(!node||station.layout.kind==='works-siding')continue;
     const edge=state.railway.edges.find(item=>item.from===node.id||item.to===node.id),other=edge?state.railway.nodes.find(item=>item.id===(edge.from===node.id?edge.to:edge.from)):undefined;
     const single=station.layout.kind==='single-platform',yaw=station.layout.kind==='single-platform'?station.layout.orientationRad:other?Math.atan2(-(other.position.x-node.position.x),-(other.position.z-node.position.z)):0;
     result.push({id:station.id,townId:station.townId??null,x:node.position.x,y:node.position.y,z:node.position.z,yaw,lengthM:single&&station.layout.kind==='single-platform'?station.layout.pad.lengthM:28});

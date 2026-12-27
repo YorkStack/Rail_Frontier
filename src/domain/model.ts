@@ -34,7 +34,10 @@ export type StationLayout=
      /** Platform tracks beyond the first, in building order. */
      tracks?:StationTrack[]|undefined;
      /** The one freight facility of the station. */
-     freight?:StationFreight|null|undefined};
+     freight?:StationFreight|null|undefined}
+  /** The loading point of a private siding: it serves one works and nothing else. `edgeIds` are the loading track from
+   * its throat to the buffer stop, where trains stop; `seat` is where the works stood when the track was laid beside it. */
+  | {kind:'works-siding';version:1;industryId:Id<'industry'>;stopNodeId:Id<'node'>;throatNodeId:Id<'node'>;edgeIds:Id<'edge'>[];usableLengthM:number;turnoutNodeId:Id<'node'>|null;seat:{x:number;z:number;yaw:number};builtYear:number};
 /** A further platform track beside the first. `edgeIds` run from throat to throat (or to the buffer
  * stop of a bay); `bay` names the port side on which a bay track joins the line. */
 export interface StationTrack {index:2|3|4;stopNodeId:Id<'node'>;edgeIds:Id<'edge'>[];offsetM:number;bay:null|'a'|'b';builtYear:number;constructionCost:Money}

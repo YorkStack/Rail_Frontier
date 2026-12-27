@@ -2,7 +2,7 @@ import type {GameState,Id} from '../domain/model.js';
 
 /** Construction targets, excluding implementation nodes between alignment segments. */
 export function railConnectionNodes(state:Readonly<GameState>) {
-  const stops=new Set(state.stations.flatMap(s=>s.layout.kind==='single-platform'?[s.layout.stopNodeId]:[]));
+  const stops=new Set(state.stations.flatMap(s=>s.layout.kind==='single-platform'||s.layout.kind==='works-siding'?[s.layout.stopNodeId]:[]));
   const ports=new Set(state.stations.flatMap(s=>s.layout.kind==='single-platform'?s.layout.ports.map(p=>p.nodeId):[]));
   const degree=new Map<Id<'node'>,number>();
   for(const edge of state.railway.edges)for(const id of [edge.from,edge.to])degree.set(id,(degree.get(id)??0)+1);

@@ -78,6 +78,9 @@ export interface WorksWorld {
   /** Benches graded for works when the world was made (terrain operations of kind `works-bench`). A site with a bench
    * stands on it; a world without them, as every save from before they existed, is sited as before. */
   readonly benches?:readonly WorksBenchOperation[];
+  /** Works with a private siding: where the works stood when its loading track was laid (saved with the loading
+   * point). The building stays there, beside its own track, whatever is built later. */
+  readonly pinned?:ReadonlyMap<string,{readonly x:number;readonly z:number;readonly yaw:number}>;
   /** Houses and other buildings that already stand: a site keeps clear of them. */
   readonly obstacles?:readonly {readonly x:number;readonly z:number;readonly radiusM:number}[];
 }
@@ -208,14 +211,21 @@ export function planWorks(world:WorksWorld):WorksPlan {
     if(!variant.stream&&!ranked[0]?.fit.ok){const wide=seatPiece(piece,siteCandidates(ix,iz,SITE_WIDE_RADIUS_M).filter(spot=>spot.distanceM>SITE_RADIUS_M),wantedAt,HEADINGS);if(wide[0]&&(!ranked[0]||wide[0].cost<ranked[0].cost))ranked=wide;}
     let best:Seat|null=null,brook:Brook|null=null,race:{x:number;y:number;z:number;yaw:number}|null=null;
     // On a bench the building stands where the bench was made for it, at its level.
+    const pin=variant.stream?undefined:world.pinned?.get(industry.id);
     const onBench=(item:Piece,part:number):Seat|null=>{
       const bench=benches.find(operation=>operation.part===part);if(!bench)return null;const at=benchSeat(bench);
-      if(railInRect(at.x,at.z,at.yaw,item.halfX,item.halfZ,SITE_TRACK_MARGIN_M))return null;
+      // The loading track of the works' own siding runs along the bench by design.
+      if(!pin&&railInRect(at.x,at.z,at.yaw,item.halfX,item.halfZ,SITE_TRACK_MARGIN_M))return null;
       const fit=fitFootprint(ground,{x:at.x,z:at.z,yaw:at.yaw,halfX:item.halfX+1,halfZ:item.halfZ+1,fromZ:item.fromZ},item.slope);
       return {x:at.x,z:at.z,yaw:at.yaw,y:at.y,fit:{...fit,ok:true},cost:0,offsetM:Math.hypot(at.x-ix,at.z-iz),railTurn:angleBetween(at.yaw,wantedAt(at.x,at.z))};
     };
     const graded=variant.stream?null:onBench(piece,0);
-    if(graded)best=graded;else if(!variant.stream)best=ranked[0]??null;
+    // Beside its siding the works stands where it stood when the track was laid.
+    const pinnedSeat=():Seat|null=>{
+      if(!pin)return null;const fit=fitFootprint(ground,{x:pin.x,z:pin.z,yaw:pin.yaw,halfX:piece.halfX+1,halfZ:piece.halfZ+1,fromZ:piece.fromZ},piece.slope);
+      return {x:pin.x,z:pin.z,yaw:pin.yaw,y:fit.ok?fit.y:fit.top-PLINTH_BURY_M,fit,cost:0,offsetM:Math.hypot(pin.x-ix,pin.z-iz),railTurn:0};
+    };
+    if(graded)best=graded;else if(pin)best=pinnedSeat();else if(!variant.stream)best=ranked[0]??null;
     else for(const seat of ranked.slice(0,STREAM_TRIES)){
       const joint=millRaceJoint({x:seat.x,y:seat.y,z:seat.z,yaw:seat.yaw},millAnchors,raceAnchors!)!,head=deriveHeadwater(brookWorld,joint.culvert);if(!head)continue;
       const forward=turned(seat.yaw,0,1),tail=deriveTailwater(brookWorld,joint.outlet,forward);if(!tail||tail.end==='pond'&&!tail.pond)continue;
@@ -242,7 +252,7 @@ export function planWorks(world:WorksWorld):WorksPlan {
     for(const annex of group.annexes??[]){
       if(!world.anchors(annex.model))continue;
       const item:Piece={model:annex.model,lx:0,lz:0,halfX:annex.halfM[0],halfZ:annex.halfM[1],slope:annex.slope},beside=turned(best.yaw,annex.at[0],annex.at[1]),bx=best.x+beside.x,bz=best.z+beside.z;
-      const seat=(graded?onBench(item,1+(group.annexes??[]).indexOf(annex)):null)??seatPiece(item,siteCandidates(bx,bz,ANNEX_REACH_M,10),()=>best.yaw,[0])[0];
+      const seat=(graded?onBench(item,1+(group.annexes??[]).indexOf(annex)):null)??seatPiece(item,siteCandidates(bx,bz,ANNEX_REACH_M,10),()=>best!.yaw,[0])[0];
       if(seat)stand(item,{...seat,railTurn:best.railTurn});else skipped.push(`${industry.id}:${annex.model}`);
     }
     addProps(group,industry.id,origin,model,false,false,rects.slice(1),best.fit.ok?null:{halfX,halfZ});return true;
