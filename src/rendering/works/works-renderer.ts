@@ -11,6 +11,8 @@
  * the level that is not shown holds a zero matrix there. A state change is one write.
  */
 import * as THREE from 'three';
+import {WORKS_RAILWAY,planWorksRailway,rakeTravel,type WorksRailwayPlan,type WorksRailwayRun} from './works-railway.js';
+import {buildRakeGeometry,buildWorksTrack} from './works-railway-mesh.js';
 import {sidingStation} from '../../rail/station-layout.js';
 import type {GameState,Industry} from '../../domain/model.js';
 import type {GridTerrain} from '../../world/terrain.js';
@@ -29,6 +31,8 @@ import {WorkBatch,WorkInstances,createWorkDepthMaterial,workUniforms,type WorkUn
 import {WorkSmoke,type SmokeEmitter} from './smoke.js';
 
 export interface WorksDiagnostics {
+  /** Works railways: rakes, sites with track, matrix writes so far, and sites left out for want of level ground. */
+  railway:{runs:number;tracks:number;writes:number;skipped:string[]};
   /** Industries drawn by the catalogue, and all placed models including props and scenery. */
   sites:number;instances:number;
   /** Instances with baked motion that are shown and running right now. */
@@ -48,15 +52,20 @@ export interface WorksDiagnostics {
   models:string[];
 }
 export interface WorksSiteReport {id:string;definitionId:string;models:string[];running:boolean;reason:string;forced:ForcedWork;fill:number;localTimeS:number;position:{x:number;y:number;z:number}}
-export interface WorksProbe {force(industryId:string,mode:ForcedWork):boolean;sites():WorksSiteReport[];diagnostics():WorksDiagnostics;/** Aims the camera at a point from an offset in metres. */look(target:{x:number;y:number;z:number},offset:{x:number;y:number;z:number}):void;/** Placed models, for evidence shots. */instances():{model:string;siteId:string;x:number;y:number;z:number}[];/** How every building was seated, and the brooks. */grounds():WorksGround[];brooks():Brook[];approaches():WorksApproach[];/** Hides or shows everything this module draws, to measure what it costs. */show(visible:boolean):void}
+export interface WorksProbe {force(industryId:string,mode:ForcedWork):boolean;/** The rakes of the works railways. */rakes():WorksRakeReport[];sites():WorksSiteReport[];diagnostics():WorksDiagnostics;/** Aims the camera at a point from an offset in metres. */look(target:{x:number;y:number;z:number},offset:{x:number;y:number;z:number}):void;/** Placed models, for evidence shots. */instances():{model:string;siteId:string;x:number;y:number;z:number}[];/** How every building was seated, and the brooks. */grounds():WorksGround[];brooks():Brook[];approaches():WorksApproach[];/** Hides or shows everything this module draws, to measure what it costs. */show(visible:boolean):void}
 
 /** A building plot as the settlement placement emits it. */
 export interface LegacyPlot {id:string;assetId:string;x:number;z:number;townId:string|null;composition?:string;footprintRadiusM:number;scale:number}
 interface ModelInfo {anchors:WorksAnchors;/** Empties that lie on a floor or platform of the model. */supported:Set<string>;emitters:{at:readonly [number,number,number];kind:SmokeEmitter['kind']}[]}
 interface Slot {readonly instance:WorksInstance;readonly index:number;readonly batches:ModelBatches;readonly matrix:THREE.Matrix4;readonly position:THREE.Vector3;/** World bounds of this instance with room for its moving parts. */readonly bounds:THREE.Sphere;lod:0|1|-1}
 interface ModelBatches {readonly model:string;readonly near:WorkBatch;readonly far:WorkBatch;readonly instances:WorkInstances;readonly slots:Slot[];readonly triangles:[number,number]}
+/** The rake of one works railway: one rigid mesh per level of detail, placed by the site's work clock. */
+interface Rake {readonly run:WorksRailwayRun;readonly near:THREE.Mesh;readonly far:THREE.Mesh;readonly site:Site|undefined;readonly centre:THREE.Vector3;distanceM:number;lod:0|1|-1;triangles:[number,number]}
+/** What the works railway of a site is doing, for the probe and the tests. */
+export interface WorksRakeReport {siteId:string;definitionId:string;models:string[];lengthM:number;travelM:number;cycleS:number;distanceM:number;moving:boolean;x:number;y:number;z:number;a:{x:number;y:number;z:number};b:{x:number;y:number;z:number}}
 interface Site {readonly id:string;readonly industryId:string|null;readonly slots:Slot[];readonly emitters:SmokeEmitter[];readonly fills:WorksFill[];signature:string;status:WorkStatus|null;variant:string}
 
+const RAKE_RANGE_M=700,RAKE_NEAR_M=260;
 const BROOK_RANGE_M=900,NEAR_M=300,HYSTERESIS=1.15,PROP_RANGE_M=450,FIGURE_RANGE_M=220,FIGURE_NEAR_M=70,STATE_INTERVAL_S=.5,SMOKE_INTERVAL_S=.5;
 const ZERO=new THREE.Matrix4().makeScale(0,0,0);
 const reducedMotion=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null;
@@ -89,6 +98,7 @@ export class WorksRenderer {
   private batches:ModelBatches[]=[];
   private sites:Site[]=[];
   private ground:THREE.Mesh|null=null;private brook:THREE.Mesh|null=null;
+  private railway:WorksRailwayPlan={runs:[],tracks:[],crossings:[],skipped:[]};private rakes:Rake[]=[];private railTracks:THREE.Mesh[]=[];private railWrites=0;
   private state:Readonly<GameState>|null=null;
   private workTimeS=0;private lastSimS=Number.NaN;private lastVisualS=Number.NaN;
   private lastStateS=-Infinity;private lastSmokeS=-Infinity;private wallS=0;
@@ -184,6 +194,7 @@ export class WorksRenderer {
     this.sites=[...sites.values()];
     const meshes=buildWorksGround(this.plan.grounds,this.plan.brooks,this.context.terrain,{ground:this.context.groundColor,soil:this.context.soilColor},this.context.shared,this.uniforms,this.plan.approaches);
     this.ground=meshes.decal;this.brook=meshes.water;if(this.ground)this.group.add(this.ground);if(this.brook)this.group.add(this.brook);
+    this.buildRailway(state);
     this.smoke.setEmitters(this.sites.flatMap(site=>site.emitters));
     this.syncState(true);
     if(kept.size){
@@ -191,7 +202,42 @@ export class WorksRenderer {
       // A site that started or stopped meanwhile ramps from where it was.
       for(const site of this.sites)site.signature='';this.syncState(false);
     }
-    this.lastCamera.set(Infinity,0,0);this.updateLod();this.lastSmokeS=-Infinity;this.buildMs=performance.now()-started;
+    this.lastCamera.set(Infinity,0,0);this.updateLod();this.moveRakes(true);this.lastSmokeS=-Infinity;this.buildMs=performance.now()-started;
+  }
+
+  /** The works railways of the plan: track per site, and one rigid rake per site in two levels of detail. */
+  private buildRailway(state:Readonly<GameState>):void {
+    const terrain=this.context.terrain,levels=this.context.assetLevels,meshAt=(model:string,lod:number):THREE.Mesh|null=>{let found:THREE.Mesh|null=null;levels.get(model)?.[lod]?.traverse(object=>{if(object instanceof THREE.Mesh)found??=object;});return found;};
+    this.railway=planWorksRailway({grounds:this.plan.grounds,state,ground:(x,z)=>terrain.sample(Math.max(0,Math.min(terrain.widthM,x)),Math.max(0,Math.min(terrain.depthM,z))).elevationM,year:currentYear(state),
+      level:id=>{const industry=state.industries.find(item=>item.id===id);return industry?industryLevel(state,industry):1;},has:model=>meshAt(model,0)!==null&&meshAt(model,1)!==null});
+    for(const siteId of new Set(this.railway.tracks.map(track=>track.siteId))){
+      const mesh=buildWorksTrack(this.railway.tracks.filter(track=>track.siteId===siteId),this.railway.crossings.filter(crossing=>crossing.siteId===siteId));if(!mesh)continue;
+      mesh.userData.noReflection=true;this.railTracks.push(mesh);this.group.add(mesh);
+    }
+    for(const run of this.railway.runs){
+      const near=buildRakeGeometry(run,model=>meshAt(model,0)),far=buildRakeGeometry(run,model=>meshAt(model,1));if(!near||!far){near?.geometry.dispose();far?.geometry.dispose();continue;}
+      const meshes=[near,far].map((item,lod)=>{const mesh=new THREE.Mesh(item.geometry,item.material);mesh.name=`works-railway-rake:${run.siteId}:lod${lod}`;mesh.castShadow=lod===0;mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;mesh.visible=false;mesh.userData.noReflection=true;mesh.rotation.y=Math.atan2(run.a.x-run.b.x,run.a.z-run.b.z);this.group.add(mesh);return mesh;}) as [THREE.Mesh,THREE.Mesh];
+      this.rakes.push({run,near:meshes[0],far:meshes[1],site:this.sites.find(site=>site.industryId===run.siteId),centre:new THREE.Vector3((run.a.x+run.b.x)/2,(run.a.y+run.b.y)/2,(run.a.z+run.b.z)/2),distanceM:Number.NaN,lod:-1,triangles:[triangleCount(near.geometry),triangleCount(far.geometry)]});
+    }
+  }
+  /** The work clock of a site: it stands while the works stands, so the rake stands with it. */
+  private siteTime(site:Site|undefined):number {const main=site?.slots.find(slot=>slot.instance.role==='main')??site?.slots[0];return main?main.batches.instances.localTime(main.index):0;}
+  /** One matrix per works whose rake is in sight and has moved. On the low tier the rake stands where it is. */
+  private moveRakes(force:boolean):void {
+    const moving=this.uniforms.rfWorkMotion.value>0,camera=this.context.camera.position;
+    for(const rake of this.rakes){
+      const away=rake.centre.distanceTo(camera),lod:0|1|-1=away>RAKE_RANGE_M*(rake.lod>=0?HYSTERESIS:1)?-1:away<RAKE_NEAR_M*(rake.lod===0?HYSTERESIS:1)?0:1;
+      if(lod!==rake.lod){rake.lod=lod;rake.near.visible=lod===0;rake.far.visible=lod===1;force=true;}
+      if(lod<0||!force&&!moving)continue;
+      const travel=rakeTravel(rake.run,this.siteTime(rake.site)).distanceM;if(!force&&Math.abs(travel-rake.distanceM)<.002)continue;
+      rake.distanceM=travel;const run=rake.run,along=(WORKS_RAILWAY.endM+travel)/run.lengthM,mesh=lod===0?rake.near:rake.far;
+      mesh.position.set(run.a.x+(run.b.x-run.a.x)*along,run.a.y+(run.b.y-run.a.y)*along,run.a.z+(run.b.z-run.a.z)*along);mesh.updateMatrix();this.railWrites++;
+    }
+  }
+  /** Where every rake stands and whether it moves. */
+  rakeReports():WorksRakeReport[] {
+    return this.rakes.map(rake=>{const travel=rakeTravel(rake.run,this.siteTime(rake.site)),run=rake.run,along=(WORKS_RAILWAY.endM+travel.distanceM)/run.lengthM,industry=this.state?.industries.find(item=>item.id===run.siteId);
+      return {siteId:run.siteId,definitionId:run.definitionId,models:run.rake.map(item=>item.model),lengthM:run.lengthM,travelM:run.travelM,cycleS:run.cycleS,distanceM:travel.distanceM,moving:travel.moving&&Boolean(rake.site?.status?.running)&&Boolean(industry),x:run.a.x+(run.b.x-run.a.x)*along,y:run.a.y+(run.b.y-run.a.y)*along,z:run.a.z+(run.b.z-run.a.z)*along,a:{...run.a},b:{...run.b}};});
   }
 
   /** Call once per frame after the realism clock advanced and before the scene is drawn. */
@@ -201,6 +247,7 @@ export class WorksRenderer {
     if(debug&&!this.probed)this.attachProbe();
     if(this.wallS-this.lastStateS>=STATE_INTERVAL_S){this.lastStateS=this.wallS;this.syncState(false);}
     if(this.lastCamera.distanceToSquared(this.context.camera.position)>64)this.updateLod();
+    if(this.rakes.length)this.moveRakes(false);
     if(this.wallS-this.lastSmokeS>=SMOKE_INTERVAL_S){this.lastSmokeS=this.wallS;this.smoke.refresh(this.context.controlsTarget(),this.smokeCap(),this.workTimeS);}
   }
   /** True when the year or an industry level asks for other models; FjordRenderer then rebuilds the scenery. */
@@ -275,8 +322,10 @@ export class WorksRenderer {
       for(const [lod,batch] of [batches.near,batches.far].entries())if(batch.mesh.visible){calls++;triangles+=batches.triangles[lod as 0|1]*batch.mesh.count;}
       if(batches.near.animated&&this.uniforms.rfWorkMotion.value>0)for(const slot of batches.slots)if(slot.lod>=0&&batches.instances.isRunning(slot.index))animated++;
     }
+    for(const mesh of this.railTracks){calls++;triangles+=triangleCount(mesh.geometry);}
+    for(const rake of this.rakes)if(rake.lod>=0){calls++;triangles+=rake.triangles[rake.lod===0?0:1];}
     const works=this.sites.filter(site=>site.industryId!==null);
-    return {sites:works.length,instances:this.batches.reduce((sum,item)=>sum+item.slots.length,0),animated,active:works.filter(site=>site.status?.running).length,stalled:works.filter(site=>site.status&&!site.status.running).length,particles:this.smoke.particles,calls,triangles,writes,motion:this.uniforms.rfWorkMotion.value>0,workTimeS:this.workTimeS,planMs:Math.round(this.planMs),buildMs:Math.round(this.buildMs),skipped:[...this.plan.skipped],models:this.batches.map(item=>item.model).sort()};
+    return {railway:{runs:this.rakes.length,tracks:this.railTracks.length,writes:this.railWrites,skipped:[...this.railway.skipped]},sites:works.length,instances:this.batches.reduce((sum,item)=>sum+item.slots.length,0),animated,active:works.filter(site=>site.status?.running).length,stalled:works.filter(site=>site.status&&!site.status.running).length,particles:this.smoke.particles,calls,triangles,writes,motion:this.uniforms.rfWorkMotion.value>0,workTimeS:this.workTimeS,planMs:Math.round(this.planMs),buildMs:Math.round(this.buildMs),skipped:[...this.plan.skipped],models:this.batches.map(item=>item.model).sort()};
   }
   /** Holds an industry running or stalled whatever its store says; null returns it to the simulation. */
   force(industryId:string,mode:ForcedWork):boolean {
@@ -291,12 +340,16 @@ export class WorksRenderer {
   }
   private attachProbe():void {
     const probe=(globalThis as {__railProbe?:{works?:WorksProbe}}).__railProbe;if(!probe)return;this.probed=true;
-    this.probe={force:(id,mode)=>this.force(id,mode),sites:()=>this.siteReports(),diagnostics:()=>this.diagnostics(),look:(target,offset)=>{this.context.controlsTarget().set(target.x,target.y,target.z);this.context.camera.position.set(target.x+offset.x,target.y+offset.y,target.z+offset.z);},show:visible=>{this.group.visible=visible;},grounds:()=>[...this.plan.grounds],brooks:()=>[...this.plan.brooks],approaches:()=>[...this.plan.approaches],instances:()=>this.batches.flatMap(item=>item.slots.map(slot=>({model:item.model,siteId:slot.instance.siteId,x:slot.position.x,y:slot.position.y,z:slot.position.z})))};probe.works=this.probe;
+    this.probe={force:(id,mode)=>this.force(id,mode),sites:()=>this.siteReports(),diagnostics:()=>this.diagnostics(),look:(target,offset)=>{this.context.controlsTarget().set(target.x,target.y,target.z);this.context.camera.position.set(target.x+offset.x,target.y+offset.y,target.z+offset.z);},show:visible=>{this.group.visible=visible;},grounds:()=>[...this.plan.grounds],rakes:()=>this.rakeReports(),brooks:()=>[...this.plan.brooks],approaches:()=>[...this.plan.approaches],instances:()=>this.batches.flatMap(item=>item.slots.map(slot=>({model:item.model,siteId:slot.instance.siteId,x:slot.position.x,y:slot.position.y,z:slot.position.z})))};probe.works=this.probe;
   }
 
   private release():void {
     for(const batches of this.batches){this.group.remove(batches.near.mesh,batches.far.mesh);batches.near.dispose();batches.far.dispose();}
     this.batches=[];this.sites=[];
+    for(const mesh of this.railTracks){this.group.remove(mesh);mesh.geometry.dispose();(mesh.material as THREE.Material).dispose();}
+    // A rake's geometry is its own; its material belongs to the pack.
+    for(const rake of this.rakes)for(const mesh of [rake.near,rake.far]){this.group.remove(mesh);mesh.geometry.dispose();}
+    this.railTracks=[];this.rakes=[];
     for(const mesh of [this.ground,this.brook])if(mesh){this.group.remove(mesh);mesh.geometry.dispose();(mesh.material as THREE.Material).dispose();}
     this.ground=this.brook=null;
     this.smoke.setEmitters([]);this.smoke.refresh(this.context.controlsTarget(),0,this.workTimeS);

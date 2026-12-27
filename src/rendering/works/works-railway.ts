@@ -23,6 +23,9 @@ export interface WorksRailwaySpec {
   readonly wagons:readonly WorksVehicleId[];
   /** Planked crossings of the yard road, as x along the front. */
   readonly crossingsM:readonly number[];
+  /** A passage between two buildings of the site, as x along the front: the link to a loading track behind the works
+   * runs through it. Without one the link goes round the nearer end of the buildings. */
+  readonly passM?:number;
   /** The model that must stand for the site to count as large enough (the rolling mill of a steelworks). */
   readonly needsModel?:string;
   /** Large enough only once the works has its private siding (stands in for level 2 until levels are simulated). */
@@ -30,7 +33,7 @@ export interface WorksRailwaySpec {
 }
 export const worksRailwaySpecs:Readonly<Record<string,WorksRailwaySpec>>={
   // Hot metal from the cast house to the rolling mill, ingots back: between the building fronts and the loading track.
-  steelworks:{frontM:24.6,fromM:40,toM:-111,wagons:['shared-works-ladle-car','shared-works-ingot-car','shared-works-ingot-car'],crossingsM:[14,-48],needsModel:'shared-steel-rolling-mill-1900'},
+  steelworks:{frontM:24.6,fromM:40,toM:-111,wagons:['shared-works-ladle-car','shared-works-ingot-car','shared-works-ingot-car'],crossingsM:[14,-60],passM:-41,needsModel:'shared-steel-rolling-mill-1900'},
   // Tubs between the screens and the stock heaps.
   'coal-mine':{frontM:27.6,fromM:-40,toM:30,wagons:['shared-works-tub-wagon','shared-works-tub-wagon','shared-works-tub-wagon'],crossingsM:[6],needsSiding:true},
   'cement-works':{frontM:17.8,fromM:-46,toM:46,wagons:['shared-works-tub-wagon','shared-works-tub-wagon','shared-works-tub-wagon'],crossingsM:[0]}
@@ -39,7 +42,7 @@ export const WORKS_RAILWAY=Object.freeze({
   /** The rake runs at walking pace and waits at each end. */
   speedMps:2.4,dwellS:16,
   /** A run must be at least this long, on ground that is level to within `stepM` between samples `sampleM` apart. */
-  minRunM:44,sampleM:4,stepM:.16,
+  minRunM:44,sampleM:4,stepM:.06,
   /** Gap between the rake and the end of its run. */
   endM:3
 });
@@ -107,14 +110,20 @@ export function planWorksRailway(world:WorksRailwayWorld):WorksRailwayPlan {
         const from=Math.max(runLow,low)+6,to=from+24;if(to>Math.min(runHigh,high)-2)continue;
         for(let step=0;step<=6;step++){const f=step/6,ease=f*f*(3-2*f);points.push(at(from+24*f,spec.frontM+(trackZ-spec.frontM)*ease));}
       } else {
-        // Loading track behind the works: round the end of the buildings that lies nearer to it.
-        const east=Math.abs(runHigh-high)<=Math.abs(runLow-low),endX=east?runHigh:runLow,side=east?1:-1,out=endX+side*16,joinX=Math.max(low+4,Math.min(high-4,endX+side*4));
-        const path:[number,number][]=[[endX,spec.frontM],[endX+side*9,spec.frontM-2.5],[out,spec.frontM-11],[out+side*2,(spec.frontM+trackZ)/2],[out,trackZ+11],[endX+side*9,trackZ+2.5],[joinX,trackZ]];
-        // Rounded once, so the track bends instead of turning corners.
-        const smooth:[number,number][]=[path[0]!];for(let index=1;index<path.length;index++){const p=path[index-1]!,q=path[index]!;smooth.push([p[0]*.75+q[0]*.25,p[1]*.75+q[1]*.25],[p[0]*.25+q[0]*.75,p[1]*.25+q[1]*.75]);}smooth.push(path.at(-1)!);
-        for(const [x,z] of smooth)points.push(at(x,z));
-        // Round the end only where the ground lets a track lie.
-        if(points.some((point,index)=>index>0&&Math.abs(point.y-points[index-1]!.y)>Math.hypot(point.x-points[index-1]!.x,point.z-points[index-1]!.z)*.06+.05))continue;
+        // Loading track behind the works: through the passage between the buildings, or round the nearer end of them.
+        let path:[number,number][];
+        if(spec.passM!==undefined&&spec.passM>runLow+16&&spec.passM<runHigh-16) {
+          const pass=spec.passM,side=Math.abs(high-pass)>=Math.abs(low-pass)?1:-1,joinX=Math.max(low+4,Math.min(high-4,pass+side*14));
+          path=[[pass+14,spec.frontM],[pass+5,spec.frontM-3],[pass,spec.frontM-12],[pass,trackZ+12],[pass+side*5,trackZ+3],[joinX,trackZ]];
+        } else {
+          const east=Math.abs(runHigh-high)<=Math.abs(runLow-low),endX=east?runHigh:runLow,side=east?1:-1,out=endX+side*16,joinX=Math.max(low+4,Math.min(high-4,endX+side*4));
+          path=[[endX,spec.frontM],[endX+side*9,spec.frontM-2.5],[out,spec.frontM-11],[out+side*2,(spec.frontM+trackZ)/2],[out,trackZ+11],[endX+side*9,trackZ+2.5],[joinX,trackZ]];
+        }
+        // Cut the corners twice, so the track bends instead of turning.
+        for(let pass=0;pass<2;pass++){const smooth:[number,number][]=[path[0]!];for(let index=1;index<path.length;index++){const p=path[index-1]!,q=path[index]!;smooth.push([p[0]*.75+q[0]*.25,p[1]*.75+q[1]*.25],[p[0]*.25+q[0]*.75,p[1]*.25+q[1]*.75]);}smooth.push(path.at(-1)!);path=smooth;}
+        for(const [x,z] of path)points.push(at(x,z));
+        // Only where the ground lets a track lie.
+        if(points.some((point,index)=>index>0&&Math.abs(point.y-points[index-1]!.y)>Math.hypot(point.x-points[index-1]!.x,point.z-points[index-1]!.z)*.1+.1))continue;
       }
       tracks.push({siteId:industry.id,kind:'link',points});
     }
