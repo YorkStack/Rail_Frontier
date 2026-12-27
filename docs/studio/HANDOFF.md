@@ -17,3 +17,9 @@ Open owner requests after that: farms/cooperative, harbour economy and fishing, 
 
 Servers: game `npm run dev` on 5173 from `rf`; gallery at `/gallery.html` (second source expects an asset server on 5174 from the art worktree).
 Higgsfield balance: 559 credits.
+
+## Owner requests added 2026-12-27 (train), not started
+
+- Works grading by cut and fill instead of a high terrace (in progress on `studio/works2`).
+- Large industries (steelworks, rolling mill, colliery, cement) get their own rail connection: a private siding the player connects ("Gleis anschließen", design section B/S2), and, when large enough, a works railway: small shunting locomotive and works wagons (ladle, ingot, tub) moving between the plant's buildings on its own track, as cheap animated scenery tied to production.
+- Street traffic in towns by era: horse carriages and carts (1900), early cars, buses and lorries (1930), cars, buses, lorries (1960, 1990), trams where a town is large enough (horse or early electric tram 1900, later types by era) with rails in the street; vehicles follow the street graph, wait at level crossings while a train passes, scale with town size, cheap (instanced, near camera only, off at graphics tier low).
