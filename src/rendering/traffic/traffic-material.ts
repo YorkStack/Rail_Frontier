@@ -93,7 +93,7 @@ export function patchTrafficFragment(fragment:string):string {
 \tif(vRfFade<.995){float rfDither=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(rfDither>vRfFade)discard;}`)
     .replace('#include <map_fragment>','#include <map_fragment>\n\tdiffuseColor.rgb*=vRfTint;if(vRfPart.a>.5)diffuseColor.rgb=vRfPart.rgb;')
     .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n\tif(vRfPart.a>.5)roughnessFactor=.28;')
-    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n\tif(vRfPart.a>1.5)totalEmissiveRadiance+=vec3(1.0,.87,.58)*rfTrafficGlow.y;else if(vRfPart.a>.5)totalEmissiveRadiance+=vec3(1.0,.48,.13)*(rfTrafficGlow.x*.3);');
+    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n\tif(vRfPart.a>1.5)totalEmissiveRadiance+=vec3(1.0,.87,.58)*rfTrafficGlow.y;else if(vRfPart.a>.5)totalEmissiveRadiance+=vec3(1.0,.48,.13)*(rfTrafficGlow.x*.16);');
 }
 
 /** The one material of a model: the body material with its texture, plus motion, paint, parts and fading. */

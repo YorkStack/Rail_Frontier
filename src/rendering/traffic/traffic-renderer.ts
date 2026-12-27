@@ -52,6 +52,8 @@ export interface TrafficProbe {
   diagnostics():TrafficDiagnostics;
   /** Overrides the year of the traffic (not of the game); null returns to the game year. */
   setYear(year:number|null):TrafficDiagnostics;
+  /** Plans the town in view as if it had this phase (1 hamlet .. 4 town); null returns to the game. */
+  setPhase(phase:1|2|3|4|null):TrafficDiagnostics;
   /** Vehicles in sight: model, place, speed and what they wait for. */
   vehicles():{id:string;model:string;x:number;y:number;z:number;heading:number;speed:number;waiting:string|null;odoM:number;tram:boolean}[];
   parked():TrafficFixture[];
@@ -87,8 +89,9 @@ export class TrafficRenderer {
   private world:{state:Readonly<GameState>;paths:readonly SettlementPath[];hubs:Readonly<Record<string,PathPoint>>;obstacles:{x:number;z:number;radiusM:number}[];rails:PathPoint[][]|null;revision:number;phases:Record<string,1|2|3|4>}|null=null;
   private plan:TownTrafficPlan|null=null;private sim:TrafficSim|null=null;private planKey='';
   private fixtures:Fixture[]=[];private rails:THREE.Mesh|null=null;private routeLines:THREE.LineSegments|null=null;
-  private townId:string|null=null;private yearOverride:number|null=null;
+  private townId:string|null=null;private yearOverride:number|null=null;private phaseOverride:1|2|3|4|null=null;
   private lastTownCheckS=-Infinity;private lastCrossingCheckS=-Infinity;private lastDay=-1;private wallS=0;
+  private lastSimS=0;private lastWorkS=0;private trainPace=1;
   private readonly closed=new Set<string>();private readonly forced=new Map<string,boolean>();private readonly trainGaps=new Map<string,number>();
   private planMs=0;private plans=0;private disposed=false;private probed=false;private probe:TrafficProbe|null=null;private showRoutesWanted=false;
   private readonly unsubscribe:()=>void;
@@ -113,9 +116,9 @@ export class TrafficRenderer {
   }
 
   private density():number {const tier=tierLevel(this.context.shared.quality.traffic);return tier<=0?-1:tier===1||reducedMotion?.matches?0:tier===2?.5:1;}
-  private trafficWorld(state:Readonly<GameState>,density:number):TrafficWorld {
+  private trafficWorld(state:Readonly<GameState>,density:number,townId:string):TrafficWorld {
     const world=this.world!;world.rails??=trafficRails(state);
-    return {state,paths:world.paths,hubs:world.hubs,obstacles:world.obstacles,southwest:this.context.southwest,density,rails:world.rails,phases:world.phases,groundAt:(x,z)=>this.context.terrain.sample(Math.max(0,Math.min(this.context.terrain.widthM,x)),Math.max(0,Math.min(this.context.terrain.depthM,z))).elevationM,...(this.yearOverride===null?{}:{year:this.yearOverride})};
+    return {state,paths:world.paths,hubs:world.hubs,obstacles:world.obstacles,southwest:this.context.southwest,density,rails:world.rails,phases:this.phaseOverride?{...world.phases,[townId]:this.phaseOverride}:world.phases,groundAt:(x,z)=>this.context.terrain.sample(Math.max(0,Math.min(this.context.terrain.widthM,x)),Math.max(0,Math.min(this.context.terrain.depthM,z))).elevationM,...(this.yearOverride===null?{}:{year:this.yearOverride})};
   }
 
   /** Call once per frame, after the work clock has advanced and before the scene is drawn. */
@@ -125,7 +128,11 @@ export class TrafficRenderer {
     if(debug&&!this.probed)this.attachProbe();
     if(this.wallS-this.lastTownCheckS>=TOWN_CHECK_S||elapsedDays(current)!==this.lastDay){this.lastTownCheckS=this.wallS;this.lastDay=elapsedDays(current);this.chooseTown(current,timeS);}
     if(!this.sim||!this.plan){this.drawn={calls:this.rails?.visible?1:0,triangles:0,parked:0};return;}
-    if(this.wallS-this.lastCrossingCheckS>=CROSSING_CHECK_S){this.lastCrossingCheckS=this.wallS;this.watchCrossings(current);}
+    if(this.wallS-this.lastCrossingCheckS>=CROSSING_CHECK_S){
+      // At 4x and 8x the trains run faster than the street traffic, which keeps to twice real time: the warning distance grows with that ratio.
+      const simS=current.tick*.05,simStep=simS-this.lastSimS,workStep=timeS-this.lastWorkS;if(workStep>.02&&simStep>0)this.trainPace=Math.max(1,Math.min(8,simStep/workStep));this.lastSimS=simS;this.lastWorkS=timeS;
+      this.lastCrossingCheckS=this.wallS;this.watchCrossings(current);
+    }
     this.sim.step(timeS,this.closed);
     this.write();
   }
@@ -135,7 +142,7 @@ export class TrafficRenderer {
     const density=this.density(),target=this.context.controlsTarget(),camera=this.context.camera.position;let best:string|null=null,gap=Infinity;
     if(density>=0)for(const town of state.towns){const hub=this.world!.hubs[town.id]??town.position,d=Math.hypot(hub.x-target.x,hub.z-target.z);if(d<gap&&Math.hypot(hub.x-camera.x,hub.z-camera.z)<ACTIVE_RANGE_M+camera.y*.5){gap=d;best=town.id;}}
     if(!best){if(this.townId)this.clear();this.townId=null;this.planKey='';return;}
-    const world=this.trafficWorld(state,density),key=`${trafficKey(world,best)}|${this.world!.revision}|${state.railway.revision}|${density>0?1:0}`;
+    const world=this.trafficWorld(state,density,best),key=`${trafficKey(world,best)}|${this.world!.revision}|${state.railway.revision}|${density>0?1:0}`;
     if(key===this.planKey&&best===this.townId)return;
     const input=townTrafficInput(world,best);if(!input){this.clear();this.townId=null;return;}
     const started=performance.now(),plan=planTownTraffic(density===0?{...input,tram:false}:input),memory=best===this.townId?this.sim?.memory():undefined;
@@ -190,7 +197,7 @@ export class TrafficRenderer {
     };
     for(const track of plan.tram!.tracks){
       const points=track.filter((_,i)=>i%2===0||i===track.length-1);
-      for(const side of [-1,1]){strip(points,side*RAIL_GAUGE_M/2,.045,.022,steel,false);strip(points,side*(RAIL_GAUGE_M/2-.02),.012,.026,bright,false);}
+      for(const side of [-1,1]){strip(points,side*RAIL_GAUGE_M/2,.065,.022,steel,false);strip(points,side*(RAIL_GAUGE_M/2-.025),.02,.027,bright,false);}
       if(plan.tram!.electric){strip(points,0,.03,TRAM_FIXTURES.wireHeightM,copper,true);strip(points,0,.03,TRAM_FIXTURES.wireHeightM,copper,false);}
     }
     const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));geometry.setIndex(indices);geometry.computeBoundingSphere();
@@ -208,8 +215,9 @@ export class TrafficRenderer {
         let x:number,z:number;try{const p=motionPosition(train.motion,tracks);x=p.x;z=p.z;}catch{continue;}
         const d=Math.hypot(x-crossing.position.x,z-crossing.position.z),id=`${crossing.key}|${train.id}`,before=this.trainGaps.get(id)??d;this.trainGaps.set(id,d);
         const halfM=train.vehicleIds.reduce((sum,vehicle)=>sum+(vehicleDefinition(vehicle)?.lengthM??12)+.6,vehicleDefinition(train.locomotiveId)?.lengthM??15.2)/2;
-        // Coming: far enough ahead for the slowest cart to clear the rails. Gone: as soon as the last vehicle is past.
-        if(d<(d<=before+1e-4?Math.max(70,45+train.speedMps*18)+halfM:halfM+12))closed=true;
+        // Coming: far enough ahead for the slowest cart to clear the rails. Gone, or standing at a platform nearby: only while it is at the crossing.
+        const coming=d<before-1e-4&&train.speedMps>.3;
+        if(d<(coming?Math.max(70,45+train.speedMps*18*this.trainPace)+halfM:halfM+(train.speedMps>.3?12:22)))closed=true;
       }
       if(closed)this.closed.add(crossing.key);
     }
@@ -277,7 +285,7 @@ export class TrafficRenderer {
   private attachProbe():void {
     const probe=(globalThis as {__railProbe?:{traffic?:TrafficProbe}}).__railProbe;if(!probe)return;this.probed=true;
     const replan=()=>{this.planKey='';this.lastTownCheckS=-Infinity;if(this.world){this.chooseTown(this.world.state,this.context.shared.uniforms.rfWorkTime.value);if(this.sim)this.write();}return this.diagnostics();};
-    this.probe={diagnostics:()=>this.diagnostics(),setYear:year=>{this.yearOverride=year;return replan();},
+    this.probe={diagnostics:()=>this.diagnostics(),setYear:year=>{this.yearOverride=year;return replan();},setPhase:phase=>{this.phaseOverride=phase;return replan();},
       vehicles:()=>(this.sim?.vehicles??[]).filter(v=>v.visible).map(v=>({id:v.trip.id,model:v.model.id,x:v.x,y:v.y,z:v.z,heading:v.heading,speed:v.speed,waiting:v.waiting,odoM:v.odoM,tram:v.trip.tram})),
       parked:()=>[...(this.plan?.parked??[])],tram:()=>this.plan?.tram?{lengthM:this.plan.tram.lengthM,electric:this.plan.tram.electric,poles:this.plan.tram.poles.length,stops:this.plan.tram.stops.length,tracks:this.plan.tram.tracks}:null,
       routes:()=>(this.plan?.routes??[]).map(route=>({id:route.id,kind:route.kind,points:route.x.map((x,i)=>({x,y:route.y[i]!,z:route.z[i]!})),crossings:route.crossings.map(item=>item.key)})),

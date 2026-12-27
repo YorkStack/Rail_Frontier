@@ -221,14 +221,14 @@ export function planTownTraffic(input:TrafficTownInput):TownTrafficPlan {
     if(from===to||templates.some(item=>item.id===id))return;const steps=driveRoute(graph,from,to);if(!steps||!steps.length)return;
     templates.push({id:`${townId}:${id}`,kind,steps,start,end,wideOk:steps.every(step=>wideEdge(graph.edges[step.edge]!)),weight});
   };
-  const leave:Ending={kind:'exit',dwellS:40,at:'call'},station:Ending={kind:'turn',dwellS:32,at:'station'},call:Ending={kind:'turn',dwellS:input.phase===1?120:45,at:'call'};
+  const leave:Ending={kind:'exit',dwellS:40,at:'call'},station:Ending={kind:'turn',dwellS:16,at:'station'},call:Ending={kind:'turn',dwellS:input.phase===1?120:45,at:'call'};
   const gates=order(exits,'exit'),doors=order(calls,'call');
   for(let i=0;i<gates.length&&i<3;i++)for(let j=i+1;j<gates.length&&j<3;j++)add(`through:${gates[i]!.index}-${gates[j]!.index}`,'through',gates[i]!.index,gates[j]!.index,leave,leave,3);
   // Where no road leads out of town, vehicles come and go between its ends.
   const far=(from:number)=>{let best=-1,length=0;for(const node of ends){if(node.index===from)continue;const steps=driveRoute(graph,from,node.index);if(!steps)continue;const l=steps.reduce((sum,step)=>sum+graph.edges[step.edge]!.lengthM,0);if(l>length){length=l;best=node.index;}}return best;};
   stations.forEach((node,i)=>{
     const others=gates.length?gates.slice(0,2).map(gate=>gate.index):[far(node.index)].filter(index=>index>=0);
-    others.forEach(other=>add(`station:${node.index}-${other}`,'station',other,node.index,gates.length?leave:call,station,i===0?2.5:1.5));
+    others.forEach(other=>add(`station:${node.index}-${other}`,'station',other,node.index,gates.length?leave:call,station,i===0?1.4:.9));
   });
   const callCount=[1,2,3,4][input.phase-1]!;
   doors.slice(0,callCount).forEach((node,i)=>{const from=gates.length?gates[i%gates.length]!.index:stations[0]?.index??far(node.index);if(from>=0)add(`call:${node.index}-${from}`,'delivery',from,node.index,gates.length?leave:call,call,1);});
