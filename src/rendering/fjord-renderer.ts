@@ -30,7 +30,7 @@ import { motionPosition } from '../simulation/motion.js';
 import { disposeTerrainGeometry,setTerrainMaterial,terrainCellRange,terrainMesh,updateTerrainDraw } from './terrain-mesh.js';
 import { createElectrification,createTrack } from './track-mesh.js';
 import { turnoutLayout } from './turnout-layout.js';
-import { createLevelCrossings,createSignals,createTrackTwoFurniture,createTurnouts } from './turnout-mesh.js';
+import { createBufferStop,createLevelCrossings,createSignals,createTrackTwoFurniture,createTurnouts } from './turnout-mesh.js';
 import { crossingCandidates,type CrossingCandidate } from '../world/level-crossings.js';
 import {timed} from '../application/startup-timing.js';
 import type {TownPlot} from './town/plots.js';
@@ -297,7 +297,7 @@ export class FjordRenderer implements WorldRenderer {
   }
   private syncStationModels(state:Readonly<GameState>):void {
     const assetId=this.content.presentation.assetRoles.station;if(!assetId||!this.assetLevels.has(assetId))return;for(const model of this.stationModels.values())model.visible=false;
-    for(const station of state.stations){if(!this.stationModels.has(station.id)){const chosen=stationAssetFor(assetId,stationConstructionYear(state,station.id)),model=this.cloneLod(chosen,260);model.userData.assetId=chosen;model.userData.selection={kind:'station',id:station.id} satisfies WorldSelection;this.scene.add(model);this.stationModels.set(station.id,model);}const model=this.stationModels.get(station.id)!,node=state.railway.nodes.find(candidate=>candidate.id===station.nodeId),edge=state.railway.edges.find(candidate=>candidate.from===station.nodeId||candidate.to===station.nodeId);if(!node||!edge)continue;const otherId=edge.from===node.id?edge.to:edge.from,other=state.railway.nodes.find(candidate=>candidate.id===otherId);if(!other)continue;const yaw=station.layout.kind==='single-platform'?station.layout.orientationRad:Math.atan2(-(other.position.x-node.position.x),-(other.position.z-node.position.z));model.position.set(node.position.x+Math.cos(yaw)*STATION_MODEL_OFFSET_M,node.position.y,node.position.z-Math.sin(yaw)*STATION_MODEL_OFFSET_M);model.rotation.y=yaw;model.visible=this.inspectionModel===null;}
+    for(const station of state.stations){if(station.layout.kind==='works-siding')continue;if(!this.stationModels.has(station.id)){const chosen=stationAssetFor(assetId,stationConstructionYear(state,station.id)),model=this.cloneLod(chosen,260);model.userData.assetId=chosen;model.userData.selection={kind:'station',id:station.id} satisfies WorldSelection;this.scene.add(model);this.stationModels.set(station.id,model);}const model=this.stationModels.get(station.id)!,node=state.railway.nodes.find(candidate=>candidate.id===station.nodeId),edge=state.railway.edges.find(candidate=>candidate.from===station.nodeId||candidate.to===station.nodeId);if(!node||!edge)continue;const otherId=edge.from===node.id?edge.to:edge.from,other=state.railway.nodes.find(candidate=>candidate.id===otherId);if(!other)continue;const yaw=station.layout.kind==='single-platform'?station.layout.orientationRad:Math.atan2(-(other.position.x-node.position.x),-(other.position.z-node.position.z));model.position.set(node.position.x+Math.cos(yaw)*STATION_MODEL_OFFSET_M,node.position.y,node.position.z-Math.sin(yaw)*STATION_MODEL_OFFSET_M);model.rotation.y=yaw;model.visible=this.inspectionModel===null;}
   }
   private rebuildAuthoredInfrastructure(state:Readonly<GameState>):void {
     this.scene.remove(this.infrastructureModels);disposeObject(this.infrastructureModels);this.infrastructureModels=new THREE.Group();
@@ -543,6 +543,11 @@ export class FjordRenderer implements WorldRenderer {
     for(const station of state.stations){
       const node=state.railway.nodes.find(item=>item.id===station.nodeId);if(!node)continue;
       const edge=state.railway.edges.find(item=>item.from===node.id||item.to===node.id),other=edge?state.railway.nodes.find(item=>item.id===(edge.from===node.id?edge.to:edge.from)):undefined;
+      // The loading point of a private siding: no platform and no building, a buffer stop at the end of its track.
+      if(station.layout.kind==='works-siding'){
+        if(other){const stop=createBufferStop();stop.position.set(node.position.x,node.position.y,node.position.z);stop.rotation.y=Math.atan2(node.position.x-other.position.x,node.position.z-other.position.z);stop.userData.selection={kind:'station',id:station.id} satisfies WorldSelection;this.trackGroup.add(stop);}
+        continue;
+      }
       const yaw=station.layout.kind==='single-platform'?station.layout.orientationRad:other?Math.atan2(-(other.position.x-node.position.x),-(other.position.z-node.position.z)):0;
       const platform=createStationPlatform(station.layout.kind==='single-platform'?station.layout.pad.lengthM:28,currentYear(state),this.content.presentation.proceduralScenery==='southwest-study');platform.position.set(node.position.x,node.position.y,node.position.z);platform.rotation.y=yaw;platform.userData.selection={kind:'station',id:station.id} satisfies WorldSelection;this.trackGroup.add(platform);
       if(station.layout.kind==='single-platform') {

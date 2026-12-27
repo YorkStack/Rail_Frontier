@@ -42,7 +42,7 @@ export const sidingSpecs:Readonly<Record<string,SidingSpec>>=Object.freeze({
   'iron-mine':{railSideM:23,alongM:0},
   brickworks:{railSideM:23,alongM:0,back:{railSideM:-22.5,alongM:0}},
   // Beyond the lumber stacks, which stand between the mill and the track.
-  sawmill:{railSideM:24,alongM:-4,back:{railSideM:-19.5,alongM:0}},
+  sawmill:{railSideM:26,alongM:-4,back:{railSideM:-19.5,alongM:0}},
   // Harbours: along the goods shed of the yard.
   'freight-port':{railSideM:10.5,alongM:0,back:{railSideM:-10,alongM:0}},
   'coal-terminal':{railSideM:10.5,alongM:0,back:{railSideM:-10,alongM:0}},

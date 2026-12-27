@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import type {GameState} from '../domain/model.js';
 import type {Placed,SignalVisual,TurnoutVisual} from './turnout-layout.js';
 import {signalClear} from './turnout-layout.js';
@@ -101,4 +102,15 @@ export function createTrackTwoFurniture(lengthM:number,offsetM:number,buffer:nul
     for(const x of [-.72,.72]){const post=new THREE.Mesh(new THREE.BoxGeometry(.18,1.2,.18),steel);post.position.set(-offsetM+x,.6,z);parts.add(post);const brace=new THREE.Mesh(new THREE.BoxGeometry(.14,1.5,.14),steel);brace.position.set(-offsetM+x,.55,z+buffer*.55);brace.rotation.x=-buffer*.75;parts.add(brace);}
     const beam=new THREE.Mesh(new THREE.BoxGeometry(2.3,.3,.3),new THREE.MeshStandardMaterial({color:'#b3261c',roughness:.7}));beam.position.set(-offsetM,1.05,z);parts.add(beam);group.add(parts);}
   return group;
+}
+
+/** A timber buffer stop across the end of a track, as one mesh. Origin at rail level on the track's end, +z beyond it. */
+export function createBufferStop():THREE.Mesh {
+  const parts:THREE.BufferGeometry[]=[],colours:number[]=[],add=(geometry:THREE.BufferGeometry,colour:string,place:(geometry:THREE.BufferGeometry)=>void)=>{place(geometry);const c=new THREE.Color(colour),count=geometry.getAttribute('position').count;for(let index=0;index<count;index++)colours.push(c.r,c.g,c.b);parts.push(geometry.toNonIndexed());};
+  for(const x of [-.72,.72]){add(new THREE.BoxGeometry(.2,1.25,.2),'#4a3b32',geometry=>geometry.translate(x,.62,-.3));add(new THREE.BoxGeometry(.16,1.6,.16),'#4a3b32',geometry=>{geometry.rotateX(-.75);geometry.translate(x,.56,.3);});}
+  add(new THREE.BoxGeometry(2.5,.34,.32),'#b3261c',geometry=>geometry.translate(0,1.08,-.34));
+  // A heap of ballast behind the beam, as on any siding.
+  add(new THREE.ConeGeometry(1.5,.9,8),'#6f6a61',geometry=>geometry.translate(0,.45,1.6));
+  const merged=mergeGeometries(parts)!;merged.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));
+  const mesh=new THREE.Mesh(merged,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85}));mesh.name='buffer-stop';mesh.castShadow=true;mesh.receiveShadow=true;return mesh;
 }

@@ -11,6 +11,7 @@
  * the level that is not shown holds a zero matrix there. A state change is one write.
  */
 import * as THREE from 'three';
+import {sidingStation} from '../../rail/station-layout.js';
 import type {GameState,Industry} from '../../domain/model.js';
 import type {GridTerrain} from '../../world/terrain.js';
 import type {SettlementAccess} from '../../world/settlement-access.js';
@@ -62,7 +63,10 @@ const reducedMotion=typeof matchMedia==='function'?matchMedia('(prefers-reduced-
 const debug=import.meta.env?.DEV===true||import.meta.env?.MODE==='test';
 
 /** Industry level 1 to 3. The simulation has no levels yet; a later schema stores them here. */
-export const industryLevel=(state:Readonly<GameState>,industry:Readonly<Industry>):number=>(state.operations as unknown as {industryState?:Record<string,{level?:number}>}).industryState?.[industry.id]?.level??1;
+/** Levels are not simulated yet. A sawmill with a private siding is drawn as the large steam mill (level 2): the
+ * design gives a sawmill its siding from that level, and the water mill has no room for a loading track. */
+export const industryLevel=(state:Readonly<GameState>,industry:Readonly<Industry>):number=>Math.max((state.operations as unknown as {industryState?:Record<string,{level?:number}>}).industryState?.[industry.id]?.level??1,industry.definitionId==='sawmill'&&sidingStation(state,industry.id)?2:1);
+const pinnedSeats=(state:Readonly<GameState>)=>new Map(state.stations.flatMap(station=>station.layout.kind==='works-siding'?[[station.layout.industryId as string,station.layout.seat] as const]:[]));
 
 export interface WorksContext {
   readonly scene:THREE.Scene;readonly camera:THREE.PerspectiveCamera;readonly terrain:GridTerrain;readonly shared:RealismShared;
@@ -117,7 +121,7 @@ export class WorksRenderer {
     this.state=state;const started=performance.now();
     // Stand-in buildings of the older placement are no obstacle: they go when the site is drawn.
     const obstacles=plots.filter(plot=>!isLegacyIndustryPlot(plot,state)).map(plot=>({x:plot.x,z:plot.z,radiusM:plot.footprintRadiusM*plot.scale}));
-    this.plan=planWorks({terrain:this.context.terrain,state,region:this.context.region,year:currentYear(state),level:industry=>industryLevel(state,industry),anchors:model=>this.context.assetLevels.has(model)?this.info.get(model)?.anchors:undefined,supported:(model,anchor)=>this.info.get(model)?.supported.has(anchor)??false,obstacles,benches:state.operations.terrain.operations.filter(operation=>operation.kind==='works-bench')});
+    this.plan=planWorks({terrain:this.context.terrain,state,region:this.context.region,year:currentYear(state),level:industry=>industryLevel(state,industry),anchors:model=>this.context.assetLevels.has(model)?this.info.get(model)?.anchors:undefined,supported:(model,anchor)=>this.info.get(model)?.supported.has(anchor)??false,obstacles,benches:state.operations.terrain.operations.filter(operation=>operation.kind==='works-bench'),pinned:pinnedSeats(state)});
     this.groundList=null;this.planMs=performance.now()-started;return this.plan;
   }
   /** True on the ground of a works building, a quay or a brook: FjordRenderer plants no tree there. */
