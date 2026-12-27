@@ -2996,6 +2996,168 @@
           "maxBytes": 37000
         }
       ]
+    },
+    {
+      "id": "street-bus-1930",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe",
+        "headlamp_l",
+        "headlamp_r"
+      ],
+      "maxDimensionsM": [
+        2.7,
+        3,
+        7.3
+      ],
+      "lods": [
+        {
+          "path": "/models/street/street-bus-1930_lod0.glb",
+          "maxTriangles": 1600,
+          "maxBytes": 156000
+        },
+        {
+          "path": "/models/street/street-bus-1930_lod1.glb",
+          "maxTriangles": 360,
+          "maxBytes": 41000
+        }
+      ]
+    },
+    {
+      "id": "street-bus-1960",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe",
+        "headlamp_l",
+        "headlamp_r"
+      ],
+      "maxDimensionsM": [
+        3.1,
+        3.1,
+        10.7
+      ],
+      "lods": [
+        {
+          "path": "/models/street/street-bus-1960_lod0.glb",
+          "maxTriangles": 1320,
+          "maxBytes": 137000
+        },
+        {
+          "path": "/models/street/street-bus-1960_lod1.glb",
+          "maxTriangles": 320,
+          "maxBytes": 40000
+        }
+      ]
+    },
+    {
+      "id": "street-bus-1990",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe",
+        "headlamp_l",
+        "headlamp_r"
+      ],
+      "maxDimensionsM": [
+        3,
+        3.1,
+        11.9
+      ],
+      "lods": [
+        {
+          "path": "/models/street/street-bus-1990_lod0.glb",
+          "maxTriangles": 1120,
+          "maxBytes": 125000
+        },
+        {
+          "path": "/models/street/street-bus-1990_lod1.glb",
+          "maxTriangles": 320,
+          "maxBytes": 39000
+        }
+      ]
+    },
+    {
+      "id": "street-lorry-1930",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe",
+        "headlamp_l",
+        "headlamp_r"
+      ],
+      "maxDimensionsM": [
+        2.2,
+        2.3,
+        5.9
+      ],
+      "lods": [
+        {
+          "path": "/models/street/street-lorry-1930_lod0.glb",
+          "maxTriangles": 1560,
+          "maxBytes": 152000
+        },
+        {
+          "path": "/models/street/street-lorry-1930_lod1.glb",
+          "maxTriangles": 300,
+          "maxBytes": 37000
+        }
+      ]
+    },
+    {
+      "id": "street-lorry-1960",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe",
+        "headlamp_l",
+        "headlamp_r"
+      ],
+      "maxDimensionsM": [
+        2.6,
+        3,
+        6.7
+      ],
+      "lods": [
+        {
+          "path": "/models/street/street-lorry-1960_lod0.glb",
+          "maxTriangles": 1260,
+          "maxBytes": 134000
+        },
+        {
+          "path": "/models/street/street-lorry-1960_lod1.glb",
+          "maxTriangles": 280,
+          "maxBytes": 36000
+        }
+      ]
+    },
+    {
+      "id": "street-lorry-1990",
+      "kind": "infrastructure",
+      "requiredNodes": [
+        "ground_origin",
+        "forward_probe",
+        "headlamp_l",
+        "headlamp_r"
+      ],
+      "maxDimensionsM": [
+        3,
+        3.4,
+        8
+      ],
+      "lods": [
+        {
+          "path": "/models/street/street-lorry-1990_lod0.glb",
+          "maxTriangles": 1220,
+          "maxBytes": 132000
+        },
+        {
+          "path": "/models/street/street-lorry-1990_lod1.glb",
+          "maxTriangles": 260,
+          "maxBytes": 35000
+        }
+      ]
     }
   ],
   "textures": [

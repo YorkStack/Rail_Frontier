@@ -15,7 +15,7 @@ from glb_webp import convert as webp
 
 ROOT = Path(__file__).resolve().parents[2]; WORK = ROOT / 'artifacts/generated-textures'; OUT = ROOT / 'assets/runtime/models/street'; REGIONS = ('norway', 'rhine', 'tyne', 'arizona')
 W, H, SW = 256, 128, 16                                                # sheet size in texels, swatch edge
-BASE = {'dark': (.075, .075, .08), 'tyre': (.115, .115, .12), 'iron': (.25, .25, .25), 'steel': (.60, .61, .61), 'chrome': (.78, .79, .78), 'cream': (.86, .80, .66), 'red': (.62, .13, .10), 'amber': (.85, .47, .12), 'wood': (.50, .36, .23), 'woodlight': (.66, .51, .34), 'skin': (.80, .60, .47)}
+BASE = {'dark': (.075, .075, .08), 'tyre': (.115, .115, .12), 'iron': (.25, .25, .25), 'steel': (.60, .61, .61), 'chrome': (.78, .79, .78), 'cream': (.86, .80, .66), 'red': (.62, .13, .10), 'amber': (.85, .47, .12), 'wood': (.50, .36, .23), 'woodlight': (.66, .51, .34), 'skin': (.80, .60, .47), 'trunk': (.36, .20, .13), 'canvas': (.62, .58, .44), 'coat': (.20, .21, .25), 'trousers': (.26, .24, .22), 'hat': (.12, .12, .13), 'leather': (.17, .11, .08), 'horse': (.42, .25, .15), 'mane': (.13, .10, .09), 'muzzle': (.27, .18, .14)}
 
 
 # ---------- texture ----------
@@ -142,7 +142,7 @@ class Model:
         self.face([(x, y + side * r * math.cos(t), z + r * math.sin(t)) if axis == 'x' else (x - side * r * math.cos(t), y, z + r * math.sin(t)) for t in (math.tau * (i + turn) / n for i in range(n))], tex, smooth=False)
 
     # ---------- body side with wheel openings ----------
-    def lofted(self, stations, tex, arches=(), sill=.25, n=6, depth=.24, project=None, caps=(None, None), top='paint', extra=(), wall=True):
+    def lofted(self, stations, tex, arches=(), sill=.25, n=6, depth=.24, project=None, caps=(None, None), top='paint', extra=(), wall=True, lining=False):
         """Body from cross sections: stations = [(y, [(half width, z) from the lowest point to the top])], rear to front. The lowest point rises over the
         arches [(y, z, radius)]. project: (cell, y0, z0, y1, z1) paints the sides from one cell; caps: cells for the rear and the front end."""
         if not self.near and len(stations[0][1]) == 4: stations = [(y, [p[0], p[1], p[3]]) for y, p in stations]; tex = (lambda j, y, f=tex: f(2 * j, y)) if callable(tex) else tex
@@ -175,10 +175,27 @@ class Model:
         for cy, cz, r in arches:                                       # dark lining and back wall
             pts = [y for y in ys if y in edge and abs(y - cy) <= r + 1e-6]; at = lambda y, x: (x, y, edge[y])
             x = section(cy)[0][0]
-            if self.near:
+            if self.near or lining:
                 for a, b in zip(pts, pts[1:]): self.both([at(b, section(b)[0][0]), at(a, section(a)[0][0]), at(a, x - depth), at(b, x - depth)], 'dark')
-            if wall: self.both([(x - (depth if self.near else .10), y, edge[y]) for y in pts[::-1]], 'dark', smooth=False)
+            if wall: self.both([(x - (depth if self.near or lining else .10), y, edge[y]) for y in pts[::-1]], 'dark', smooth=False)
         return section
+
+    def coach(self, hw, y0, y1, corner, z0, z1, upper, lower, arches=(), n=2, cell=None, over=None, depth=.30, mid=None, seg=7, lid='roof', extra=(), wall=True):
+        """Body of a bus, tram or cab: lower sides with wheel openings, rounded ends, and everything above z1 as one shell.
+        corner: (across, along). upper: [(z, half width, rear y, front y)]; over(name, band) textures it. lower: texture of the skirt; cell: projected side cell.
+        Returns quad(name, band) of the upper shell and of the lower ends."""
+        n = n if self.near else 1; o = lambda h, a, b: outline(h, a, b, corner[0], corner[1], n); a, b = y0 + corner[1], y1 - corner[1]; mid = mid or (z0 + z1) / 2; pts = [(hw, z0), (hw, mid), (hw, z1)]
+        self.lofted([(a, pts), (b, pts)], cell or lower, arches, z0, seg if self.near else 3, depth, (cell, a, z0, b, z1) if cell else None, top=None, extra=extra, wall=wall, lining=True)
+        ends = self.shell([(z0, o(hw, y0, y1)), (z1, o(hw, y0, y1))], lambda name, band: None if name in 'RL' else lower)
+        return self.shell([(z, o(h, p, q)) for z, h, p, q in upper], over, lid=lid), ends
+
+    def panes(self, q, spans, y0, y1, v0, v1, frame='dark', rim=.03, sides='both', tex='GLASS'):
+        """Side windows between metres along Y on the right side quad q that runs from y0 to y1; sides: both, R or L."""
+        spans = spans if self.near or len(spans) < 3 else [(spans[0][0], spans[-1][1])]
+        for a, b in spans:
+            u, w = (a - y0) / (y1 - y0), (b - y0) / (y1 - y0)
+            if sides == 'L': self.pane([(-q[1][0], *q[1][1:]), (-q[0][0], *q[0][1:]), (-q[3][0], *q[3][1:]), (-q[2][0], *q[2][1:])], 1 - w, v0, 1 - u, v1, frame, rim, tex=tex)
+            else: self.pane(q, u, v0, w, v1, frame, rim, sides == 'both', tex)
 
     # ---------- wheels, lamps ----------
     def tyres(self, name, y, r, wide, track, rim='steel', hub=None, face=None, n=14, dual=False, inner=True):
@@ -225,7 +242,7 @@ class Model:
                 if length: self.bar((X, y - side * length, z), (X, y, z), r * 1.5, shell, n, False, taper=2.2 * r / (1.5 * r))
                 self.bar((X, y - side * .015, z), (X, y + side * .03, z), r * 2.2, 'chrome' if shell != 'iron' else shell, n, True)
                 if stalk: self.bar((X, y - side * length * .5, stalk), (X, y - side * length * .5, z - r * .7), .05, 'iron', 4)
-            elif stalk: self.box((X - r, min(y, y - side * length), z - r), (X + r, max(y, y - side * length), z + r), shell, skip='B' if side > 0 else 'F')
+            elif stalk: self.box((X - r, min(y, y - side * length), z - r), (X + r, max(y, y - side * length), z + r), shell, skip='BF')
             self.disc(X, y + side * (.038 if self.near else .012), z, r * (.90 if self.near else 1.05), 'LAMP', side, n if self.near else 5, 'y')
         if name:
             if both: self.empty(name + '_l', (-x, y + side * .04, z)); self.empty(name + '_r', (x, y + side * .04, z))
@@ -243,7 +260,7 @@ class Model:
         """Open mudguards over both wheels of an axle. Angles in degrees from the rear horizontal over the top to the front."""
         n = n if self.near else 3; at = lambda x, q, i: (x, y - q * math.cos(math.radians(start + (end - start) * i / n)), z + q * math.sin(math.radians(start + (end - start) * i / n)))
         for i in range(n):
-            top = [at(x1, r, i), at(x1, r, i + 1), at(x0, r, i + 1), at(x0, r, i)]; side = [at(x1, r - lip, i), at(x1, r - lip, i + 1), at(x1, r, i + 1), at(x1, r, i)]; self.both(top, tex); self.both(side, tex)
+            top = [at(x1, r, i), at(x1, r, i + 1), at(x0, r, i + 1), at(x0, r, i)]; side = [at(x1, r - lip, i), at(x1, r - lip, i + 1), at(x1, r, i + 1), at(x1, r, i)]; self.both(top, tex); self.both(side if self.near else [at(x0, r - .01, i), at(x0, r - .01, i + 1), at(x1, r - .01, i + 1), at(x1, r - .01, i)], tex if self.near else 'dark')
             if self.near: d = .008; self.both([at(x1 - d, r - d, i), at(x0, r - d, i), at(x0, r - d, i + 1), at(x1 - d, r - d, i + 1)], 'dark'); self.both([(p[0] - d, *p[1:]) for p in side[::-1]], 'dark')
 
     # ---------- people and horses ----------
