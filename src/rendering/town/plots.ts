@@ -154,6 +154,8 @@ function norwayPlan(terrain:GridTerrain,state:PlanState,housesPerTown:number,cap
     usedAttempts.push(attempt);perTown.push(slots);
   }
   const fixtures:PlanFixture[]=[];
+  // Stand-ins of the industries. Their models left the pack when the works module got its own (docs/art/realism/WORKS.md);
+  // the records stay, because the order of the plan is part of every saved town and the works keep off their ground.
   for(const industry of state.industries){const sawmill=industry.definitionId==='sawmill',assets=sawmill?['norway-sawmill','norway-timber-yard','norway-boathouse']:['norway-barn','norway-stabbur','norway-timber-yard'];for(let index=0;index<assets.length;index++){const angle=(sawmill ? .35 : 1.25)+index*2.1,radius=index===0?0:30+index*13;order.push({fixture:fixtures.length});fixtures.push({id:`building:${industry.id}:${index}`,assetId:assets[index]!,townId:null,composition:'industry',x:industry.position.x+Math.cos(angle)*radius,z:industry.position.z+Math.sin(angle)*radius,rotationY:angle,scale:1,footprintRadiusM:index===0?12:9,railClearanceM:null,y:null});}}
   // Reserve plots come from their own random stream per town, so they can never disturb the above.
   for(let townIndex=0;townIndex<state.towns.length;townIndex++){

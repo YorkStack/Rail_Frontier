@@ -1,3 +1,4 @@
+import {retiredStandIns} from '../src/rendering/works/works-catalogue.js';
 import {buildSettlementNavigation,SettlementNavigator} from '../src/world/settlement-navigation.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -31,7 +32,8 @@ test('rotated station access stays on its street side and unreachable access is 
 
 test('authored Norway thresholds connect all residential plots on the actual fjord terrain',async()=>{
  const terrain=generateNorwayV3World(norwayV3.world),state=createNorwayPreviewState(terrain,norwayV3);state.railway.edges=[];state.railway.nodes=[];const plots=generateNorwaySettlements(terrain,state),obstacles:PathObstacle[]=[],entrances=[];
- for(const assetId of new Set(plots.map(p=>p.assetId))){const asset=await loadGlbGeometry(`assets/runtime/models/norway/${assetId}_lod0.glb`);const access=readBuildingAccess(asset.scene);
+ // The stand-in sheds of the industries have no model any more: no door, no street to it.
+ for(const assetId of new Set(plots.map(p=>p.assetId))){if(retiredStandIns.has(assetId))continue;const asset=await loadGlbGeometry(`assets/runtime/models/norway/${assetId}_lod0.glb`);const access=readBuildingAccess(asset.scene);
   for(const plot of plots.filter(p=>p.assetId===assetId)){if(access){const placed=placedBuildingAccess(plot,access);obstacles.push(placed.obstacle);if(placed.entrance)entrances.push(placed.entrance);}else obstacles.push({id:plot.id,x:plot.x,z:plot.z,halfX:plot.footprintRadiusM,halfZ:plot.footprintRadiusM,rotationY:plot.rotationY});}
  }
  const rails=[...compileGraph(state.railway).values()].map(g=>g.samples.map(s=>s.position)),seeds=villageRoadSeeds(state,plots,false,1900).map(r=>({townId:r.townId!,points:r.points})),before=JSON.stringify(state),result=connectSettlementPaths(terrain,obstacles,rails,entrances,seeds);

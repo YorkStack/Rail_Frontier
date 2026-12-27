@@ -316,30 +316,6 @@
       ]
     },
     {
-      "id": "tyne-factory",
-      "kind": "building",
-      "requiredNodes": [
-        "ground_origin"
-      ],
-      "maxDimensionsM": [
-        40,
-        45,
-        45
-      ],
-      "lods": [
-        {
-          "path": "/models/tyne/tyne-factory_lod0.glb",
-          "maxTriangles": 5200,
-          "maxBytes": 1000000
-        },
-        {
-          "path": "/models/tyne/tyne-factory_lod1.glb",
-          "maxTriangles": 800,
-          "maxBytes": 220000
-        }
-      ]
-    },
-    {
       "id": "tyne-warehouse",
       "kind": "building",
       "requiredNodes": [

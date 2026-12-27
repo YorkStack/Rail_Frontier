@@ -118,6 +118,11 @@ export const worksMoorings:readonly WorksMooring[]=[
   {region:'norway',townIndex:0,boats:[{model:'shared-fishing-boat-1900',offshoreM:46},{model:'shared-fishing-boat-1900',offshoreM:62},{model:'shared-ship-coaster-1900',offshoreM:105}]}
 ];
 
+/** Stand-in buildings of the older placement whose models left the packs when the works models replaced them.
+ * The town plan still lists them at their industries, because its order is part of every saved town; nothing draws them.
+ * `tyne-mine` stays in its pack for the Tyne iron mine, and the warehouses, crates and cranes for the oil terminals. */
+export const retiredStandIns:ReadonlySet<string>=new Set(['norway-sawmill','norway-timber-yard','norway-boathouse','norway-barn','norway-stabbur','rhine-mine','rhine-factory','tyne-factory']);
+
 /** Works models that are in the packs but not drawn by this module, and why. */
 export const worksRegisteredOnly:Readonly<Record<string,string>>={
   'norway-cooperative-1900-1':'dairy cooperative: industry not simulated yet','shared-cooperative-1900-1':'cooperative: industry not simulated yet',

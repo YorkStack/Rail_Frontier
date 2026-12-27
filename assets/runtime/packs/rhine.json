@@ -292,54 +292,6 @@
       ]
     },
     {
-      "id": "rhine-mine",
-      "kind": "building",
-      "requiredNodes": [
-        "ground_origin"
-      ],
-      "maxDimensionsM": [
-        40,
-        45,
-        45
-      ],
-      "lods": [
-        {
-          "path": "/models/rhine/rhine-mine_lod0.glb",
-          "maxTriangles": 5000,
-          "maxBytes": 1000000
-        },
-        {
-          "path": "/models/rhine/rhine-mine_lod1.glb",
-          "maxTriangles": 1600,
-          "maxBytes": 220000
-        }
-      ]
-    },
-    {
-      "id": "rhine-factory",
-      "kind": "building",
-      "requiredNodes": [
-        "ground_origin"
-      ],
-      "maxDimensionsM": [
-        40,
-        45,
-        45
-      ],
-      "lods": [
-        {
-          "path": "/models/rhine/rhine-factory_lod0.glb",
-          "maxTriangles": 5200,
-          "maxBytes": 1000000
-        },
-        {
-          "path": "/models/rhine/rhine-factory_lod1.glb",
-          "maxTriangles": 800,
-          "maxBytes": 220000
-        }
-      ]
-    },
-    {
       "id": "rhine-warehouse",
       "kind": "building",
       "requiredNodes": [
