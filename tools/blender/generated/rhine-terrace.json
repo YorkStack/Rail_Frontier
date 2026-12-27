@@ -1,75 +1,67 @@
 {
- "source": "rowhouses",
- "job": "6b8ecd87-beb8-4768-ae8c-f5a7aed9f0f0",
- "model": "tripo_3d",
- "prompt": "A row of three attached narrow old German town houses, three storeys, steep slate gables, plaster fronts in cream, ochre and soft red, white framed windows, three wooden front doors, realistic, clean game asset, isolated building",
+ "authored": true,
  "outputs": [
   {
+   "region": "rhine",
+   "id": "rhine-terrace",
    "kind": "building",
-   "smooth": 30,
-   "lod0": 4600,
-   "lod1": 900,
    "texture": [
-    1024,
-    256
+    512,
+    128
    ],
+   "quality": 88,
    "maxTriangles": [
     4800,
     1000
    ],
    "maxBytes": [
-    1000000,
-    220000
+    500000,
+    110000
    ],
-   "glass": {
-    "mode": "light",
-    "minValue": 0.5,
-    "maxChroma": 0.12,
-    "cool": 0.93,
-    "grid": [
-     2,
-     2
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
     ],
-    "bar": 0.03,
-    "minW": 0.45,
-    "maxW": 1.5,
-    "minH": 0.7,
-    "maxH": 2.0,
-    "minZ": 0.8,
-    "maxZ": 14,
-    "inset": 0.12,
-    "fill": 0.35,
-    "diagonal": true,
-    "step": 0.06
-   },
-   "glassLod1": {
-    "grid": [
-     1,
-     1
+    "footprint_nw": [
+     -9,
+     -5,
+     0
     ],
-    "bar": 0
+    "footprint_se": [
+     9,
+     5,
+     0
+    ],
+    "entrance": [
+     0,
+     -5,
+     0
+    ],
+    "entrance_outward": [
+     0,
+     -6,
+     0
+    ]
    },
+   "requiredNodes": [
+    "ground_origin",
+    "footprint_nw",
+    "footprint_se",
+    "entrance",
+    "entrance_outward"
+   ],
+   "maxDimensionsM": [
+    40,
+    45,
+    45
+   ],
+   "recipe": "town_row",
+   "options": {},
+   "glass": true,
    "glassMesh": "RF_Window",
-   "mesh": "RF_Body",
-   "region": "rhine",
-   "id": "rhine-terrace",
-   "rotate": [
-    0,
-    0,
-    -90
-   ],
-   "size": [
-    18.9,
-    10.8,
-    15.2
-   ],
-   "glassMaterial": "RF_Glass_rhine",
-   "material": "RF_HF_rhine_terrace",
-   "gamma": 0.82,
-   "rebake": {
-    "voxel": 0.13,
-    "reach": 0.35
-   }
+   "mesh": "RF_Body"
   }
  ]
 }

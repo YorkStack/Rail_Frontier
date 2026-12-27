@@ -26,13 +26,13 @@
       "lods": [
         {
           "path": "/models/tyne/tyne-half-timber_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 3400,
+          "maxBytes": 500000
         },
         {
           "path": "/models/tyne/tyne-half-timber_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -55,12 +55,12 @@
         {
           "path": "/models/tyne/tyne-stone-house_lod0.glb",
           "maxTriangles": 3400,
-          "maxBytes": 1000000
+          "maxBytes": 500000
         },
         {
           "path": "/models/tyne/tyne-stone-house_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -83,12 +83,12 @@
         {
           "path": "/models/tyne/tyne-brick-house_lod0.glb",
           "maxTriangles": 3400,
-          "maxBytes": 1000000
+          "maxBytes": 500000
         },
         {
           "path": "/models/tyne/tyne-brick-house_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -111,12 +111,12 @@
         {
           "path": "/models/tyne/tyne-terrace_lod0.glb",
           "maxTriangles": 6200,
-          "maxBytes": 1000000
+          "maxBytes": 500000
         },
         {
           "path": "/models/tyne/tyne-terrace_lod1.glb",
           "maxTriangles": 1200,
-          "maxBytes": 220000
+          "maxBytes": 110000
         }
       ]
     },
@@ -139,12 +139,12 @@
         {
           "path": "/models/tyne/tyne-villa_lod0.glb",
           "maxTriangles": 3400,
-          "maxBytes": 1000000
+          "maxBytes": 500000
         },
         {
           "path": "/models/tyne/tyne-villa_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -195,12 +195,12 @@
         {
           "path": "/models/tyne/tyne-shop_lod0.glb",
           "maxTriangles": 3400,
-          "maxBytes": 1000000
+          "maxBytes": 500000
         },
         {
           "path": "/models/tyne/tyne-shop_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },

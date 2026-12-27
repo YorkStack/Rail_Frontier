@@ -27,12 +27,12 @@
         {
           "path": "/models/rhine/rhine-half-timber_lod0.glb",
           "maxTriangles": 3400,
-          "maxBytes": 1000000
+          "maxBytes": 500000
         },
         {
           "path": "/models/rhine/rhine-half-timber_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -55,12 +55,12 @@
         {
           "path": "/models/rhine/rhine-stone-house_lod0.glb",
           "maxTriangles": 3400,
-          "maxBytes": 1000000
+          "maxBytes": 500000
         },
         {
           "path": "/models/rhine/rhine-stone-house_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -83,12 +83,12 @@
         {
           "path": "/models/rhine/rhine-brick-house_lod0.glb",
           "maxTriangles": 3400,
-          "maxBytes": 1000000
+          "maxBytes": 500000
         },
         {
           "path": "/models/rhine/rhine-brick-house_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -111,12 +111,12 @@
         {
           "path": "/models/rhine/rhine-terrace_lod0.glb",
           "maxTriangles": 4800,
-          "maxBytes": 1000000
+          "maxBytes": 500000
         },
         {
           "path": "/models/rhine/rhine-terrace_lod1.glb",
           "maxTriangles": 1000,
-          "maxBytes": 220000
+          "maxBytes": 110000
         }
       ]
     },
@@ -139,12 +139,12 @@
         {
           "path": "/models/rhine/rhine-villa_lod0.glb",
           "maxTriangles": 3400,
-          "maxBytes": 1000000
+          "maxBytes": 500000
         },
         {
           "path": "/models/rhine/rhine-villa_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -195,12 +195,12 @@
         {
           "path": "/models/rhine/rhine-shop_lod0.glb",
           "maxTriangles": 3400,
-          "maxBytes": 1000000
+          "maxBytes": 500000
         },
         {
           "path": "/models/rhine/rhine-shop_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },

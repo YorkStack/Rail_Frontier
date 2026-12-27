@@ -1,0 +1,75 @@
+{
+ "authored": true,
+ "outputs": [
+  {
+   "region": "tyne",
+   "id": "tyne-half-timber",
+   "kind": "building",
+   "texture": [
+    512,
+    128
+   ],
+   "quality": 88,
+   "maxTriangles": [
+    3400,
+    900
+   ],
+   "maxBytes": [
+    500000,
+    110000
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "footprint_nw": [
+     -4.5,
+     -6,
+     0
+    ],
+    "footprint_se": [
+     4.5,
+     6,
+     0
+    ],
+    "entrance": [
+     0,
+     -6,
+     0
+    ],
+    "entrance_outward": [
+     0,
+     -7,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "footprint_nw",
+    "footprint_se",
+    "entrance",
+    "entrance_outward"
+   ],
+   "maxDimensionsM": [
+    40,
+    45,
+    45
+   ],
+   "recipe": "half_timber",
+   "options": {
+    "ground": "newbrick",
+    "infill": "chalk",
+    "roof": "browntile",
+    "base": "ashlar",
+    "stack": "newbrick",
+    "shutter": null,
+    "dormers": 1
+   },
+   "glass": true,
+   "glassMesh": "RF_Window",
+   "mesh": "RF_Body"
+  }
+ ]
+}
