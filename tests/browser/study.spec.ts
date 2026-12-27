@@ -19,9 +19,12 @@ test('runtime asset, camera, alignment, pause and durable save validation',async
   expect(await page.evaluate(()=>window.__railProbe.snapshot())).toEqual(saved);
   await page.getByRole('button',{name:'Build tracks'}).click();await expect(page.getByRole('region',{name:'Alignment study'})).toBeVisible();
   /* Loading a company returns the planner to free drawing; choose the study corridor again. */await page.getByLabel('Corridor').selectOption('bridge');
-  await page.getByLabel('Track elevation').fill('-5');await expect(page.locator('#quote-valid')).toContainText('Feasible');await expect(page.locator('#quote-kind')).toContainText('tunnel');
-  await page.getByLabel('Track elevation').fill('15');await expect(page.locator('#quote-valid')).toContainText('Feasible');
-  await page.getByLabel('Corridor').selectOption('tunnel');await expect(page.locator('#quote-kind')).toContainText('tunnel');
+  // The fjord corridor crosses open water. Rails keep two metres above the surface: five metres below it the survey refuses and says why, and nothing can be built.
+  await page.getByLabel('Track elevation').fill('-5');await expect(page.locator('#quote-valid')).toHaveText('Rail lacks 2 m water clearance');await expect(page.locator('#quote-valid')).toHaveClass(/invalid/);await expect(page.locator('#commit-track')).toBeDisabled();
+  // Fifteen metres up the same corridor is a feasible bridge.
+  await page.getByLabel('Track elevation').fill('15');await expect(page.locator('#quote-valid')).toContainText('Feasible');await expect(page.locator('#quote-valid')).not.toHaveClass(/invalid/);await expect(page.locator('#quote-kind')).toContainText(/bridge/i);
+  // The mountain corridor at its surveyed height is a feasible tunnel.
+  await page.getByLabel('Corridor').selectOption('tunnel');await expect(page.locator('#quote-kind')).toContainText('tunnel');await expect(page.locator('#quote-valid')).toContainText('Feasible');
   mkdirSync('artifacts/evidence',{recursive:true});await page.screenshot({path:'artifacts/evidence/tunnel-waterfall.png'});
   await page.getByRole('button',{name:'Close alignment study'}).click();
   await page.getByRole('button',{name:'Follow train'}).click();await page.waitForFunction(()=>window.__railProbe.stats().lod===0);
