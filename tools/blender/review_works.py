@@ -1,7 +1,7 @@
 """Close review renders of finished works GLBs, with the reveal rule and the motion contract applied.
 
 blender --background --factory-startup --python tools/blender/review_works.py -- <spec.json>
-spec: [{"id", "out", "tiles": [{"at": [x, y, z], "size": metres, "yaw", "pitch", "fill", "time", "lod", "slope", "ghost"}]}]
+spec: [{"id", "out", "tiles": [{"at": [x, y, z], "size": metres, "yaw", "pitch", "fill", "time", "lod", "slope", "ghost", "root", "id"}]}]   (root: another folder that holds models/, for before and after)
 Coordinates are source axes (+Z up, front -Y). Without "tiles" a standard set is drawn. Tiles land in artifacts/review/, then
 tools/blender/review_montage.py joins them into docs/art/generated/review/<out>.jpg.
 """
@@ -70,7 +70,7 @@ def person(x, y, z):
 
 
 def render(entry, tile, path):
-    bpy.ops.wm.read_factory_settings(use_empty=True); lod = tile.get('lod', 0); low, high, empties = model(ROOT / ('assets/runtime' + entry['lods'][lod]['path']), tile.get('time', 0), tile.get('fill', 1), tile.get('state', 0)); [model(ROOT / ('assets/runtime' + find(other)['lods'][lod]['path']), tile.get('time', 0), tile.get('fill', 1), 0, shift) for other, shift in tile.get('with', {}).items()]; span = high - low; mid = (low + high) / 2
+    bpy.ops.wm.read_factory_settings(use_empty=True); lod = tile.get('lod', 0); low, high, empties = model(Path(tile.get('root', ROOT / 'assets/runtime')) / (find(tile['id']) if 'id' in tile else entry)['lods'][lod]['path'].lstrip('/'), tile.get('time', 0), tile.get('fill', 1), tile.get('state', 0)); [model(ROOT / ('assets/runtime' + find(other)['lods'][lod]['path']), tile.get('time', 0), tile.get('fill', 1), 0, shift) for other, shift in tile.get('with', {}).items()]; span = high - low; mid = (low + high) / 2
     level = empties['waterline'][1] if 'waterline' in empties and not tile.get('dry') else 0; ground = tile.get('ground', -.005); slope = tile.get('slope', 0)
     if tile.get('ghost') is None:
         bpy.ops.mesh.primitive_plane_add(size=1500, location=(mid.item(0), mid.item(1), ground)); plane = bpy.context.object; plane.rotation_euler = (math.atan(slope), 0, 0); plane.data.materials.append(colour('ground', tile.get('tint', (.20, .24, .13) if 'waterline' not in empties else (.13, .20, .22))))

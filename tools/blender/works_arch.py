@@ -32,24 +32,29 @@ def cloud(h, w, cell, rng, amount):
     return (a(i, j) * (1 - f) + a(i + 1, j) * f) * (1 - g) + (a(i, j + 1) * (1 - f) + a(i + 1, j + 1) * f) * g
 
 
-def skin(kind, tone, w, h, rng):
+FAR = {'boards': 20, 'lap': 4, 'deck': 4, 'logs': 4, 'brick': (5, 14), 'ashlar': (3, 8), 'slate': (4, 18), 'tile': (4, 18), 'ribs': 22, 'rubble': 46, 'loose': 80}   # joints that survive on a small far texture
+
+
+def skin(kind, tone, w, h, rng, far=False):
+    """far: fewer, larger joints. The near counts blur into streaks on a 64 to 192 px sheet."""
     y, x = np.mgrid[0:h, 0:w]; u = x / w; v = 1 - y / h; image = np.ones((h, w, 3)) * np.array(tone)
     if kind == 'boards':
-        n = 44; b = (u * n).astype(int) % n; pale = min(tone) > .6; image *= (rng.uniform(.93, 1.04, n) if pale else rng.uniform(.84, 1.12, n))[b][..., None]; f = u * n % 1; image[f < .10] *= .74 if pale else .52; image[(f > .10) & (f < .20)] *= 1.03 if pale else 1.10; image *= (1 + .05 * np.sin(v * 9 + rng.uniform(0, 6, n)[b]))[..., None]
+        n = 44 if not far else FAR['boards']; b = (u * n).astype(int) % n; pale = min(tone) > .6; image *= (rng.uniform(.93, 1.04, n) if pale else rng.uniform(.84, 1.12, n))[b][..., None]; f = u * n % 1; image[f < .10] *= .74 if pale else .52; image[(f > .10) & (f < .20)] *= 1.03 if pale else 1.10; image *= (1 + .05 * np.sin(v * 9 + rng.uniform(0, 6, n)[b]))[..., None]
     elif kind in ('lap', 'deck'):
-        n = 8 if kind == 'lap' else 7; r = np.minimum((v * n).astype(int), n - 1); f = v * n % 1; image *= rng.uniform(.90, 1.08, n)[r][..., None]; image[f < .14] *= .58; image *= (1.06 - .12 * f)[..., None]; joint = np.abs(((u * 6 + rng.random(n)[r]) % 1) - .5) < .004; image[joint] *= .6
-    elif kind == 'logs': n = 5; r = np.minimum((v * n).astype(int), n - 1); f = v * n % 1; image *= rng.uniform(.88, 1.1, n)[r][..., None]; image *= (.50 + .62 * np.sin(np.pi * np.clip(f, .02, .98)))[..., None]; image *= (1 + .07 * np.sin(u * 190 + r * 3))[..., None]
+        n = FAR[kind] if far else 8 if kind == 'lap' else 7; r = np.minimum((v * n).astype(int), n - 1); f = v * n % 1; image *= rng.uniform(.90, 1.08, n)[r][..., None]; image[f < .14] *= .58; image *= (1.06 - .12 * f)[..., None]; joint = np.abs(((u * 6 + rng.random(n)[r]) % 1) - .5) < .004; image[joint] *= .6
+    elif kind == 'logs': n = 5 if not far else FAR['logs']; r = np.minimum((v * n).astype(int), n - 1); f = v * n % 1; image *= rng.uniform(.88, 1.1, n)[r][..., None]; image *= (.50 + .62 * np.sin(np.pi * np.clip(f, .02, .98)))[..., None]; image *= (1 + .07 * np.sin(u * 190 + r * 3))[..., None]
     elif kind == 'brick':
-        n, m = 9, 30; r = np.minimum((v * n).astype(int), n - 1); s = (u * m + (r % 2) * .5); c = s.astype(int) % m; image *= rng.uniform(.80, 1.16, (n, m))[r, c][..., None]; image[(v * n % 1 < .15) | (s % 1 < .07)] = np.array((.62, .58, .51)) * .9
+        n, m = (9, 30) if not far else FAR['brick']; r = np.minimum((v * n).astype(int), n - 1); s = (u * m + (r % 2) * .5); c = s.astype(int) % m; f, g = v * n % 1, s % 1; image *= rng.uniform(.78, 1.14, (n, m))[r, c][..., None] if not far else rng.uniform(.90, 1.08, (n, m))[r, c][..., None]
+        image[f > .84] *= 1.12; image[(f > .16) & (f < .32)] *= .86; image[(f < .16) | (g < .055)] = np.array((.74, .70, .62)) if not far else np.array(tone) * .62 + .18
     elif kind == 'ashlar':
-        n = 4; r = np.minimum((v * n).astype(int), n - 1); m = 11; s = u * m + np.array([0, .42, .13, .61])[r]; c = s.astype(int) % m; image *= rng.uniform(.84, 1.12, (n, m))[r, c][..., None]; f = v * n % 1; g = s % 1; image[(f < .07) | (g < .025)] *= .58; image[(f > .90) & (g > .03)] *= 1.10
+        n, m = (4, 11) if not far else FAR['ashlar']; r = np.minimum((v * n).astype(int), n - 1); s = u * m + np.array([0, .42, .13, .61])[r]; c = s.astype(int) % m; image *= rng.uniform(.84, 1.12, (n, m))[r, c][..., None]; f = v * n % 1; g = s % 1; image[(f < .07) | (g < .025)] *= .58; image[(f > .90) & (g > .03)] *= 1.10
     elif kind in ('rubble', 'loose'):
-        k = 110 if kind == 'rubble' else 420; p = rng.random((k, 2)) * (1, h / w * 1.0); shade = rng.uniform(.74, 1.18, k); hue = rng.normal(1, .012, (k, 3)) * (1, 1, 1); ux, vy = u, v * h / w; H = h / w; d = np.stack([np.hypot((np.minimum(np.abs(ux - a), 1 - np.abs(ux - a))) * .75, np.minimum(np.abs(vy - b), H - np.abs(vy - b)) * 1.25) for a, b in p]); i = d.argmin(0); o = np.partition(d, 1, axis=0); image *= (shade[i])[..., None] * hue[i]; edge = (o[1] - o[0]) * w; image[edge < (2.4 if kind == 'rubble' else 1.3)] = np.array(tone) * (.52 if kind == 'rubble' else .60)
+        k = FAR[kind] if far else 110 if kind == 'rubble' else 420; p = rng.random((k, 2)) * (1, h / w * 1.0); shade = rng.uniform(.74, 1.18, k); hue = rng.normal(1, .012, (k, 3)) * (1, 1, 1); ux, vy = u, v * h / w; H = h / w; d = np.stack([np.hypot((np.minimum(np.abs(ux - a), 1 - np.abs(ux - a))) * .75, np.minimum(np.abs(vy - b), H - np.abs(vy - b)) * 1.25) for a, b in p]); i = d.argmin(0); o = np.partition(d, 1, axis=0); image *= (shade[i])[..., None] * hue[i]; edge = (o[1] - o[0]) * w; image[edge < (2.4 if kind == 'rubble' else 1.3)] = np.array(tone) * (.52 if kind == 'rubble' else .60)
     elif kind in ('slate', 'tile'):
-        n, m = 6, 40; r = np.minimum((v * n).astype(int), n - 1); s = u * m + (r % 2) * .5 * (kind == 'slate'); c = s.astype(int) % m; image *= rng.uniform(.82, 1.16, (n, m))[r, c][..., None]; f = v * n % 1; image[f < .13] *= .50; image *= (.90 + .16 * f)[..., None]
+        n, m = (6, 40) if not far else FAR[kind]; r = np.minimum((v * n).astype(int), n - 1); s = u * m + (r % 2) * .5 * (kind == 'slate'); c = s.astype(int) % m; image *= rng.uniform(.82, 1.16, (n, m))[r, c][..., None]; f = v * n % 1; image[f < .13] *= .50; image *= (.90 + .16 * f)[..., None]
         if kind == 'tile': image *= (.80 + .26 * np.sin(np.pi * (s % 1)))[..., None]
         else: image[s % 1 < .05] *= .66
-    elif kind == 'ribs': image *= (.87 + .17 * np.sin(u * math.tau * 52))[..., None]; streak = rng.random(w // 8).repeat(8)[:w]; image *= (1 - .10 * streak * (1 - v))[..., None]; image[np.abs(v - .5) < .012] *= .72
+    elif kind == 'ribs': image *= (.87 + .17 * np.sin(u * math.tau * (52 if not far else FAR['ribs'])))[..., None]; streak = rng.random(w // 8).repeat(8)[:w]; image *= (1 - .10 * streak * (1 - v))[..., None]; image[np.abs(v - .5) < .012] *= .72
     elif kind == 'rock':
         n = 26; edge = np.sort(rng.random(n)); c = np.searchsorted(edge, (u + .012 * np.sin(v * 7 + 3 * np.sin(u * 31))) % 1) % n; image *= rng.uniform(.80, 1.16, n)[c][..., None]; d = np.min(np.abs(((u + .012 * np.sin(v * 7 + 3 * np.sin(u * 31))) % 1)[..., None] - edge), axis=-1); image[d < .0022] *= .55
         lay = np.abs(((v * 3.3 + .35 * np.sin(u * math.tau * 5 + c)) % 1) - .5); image[lay < .03] *= .62; image *= (1 + cloud(h, w, 16, rng, .10))[..., None]
@@ -79,26 +84,31 @@ def cell(name, w, h, rng):
 
 class Sheet:
     """Rows from the bottom in sixteenths: belt, water, timber, pine, up to five skins of two rows, one row pair with cells."""
-    def __init__(self, skins, cells=(), plain=(), facade=0):
+    def __init__(self, skins, cells=(), plain=(), facade=0, size=384, compact=False, far=False):
+        """compact: town models have no belt or water, so their skins share those rows and get up to twice the height."""
         assert len(skins) + facade <= 5, 'five skins fit on a sheet'
+        self.size, self.compact, self.far = size, compact, far; self.floor, self.share = (.125, .75 / len(skins)) if compact else (.25, .125); self.e = max(.004, .7 / size)
         self.facade, self.baked = facade, None                       # rows given to the baked surface of a generated rock
         self.skins, self.cells, self.plain = list(skins), list(cells), list(plain); self.slots = {}; units = sum(CELLS[c] for c in cells) + math.ceil(len(plain) / 2); self.units = max(units, 6); at = 0
         for c in cells: self.slots[c] = (at / self.units, .875, (at + CELLS[c]) / self.units, 1.0); at += CELLS[c]
         for i, p in enumerate(plain): q = at + i // 2; low = .875 + .0625 * (i % 2); self.slots[p] = (q / self.units, low, (q + 1) / self.units, low + .0625)
 
     def row(self, name):
-        if name in ('belt', 'water', 'timber', 'pine'): k = ('belt', 'water', 'timber', 'pine').index(name); return k / 16 + .006, (k + 1) / 16 - .006
-        k = self.skins.index(name) + self.facade; return .25 + k * .125 + .004, .25 + (k + 1) * .125 - .004
+        if name in ('belt', 'water', 'timber', 'pine'): k = ('belt', 'water', 'timber', 'pine').index(name) - 2 * self.compact; return k / 16 + max(.006, self.e), (k + 1) / 16 - max(.006, self.e)
+        k = self.skins.index(name) + self.facade; return self.floor + k * self.share + self.e, self.floor + (k + 1) * self.share - self.e
 
     def region(self, name):
         if name in self.slots: a, b, c, d = self.slots[name]; e = .10 / self.units if name in self.plain else .012 / self.units * 2; f = .008 if name in self.plain else .004; return a + e, b + f, c - e, d - f
         low, high = self.row(name); return (0, low, 1, high)
 
     def paint(self, size):
-        n = 768; rng = np.random.default_rng(23); image = np.zeros((n, n, 3)) + .5
+        n = size                                                     # whole steps down to the final size keep joints sharp
+        while n < 512: n *= 2
+        n = n if n >= 700 else n * 2; rng = np.random.default_rng(23); image = np.zeros((n, n, 3)) + .5
         def put(u0, v0, part): h, w = part.shape[:2]; x = round(u0 * n); y = n - round(v0 * n) - h; image[y:y + h, x:x + w] = part
-        put(0, 0, moving_strip('belt', n, n // 16, rng)); put(0, 1 / 16, water_row(n, n // 16, rng)); put(0, 2 / 16, grain(LINES['timber'], n, n // 16, rng)); put(0, 3 / 16, grain(LINES['pine'], n, n // 16, rng))
-        for k, name in enumerate(self.skins, self.facade): kind, tone, _rise = SKINS[name]; put(0, .25 + k * .125, skin(kind, tone, n, n // 8, rng))
+        if not self.compact: put(0, 0, moving_strip('belt', n, n // 16, rng)); put(0, 1 / 16, water_row(n, n // 16, rng))
+        for k, name in enumerate(LINES, 2 - 2 * self.compact): put(0, k / 16, grain(LINES[name], n, n // 16, rng))
+        for k, name in enumerate(self.skins, self.facade): kind, tone, _rise = SKINS[name]; low, high = round((self.floor + k * self.share) * n), round((self.floor + (k + 1) * self.share) * n); put(0, low / n, skin(kind, tone, n, high - low, rng, self.far))
         for name, (a, b, c, d) in self.slots.items():
             w, h = round(c * n) - round(a * n), round((d - b) * n)
             if name in CELLS: part = cell(name, w, h, rng)
@@ -327,10 +337,10 @@ def tex_cap(kit, tex): return ('logend' if 'logend' in kit.sheet.slots else 'tim
 
 
 class ArchKit(Kit):
-    def __init__(self, lod, glass=False, clip=False): super().__init__(); self.lod = lod; self.sheet = None; self.panes = [] if glass else None; self.clip = clip; self.base = Arch(self, STILL)
+    def __init__(self, lod, glass=False, clip=False): super().__init__(); self.lod = lod; self.sheet = None; self.size, self.compact = 384, False; self.panes = [] if glass else None; self.clip = clip; self.base = Arch(self, STILL)
 
     def use(self, skins, cells=(), plain=(), facade=0):
-        need = ['stonecap', 'dark', 'trim']; self.sheet = Sheet(skins, cells, list(dict.fromkeys([*plain, *need])), facade); return self.base
+        need = ['stonecap', 'dark', 'trim']; self.sheet = Sheet(skins, cells, list(dict.fromkeys([*plain, *need])), facade, self.size, self.compact, bool(self.lod)); return self.base
 
     def region(self, name): return self.sheet.region(name)
 

@@ -530,6 +530,7 @@ def cut_motion(obj, rules, table):
 def build_works(out, lod):
     """Generated body (optional) + authored recipe -> one mesh, one material, motion in vertex attributes."""
     town = getattr(works_town, out.get('recipe', ''), None); site = town or getattr(works_sites, out.get('recipe', ''), None); reset(); kit = works_arch.ArchKit(lod, out.get('glass', False), out.get('clip', False)) if site else works_kit.Kit(out.get('slots', ()), bool(out.get('bodies'))); table = kit.table; obj = None; pieces = []
+    if site: kit.size, kit.compact = out['texture'][lod], bool(town)
     for index, body in enumerate(out.get('bodies', [])):             # several generations may form one works; each gets its own part of the facade square
         for done, _rgb, _body in pieces:
             if done.name in bpy.context.collection.objects: bpy.context.collection.objects.unlink(done)   # load() joins every mesh of the scene

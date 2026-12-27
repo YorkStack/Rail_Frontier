@@ -7,16 +7,16 @@
    "id": "site-large-foundation",
    "kind": "building",
    "texture": [
-    256,
+    384,
     128
    ],
    "maxTriangles": [
-    2000,
-    400
+    3000,
+    500
    ],
    "maxBytes": [
-    220000,
-    40000
+    330000,
+    55000
    ],
    "nodes": {
     "ground_origin": [
@@ -62,7 +62,8 @@
    "options": {
     "size": "large"
    },
-   "clip": true
+   "clip": true,
+   "quality": 90
   }
  ]
 }

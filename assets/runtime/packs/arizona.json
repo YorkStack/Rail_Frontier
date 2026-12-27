@@ -788,13 +788,13 @@
       "lods": [
         {
           "path": "/models/site/site-small-foundation_lod0.glb",
-          "maxTriangles": 2000,
-          "maxBytes": 220000
+          "maxTriangles": 3000,
+          "maxBytes": 330000
         },
         {
           "path": "/models/site/site-small-foundation_lod1.glb",
-          "maxTriangles": 400,
-          "maxBytes": 40000
+          "maxTriangles": 500,
+          "maxBytes": 55000
         }
       ]
     },
@@ -816,13 +816,13 @@
       "lods": [
         {
           "path": "/models/site/site-small-frame_lod0.glb",
-          "maxTriangles": 2000,
-          "maxBytes": 220000
+          "maxTriangles": 3000,
+          "maxBytes": 330000
         },
         {
           "path": "/models/site/site-small-frame_lod1.glb",
-          "maxTriangles": 400,
-          "maxBytes": 40000
+          "maxTriangles": 500,
+          "maxBytes": 55000
         }
       ]
     },
@@ -844,13 +844,13 @@
       "lods": [
         {
           "path": "/models/site/site-small-frame-modern_lod0.glb",
-          "maxTriangles": 2000,
-          "maxBytes": 220000
+          "maxTriangles": 3000,
+          "maxBytes": 330000
         },
         {
           "path": "/models/site/site-small-frame-modern_lod1.glb",
-          "maxTriangles": 400,
-          "maxBytes": 40000
+          "maxTriangles": 500,
+          "maxBytes": 55000
         }
       ]
     },
@@ -872,13 +872,13 @@
       "lods": [
         {
           "path": "/models/site/site-small-roofing_lod0.glb",
-          "maxTriangles": 2000,
-          "maxBytes": 220000
+          "maxTriangles": 3000,
+          "maxBytes": 330000
         },
         {
           "path": "/models/site/site-small-roofing_lod1.glb",
-          "maxTriangles": 400,
-          "maxBytes": 40000
+          "maxTriangles": 500,
+          "maxBytes": 55000
         }
       ]
     },
@@ -900,13 +900,13 @@
       "lods": [
         {
           "path": "/models/site/site-large-foundation_lod0.glb",
-          "maxTriangles": 2000,
-          "maxBytes": 220000
+          "maxTriangles": 3000,
+          "maxBytes": 330000
         },
         {
           "path": "/models/site/site-large-foundation_lod1.glb",
-          "maxTriangles": 400,
-          "maxBytes": 40000
+          "maxTriangles": 500,
+          "maxBytes": 55000
         }
       ]
     },
@@ -928,13 +928,13 @@
       "lods": [
         {
           "path": "/models/site/site-large-frame_lod0.glb",
-          "maxTriangles": 2300,
-          "maxBytes": 220000
+          "maxTriangles": 3000,
+          "maxBytes": 330000
         },
         {
           "path": "/models/site/site-large-frame_lod1.glb",
-          "maxTriangles": 440,
-          "maxBytes": 40000
+          "maxTriangles": 500,
+          "maxBytes": 55000
         }
       ]
     },
@@ -956,13 +956,13 @@
       "lods": [
         {
           "path": "/models/site/site-large-frame-modern_lod0.glb",
-          "maxTriangles": 2300,
-          "maxBytes": 220000
+          "maxTriangles": 3000,
+          "maxBytes": 330000
         },
         {
           "path": "/models/site/site-large-frame-modern_lod1.glb",
-          "maxTriangles": 440,
-          "maxBytes": 40000
+          "maxTriangles": 500,
+          "maxBytes": 55000
         }
       ]
     },
@@ -984,13 +984,13 @@
       "lods": [
         {
           "path": "/models/site/site-large-roofing_lod0.glb",
-          "maxTriangles": 2300,
-          "maxBytes": 220000
+          "maxTriangles": 3000,
+          "maxBytes": 330000
         },
         {
           "path": "/models/site/site-large-roofing_lod1.glb",
-          "maxTriangles": 440,
-          "maxBytes": 40000
+          "maxTriangles": 500,
+          "maxBytes": 55000
         }
       ]
     },
@@ -1262,13 +1262,13 @@
       "lods": [
         {
           "path": "/models/site/site-rubble-small_lod0.glb",
-          "maxTriangles": 800,
-          "maxBytes": 90000
+          "maxTriangles": 1700,
+          "maxBytes": 220000
         },
         {
           "path": "/models/site/site-rubble-small_lod1.glb",
-          "maxTriangles": 150,
-          "maxBytes": 25000
+          "maxTriangles": 280,
+          "maxBytes": 45000
         }
       ]
     },
@@ -1287,13 +1287,13 @@
       "lods": [
         {
           "path": "/models/site/site-rubble-large_lod0.glb",
-          "maxTriangles": 800,
-          "maxBytes": 90000
+          "maxTriangles": 1700,
+          "maxBytes": 220000
         },
         {
           "path": "/models/site/site-rubble-large_lod1.glb",
-          "maxTriangles": 160,
-          "maxBytes": 25000
+          "maxTriangles": 280,
+          "maxBytes": 45000
         }
       ]
     },

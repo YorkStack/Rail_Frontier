@@ -7,16 +7,16 @@
    "id": "site-rubble-small",
    "kind": "infrastructure",
    "texture": [
-    256,
-    64
+    384,
+    128
    ],
    "maxTriangles": [
-    800,
-    150
+    1700,
+    280
    ],
    "maxBytes": [
-    90000,
-    25000
+    220000,
+    45000
    ],
    "nodes": {
     "ground_origin": [
@@ -44,7 +44,8 @@
    "options": {
     "size": "small"
    },
-   "clip": true
+   "clip": true,
+   "quality": 90
   }
  ]
 }
