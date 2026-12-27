@@ -118,6 +118,8 @@ void main(){
     float course=vHeight*2.5,row=floor(course),along=(vGround.x+vGround.y)*.9+row*.37,stone=rfHash(vec2(floor(along),row));
     float joint=smoothstep(.0,.08,fract(course))*smoothstep(.0,.06,fract(along));
     colour=mix(vec3(.2,.19,.17),vec3(.36,.33,.29),stone)*(.45+.55*joint)*vFlow.w;
+    // Its top is trodden earth and cinders, not coursed stone.
+    if(vFlow.w>.99)colour=vec3(.2,.185,.16)*(.75+.35*rfNoise(vGround*.6)+.2*rfNoise(vGround*4.0));
   }else{
     float across=abs(vFlow.x),pond=step(1.5,kind),speed=mix(1.6+2.4*vFlow.w,.12,pond);
     vec2 flow=vec2(vFlow.x*1.6,vFlow.y*.55-t*speed);

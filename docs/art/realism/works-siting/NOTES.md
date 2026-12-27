@@ -1,18 +1,15 @@
-# Works siting: state at the pause (2026-12-27)
+# Works siting: working notes
 
-Images here are work in progress, captured with `tools/capture-works-siting.ts` on the test build, graphics high. There are 14; the final set is to be cut to 10.
+Images are captured with `npx tsx tools/capture-works-siting.ts http://127.0.0.1:5195 docs/art/realism/works-siting` on the test build (`npm run build:test`, `npx vite preview --port 5195 --strictPort`), graphics high.
 
-Seen by eye and judged right:
-- Sundvik sawmill, both owner angles and the grazing view: no plateau, the mill stands on its stone skirt on the slope, worn ground fades into the grass, race and flume attached, brook arrives at the culvert, tailrace runs into a pond. The brook reads as water after the lighting fix (it was a glowing cream band before).
-- Tyne colliery, Rhine brickworks: on natural ground, nothing floats.
-- Rhine steelworks from front and side: reads as built on a hill shoulder, no bank.
+## Done and seen by eye
+- Sundvik sawmill (owner angles, grazing, tailrace and pond, brook from the hill, race and launder): no plateau, mill on its skirt, brook reads as water.
+- Tyne colliery, Rhine brickworks, forest camp: on natural ground.
+- Rhine steelworks and rolling mill: stand on masonry plinths, floor at the uphill ground; rear windows and doors are clear of the hill.
+- Tyne staith: timber approach trestle from the land to the deck.
 
-Seen and not right yet:
-- Rhine steelworks from the rear: the hill covers the lower part of the rear windows of the furnace building and half the doors of the rolling mill annexes. No cure without a terrace in the height model.
-- Tyne staith: an approach trestle was added in code (falls 1 in 25 to the ground). The images of the last capture run have not been looked at yet.
-
-Not looked at yet (last capture run): forest camp, race and launder close-up, brook from the hill, Tyne steelworks, staith with trestle.
-
-Not run yet: browser specs works, graphics-villages, graphics-regression, session-switch, regions, freight, operations, city, first-ride. Cost table in WORKS.md. Works cost seen so far: 6 to 10 main-pass calls and 4,000 to 14,800 triangles per view (Sundvik grazing view is at 10 calls, the limit).
-
-Next: look at the five images above, run the specs on port 5195, update the cost table and the evidence list in WORKS.md, cut the images to 10.
+## Next
+1. Rebuild, recapture, check the plinth top (now earth, was striped) and the trestle colour.
+2. Run the browser specs one at a time on port 5195: works, graphics-villages, graphics-regression, session-switch, regions, freight, operations, city, first-ride.
+3. Update cost table and evidence list in `docs/art/realism/WORKS.md` (plinth, trestle, known limits).
+4. Cut the images here to 10. Full unit suite once.
