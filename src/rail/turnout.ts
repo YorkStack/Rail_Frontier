@@ -9,7 +9,7 @@ import {compileCurve,pointAt,type TrackGeometry} from './geometry.js';
 import {quoteTrack,type EngineeringQuote} from './planner.js';
 
 /** Why a turnout or passing loop cannot be built at a place. The interface turns each into one sentence. */
-export type TurnoutRefusal='station'|'bridge'|'tunnel'|'curve'|'grade'|'near-station'|'near-junction'|'line-end'|'loop'|'train'|'too-short'|'terrain'|'no-line';
+export type TurnoutRefusal='station'|'bridge'|'tunnel'|'curve'|'grade'|'near-station'|'near-junction'|'line-end'|'loop'|'train'|'too-short'|'terrain'|'no-line'|'crossing';
 export type Geometry=ReadonlyMap<Id<'edge'>,TrackGeometry>;
 type NetworkView=Pick<GameState,'railway'|'stations'>;
 
@@ -132,6 +132,8 @@ function hostRefusal(state:Pick<GameState,'railway'|'stations'|'operations'|'tra
     if(s+10<=hi+1e-9&&headingChange(chain,geometry,s,s+10)>10/TURNOUT_RULES.minHostRadiusM)return 'curve';
   }
   if(!loop&&maxGradeSeen-minGrade>TURNOUT_RULES.maxGradeChange)return 'grade';
+  const crossings=state.operations.network?.crossings??[];
+  if(crossings.length)for(let s=lo;s<=hi+1e-9;s+=5){const p=chainPoint(chain,geometry,Math.min(hi,s)).position;if(crossings.some(crossing=>Math.hypot(crossing.position.x-p.x,crossing.position.z-p.z)<12))return 'crossing';}
   const heads=trainHeads(state,geometry);
   if(heads.length)for(let s=lo;s<=hi+1e-9;s+=10){const p=chainPoint(chain,geometry,Math.min(hi,s)).position;if(heads.some(head=>Math.hypot(head.x-p.x,head.z-p.z)<TURNOUT_RULES.trainDistanceM+head.lengthM))return 'train';}
   return null;

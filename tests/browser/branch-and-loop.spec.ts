@@ -18,6 +18,8 @@ async function opening(page:Page){
   for(let index=0;index<2;index++){await page.locator('#place-station').click();await expect(page.locator('#commit-station')).toBeEnabled({timeout:40000});await page.locator('#commit-station').click();await expect(page.locator('#station-planner')).toBeHidden();}
   await page.locator('#plan').click();await expect(page.locator('#suggest-route')).toBeVisible();await page.locator('#suggest-route').click();
   await expect(page.locator('#commit-track')).toBeEnabled({timeout:90000});await page.locator('#commit-track').click();await expect(page.locator('#planner')).toBeHidden();
+  // The line passes through Granli: the street it cuts gets its level crossing with the line.
+  await expect.poll(async()=>(await snapshot(page)).operations.network.crossings.length,{timeout:60000}).toBe(1);
   await page.locator('#operations').click();await expect(page.locator('#quick-service-action')).toBeEnabled();await page.locator('#quick-service-action').click();
   await expect.poll(async()=>(await snapshot(page)).trains.length).toBe(1);
   if(await page.locator('#operations-panel').isVisible())await page.locator('#close-operations').click();

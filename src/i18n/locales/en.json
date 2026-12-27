@@ -1312,6 +1312,7 @@
     "net.crossing.auto": "Level crossing in {town} built with the line · {cost}",
     "net.crossing.planned.one": "Plus {count} level crossing for {cost}, so the street stays open.",
     "net.crossing.planned.other": "Plus {count} level crossings for {cost}, so the streets stay open.",
-    "Station quote is stale": "The price has changed. Look at the offer again."
+    "Station quote is stale": "The price has changed. Look at the offer again.",
+    "net.refusal.crossing": "A level crossing is here. Put the turnout beside it."
   }
 }

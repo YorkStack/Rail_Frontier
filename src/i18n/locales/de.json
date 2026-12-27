@@ -1312,6 +1312,7 @@
     "net.crossing.auto": "Bahnübergang in {town} mit der Strecke gebaut · {cost}",
     "net.crossing.planned.one": "Dazu {count} Bahnübergang für {cost}, damit die Straße offen bleibt.",
     "net.crossing.planned.other": "Dazu {count} Bahnübergänge für {cost}, damit die Straßen offen bleiben.",
-    "Station quote is stale": "Der Preis hat sich geändert. Sieh dir das Angebot noch einmal an."
+    "Station quote is stale": "Der Preis hat sich geändert. Sieh dir das Angebot noch einmal an.",
+    "net.refusal.crossing": "Hier liegt ein Bahnübergang. Lege die Weiche daneben."
   }
 }

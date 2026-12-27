@@ -15,7 +15,9 @@ export interface StationGrowthHost {
   preview(geometries:readonly TrackGeometry[]|null,focus:Vec3|null):void;
   guided():boolean;stationName(id:string):string;
   /** Places where a crossing would reopen a street, and doors cut off per town, from the road planner. */
-  crossings():{candidates:CrossingCandidate[];blocked:Record<string,number>};
+  crossings():{candidates:CrossingCandidate[];blocked:Record<string,number>;
+    /** The railway revision these facts were derived for. */
+    revision:number};
 }
 type Card=
   | {key:string;kind:'track'|'goods-shed';stationId:Id<'station'>;cost:number;text:string}
@@ -29,7 +31,7 @@ const DAY_TICKS=1200;
 export function createStationGrowthUi(host:StationGrowthHost) {
   const card=make('aside',{id:'growth-card',class:'growth-card','data-no-translate':'',hidden:'','aria-live':'polite'}),copy=make('p'),show=make('button',{type:'button',class:'growth-show'}),build=make('button',{type:'button',class:'growth-build'}),later=make('button',{type:'button',class:'growth-later'});
   const actions=make('div',{class:'growth-actions'});actions.append(build,show,later);card.append(copy,actions);document.body.append(card);
-  let current:Card|null=null,lastSync=0,cacheKey='',cached:StationSuggestion[]=[],autoUntil=0,known=new Set<string>(),seenRevision=-1;
+  let current:Card|null=null,lastSync=0,cacheKey='',cached:StationSuggestion[]=[],autoFrom=-1,autoLeft=0,known=new Set<string>();
   const candidateKey=(candidate:CrossingCandidate)=>`${Math.round(candidate.position.x)}:${Math.round(candidate.position.z)}`;
   const townName=(id:string|null)=>host.state().towns.find(town=>town.id===id)?.name??'';
   const placeName=(suggestion:StationSuggestion)=>townName(suggestion.townId)||host.stationName(suggestion.stationId);
@@ -39,8 +41,8 @@ export function createStationGrowthUi(host:StationGrowthHost) {
   };
   function pick(state:Readonly<GameState>):Card|null {
     const day=Math.floor(state.tick/DAY_TICKS),silent=(key:string)=>(state.operations.advice.dismissedUntilDay[key]??0)>day,roads=host.crossings();
-    // A town cut in two comes first: its houses have no way to the station at all.
-    for(const candidate of roads.candidates){const key=`crossing:${candidate.townId}`,cut=roads.blocked[candidate.townId]??0;if(cut>0&&!silent(key))return {key,kind:'crossing',candidate,cost:LEVEL_CROSSING_PRICE,text:translate('net.crossing.card',{town:townName(candidate.townId),count:cut})};}
+    // A town cut in two comes first: its houses have no way to the station at all. Not while the crossings of a new line are still being built.
+    if(autoLeft<=0&&roads.revision===state.railway.revision)for(const candidate of roads.candidates){const key=`crossing:${candidate.townId}`,cut=roads.blocked[candidate.townId]??0;if(cut>0&&!silent(key))return {key,kind:'crossing',candidate,cost:LEVEL_CROSSING_PRICE,text:translate('net.crossing.card',{town:townName(candidate.townId),count:cut})};}
     const first=suggestions(state)[0];if(!first)return null;
     const text=first.kind==='goods-shed'?translate('net.station.card.shed',{town:placeName(first),units:first.value,limit:FREIGHT_PER_STOP['goods-shed'],base:FREIGHT_PER_STOP.base}):first.cause==='platform-wait'?translate('net.station.card.track',{town:placeName(first),hours:Math.round(first.value/50)}):translate('net.station.card.track.town',{town:placeName(first)});
     return {key:first.key,kind:first.kind,stationId:first.stationId,cost:first.cost,text};
@@ -75,17 +77,17 @@ export function createStationGrowthUi(host:StationGrowthHost) {
   /** Crossings for a line the player has just built: every street the new track cut gets its crossing, charged one by one. */
   function autoCrossings():void {
     const state=host.state(),roads=host.crossings();
-    if(performance.now()>autoUntil||state.railway.revision===seenRevision)return;
-    const fresh=roads.candidates.filter(candidate=>!known.has(candidateKey(candidate)));if(!fresh.length)return;
-    seenRevision=state.railway.revision;const candidate=fresh[0]!;
-    if(host.state().company.cash<LEVEL_CROSSING_PRICE){autoUntil=0;return;}
+    // Wait until the streets have been derived again for the railway as it is now.
+    if(autoLeft<=0||state.railway.revision<autoFrom||roads.revision!==state.railway.revision)return;
+    const candidate=roads.candidates.find(item=>!known.has(candidateKey(item)));
+    if(!candidate||state.company.cash<LEVEL_CROSSING_PRICE){autoLeft=0;return;}
     const result=host.dispatch({type:'buildLevelCrossing',position:{x:candidate.position.x,z:candidate.position.z},roadHeadingRad:candidate.roadHeadingRad,quotedCost:LEVEL_CROSSING_PRICE,expectedRevision:state.railway.revision});
-    known.add(candidateKey(candidate));if(result.ok)host.toast(translate('net.crossing.auto',{town:townName(candidate.townId),cost:host.money(LEVEL_CROSSING_PRICE)}));
+    known.add(candidateKey(candidate));autoLeft--;if(result.ok)host.toast(translate('net.crossing.auto',{town:townName(candidate.townId),cost:host.money(LEVEL_CROSSING_PRICE)}));
   }
   return {
     sync(force=false):void {const now=performance.now();if(!force&&now-lastSync<500)return;lastSync=now;if(!host.guided())autoCrossings();render();},
     /** Call right after the player has built track: streets the new line cuts get crossings for the next seconds. */
-    trackBuilt(before:readonly CrossingCandidate[]):void {known=new Set(before.map(candidateKey));autoUntil=performance.now()+8_000;seenRevision=-1;},
+    trackBuilt(before:readonly CrossingCandidate[]):void {known=new Set(before.map(candidateKey));autoFrom=host.state().railway.revision;autoLeft=4;},
     /** Opens the offer for one station, as the adviser and the station card do. */
     open(stationId:Id<'station'>,option:'track'|'goods-shed'):void {const quote=quoteStationExpansion(host.state() as GameState,host.terrain(),stationId,option);host.preview(quote.ok&&quote.track?quote.track.curves.map(curve=>compileCurve(curve)):null,stationCentre(stationId));},
     /** Buttons for the station card: second track and goods shed with their prices, or why not. */

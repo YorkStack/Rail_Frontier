@@ -75,6 +75,8 @@ export class FjordRenderer implements WorldRenderer {
   private railwaySignature:string;
   private syncSignals:(state:Readonly<GameState>)=>void=()=>{};
   private stationExtras=new THREE.Group();
+  /** The railway revision the streets and paths were last derived for. */
+  private settlementRevision=-1;
   /** The graphics tier the turnout timbers were built for; a change rebuilds the track. */
   private turnoutsDetailed=false;
   private electrificationSignature:string;
@@ -97,9 +99,9 @@ export class FjordRenderer implements WorldRenderer {
   }
   settlementAccess():SettlementAccess {return structuredClone(this.settlementPaths);}
   /** Where a level crossing would reopen a street, and how many doors of each town the railway cuts off today. */
-  levelCrossingFacts():{candidates:CrossingCandidate[];blocked:Record<string,number>} {
+  levelCrossingFacts():{candidates:CrossingCandidate[];blocked:Record<string,number>;revision:number} {
     const blocked:Record<string,number>={};for(const [id,status] of Object.entries(this.settlementPaths.access))if(status==='blocked'){const entrance=this.settlementPaths.navigation.entrances[id],town=entrance&&entrance.kind!=='station'?entrance.townId:null;if(town)blocked[town]=(blocked[town]??0)+1;}
-    return {candidates:structuredClone(this.settlementPaths.crossingCandidates),blocked};
+    return {candidates:structuredClone(this.settlementPaths.crossingCandidates),blocked,revision:this.settlementRevision};
   }
   /** Level crossings a planned line would need: the places where it meets today's streets. */
   plannedLevelCrossings(state:Readonly<GameState>,planned:readonly TrackGeometry[]):number {
@@ -268,7 +270,7 @@ export class FjordRenderer implements WorldRenderer {
     const layout=this.town.plan(state);this.town.populate(group,layout,this.realism.shared.quality);this.buildingCount=layout.plots.length;
     const old=group.getObjectByName('village-roads');if(old){group.remove(old);disposeObject(old);}
     const southwest=this.content.presentation.proceduralScenery==='southwest-study',year=currentYear(state);
-    this.settlementPaths=layout.access;
+    this.settlementPaths=layout.access;this.settlementRevision=state.railway.revision;
     group.add(createVillageRoads(this.terrain,this.settlementPaths.paths.map(path=>({points:path.points,width:path.width,surface:streetSurface(year,southwest,!southwest&&path.townId===state.towns[1]?.id,path.kind==='street')})),southwest,{year}));
     const oldCourts=group.getObjectByName('station-forecourts');if(oldCourts){group.remove(oldCourts);disposeObject(oldCourts);}const courts=new THREE.Group();courts.name='station-forecourts';for(const court of this.settlementPaths.forecourts)courts.add(createStationForecourt(court,this.terrain));group.add(courts);
     group.userData.roadEra=streetEra(currentYear(state));group.userData.roadTerrainRevision=state.operations.terrain.revision;
