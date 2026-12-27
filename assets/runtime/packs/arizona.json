@@ -1418,13 +1418,13 @@
       "lods": [
         {
           "path": "/models/arizona/arizona-shop-1930_lod0.glb",
-          "maxTriangles": 2800,
-          "maxBytes": 400000
+          "maxTriangles": 3300,
+          "maxBytes": 450000
         },
         {
           "path": "/models/arizona/arizona-shop-1930_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 60000
+          "maxTriangles": 900,
+          "maxBytes": 90000
         }
       ]
     },
@@ -1474,13 +1474,13 @@
       "lods": [
         {
           "path": "/models/arizona/arizona-shop-1960_lod0.glb",
-          "maxTriangles": 2800,
-          "maxBytes": 400000
+          "maxTriangles": 3300,
+          "maxBytes": 450000
         },
         {
           "path": "/models/arizona/arizona-shop-1960_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 60000
+          "maxTriangles": 900,
+          "maxBytes": 90000
         }
       ]
     },
@@ -1502,13 +1502,13 @@
       "lods": [
         {
           "path": "/models/arizona/arizona-house-1990-a_lod0.glb",
-          "maxTriangles": 2800,
-          "maxBytes": 400000
+          "maxTriangles": 3300,
+          "maxBytes": 450000
         },
         {
           "path": "/models/arizona/arizona-house-1990-a_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 60000
+          "maxTriangles": 900,
+          "maxBytes": 90000
         }
       ]
     },
@@ -1530,13 +1530,13 @@
       "lods": [
         {
           "path": "/models/arizona/arizona-shop-1990_lod0.glb",
-          "maxTriangles": 2800,
-          "maxBytes": 400000
+          "maxTriangles": 3300,
+          "maxBytes": 450000
         },
         {
           "path": "/models/arizona/arizona-shop-1990_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 60000
+          "maxTriangles": 900,
+          "maxBytes": 90000
         }
       ]
     },

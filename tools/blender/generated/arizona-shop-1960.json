@@ -1,53 +1,10 @@
 {
- "source": "arizona-shop-1960",
- "job": "772b90f3-9397-4182-9635-5a2454961a41",
- "model": "tripo_3d",
- "prompt": "An American roadside diner and shop building from 1960, long single-storey building almost twice as long as deep, white and red striped metal panels, continuous band of large windows along the long front, glass entrance door in the middle, bold upswept angular flat roof with wide overhang, stone clad end wall, realistic, no signs, no lettering, neutral even lighting, clean game asset, isolated building",
- "negative_prompt": "text, sign, lettering, logo, neon, people, ground, cactus, vehicles",
+ "authored": true,
  "outputs": [
   {
    "region": "arizona",
    "id": "arizona-shop-1960",
    "kind": "building",
-   "smooth": 30,
-   "lod0": 2780,
-   "lod1": 580,
-   "texture": [
-    352,
-    64
-   ],
-   "maxTriangles": [
-    2800,
-    600
-   ],
-   "maxBytes": [
-    400000,
-    60000
-   ],
-   "rotate": [
-    0,
-    0,
-    180
-   ],
-   "size": [
-    18.8,
-    10.4,
-    4.6
-   ],
-   "mesh": "RF_Body",
-   "material": "RF_HF_arizona_shop_1960",
-   "glassMesh": "RF_Window",
-   "glassMaterial": "RF_Glass_AZ",
-   "gamma": 0.85,
-   "rebakeNear": {
-    "voxel": 0.09,
-    "reach": 0.25
-   },
-   "rebake": {
-    "voxel": 0.13,
-    "reach": 0.35,
-    "crumbs": 0.02
-   },
    "nodes": {
     "ground_origin": [
      0,
@@ -87,81 +44,38 @@
     15,
     15
    ],
-   "beside": "assets/runtime/models/arizona/arizona-timber-house-gable_lod0.glb",
-   "openings": {
-    "front": [
-     [
-      -7.7,
-      -3.95,
-      0.85,
-      2.2,
-      7,
-      1
-     ],
-     [
-      -2.8,
-      -1.7,
-      0.35,
-      2.1,
-      2,
-      1
-     ],
-     [
-      0.2,
-      5.1,
-      0.85,
-      2.2,
-      9,
-      1
-     ]
-    ],
-    "right": [
-     [
-      -2.9,
-      3.25,
-      0.85,
-      2.2,
-      9,
-      1
-     ]
-    ],
-    "back": [
-     [
-      -5.1,
-      -0.2,
-      0.85,
-      2.2,
-      9,
-      1
-     ],
-     [
-      1.4,
-      3.0,
-      0.85,
-      2.2,
-      3,
-      1
-     ],
-     [
-      4.1,
-      8.3,
-      0.85,
-      2.2,
-      7,
-      1
-     ]
-    ],
-    "left": [
-     [
-      -3.5,
-      2.5,
-      0.85,
-      2.2,
-      9,
-      1
-     ]
-    ]
-   }
+   "texture": [
+    384,
+    128
+   ],
+   "quality": 88,
+   "maxTriangles": [
+    3300,
+    900
+   ],
+   "maxBytes": [
+    450000,
+    90000
+   ],
+   "recipe": "later_shop",
+   "options": {
+    "H": 3.5,
+    "R": 1.0,
+    "floors": 1,
+    "wall": "chalk",
+    "roof": "felt",
+    "base": "rubble",
+    "door": -2.2,
+    "bays": 5,
+    "kind": "modern",
+    "canopy": "none",
+    "trim": "red_paint",
+    "front": "steel",
+    "piers": "rubble"
+   },
+   "glass": true,
+   "mesh": "RF_Body",
+   "glassMesh": "RF_Window"
   }
  ]
 }

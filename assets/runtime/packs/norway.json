@@ -1650,13 +1650,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-house-1930-a_lod0.glb",
-          "maxTriangles": 2800,
-          "maxBytes": 400000
+          "maxTriangles": 3300,
+          "maxBytes": 450000
         },
         {
           "path": "/models/norway/norway-house-1930-a_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 60000
+          "maxTriangles": 900,
+          "maxBytes": 90000
         }
       ]
     },
@@ -1678,13 +1678,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-house-1930-b_lod0.glb",
-          "maxTriangles": 2800,
-          "maxBytes": 400000
+          "maxTriangles": 3300,
+          "maxBytes": 450000
         },
         {
           "path": "/models/norway/norway-house-1930-b_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 60000
+          "maxTriangles": 900,
+          "maxBytes": 90000
         }
       ]
     },
@@ -1790,13 +1790,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-shop-1960_lod0.glb",
-          "maxTriangles": 2800,
-          "maxBytes": 400000
+          "maxTriangles": 3300,
+          "maxBytes": 450000
         },
         {
           "path": "/models/norway/norway-shop-1960_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 60000
+          "maxTriangles": 900,
+          "maxBytes": 90000
         }
       ]
     },
@@ -1846,13 +1846,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-house-1990-b_lod0.glb",
-          "maxTriangles": 2800,
-          "maxBytes": 400000
+          "maxTriangles": 3300,
+          "maxBytes": 450000
         },
         {
           "path": "/models/norway/norway-house-1990-b_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 60000
+          "maxTriangles": 900,
+          "maxBytes": 90000
         }
       ]
     },
@@ -1874,13 +1874,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-shop-1990_lod0.glb",
-          "maxTriangles": 2800,
-          "maxBytes": 400000
+          "maxTriangles": 3300,
+          "maxBytes": 450000
         },
         {
           "path": "/models/norway/norway-shop-1990_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 60000
+          "maxTriangles": 900,
+          "maxBytes": 90000
         }
       ]
     },

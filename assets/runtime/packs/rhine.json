@@ -2066,13 +2066,13 @@
       "lods": [
         {
           "path": "/models/rhine/rhine-house-1930-a_lod0.glb",
-          "maxTriangles": 2800,
-          "maxBytes": 400000
+          "maxTriangles": 3300,
+          "maxBytes": 450000
         },
         {
           "path": "/models/rhine/rhine-house-1930-a_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 60000
+          "maxTriangles": 900,
+          "maxBytes": 90000
         }
       ]
     },
@@ -2094,13 +2094,13 @@
       "lods": [
         {
           "path": "/models/rhine/rhine-shop-1930_lod0.glb",
-          "maxTriangles": 2800,
-          "maxBytes": 400000
+          "maxTriangles": 3300,
+          "maxBytes": 450000
         },
         {
           "path": "/models/rhine/rhine-shop-1930_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 60000
+          "maxTriangles": 900,
+          "maxBytes": 90000
         }
       ]
     },
@@ -2178,13 +2178,13 @@
       "lods": [
         {
           "path": "/models/rhine/rhine-house-1990-a_lod0.glb",
-          "maxTriangles": 2800,
-          "maxBytes": 400000
+          "maxTriangles": 3300,
+          "maxBytes": 450000
         },
         {
           "path": "/models/rhine/rhine-house-1990-a_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 60000
+          "maxTriangles": 900,
+          "maxBytes": 90000
         }
       ]
     },

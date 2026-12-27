@@ -1,53 +1,10 @@
 {
- "source": "arizona-shop-1930",
- "job": "c951c3a9-a23b-437c-a31d-63996e11dcd3",
- "model": "tripo_3d",
- "prompt": "An American art deco main street shop building from the 1930s in the southwest desert, long single-storey block with a high stepped parapet almost twice as long as deep, smooth cream stucco with vertical fluted pilasters and turquoise and terracotta tile bands, large shop windows and two recessed glass doors on the long front under a thin flat metal canopy, windows on the side walls, flat roof, realistic, no signs, no lettering, neutral even lighting, clean game asset, isolated building",
- "negative_prompt": "text, sign, lettering, logo, people, ground, cactus, vehicles",
+ "authored": true,
  "outputs": [
   {
    "region": "arizona",
    "id": "arizona-shop-1930",
    "kind": "building",
-   "smooth": 30,
-   "lod0": 2780,
-   "lod1": 580,
-   "texture": [
-    352,
-    64
-   ],
-   "maxTriangles": [
-    2800,
-    600
-   ],
-   "maxBytes": [
-    400000,
-    60000
-   ],
-   "rotate": [
-    0,
-    0,
-    0
-   ],
-   "size": [
-    18.6,
-    9.0,
-    6.9
-   ],
-   "mesh": "RF_Body",
-   "material": "RF_HF_arizona_shop_1930",
-   "glassMesh": "RF_Window",
-   "glassMaterial": "RF_Glass_AZ",
-   "gamma": 0.85,
-   "rebakeNear": {
-    "voxel": 0.09,
-    "reach": 0.25
-   },
-   "rebake": {
-    "voxel": 0.13,
-    "reach": 0.35,
-    "crumbs": 0.02
-   },
    "nodes": {
     "ground_origin": [
      0,
@@ -87,134 +44,39 @@
     15,
     15
    ],
-   "beside": "assets/runtime/models/arizona/arizona-timber-house-gable_lod0.glb",
-   "openings": {
-    "front": [
-     [
-      -7.55,
-      -7.05,
-      3.02,
-      3.77,
-      1,
-      2
-     ],
-     [
-      -6.62,
-      -6.12,
-      3.02,
-      3.77,
-      1,
-      2
-     ],
-     [
-      -5.69,
-      -5.19,
-      3.02,
-      3.77,
-      1,
-      2
-     ],
-     [
-      -4.83,
-      -4.33,
-      3.02,
-      3.77,
-      1,
-      2
-     ],
-     [
-      -3.95,
-      -3.45,
-      3.02,
-      3.77,
-      1,
-      2
-     ],
-     [
-      -2.01,
-      -1.51,
-      3.02,
-      3.77,
-      1,
-      2
-     ],
-     [
-      1.85,
-      2.35,
-      3.02,
-      3.77,
-      1,
-      2
-     ],
-     [
-      3.85,
-      4.35,
-      3.02,
-      3.77,
-      1,
-      2
-     ],
-     [
-      4.79,
-      5.29,
-      3.02,
-      3.77,
-      1,
-      2
-     ],
-     [
-      5.71,
-      6.21,
-      3.02,
-      3.77,
-      1,
-      2
-     ],
-     [
-      6.4,
-      6.9,
-      3.02,
-      3.77,
-      1,
-      2
-     ],
-     [
-      7.21,
-      7.71,
-      3.02,
-      3.77,
-      1,
-      2
-     ],
-     [
-      -8.1,
-      -3.1,
-      0.45,
-      1.8,
-      9,
-      1
-     ],
-     [
-      3.6,
-      8.3,
-      0.45,
-      1.8,
-      9,
-      1
-     ],
-     [
-      -0.5,
-      0.9,
-      0.25,
-      1.7,
-      2,
-      1
-     ]
-    ],
-    "right": [],
-    "back": [],
-    "left": []
-   }
+   "texture": [
+    384,
+    128
+   ],
+   "quality": 88,
+   "maxTriangles": [
+    3300,
+    900
+   ],
+   "maxBytes": [
+    450000,
+    90000
+   ],
+   "recipe": "later_shop",
+   "options": {
+    "H": 5.2,
+    "R": 0.6,
+    "wall": "cream",
+    "roof": "felt",
+    "shape": "flat",
+    "door": 0.2,
+    "bays": 4,
+    "upper": 8,
+    "kind": "modern",
+    "canopy": "slab",
+    "centre": "tower",
+    "fascia": "blue_paint",
+    "trim": "trim",
+    "base": "concrete"
+   },
+   "glass": true,
+   "mesh": "RF_Body",
+   "glassMesh": "RF_Window"
   }
  ]
 }
