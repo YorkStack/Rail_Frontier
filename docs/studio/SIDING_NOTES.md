@@ -14,10 +14,15 @@ Branch `studio/siding`, cut from `studio/integration` state 65cf88b. Kept curren
 ## Done
 
 - 1a: content flag (`sidingSpecs`), layout kind, schema 17 with migration, coverage, freight limit 240, waiting place of the dispatcher.
+- 1b: `sidingSite`, `sidingProposal`, command `connectSiding`, loading track in front or behind the works, Node tests (`tests/siding.test.ts`).
+- 1c: adviser finder `connect-siding`, `sidingServiceStops`, industry card with gold preview and freight train, buffer stop, works pinned to its seat, works clickable on the map, German and English strings.
+- 1d: browser journey `tests/browser/works-siding.spec.ts` on the Tyne steel line (`tools/siding-fixture.ts` writes the state it adopts).
+- 2: works railway: four authored models (`tools/blender/generate_works_railway.py`), planner `works-railway.ts`, meshes and rake in the works renderer, `tests/works-railway.test.ts`.
+- 3: budgets measured (works 12 of 14 draw calls, 30,578 triangles), `tools/siding-economics.ts`, `SIDING_IMPLEMENTATION.md`, `SAVEGAME_FORMAT.md`.
 
 ## Next
 
-- 1b: `sidingSite`, `sidingProposal`, command `connectSiding`, tests.
-- 1c: renderer (buffer stop, pinned seat), industry card, gold preview, route interface, adviser.
-- 1d: browser spec.
-- 2: works railway.
+- Loans for sidings (a third kind of bank plan).
+- Works railways for quarry with cement works and the big sawmill; diesel shunter 1960.
+- A connection that faces both ways, or a second loading track.
+- Merge: the pack files `assets/runtime/packs/{norway,rhine,tyne}.json` gained four entries each and `tools/validate-assets.ts` counts them (113, 114, 118). The art branch edits the same files.

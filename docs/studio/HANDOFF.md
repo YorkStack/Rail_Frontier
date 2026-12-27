@@ -10,6 +10,7 @@ Work happens in `~/RailFrontierStudio` (not in iCloud Documents, not in /tmp). E
 | `studio/art4` | art audit: authored works/harbour/site/era models, mill race, rolling mill | pushed |
 | `studio/works2` | stabilize + art4 + works siting without plateau, brook for the water mill, legacy assets retired | pushed; browser evidence in progress |
 | `studio/art5` | works2 + fixes for the owner's 13 gallery notes | in progress |
+| `studio/siding` | integration state 65cf88b + private sidings (schema 17), works railway with shunter and works wagons | pushed; Node suite green, works-siding browser journey green; see `SIDING_IMPLEMENTATION.md` |
 
 Order to finish: works2 evidence → art5 → merge (stabilize, station, works2, art5) → full browser suite twice + GPU capture with the lid open → main.
 
