@@ -1,0 +1,396 @@
+{
+  "tier": "high",
+  "captured": "2026-12-27T06:07:13.357Z",
+  "norway-entry": {
+    "calls": {
+      "shadowAndMain": 119,
+      "main": 78,
+      "shadow": 41,
+      "reflection": 53,
+      "post": 8,
+      "ui": 0,
+      "total": 180
+    },
+    "triangles": {
+      "main": 1032410,
+      "shadow": 32099,
+      "reflection": 937810,
+      "total": 2002327
+    },
+    "frameP50Ms": 16.699999999999818,
+    "frameP95Ms": 16.799999999999272,
+    "framesOver20Ms": 1,
+    "renderP95Ms": 6.800000000745058,
+    "gpuMedianMs": 6.770458,
+    "burstMs": 3.8
+  },
+  "norway-settlement": {
+    "calls": {
+      "shadowAndMain": 180,
+      "main": 148,
+      "shadow": 32,
+      "reflection": 56,
+      "post": 8,
+      "ui": 0,
+      "total": 244
+    },
+    "triangles": {
+      "main": 1579595,
+      "shadow": 27561,
+      "reflection": 1280950,
+      "total": 2888114
+    },
+    "frameP50Ms": 16.69999999999891,
+    "frameP95Ms": 16.799999999999272,
+    "framesOver20Ms": 0,
+    "renderP95Ms": 3.300000000745058,
+    "gpuMedianMs": 11.725583,
+    "burstMs": 4.45
+  },
+  "norway-landmark": {
+    "calls": {
+      "shadowAndMain": 93,
+      "main": 89,
+      "shadow": 4,
+      "reflection": 0,
+      "post": 8,
+      "ui": 0,
+      "total": 101
+    },
+    "triangles": {
+      "main": 1037963,
+      "shadow": 3749,
+      "reflection": 0,
+      "total": 1041720
+    },
+    "frameP50Ms": 16.700000000000728,
+    "frameP95Ms": 16.799999999999272,
+    "framesOver20Ms": 0,
+    "renderP95Ms": 5.100000001490116,
+    "gpuMedianMs": 4.735875,
+    "burstMs": 2.6700000001117585
+  },
+  "norway-regional": {
+    "calls": {
+      "shadowAndMain": 179,
+      "main": 179,
+      "shadow": 0,
+      "reflection": 0,
+      "post": 8,
+      "ui": 0,
+      "total": 187
+    },
+    "triangles": {
+      "main": 1128873,
+      "shadow": 0,
+      "reflection": 0,
+      "total": 1128881
+    },
+    "frameP50Ms": 16.69999999999709,
+    "frameP95Ms": 16.700000000000728,
+    "framesOver20Ms": 0,
+    "renderP95Ms": 6.299999997019768,
+    "gpuMedianMs": 12.725541,
+    "burstMs": 7.425
+  },
+  "norway-train": {
+    "calls": {
+      "shadowAndMain": 103,
+      "main": 69,
+      "shadow": 34,
+      "reflection": 46,
+      "post": 8,
+      "ui": 0,
+      "total": 157
+    },
+    "triangles": {
+      "main": 1078466,
+      "shadow": 42976,
+      "reflection": 927444,
+      "total": 2048894
+    },
+    "frameP50Ms": 16.69999999999709,
+    "frameP95Ms": 16.700000000004366,
+    "framesOver20Ms": 0,
+    "renderP95Ms": 6.900000002235174,
+    "gpuMedianMs": 15.827083,
+    "burstMs": 7.029999999888242
+  },
+  "norway-shore": {
+    "calls": {
+      "shadowAndMain": 233,
+      "main": 195,
+      "shadow": 38,
+      "reflection": 56,
+      "post": 8,
+      "ui": 0,
+      "total": 297
+    },
+    "triangles": {
+      "main": 1508793,
+      "shadow": 42438,
+      "reflection": 937426,
+      "total": 2488665
+    },
+    "frameP50Ms": 16.69999999999709,
+    "frameP95Ms": 16.700000000004366,
+    "framesOver20Ms": 0,
+    "renderP95Ms": 3.800000000745058,
+    "gpuMedianMs": 17.559625,
+    "burstMs": 8.230000000074506
+  },
+  "norway-sundvik-grown": {
+    "calls": {
+      "shadowAndMain": 232,
+      "main": 194,
+      "shadow": 38,
+      "reflection": 56,
+      "post": 8,
+      "ui": 0,
+      "total": 296
+    },
+    "triangles": {
+      "main": 1615671,
+      "shadow": 71658,
+      "reflection": 940726,
+      "total": 2628063
+    },
+    "frameP50Ms": 16.69999999999709,
+    "frameP95Ms": 16.799999999995634,
+    "framesOver20Ms": 0,
+    "renderP95Ms": 3.400000002235174,
+    "gpuMedianMs": 11.726041,
+    "burstMs": 4.990000000037253
+  },
+  "norway-two-track-station": {
+    "calls": {
+      "shadowAndMain": 195,
+      "main": 195,
+      "shadow": 0,
+      "reflection": 56,
+      "post": 8,
+      "ui": 0,
+      "total": 259
+    },
+    "triangles": {
+      "main": 1387512,
+      "shadow": 0,
+      "reflection": 1049394,
+      "total": 2436914
+    },
+    "frameP50Ms": 16.69999999999709,
+    "frameP95Ms": 16.799999999995634,
+    "framesOver20Ms": 0,
+    "renderP95Ms": 3.199999999254942,
+    "gpuMedianMs": 9.830333,
+    "burstMs": 4.0550000000745055
+  },
+  "norway-level-crossing": {
+    "calls": {
+      "shadowAndMain": 83,
+      "main": 83,
+      "shadow": 0,
+      "reflection": 39,
+      "post": 8,
+      "ui": 0,
+      "total": 130
+    },
+    "triangles": {
+      "main": 1035391,
+      "shadow": 0,
+      "reflection": 879142,
+      "total": 1914541
+    },
+    "frameP50Ms": 16.69999999999709,
+    "frameP95Ms": 16.70000000001164,
+    "framesOver20Ms": 0,
+    "renderP95Ms": 6.600000001490116,
+    "gpuMedianMs": 9.644791,
+    "burstMs": 3.609999999962747
+  },
+  "norway-passing-loop": {
+    "calls": {
+      "shadowAndMain": 105,
+      "main": 105,
+      "shadow": 0,
+      "reflection": 56,
+      "post": 8,
+      "ui": 0,
+      "total": 169
+    },
+    "triangles": {
+      "main": 1751324,
+      "shadow": 0,
+      "reflection": 1535524,
+      "total": 3286856
+    },
+    "frameP50Ms": 16.69999999999709,
+    "frameP95Ms": 16.70000000001164,
+    "framesOver20Ms": 0,
+    "renderP95Ms": 6.300000000745058,
+    "gpuMedianMs": 6.621625,
+    "burstMs": 3.775
+  },
+  "arizona-entry": {
+    "calls": {
+      "shadowAndMain": 50,
+      "main": 42,
+      "shadow": 8,
+      "reflection": 0,
+      "post": 8,
+      "ui": 0,
+      "total": 58
+    },
+    "triangles": {
+      "main": 999988,
+      "shadow": 28616,
+      "reflection": 0,
+      "total": 1028612
+    },
+    "frameP50Ms": 16.699999999999818,
+    "frameP95Ms": 16.799999999999272,
+    "framesOver20Ms": 0,
+    "renderP95Ms": 3.800000000745058,
+    "gpuMedianMs": 6.878625,
+    "burstMs": 3.559999999962747
+  },
+  "arizona-settlement": {
+    "calls": {
+      "shadowAndMain": 43,
+      "main": 29,
+      "shadow": 14,
+      "reflection": 0,
+      "post": 8,
+      "ui": 0,
+      "total": 51
+    },
+    "triangles": {
+      "main": 923857,
+      "shadow": 37763,
+      "reflection": 0,
+      "total": 961628
+    },
+    "frameP50Ms": 16.69999999999891,
+    "frameP95Ms": 16.799999999999272,
+    "framesOver20Ms": 0,
+    "renderP95Ms": 3.2000000029802322,
+    "gpuMedianMs": 6.317125,
+    "burstMs": 3.225
+  },
+  "arizona-landmark": {
+    "calls": {
+      "shadowAndMain": 32,
+      "main": 23,
+      "shadow": 9,
+      "reflection": 0,
+      "post": 8,
+      "ui": 0,
+      "total": 40
+    },
+    "triangles": {
+      "main": 947490,
+      "shadow": 36707,
+      "reflection": 0,
+      "total": 984205
+    },
+    "frameP50Ms": 16.69999999999709,
+    "frameP95Ms": 16.799999999999272,
+    "framesOver20Ms": 0,
+    "renderP95Ms": 3,
+    "gpuMedianMs": 6.914749,
+    "burstMs": 3.3700000001117587
+  },
+  "arizona-regional": {
+    "calls": {
+      "shadowAndMain": 24,
+      "main": 24,
+      "shadow": 0,
+      "reflection": 0,
+      "post": 8,
+      "ui": 0,
+      "total": 32
+    },
+    "triangles": {
+      "main": 948185,
+      "shadow": 0,
+      "reflection": 0,
+      "total": 948193
+    },
+    "frameP50Ms": 16.700000000000728,
+    "frameP95Ms": 16.700000000000728,
+    "framesOver20Ms": 0,
+    "renderP95Ms": 3.599999997764826,
+    "gpuMedianMs": 11.660458,
+    "burstMs": 6.695000000111759
+  },
+  "arizona-train": {
+    "calls": {
+      "shadowAndMain": 28,
+      "main": 28,
+      "shadow": 0,
+      "reflection": 0,
+      "post": 8,
+      "ui": 0,
+      "total": 36
+    },
+    "triangles": {
+      "main": 944273,
+      "shadow": 0,
+      "reflection": 0,
+      "total": 944281
+    },
+    "frameP50Ms": 16.69999999999709,
+    "frameP95Ms": 16.799999999995634,
+    "framesOver20Ms": 0,
+    "renderP95Ms": 3.300000000745058,
+    "gpuMedianMs": 6.793624,
+    "burstMs": 5.7650000000372525
+  },
+  "tyne-colliery": {
+    "calls": {
+      "shadowAndMain": 57,
+      "main": 42,
+      "shadow": 15,
+      "reflection": 0,
+      "post": 8,
+      "ui": 0,
+      "total": 65
+    },
+    "triangles": {
+      "main": 710588,
+      "shadow": 27292,
+      "reflection": 0,
+      "total": 737888
+    },
+    "frameP50Ms": 16.699999999999818,
+    "frameP95Ms": 16.799999999999272,
+    "framesOver20Ms": 0,
+    "renderP95Ms": 4,
+    "gpuMedianMs": 4.609625,
+    "burstMs": 3.155000000074506
+  },
+  "rhine-steelworks": {
+    "calls": {
+      "shadowAndMain": 66,
+      "main": 49,
+      "shadow": 17,
+      "reflection": 28,
+      "post": 8,
+      "ui": 0,
+      "total": 102
+    },
+    "triangles": {
+      "main": 545598,
+      "shadow": 16990,
+      "reflection": 460661,
+      "total": 1023257
+    },
+    "frameP50Ms": 16.69999999999891,
+    "frameP95Ms": 16.700000000000728,
+    "framesOver20Ms": 0,
+    "renderP95Ms": 5.600000001490116,
+    "gpuMedianMs": 8.432541,
+    "burstMs": 3.8949999999254943
+  },
+  "errors": []
+}

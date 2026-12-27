@@ -1,3 +1,4 @@
+import {retiredStandIns} from '../src/rendering/works/works-catalogue.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {loadGlbGeometry} from './glb-geometry.js';
@@ -29,7 +30,7 @@ test('forecourt meets the doorway and ground with solid support; buried or subme
 
 for(const southwest of [false,true])test(`access preview matches actual construction without mutating state (${southwest?'Arizona':'Norway'})`,async()=>{
  const generate=southwest?generateArizonaSettlements:generateNorwaySettlements,state=southwest?createInitialState(arizonaV2):createNorwayGameState(),base=new ContentRegistry().resolve(state).worldGenerator.generate(state.world),assets=new Map<string,BuildingAccess>();
- for(const id of new Set(generate(base,state).map(p=>p.assetId))){const scene=(await loadGlbGeometry(`assets/runtime/models/${southwest?'arizona':'norway'}/${id}_lod0.glb`)).scene,access=readBuildingAccess(scene);if(access)assets.set(id,access);}
+ for(const id of new Set(generate(base,state).map(p=>p.assetId))){if(retiredStandIns.has(id))continue;const scene=(await loadGlbGeometry(`assets/runtime/models/${southwest?'arizona':'norway'}/${id}_lod0.glb`)).scene,access=readBuildingAccess(scene);if(access)assets.set(id,access);}
  const before=JSON.stringify(state),ground=base.sample(state.towns[0]!.position.x,state.towns[0]!.position.z);
  for(const angle of [0,55,180]){
   const game=new RailFrontierGame(state,base),position=state.towns[0]!.position,definition=stationDefinition('rural-halt')!,site=surveyStationSite(game.terrain,position,angle*Math.PI/180,definition.platformLengthM),quotedCost=definition.purchaseCost+site.earthworkCost,request={requestId:angle,state:structuredClone(state),assets:[...assets],position,orientationRad:site.orientationRad,classId:definition.id,quotedCost};

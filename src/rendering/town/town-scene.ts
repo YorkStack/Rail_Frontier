@@ -13,7 +13,7 @@ import type {BuildingAccess} from '../../world/building-access.js';
 import {elapsedDays} from '../../simulation/calendar.js';
 import type {GraphicsQuality} from '../graphics-quality.js';
 import {referencedAssetIds,siteStageAssets} from './catalogue.js';
-import {planTownLayout,type TownBase,type TownLayout,type YardPlot} from './layout.js';
+import {planTownLayout,type TownBase,type TownLayout,type WorkGroundPlot} from './layout.js';
 import {townRegion,type TownPlot} from './plots.js';
 import {composeSite,siteStageOf} from './site-composition.js';
 import {ConstructionSites,SiteLibrary,type SiteTown} from './sites.js';
@@ -31,8 +31,8 @@ export interface TownSceneHost {
   assetHeight(id:string):number;
   /** True for a fixture another module draws in its place (an industry shed where the works module has a model). */
   skip?(plot:TownPlot):boolean;
-  /** Ground other modules occupy (works yards and quays): no street crosses it, and grass and shadow stand-ins take it as built on. */
-  yards?():readonly YardPlot[];
+  /** Ground other modules occupy (works buildings, quays, brooks): no street crosses it, and grass and shadow stand-ins take it as built on. */
+  workGrounds?():readonly WorkGroundPlot[];
 }
 interface Batch {levels:[THREE.Group,THREE.Group|null];capacity:number}
 interface HouseRecord {assetId:string;x:number;y:number;z:number;matrix:THREE.Matrix4;detail:0|1}
@@ -68,7 +68,7 @@ export class TownScene {
   }
   /** Plots, sites and paths for the state. The street network is reused while railway, stations and terrain are unchanged. */
   plan(state:Readonly<GameState>):TownLayout {
-    const effective=this.effective(state),layout=planTownLayout(this.host.terrain,effective,this.host.doors(),this.host.southwest,{base:this.base,yards:this.host.yards?.()??[]});
+    const effective=this.effective(state),layout=planTownLayout(this.host.terrain,effective,this.host.doors(),this.host.southwest,{base:this.base,workGrounds:this.host.workGrounds?.()??[]});
     this.base=layout.base;this.layout=layout;this.signature=townSignature(effective);this.day=elapsedDays(state);this.forwardKey=`${this.fastForward.options.days}:${this.fastForward.options.supply}`;return layout;
   }
   /** The renderer disposed the group that held the house batches. */
@@ -96,7 +96,7 @@ export class TownScene {
     for(const [id,batch] of this.batches)if(!counts.has(id)){for(const level of batch.levels)if(level){level.removeFromParent();disposeLevel(level);}this.batches.delete(id);}
     this.group=group;
     // Shadow stand-ins and ground cover read this list. A site appears under its stage model, so its shadow is the shadow of what stands there.
-    group.userData.roadPlots=[...layout.plots.filter(plot=>!this.host.skip?.(plot)),...(this.host.yards?.()??[]),...layout.sites.map(site=>({...site.plot,assetId:siteStageAssets(siteStageOf(site.site.step),site.large,site.era).find(id=>this.host.hasAsset(id))??'site'}))];
+    group.userData.roadPlots=[...layout.plots.filter(plot=>!this.host.skip?.(plot)),...(this.host.workGrounds?.()??[]),...layout.sites.map(site=>({...site.plot,assetId:siteStageAssets(siteStageOf(site.site.step),site.large,site.era).find(id=>this.host.hasAsset(id))??'site'}))];
     this.updateLod(true);this.rebuildSites(layout,quality);
   }
   private rebuildSites(layout:TownLayout,quality:GraphicsQuality):void {

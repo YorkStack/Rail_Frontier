@@ -21,7 +21,15 @@ export function closeToTrack(x:number,z:number,buckets:Map<string,{x:number;z:nu
   return false;
 }
 
-export function closeToOperations(x:number,z:number,state:Pick<GameState,'towns'|'industries'|'stations'|'railway'>):boolean {
+/** Towns, industries and station nodes with the clearance each keeps free of scenery. Looked up once: `closeToOperations` on the state searches the railway's nodes for every station on every call. */
+export interface OperationSites {points:{x:number;z:number;clearanceM:number}[]}
+export function operationSites(state:Pick<GameState,'towns'|'industries'|'stations'|'railway'>):OperationSites {
+  const points=[...state.towns.map(item=>({x:item.position.x,z:item.position.z,clearanceM:330})),...state.industries.map(item=>({x:item.position.x,z:item.position.z,clearanceM:58}))];
+  for(const station of state.stations){const node=state.railway.nodes.find(item=>item.id===station.nodeId);if(node)points.push({x:node.position.x,z:node.position.z,clearanceM:34});}
+  return {points};
+}
+export function closeToOperations(x:number,z:number,state:Pick<GameState,'towns'|'industries'|'stations'|'railway'>|OperationSites):boolean {
+  if('points' in state){for(const point of state.points)if(Math.hypot(x-point.x,z-point.z)<point.clearanceM)return true;return false;}
   if(state.towns.some(item=>Math.hypot(x-item.position.x,z-item.position.z)<330))return true;
   if(state.industries.some(item=>Math.hypot(x-item.position.x,z-item.position.z)<58))return true;
   return state.stations.some(station=>{const node=state.railway.nodes.find(item=>item.id===station.nodeId);return node!==undefined&&Math.hypot(x-node.position.x,z-node.position.z)<34;});
@@ -37,7 +45,7 @@ function treeAsset(y:number,rock:number,moisture:number,roll:number):string {
 
 /** Pure scenery generation. It consumes its own RNG and never advances simulation state. */
 export function generateNorwayScenery(terrain:GridTerrain,state:Pick<GameState,'world'|'railway'|'towns'|'industries'|'stations'>,targets:Partial<SceneryTargets>={}):ReadonlyArray<SceneryPlacement> {
-  const desired={...defaults,...targets},tracks=trackBuckets(state),result:SceneryPlacement[]=[],occupied=new Set<string>();
+  const desired={...defaults,...targets},tracks=trackBuckets(state),result:SceneryPlacement[]=[],occupied=new Set<string>(),operations=operationSites(state);
   // Shared woodland nuclei: trees form stands, low scrub occupies their wider fringes.
   const nucleiRandom=new SeededRandom((state.world.seed^0x749cb121)>>>0),nuclei=Array.from({length:1200},()=>({x:nucleiRandom.next()*terrain.widthM,z:nucleiRandom.next()*terrain.depthM,radius:45+nucleiRandom.next()*125}));
   const generate=(category:SceneryCategory,count:number,seedOffset:number)=>{
@@ -47,7 +55,7 @@ export function generateNorwayScenery(terrain:GridTerrain,state:Pick<GameState,'
       const x=clustered?nucleus.x+Math.cos(angle)*radius:1+random.next()*(terrain.widthM-2),z=clustered?nucleus.z+Math.sin(angle)*radius:1+random.next()*(terrain.depthM-2),roll=random.next(),choice=random.next(),scaleRoll=random.next(),lodRoll=random.next(),rotationRoll=random.next();
       if(x<1||z<1||x>=terrain.widthM-1||z>=terrain.depthM-1)continue;
       const sample=terrain.sample(x,z),plane=terrain.planeAt(x,z),slope=Math.hypot(plane.dx,plane.dz),moisture=Math.sin(x*.0013-z*.0019)+Math.sin((x+z)*.00041),patch=.5+.5*Math.sin(x*.0021+Math.sin(z*.00071)*2.4)*Math.cos(z*.0017-x*.00033),rockPatch=.5+.5*Math.sin(x*.0037-z*.0011+Math.sin(z*.0009)*1.7)*Math.cos(z*.0029+x*.0004);
-      if(x<1||z<1||x>=terrain.widthM-1||z>=terrain.depthM-1||sample.elevationM<=1.6||closeToTrack(x,z,tracks,category==='rock'?16:13)||closeToOperations(x,z,state))continue;
+      if(x<1||z<1||x>=terrain.widthM-1||z>=terrain.depthM-1||sample.elevationM<=1.6)continue;
       let assetId='',scale=1,clearanceCell=5;
       if(category==='tree'){
         if(sample.elevationM>810||slope>.78||sample.forest<.18||patch<.34||roll>Math.min(.96,sample.forest*.7+patch*.44)*Math.min(1,(840-sample.elevationM)/220))continue;
@@ -59,6 +67,8 @@ export function generateNorwayScenery(terrain:GridTerrain,state:Pick<GameState,'
         if(sample.elevationM>1100||slope>.98||sample.rock<.2||rockPatch<.46||roll>Math.min(.9,sample.rock*.92+slope*.45))continue;
         assetId=choice<.24?'norway-boulder-a':choice<.48?'norway-boulder-b':choice<.66?'norway-outcrop-a':choice<.82?'norway-outcrop-b':'norway-scree';scale=.7+scaleRoll*1.15;clearanceCell=16;
       }
+      // Asked last: most candidates fail on ground, slope or forest cover above, which costs far less than the search along the railway.
+      if(closeToTrack(x,z,tracks,category==='rock'?16:13)||closeToOperations(x,z,operations))continue;
       const occupancy=cellKey(x,z,clearanceCell);if(occupied.has(`${category}:${occupancy}`))continue;occupied.add(`${category}:${occupancy}`);
       void lodRoll;result.push({id:`${category}:${seedOffset+attempt}`,assetId,category,x,y:sample.elevationM,z,rotationY:rotationRoll*Math.PI*2,scale});accepted++;
     }

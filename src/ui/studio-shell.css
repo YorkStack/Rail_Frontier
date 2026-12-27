@@ -154,3 +154,13 @@ body .masthead .company-strip strong{margin:0;color:var(--gold);font-size:var(--
 
 .field-notes{padding:4px 12px;background:#263d34e6;border:1px solid var(--line);border-radius:var(--r-m);width:150px}
 .office-list>div>span:only-child{grid-column:1/-1}.service-stage:not(.current){opacity:.82}
+
+/* Shown while a company is prepared (start, continue, load): the work blocks the main thread for a second or two. */
+.session-loading{position:fixed;left:50%;bottom:clamp(20px,6vh,56px);transform:translateX(-50%);z-index:60;display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center;min-width:min(340px,calc(100vw - 32px));padding:14px 20px;border:1px solid #edc87966;border-radius:6px;background:#12261ff2;color:#f4ead2;box-shadow:0 12px 40px #0009}
+.session-loading[hidden]{display:none}
+.session-loading i{grid-row:1/3;width:22px;height:22px;border-radius:50%;border:3px solid #edc87940;border-top-color:#edc879;animation:session-loading-turn .9s linear infinite}
+.session-loading strong{font:600 15px/1.3 "DM Sans",sans-serif}.session-loading span{font:400 13px/1.3 "DM Sans",sans-serif;color:#d9cfb4}
+@keyframes session-loading-turn{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.session-loading i{animation:none;border-top-color:#edc879;border-right-color:#edc879}}
+.main-menu[aria-busy=true] button,.main-menu[aria-busy=true] input,.main-menu[aria-busy=true] label,body.starting .main-menu button,body.starting .main-menu input,body.starting .main-menu label{pointer-events:none}
+body.starting .main-menu .menu-actions{opacity:.55}

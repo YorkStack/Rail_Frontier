@@ -78,3 +78,11 @@
 #context-train-actions button.gold{border-color:#e0c58d;background:#e0c58d;color:#294238}#context-train-actions button.gold:hover{background:#ebd79f}#context-train-actions button:not(.gold):hover:not(:disabled){background:#dce4ce1a}
 #context-train-actions button:disabled{opacity:.5;cursor:not-allowed}#context-train-actions button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #context-train-status{margin:0;color:#f1e7c8;font-size:var(--t-small);line-height:1.4}#context-train-status:empty{display:none}
+/* On a low window the forecast and the bank button left 65 px for the route choices. There the forecast keeps to one line
+   (the whole text is its title), the camera hint goes and the bank button is lower. */
+@media(min-width:781px) and (max-height:800px){
+  #planner[data-phase=review] .route-purchase-bar #route-forecast{margin:4px 0 0;padding:4px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #planner[data-phase=review] #draw-help{display:none}
+  #planner[data-phase=review] .route-purchase-bar .bank-ask{min-height:36px;margin:0 0 4px}
+  #planner[data-phase=review] .route-purchase-bar #commit-track{margin-bottom:6px}
+}

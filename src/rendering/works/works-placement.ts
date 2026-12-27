@@ -1,11 +1,15 @@
 /** Where the works stand. Pure and deterministic: derived from terrain, railway and the
- * catalogue, never saved. A land group gets a levelled yard near the industry, turned toward
- * the railway and clear of it; a shore group goes to the nearest bank with its front in the water. */
+ * catalogue, never saved. A land group stands on natural ground near the industry, on its own
+ * foundation skirt, turned toward the railway and clear of it; a shore group goes to the nearest
+ * bank with its front in the water. Nothing is levelled: see works-siting.ts for how a building
+ * is seated and brook.ts for the water of a water mill. */
 import type {CargoKind,GameState,Industry} from '../../domain/model.js';
 import type {GridTerrain} from '../../world/terrain.js';
 import {compileGraph} from '../../rail/graph.js';
 import {TRACK_CLEARANCE_M} from '../realism/blocked-ground.js';
-import {worksMoorings,worksSiteFor,worksVariant,type WorksFill,type WorksGroup,type WorksProp,type WorksRegion} from './works-catalogue.js';
+import {variantHalf,worksMoorings,worksSiteFor,worksVariant,type WorksFill,type WorksGroup,type WorksRegion,type WorksVariant} from './works-catalogue.js';
+import {BROOK_LIFT_M,BROOK_LIMITS,CULVERT_ABOVE_M,TAILRACE_WATER_M,deriveHeadwater,deriveTailwater,millRaceJoint,type Brook,type BrookWorld} from './brook.js';
+import {FLOOR_BURY_M,SITE_HEADINGS,SITE_RADIUS_M,SITE_SLACK_M,SITE_WIDE_RADIUS_M,SKIRT_REACH_M,angleBetween,facing,fitFootprint,siteCandidates,turned,type SiteFit} from './works-siting.js';
 
 /** FjordRenderer draws water this far above the terrain's water level. */
 export const WATER_SURFACE_M=.15;
@@ -21,14 +25,40 @@ export interface WorksInstance {
   readonly waterside:boolean;
   /** Scenery without an industry behind it keeps moving whatever happens. */
   readonly scenery:boolean;
-  /** Stands on natural ground outside a yard. */
-  readonly onTerrain:boolean;
+  /** Scenery away from the buildings; the renderer leaves it out where a village road runs. */
+  readonly loose:boolean;
 }
-export interface WorksYard {readonly siteId:string;readonly x:number;readonly y:number;readonly z:number;readonly yaw:number;readonly halfX:number;readonly halfZ:number;/** Height of the yard above the lowest ground under it. */readonly dropM:number}
+/** The ground a building of a site stands on: its footprint on natural terrain. Nothing is
+ * levelled here. The renderer lays a worn patch over it that follows the terrain, and towns,
+ * roads and trees keep off it. */
+export interface WorksGround {
+  readonly siteId:string;readonly model:string;readonly x:number;readonly y:number;readonly z:number;readonly yaw:number;readonly halfX:number;readonly halfZ:number;
+  /** Highest minus lowest ground under the footprint. */
+  readonly reliefM:number;
+  /** Metres the highest ground stands above the floor; 0 where the model's tolerance holds. */
+  readonly buriedM:number;
+  /** Where the relief is more than the skirt takes, the floor follows the uphill ground and a masonry plinth carries the
+   * building on the valley side: its height above the lowest ground, 0 without one. */
+  readonly plinthM:number;
+  /** Relief and slope are within what the model takes on its skirt. */
+  readonly withinTolerance:boolean;
+  /** Distance from the position the simulation gives the industry. */
+  readonly offsetM:number;
+  /** Radians between the rail side and the direction of the nearest track (or the town while there is none). */
+  readonly railTurn:number;
+}
+/** A timber trestle that carries a track from the land up to a staith. Scenery: no track runs on it yet. */
+export interface WorksApproach {readonly siteId:string;readonly widthM:number;readonly points:readonly {readonly x:number;readonly y:number;readonly z:number;/** Height of the deck above the ground or the water bed. */readonly aboveM:number}[]}
+/** The approach falls at 1 in 25 and is at most this long. */
+export const APPROACH_FALL=.04,APPROACH_MAX_M=240,APPROACH_STEP_M=6;
 /** A circle of ground that grass, animals and village paths must leave free. */
 export interface WorksFootprint {readonly x:number;readonly y:number;readonly z:number;readonly yaw:number;readonly radiusM:number}
 export interface WorksPlan {
-  readonly instances:readonly WorksInstance[];readonly yards:readonly WorksYard[];readonly footprints:readonly WorksFootprint[];
+  readonly instances:readonly WorksInstance[];readonly grounds:readonly WorksGround[];readonly footprints:readonly WorksFootprint[];
+  /** Brooks of the water mills, spring to mill and mill to pond or open water. */
+  readonly brooks:readonly Brook[];
+  /** Approach trestles of staiths: the top of the deck from the staith inland, down to the ground. */
+  readonly approaches:readonly WorksApproach[];
   /** Industries the catalogue draws; their older stand-in buildings are left out. */
   readonly drawn:readonly string[];
   /** Groups that found no ground (track in the way, no bank within reach). */
@@ -41,26 +71,22 @@ export interface WorksWorld {
   readonly level:(industry:Readonly<Industry>)=>number;
   /** Empties of a loaded model; undefined while the model is not in the pack. */
   readonly anchors:(model:string)=>WorksAnchors|undefined;
-  /** Houses and other buildings that already stand: a yard keeps clear of them. */
+  /** True when an empty of a model lies on a floor or platform of that model, so what stands there
+   * stands on the building and not on the ground. Without it an empty above floor level counts as on the building. */
+  readonly supported?:(model:string,anchor:string)=>boolean;
+  /** Houses and other buildings that already stand: a site keeps clear of them. */
   readonly obstacles?:readonly {readonly x:number;readonly z:number;readonly radiusM:number}[];
 }
 
 interface Point {x:number;z:number}
-const SEARCH_RINGS_M=[0,16,32,48,64,96,128,160],SHORE_REACH_M=360,COAST_REACH_M=4500,YARD_TRACK_MARGIN_M=TRACK_CLEARANCE_M+1.4,STATION_MARGIN_M=34;
-
-/** Height of a yard over ground that spans `low` to `top`. Up to 3 m the yard sits on the
- * highest ground and is banked up all round. On steeper ground it is cut into the slope:
- * half of the remaining height is fill on the low side, half disappears into the hill. */
-export const yardLevel=(low:number,top:number):number=>(top-low<=3?top:low+3+(top-low-3)*.5)+.12;
-
-/** Local (x, z) of a model turned by `yaw` about the vertical, as Three.js does it. */
-const turned=(yaw:number,x:number,z:number):Point=>({x:x*Math.cos(yaw)+z*Math.sin(yaw),z:-x*Math.sin(yaw)+z*Math.cos(yaw)});
-/** Yaw that points local +z along (dx, dz). */
-const facing=(dx:number,dz:number)=>Math.atan2(dx,dz);
-const angleBetween=(a:number,b:number)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
+interface Piece {readonly model:string;readonly lx:number;readonly lz:number;readonly halfX:number;readonly halfZ:number;readonly slope:number;readonly fromZ?:number|undefined}
+interface Seat {x:number;z:number;yaw:number;y:number;fit:SiteFit;cost:number;offsetM:number;railTurn:number}
+const SHORE_REACH_M=360,COAST_REACH_M=4500,SITE_TRACK_MARGIN_M=TRACK_CLEARANCE_M+1.4,STATION_MARGIN_M=34,BROOK_TRACK_MARGIN_M=TRACK_CLEARANCE_M+1.5,STREAM_TRIES=80,ANNEX_REACH_M=90,PLINTH_BURY_M=.5;
+/** Footprint of the mill race in its own coordinates: centre z and half sizes. */
+const RACE_RECT={z:-1.85,halfX:6.2,halfZ:9.85};
 
 export function planWorks(world:WorksWorld):WorksPlan {
-  const {terrain,state,region,year}=world,instances:WorksInstance[]=[],yards:WorksYard[]=[],footprints:WorksFootprint[]=[],drawn:string[]=[],skipped:string[]=[];
+  const {terrain,state,region,year}=world,instances:WorksInstance[]=[],grounds:WorksGround[]=[],footprints:WorksFootprint[]=[],brooks:Brook[]=[],approaches:WorksApproach[]=[],drawn:string[]=[],skipped:string[]=[];
   const inside=(x:number,z:number,margin=6)=>x>=margin&&z>=margin&&x<=terrain.widthM-margin&&z<=terrain.depthM-margin;
   const ground=(x:number,z:number)=>terrain.sample(x,z).elevationM;
   // A river has its own level at every point, so the water is always asked for locally.
@@ -89,48 +115,125 @@ export function planWorks(world:WorksWorld):WorksPlan {
     const long=Math.max(halfX,halfZ),short=Math.min(halfX,halfZ),count=Math.max(1,Math.ceil(long/short)),alongX=halfX>=halfZ;
     for(let index=0;index<count;index++){const offset=count===1?0:-long+short+(2*(long-short))*index/(count-1),local=turned(yaw,alongX?offset:0,alongX?0:offset);footprints.push({x:x+local.x,y,z:z+local.z,yaw,radiusM:short*1.12});taken.push({x:x+local.x,z:z+local.z,radiusM:short*1.12});}
   };
-  const addProps=(group:WorksGroup,siteId:string,origin:{x:number;y:number;z:number;yaw:number},mainModel:string,waterside:boolean,scenery:boolean)=>{
+  /** Ground of the brooks: props keep off it, and it enters the footprints. */
+  const wet:{x:number;z:number;radiusM:number}[]=[];
+  const addProps=(group:WorksGroup,siteId:string,origin:{x:number;y:number;z:number;yaw:number},mainModel:string,waterside:boolean,scenery:boolean,pieces:readonly {x:number;z:number;yaw:number;halfX:number;halfZ:number}[]=[],plinth:{halfX:number;halfZ:number}|null=null)=>{
     const anchors=world.anchors(mainModel)??{};
     for(const prop of group.props){
-      const propAnchors=world.anchors(prop.model);if(!propAnchors)continue;
+      const propAnchors=world.anchors(prop.model);if(!propAnchors||prop.only&&prop.only!==mainModel)continue;
       const anchor=prop.anchor?anchors[prop.anchor]:undefined;if(prop.anchor&&!anchor)continue;
       const local=turned(origin.yaw,(anchor?.[0]??0)+(prop.at?.[0]??0),(anchor?.[2]??0)+(prop.at?.[1]??0)),x=origin.x+local.x,z=origin.z+local.z;if(!inside(x,z))continue;
-      // Where a yard is cut into a slope, what stands on it stands on the slope.
-      let y=(waterside?origin.y:Math.max(origin.y,ground(x,z)))+(anchor?.[1]??0);
+      // On the building where the empty lies on a floor, a deck or a quay; on the natural ground everywhere else.
+      // On a plinth everything within its top stands at floor height.
+      const lx=(anchor?.[0]??0)+(prop.at?.[0]??0),lz=(anchor?.[2]??0)+(prop.at?.[1]??0),onPlinth=plinth!==null&&Math.abs(lx)<plinth.halfX+.6&&Math.abs(lz)<plinth.halfZ+.6;
+      const onModel=onPlinth||anchor!==undefined&&(waterside||(world.supported?world.supported(mainModel,prop.anchor!):anchor[1]>.2));
+      let y=onModel?origin.y+(anchor?.[1]??0):ground(x,z);
       if(prop.afloat){
         // A hull needs water under its whole length, not only under its middle.
         const line=propAnchors.waterline?.[1]??0,yaw=origin.yaw+(prop.yaw??0),bow=turned(yaw,0,-9),water=waterAt(x,z);
         if(water===null||Math.min(depth(x,z),depth(x+bow.x,z+bow.z),depth(x-bow.x,z-bow.z))<.45||nearTrack(x,z,14))continue;y=water+WATER_SURFACE_M-line;
-      } else if(prop.onTerrain){
-        if(nearTrack(x,z,YARD_TRACK_MARGIN_M+2)||depth(x,z)>-.6||!free(x,z,2))continue;y=ground(x,z);
+      } else if(!onModel){
+        // A pile or a man on open ground: not in water, not in a brook, not on the formation, not inside another building of the site.
+        if(depth(x,z)>-.3||nearTrack(x,z,SITE_TRACK_MARGIN_M+(prop.figure?0:2))||wet.some(item=>Math.hypot(item.x-x,item.z-z)<item.radiusM+(prop.figure?.6:3)))continue;
+        if(pieces.some(piece=>{const inner=turned(-piece.yaw,x-piece.x,z-piece.z);return Math.abs(inner.x)<piece.halfX&&Math.abs(inner.z)<piece.halfZ;}))continue;
+        if(prop.loose&&!free(x,z,2))continue;
       }
-      instances.push({model:prop.model,x,y,z,yaw:origin.yaw+(prop.yaw??0),siteId,role:prop.figure?'figure':'prop',fill:prop.fill??'full',tint:prop.tint??null,waterside:waterside||Boolean(prop.afloat),scenery,onTerrain:Boolean(prop.onTerrain)});
+      instances.push({model:prop.model,x,y,z,yaw:origin.yaw+(prop.yaw??0),siteId,role:prop.figure?'figure':'prop',fill:prop.fill??'full',tint:prop.tint??null,waterside:waterside||Boolean(prop.afloat),scenery,loose:Boolean(prop.loose)});
     }
   };
 
-  const placeLand=(group:WorksGroup,industry:Readonly<Industry>,model:string):boolean=>{
-    const {x:ix,z:iz}=industry.position,[halfX,halfZ]=group.yardM??group.halfM;
-    const town=[...state.towns].sort((a,b)=>Math.hypot(a.position.x-ix,a.position.z-iz)-Math.hypot(b.position.x-ix,b.position.z-iz))[0];
-    let best:{x:number;z:number;yaw:number;y:number;low:number;cost:number}|null=null;
-    for(const ring of SEARCH_RINGS_M)for(let step=0;step<(ring===0?1:12);step++){
-      const cx=ix+Math.cos(step*Math.PI/6)*ring,cz=iz+Math.sin(step*Math.PI/6)*ring;if(!inside(cx,cz,12))continue;
-      // The rail side looks to the nearest track, or to the town while there is none.
-      const rail=nearTrack(cx,cz,320),wanted=rail&&Math.hypot(rail.x-cx,rail.z-cz)>1?facing(rail.x-cx,rail.z-cz):town?facing(town.position.x-cx,town.position.z-cz):0;
-      for(let turn=0;turn<16;turn++){
-        const yaw=wanted+turn*Math.PI/8;let top=-Infinity,low=Infinity,ok=true;
-        for(let j=-2;j<=2&&ok;j++)for(let i=-2;i<=2;i++){const local=turned(yaw,i/2*(halfX+3),j/2*(halfZ+3)),x=cx+local.x,z=cz+local.z;if(!inside(x,z,12)){ok=false;break;}const height=ground(x,z);top=Math.max(top,height);low=Math.min(low,height);}
-        if(!ok||low<(waterAt(cx,cz)??-1e6)+.8||!rectFree(cx,cz,yaw,halfX+2,halfZ+2)||railInRect(cx,cz,yaw,halfX,halfZ,YARD_TRACK_MARGIN_M))continue;
-        const y=yardLevel(low,top),front=turned(yaw,0,halfZ),hidden=Math.max(0,ground(cx+front.x,cz+front.z)-y);
-        // A metre of height difference weighs as much as 20 m of distance or a turn of 50 degrees away from
-        // the railway; a rail side dug into the hill weighs more, because that is the side people look at.
-        const cost=(top-low)+ring*.05+angleBetween(yaw,wanted)*1.15+hidden*1.5;if(!best||cost<best.cost-1e-9)best={x:cx,z:cz,yaw,y,low,cost};
+  const brookWorld:BrookWorld={ground,depth,inside:(x,z)=>inside(x,z,12),blocked:(x,z)=>nearTrack(x,z,BROOK_TRACK_MARGIN_M)!==null||stations.some(point=>Math.hypot(point.x-x,point.z-z)<STATION_MARGIN_M)||!free(x,z,1.5)};
+  const cornersInside=(cx:number,cz:number,yaw:number,halfX:number,halfZ:number)=>[[-1,-1],[1,-1],[-1,1],[1,1]].every(([i,j])=>{const local=turned(yaw,i!*halfX,j!*halfZ);return inside(cx+local.x,cz+local.z,12);});
+
+  /** Seats one building: every heading at the spots whose ground can take it at all, and, where no spot
+   * is within tolerance, at the dozen flattest ones, so a site is always drawn. `extra` may veto a seat
+   * or add to its cost and fix the floor height (the water mill does). */
+  const seatPiece=(piece:Piece,spots:readonly {x:number;z:number;distanceM:number}[],wantedAt:(x:number,z:number)=>number,headings:readonly number[],extra?:(x:number,z:number,yaw:number,fit:SiteFit)=>{cost:number;y:number}|null):Seat[]=>{
+    const seats:Seat[]=[],inner=Math.min(piece.halfX,piece.halfZ),limit=SKIRT_REACH_M+SITE_SLACK_M,later:{spot:{x:number;z:number;distanceM:number};bound:number;order:number}[]=[];
+    const evaluate=(spot:{x:number;z:number;distanceM:number})=>{
+      const wanted=wantedAt(spot.x,spot.z);
+      for(const turn of headings){
+        const yaw=Math.atan2(Math.sin(wanted+turn),Math.cos(wanted+turn));if(!cornersInside(spot.x,spot.z,yaw,piece.halfX+3,piece.halfZ+3))continue;
+        const fit=fitFootprint(ground,{x:spot.x,z:spot.z,yaw,halfX:piece.halfX+1,halfZ:piece.halfZ+1,fromZ:piece.fromZ},piece.slope);
+        if(fit.low<(waterAt(spot.x,spot.z)??-1e6)+.8||!rectFree(spot.x,spot.z,yaw,piece.halfX+2,piece.halfZ+2)||railInRect(spot.x,spot.z,yaw,piece.halfX,piece.halfZ,SITE_TRACK_MARGIN_M))continue;
+        // 80 m of distance, a turn of 55 degrees away from the railway and 2 m of relief weigh the same. Ground beyond
+        // the model's tolerance weighs far more, so it is taken only where nothing else exists. A rail side that
+        // looks uphill costs extra: that is the side people look at.
+        const railTurn=angleBetween(yaw,wanted),more=extra?extra(spot.x,spot.z,yaw,fit):{cost:0,y:fit.y};if(!more)continue;
+        // Beyond the skirt's reach the floor keeps to the uphill ground, half a metre into it, and the valley side gets a plinth.
+        seats.push({x:spot.x,z:spot.z,yaw,y:fit.ok?more.y:fit.top-PLINTH_BURY_M,fit,cost:spot.distanceM*.012+railTurn+(fit.top-fit.low)*.5+(fit.ok?0:40+fit.excessM*12)+Math.max(0,-fit.slopeZ)*piece.halfZ*.6+more.cost,offsetM:spot.distanceM,railTurn});
       }
+    };
+    spots.forEach((spot,order)=>{
+      if(!inside(spot.x,spot.z,12+inner))return;
+      // The circle inside the footprint lies under it at every heading: its relief is the least any heading can have.
+      let low=ground(spot.x,spot.z),top=low;for(let index=0;index<8;index++){const height=ground(spot.x+Math.cos(index*Math.PI/4)*inner,spot.z+Math.sin(index*Math.PI/4)*inner);low=Math.min(low,height);top=Math.max(top,height);}
+      if(top-low<=limit)evaluate(spot);else later.push({spot,bound:top-low,order});
+    });
+    if(!seats.some(seat=>seat.fit.ok)){let tried=0;for(const item of later.sort((x,y)=>x.bound-y.bound||x.order-y.order)){if(tried>=12&&seats.length)break;evaluate(item.spot);tried++;}}
+    // Cheapest first; the order of the candidates settles equal costs.
+    return seats.map((seat,order)=>({seat,order})).sort((x,y)=>x.seat.cost-y.seat.cost||x.order-y.order).map(item=>item.seat);
+  };
+  const HEADINGS=Array.from({length:SITE_HEADINGS},(_,turn)=>turn*Math.PI*2/SITE_HEADINGS);
+
+  /** Seats one variant of a land group, or returns false when it finds no ground (or, for a water mill, no water). */
+  const placeLand=(group:WorksGroup,industry:Readonly<Industry>,variant:WorksVariant):boolean=>{
+    const {x:ix,z:iz}=industry.position,[halfX,halfZ]=variantHalf(group,variant),model=variant.model,millAnchors=world.anchors(model)??{};
+    const raceAnchors=variant.stream?world.anchors(variant.stream.race):undefined;if(variant.stream&&!raceAnchors)return false;
+    const piece:Piece={model,lx:0,lz:0,halfX,halfZ,slope:group.slope??.08,fromZ:group.fromZ};
+    const town=[...state.towns].sort((a,b)=>Math.hypot(a.position.x-ix,a.position.z-iz)-Math.hypot(b.position.x-ix,b.position.z-iz))[0];
+    // The rail side looks to the nearest track, or to the town while there is none.
+    const wantedAt=(x:number,z:number)=>{const rail=nearTrack(x,z,320);return rail&&Math.hypot(rail.x-x,rail.z-z)>1?facing(rail.x-x,rail.z-z):town?facing(town.position.x-x,town.position.z-z):0;};
+    const water=!variant.stream?undefined:(x:number,z:number,yaw:number,fit:SiteFit):{cost:number;y:number}|null=>{
+      // The floor height is given by the water: the brook should arrive at the culvert of the race on the ground.
+      const joint=millRaceJoint({x,y:0,z,yaw},millAnchors,raceAnchors!);if(!joint||!fit.ok||!inside(joint.culvert.x,joint.culvert.z,12))return null;
+      const arrives=ground(joint.culvert.x,joint.culvert.z)+BROOK_LIFT_M-joint.culvert.y,low=fit.top-.3,high=fit.low+SKIRT_REACH_M;if(low>high)return null;
+      // Where the ground behind is too low for that, the last metres run in a launder; the less of it the better.
+      const y=Math.max(low,Math.min(high,arrives)),level=arrives-y;if(level<-BROOK_LIMITS.maxLaunderHeightM||level>CULVERT_ABOVE_M)return null;
+      // The race: its banks reach the ground, the pond is not buried, the flume clears the ground below it, and the hill lies behind.
+      const centre=turned(yaw,joint.raceLocal[0],joint.raceLocal[2]+RACE_RECT.z),raceX=x+centre.x,raceZ=z+centre.z,race=fitFootprint(ground,{x:raceX,z:raceZ,yaw,halfX:RACE_RECT.halfX,halfZ:RACE_RECT.halfZ},1);
+      const flume=turned(yaw,joint.raceLocal[0],joint.raceLocal[2]+5),behind=turned(yaw,joint.raceLocal[0],joint.raceLocal[2]-26),out=ground(joint.outlet.x,joint.outlet.z);
+      if(race.low<y-SKIRT_REACH_M||race.top>y+4.4||ground(x+flume.x,z+flume.z)>y+2.5||!inside(x+behind.x,z+behind.z,12)||ground(x+behind.x,z+behind.z)<ground(joint.culvert.x,joint.culvert.z)+.5)return null;
+      // The tailrace hands its water down to the ground in front, never up.
+      if(out>y+TAILRACE_WATER_M-BROOK_LIFT_M||out<y-1.3)return null;
+      if(!rectFree(raceX,raceZ,yaw,RACE_RECT.halfX+1,RACE_RECT.halfZ+1)||railInRect(raceX,raceZ,yaw,RACE_RECT.halfX,RACE_RECT.halfZ,SITE_TRACK_MARGIN_M))return null;
+      return {cost:Math.abs(level)*2.5,y};
+    };
+    // Near the industry first. Only a site that cannot stand on its skirt anywhere there looks further out.
+    let ranked=seatPiece(piece,siteCandidates(ix,iz,SITE_RADIUS_M),wantedAt,HEADINGS,water);
+    if(!variant.stream&&!ranked[0]?.fit.ok){const wide=seatPiece(piece,siteCandidates(ix,iz,SITE_WIDE_RADIUS_M).filter(spot=>spot.distanceM>SITE_RADIUS_M),wantedAt,HEADINGS);if(wide[0]&&(!ranked[0]||wide[0].cost<ranked[0].cost))ranked=wide;}
+    let best:Seat|null=null,brook:Brook|null=null,race:{x:number;y:number;z:number;yaw:number}|null=null;
+    if(!variant.stream)best=ranked[0]??null;
+    else for(const seat of ranked.slice(0,STREAM_TRIES)){
+      const joint=millRaceJoint({x:seat.x,y:seat.y,z:seat.z,yaw:seat.yaw},millAnchors,raceAnchors!)!,head=deriveHeadwater(brookWorld,joint.culvert);if(!head)continue;
+      const forward=turned(seat.yaw,0,1),tail=deriveTailwater(brookWorld,joint.outlet,forward);if(!tail||tail.end==='pond'&&!tail.pond)continue;
+      best=seat;race=joint.race;brook={siteId:industry.id,head,tail:tail.points,end:tail.end,pond:tail.pond};break;
     }
     if(!best)return false;
-    const y=best.y,origin={x:best.x,y,z:best.z,yaw:best.yaw};
-    yards.push({siteId:industry.id,...origin,halfX,halfZ,dropM:y-best.low});coverRect(best.x,y,best.z,best.yaw,halfX,halfZ);
-    instances.push({model,...origin,siteId:industry.id,role:'main',fill:group.mainFill??'full',tint:null,waterside:false,scenery:false,onTerrain:false});
-    addProps(group,industry.id,origin,model,false,false);return true;
+    const origin={x:best.x,y:best.y,z:best.z,yaw:best.yaw},rects:{x:number;z:number;yaw:number;halfX:number;halfZ:number}[]=[];
+    const stand=(item:Piece,seat:Seat)=>{
+      grounds.push({siteId:industry.id,model:item.model,x:seat.x,y:seat.y,z:seat.z,yaw:seat.yaw,halfX:item.halfX,halfZ:item.halfZ,reliefM:seat.fit.top-seat.fit.low,buriedM:Math.max(0,seat.fit.top-seat.y-FLOOR_BURY_M),plinthM:seat.fit.ok?0:seat.y-seat.fit.low,withinTolerance:seat.fit.ok,offsetM:Math.hypot(seat.x-ix,seat.z-iz),railTurn:seat.railTurn});
+      coverRect(seat.x,seat.y,seat.z,seat.yaw,item.halfX,item.halfZ);rects.push({x:seat.x,z:seat.z,yaw:seat.yaw,halfX:item.halfX,halfZ:item.halfZ});
+      instances.push({model:item.model,x:seat.x,y:seat.y,z:seat.z,yaw:seat.yaw,siteId:industry.id,role:'main',fill:item===piece?group.mainFill??'full':'full',tint:null,waterside:false,scenery:false,loose:false});
+    };
+    stand(piece,best);
+    if(race&&brook){
+      const centre=turned(race.yaw,0,RACE_RECT.z);rects.push({x:race.x+centre.x,z:race.z+centre.z,yaw:race.yaw,halfX:RACE_RECT.halfX,halfZ:RACE_RECT.halfZ});
+      instances.push({model:variant.stream!.race,...race,siteId:industry.id,role:'main',fill:'full',tint:null,waterside:false,scenery:false,loose:false});
+      coverRect(race.x+centre.x,race.y,race.z+centre.z,race.yaw,RACE_RECT.halfX,RACE_RECT.halfZ);brooks.push(brook);
+      // Every other point of the course keeps trees, grass and paths off the water.
+      const course=[...brook.head,...brook.tail];course.forEach((point,index)=>{if(index%2===0){wet.push({x:point.x,z:point.z,radiusM:3});footprints.push({x:point.x,y:point.y,z:point.z,yaw:0,radiusM:3});taken.push({x:point.x,z:point.z,radiusM:3});}});
+      if(brook.pond){wet.push({x:brook.pond.x,z:brook.pond.z,radiusM:brook.pond.radiusM+1});footprints.push({x:brook.pond.x,y:brook.pond.y,z:brook.pond.z,yaw:0,radiusM:brook.pond.radiusM+1.5});taken.push({x:brook.pond.x,z:brook.pond.z,radiusM:brook.pond.radiusM+1.5});}
+    }
+    // A second building stands beside the first with its front in line where the ground allows; on a slope it
+    // takes the nearest ground of its own, parallel to the first, and so the site steps down the hill.
+    for(const annex of group.annexes??[]){
+      if(!world.anchors(annex.model))continue;
+      const item:Piece={model:annex.model,lx:0,lz:0,halfX:annex.halfM[0],halfZ:annex.halfM[1],slope:annex.slope},beside=turned(best.yaw,annex.at[0],annex.at[1]),bx=best.x+beside.x,bz=best.z+beside.z;
+      const seat=seatPiece(item,siteCandidates(bx,bz,ANNEX_REACH_M,10),()=>best.yaw,[0])[0];
+      if(seat)stand(item,{...seat,railTurn:best.railTurn});else skipped.push(`${industry.id}:${annex.model}`);
+    }
+    addProps(group,industry.id,origin,model,false,false,rects.slice(1),best.fit.ok?null:{halfX,halfZ});return true;
   };
 
   /** Banks of open water around a point, nearest first: the waterline and the unit vector out to
@@ -162,30 +265,46 @@ export function planWorks(world:WorksWorld):WorksPlan {
       const water=waterAt(bank.x,bank.z);if(water===null)continue;
       const y=water+WATER_SURFACE_M-waterline,deckY=y+deck,x=bank.x+bank.outX*(outM+further),z=bank.z+bank.outZ*(outM+further),yaw=axis==='-z'?facing(-bank.outX,-bank.outZ):Math.atan2(-bank.outZ,bank.outX);
       // Five points along the water edge must be wet, five along the land edge must lie below the deck.
-      let dry=0,buried=0,ok=true;
+      let dry=0,buried=0,gap=0,ok=true;
       for(let i=-2;i<=2&&ok;i++){
         const along=i/2*.9,wetSide=axis==='-z'?turned(yaw,along*halfX,-halfZ):turned(yaw,halfX,along*halfZ),landSide=axis==='-z'?turned(yaw,along*halfX,halfZ):turned(yaw,-halfX,along*halfZ);
         if(!inside(x+wetSide.x,z+wetSide.z,12)||!inside(x+landSide.x,z+landSide.z,12)){ok=false;break;}
-        dry+=Math.max(0,.3-depth(x+wetSide.x,z+wetSide.z));buried+=Math.max(0,ground(x+landSide.x,z+landSide.z)-(deckY-.15));
+        dry+=Math.max(0,.3-depth(x+wetSide.x,z+wetSide.z));buried+=Math.max(0,ground(x+landSide.x,z+landSide.z)-(deckY-.15));gap+=Math.max(0,deckY-1-ground(x+landSide.x,z+landSide.z))/5;
       }
-      if(!ok||!rectFree(x,z,yaw,halfX,halfZ)||railInRect(x,z,yaw,halfX,halfZ,YARD_TRACK_MARGIN_M))continue;
+      if(!ok||!rectFree(x,z,yaw,halfX,halfZ)||railInRect(x,z,yaw,halfX,halfZ,SITE_TRACK_MARGIN_M))continue;
       // On a shelving beach the quay reaches further out, until a ship floats at its berth.
       const berth=anchors.berth_1?turned(yaw,anchors.berth_1[0],anchors.berth_1[2]):null,shallow=berth?Math.max(0,1.2-depth(x+berth.x,z+berth.z)):0;
-      const cost=(bank.distanceM-shores[0]!.distanceM)*.03+dry*4+buried*4+shallow*5+further*.15;if(cost<60&&(!best||cost<best.cost-1e-9))best={x,y,z,yaw,deckY,cost};
+      // The land side should meet the deck: a track or a cart reaches a quay at its own height, not up a ladder.
+      const cost=(bank.distanceM-shores[0]!.distanceM)*.03+dry*4+buried*4+shallow*5+further*.15+gap*(axis==='+x'?3:.8);if(cost<60&&(!best||cost<best.cost-1e-9))best={x,y,z,yaw,deckY,cost};
     }
     if(!best)return false;
     const origin={x:best.x,y:best.y,z:best.z,yaw:best.yaw};coverRect(best.x,best.deckY,best.z,best.yaw,halfX,halfZ);
-    instances.push({model,...origin,siteId:industry.id,role:'main',fill:group.mainFill??'full',tint:null,waterside:true,scenery:false,onTerrain:false});
+    instances.push({model,...origin,siteId:industry.id,role:'main',fill:group.mainFill??'full',tint:null,waterside:true,scenery:false,loose:false});
+    if(group.approach&&anchors.rail_side){
+      // Inland from the rail side, level for one step and then down at 1 in 25, until the deck meets the ground.
+      const start=turned(best.yaw,anchors.rail_side[0],anchors.rail_side[2]),inland=axis==='+x'?turned(best.yaw,-1,0):turned(best.yaw,0,1),points:WorksApproach['points'][number][]=[];
+      for(let along=0;along<=APPROACH_MAX_M;along+=APPROACH_STEP_M){
+        const x=best.x+start.x+inland.x*along,z=best.z+start.z+inland.z*along;if(!inside(x,z,12)||along>0&&(nearTrack(x,z,SITE_TRACK_MARGIN_M)||!free(x,z,3)))break;
+        const y=best.deckY-Math.max(0,along-APPROACH_STEP_M)*APPROACH_FALL,aboveM=y-ground(x,z);points.push({x,y,z,aboveM});if(aboveM<=.3)break;
+      }
+      if(points.length>1){approaches.push({siteId:industry.id,widthM:4.2,points});for(const point of points){footprints.push({x:point.x,y:point.y,z:point.z,yaw:0,radiusM:4});taken.push({x:point.x,z:point.z,radiusM:4});}}
+    }
     addProps(group,industry.id,origin,model,true,false);return true;
   };
 
   for(const industry of state.industries){
     const site=worksSiteFor(industry.definitionId,region,year);if(!site)continue;
-    const level=world.level(industry),models=site.groups.map(group=>worksVariant(group.main,year,level).model);
+    const level=world.level(industry),variants=site.groups.map(group=>worksVariant(group.main,year,level));
     // A site whose first model is missing from the pack keeps its older stand-in building.
-    if(!world.anchors(models[0]!))continue;
+    if(!world.anchors(variants[0]!.model))continue;
     let any=false;
-    site.groups.forEach((group,index)=>{const model=models[index]!;if(!world.anchors(model))return;if(group.ground==='land'?placeLand(group,industry,model):placeShore(group,industry,model))any=true;else skipped.push(`${industry.id}:${model}`);});
+    site.groups.forEach((group,index)=>{
+      const variant=variants[index]!;if(!world.anchors(variant.model))return;
+      if(group.ground==='shore'){if(placeShore(group,industry,variant.model))any=true;else skipped.push(`${industry.id}:${variant.model}`);return;}
+      // A water mill without water becomes the mill that needs none, whatever the level.
+      const dry=variant.stream?group.main.find(item=>!item.stream&&world.anchors(item.model)):undefined;
+      if(placeLand(group,industry,variant)||dry&&placeLand(group,industry,dry))any=true;else skipped.push(`${industry.id}:${variant.model}`);
+    });
     if(any)drawn.push(industry.id);
   }
 
@@ -198,11 +317,11 @@ export function planWorks(world:WorksWorld):WorksPlan {
         const bank=landings[used]!,x=bank.x+bank.outX*boat.offshoreM,z=bank.z+bank.outZ*boat.offshoreM,yaw=facing(-bank.outZ,bank.outX)+(index%2?.35:-.3),bow=turned(yaw,0,-boat.offshoreM*.2);
         if(!inside(x+bow.x,z+bow.z,12)||!inside(x-bow.x,z-bow.z,12))continue;const water=waterAt(x,z);
         if(water===null||Math.min(depth(x,z),depth(x+bow.x,z+bow.z),depth(x-bow.x,z-bow.z))<1.2||!free(x,z,boat.offshoreM*.3)||nearTrack(x,z,30))continue;
-        instances.push({model:boat.model,x,y:water+WATER_SURFACE_M-line,z,yaw,siteId:`mooring:${town.id}`,role:'prop',fill:'full',tint:null,waterside:true,scenery:true,onTerrain:false});taken.push({x,z,radiusM:boat.offshoreM*.3});used+=3;break;
+        instances.push({model:boat.model,x,y:water+WATER_SURFACE_M-line,z,yaw,siteId:`mooring:${town.id}`,role:'prop',fill:'full',tint:null,waterside:true,scenery:true,loose:false});taken.push({x,z,radiusM:boat.offshoreM*.3});used+=3;break;
       }
     }
   }
-  return {instances,yards,footprints,drawn,skipped};
+  return {instances,grounds,footprints,brooks,approaches,drawn,skipped};
 }
 
 /** The buildings the older placement puts on an industry. Where the catalogue draws the
@@ -214,7 +333,7 @@ export function isLegacyIndustryPlot(plot:{id:string;assetId:string;x:number;z:n
   return state.industries.some(industry=>drawn.includes(industry.id)&&Math.hypot(plot.x-industry.position.x,plot.z-industry.position.z)<60);
 }
 
-/** True inside a yard or quay, widened by `marginM`: trees and bushes stay out. */
+/** True on the ground of a works building, a quay or a brook, widened by `marginM`: trees and bushes stay out. */
 export function coveredByWorks(plan:Pick<WorksPlan,'footprints'>,x:number,z:number,marginM=0):boolean {
   return plan.footprints.some(item=>Math.hypot(item.x-x,item.z-z)<item.radiusM+marginM);
 }

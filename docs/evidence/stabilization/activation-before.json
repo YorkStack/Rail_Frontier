@@ -1,0 +1,243 @@
+{
+  "captured": "2026-12-27T07:58:56.727Z",
+  "rounds": 1,
+  "norway": {
+    "coldStartToMenuMs": 5200,
+    "newCompany": {
+      "menuHiddenMs": 2570,
+      "firstFrameMs": 2848,
+      "allFirstFrameMs": [
+        2848
+      ],
+      "longTasksMs": [
+        1504,
+        813,
+        233
+      ],
+      "phases": [
+        "validate state 1",
+        "generate terrain 547",
+        "game and engineered terrain 0",
+        "scene: realism pipeline 1",
+        "scene: works plan 0",
+        "scene: town plots 0",
+        "scene: terrain mesh 572",
+        "scene: water 161",
+        "scene: tracks 0",
+        "scene: fallback forest 63",
+        "scene: fallback buildings 1",
+        "scene: infrastructure 0",
+        "scene: verify terrain 156",
+        "scene: realism ready 1",
+        "build scene 956",
+        "assets: fetch and decode 236",
+        "assets: prepare models 45",
+        "place: works plan 25",
+        "place: forest and rocks 640",
+        "place: towns and streets 93",
+        "place: works build 1",
+        "assets: scenery, towns, streets 760",
+        "assets: infrastructure 0",
+        "assets: trains and stations 0",
+        "load and place assets 1051"
+      ]
+    },
+    "continueLatest": {
+      "menuHiddenMs": 2601,
+      "firstFrameMs": 2848,
+      "allFirstFrameMs": [
+        2848
+      ],
+      "longTasksMs": [
+        1503,
+        820,
+        220
+      ],
+      "phases": [
+        "validate state 0",
+        "generate terrain 512",
+        "game and engineered terrain 0",
+        "scene: realism pipeline 1",
+        "scene: works plan 0",
+        "scene: town plots 0",
+        "scene: terrain mesh 603",
+        "scene: water 156",
+        "scene: tracks 0",
+        "scene: fallback forest 70",
+        "scene: fallback buildings 1",
+        "scene: infrastructure 0",
+        "scene: verify terrain 158",
+        "scene: realism ready 0",
+        "build scene 991",
+        "assets: fetch and decode 252",
+        "assets: prepare models 45",
+        "place: works plan 27",
+        "place: forest and rocks 650",
+        "place: towns and streets 93",
+        "place: works build 1",
+        "assets: scenery, towns, streets 771",
+        "assets: infrastructure 0",
+        "assets: trains and stations 0",
+        "load and place assets 1083"
+      ]
+    }
+  },
+  "rhine": {
+    "coldStartToMenuMs": 4859,
+    "newCompany": {
+      "menuHiddenMs": 2254,
+      "firstFrameMs": 2485,
+      "allFirstFrameMs": [
+        2485
+      ],
+      "longTasksMs": [
+        473,
+        1465,
+        201
+      ],
+      "phases": [
+        "validate state 1",
+        "generate terrain 0",
+        "game and engineered terrain 0",
+        "scene: realism pipeline 1",
+        "scene: works plan 0",
+        "scene: town plots 0",
+        "scene: terrain mesh 264",
+        "scene: water 144",
+        "scene: tracks 0",
+        "scene: fallback buildings 0",
+        "scene: infrastructure 0",
+        "scene: verify terrain 62",
+        "scene: realism ready 0",
+        "build scene 472",
+        "assets: fetch and decode 282",
+        "assets: prepare models 48",
+        "place: works plan 58",
+        "place: forest and rocks 66",
+        "place: towns and streets 1282",
+        "place: works build 2",
+        "assets: scenery, towns, streets 1409",
+        "assets: infrastructure 0",
+        "assets: trains and stations 0",
+        "load and place assets 1766"
+      ]
+    },
+    "continueLatest": {
+      "menuHiddenMs": 2156,
+      "firstFrameMs": 2372,
+      "allFirstFrameMs": [
+        2372
+      ],
+      "longTasksMs": [
+        464,
+        1479,
+        187
+      ],
+      "phases": [
+        "validate state 0",
+        "generate terrain 0",
+        "game and engineered terrain 0",
+        "scene: realism pipeline 1",
+        "scene: works plan 0",
+        "scene: town plots 0",
+        "scene: terrain mesh 247",
+        "scene: water 152",
+        "scene: tracks 0",
+        "scene: fallback buildings 0",
+        "scene: infrastructure 0",
+        "scene: verify terrain 63",
+        "scene: realism ready 0",
+        "build scene 464",
+        "assets: fetch and decode 201",
+        "assets: prepare models 47",
+        "place: works plan 93",
+        "place: forest and rocks 61",
+        "place: towns and streets 1270",
+        "place: works build 2",
+        "assets: scenery, towns, streets 1425",
+        "assets: infrastructure 0",
+        "assets: trains and stations 0",
+        "load and place assets 1678"
+      ]
+    }
+  },
+  "tyne": {
+    "coldStartToMenuMs": 4835,
+    "newCompany": {
+      "menuHiddenMs": 1367,
+      "firstFrameMs": 1585,
+      "allFirstFrameMs": [
+        1585
+      ],
+      "longTasksMs": [
+        511,
+        509,
+        185
+      ],
+      "phases": [
+        "validate state 1",
+        "generate terrain 0",
+        "game and engineered terrain 0",
+        "scene: realism pipeline 1",
+        "scene: works plan 0",
+        "scene: town plots 0",
+        "scene: terrain mesh 262",
+        "scene: water 184",
+        "scene: tracks 0",
+        "scene: fallback buildings 0",
+        "scene: infrastructure 0",
+        "scene: verify terrain 61",
+        "scene: realism ready 0",
+        "build scene 510",
+        "assets: fetch and decode 275",
+        "assets: prepare models 51",
+        "place: works plan 64",
+        "place: forest and rocks 65",
+        "place: towns and streets 320",
+        "place: works build 3",
+        "assets: scenery, towns, streets 451",
+        "assets: infrastructure 0",
+        "assets: trains and stations 0",
+        "load and place assets 791"
+      ]
+    },
+    "continueLatest": {
+      "menuHiddenMs": 1322,
+      "firstFrameMs": 1544,
+      "allFirstFrameMs": [
+        1544
+      ],
+      "longTasksMs": [
+        510,
+        554,
+        188
+      ],
+      "phases": [
+        "validate state 0",
+        "generate terrain 0",
+        "game and engineered terrain 0",
+        "scene: realism pipeline 1",
+        "scene: works plan 0",
+        "scene: town plots 0",
+        "scene: terrain mesh 276",
+        "scene: water 169",
+        "scene: tracks 0",
+        "scene: fallback buildings 0",
+        "scene: infrastructure 0",
+        "scene: verify terrain 62",
+        "scene: realism ready 0",
+        "build scene 510",
+        "assets: fetch and decode 247",
+        "assets: prepare models 51",
+        "place: works plan 104",
+        "place: forest and rocks 64",
+        "place: towns and streets 326",
+        "place: works build 2",
+        "assets: scenery, towns, streets 496",
+        "assets: infrastructure 0",
+        "assets: trains and stations 0",
+        "load and place assets 800"
+      ]
+    }
+  }
+}

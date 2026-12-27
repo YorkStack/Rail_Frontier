@@ -1,0 +1,50 @@
+{
+ "authored": true,
+ "outputs": [
+  {
+   "region": "norway",
+   "folder": "site",
+   "id": "site-rubble-small",
+   "kind": "infrastructure",
+   "texture": [
+    256,
+    64
+   ],
+   "maxTriangles": [
+    800,
+    150
+   ],
+   "maxBytes": [
+    90000,
+    25000
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "forward_probe": [
+     0,
+     1,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "forward_probe"
+   ],
+   "maxDimensionsM": [
+    10,
+    4,
+    12
+   ],
+   "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
+   "recipe": "rubble",
+   "options": {
+    "size": "small"
+   },
+   "clip": true
+  }
+ ]
+}

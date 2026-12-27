@@ -16,6 +16,44 @@ DRAW_IMPLEMENTATION_STARTED=true
 DRAW_IMPLEMENTATION_COMPLETE=false
 AWAITING_USER_PLAYTEST=true
 
+# Integrated state on `studio/stabilize`, 2026-12-27
+
+Branch `studio/stabilize` starts at `94dc7e9`, the merge of bank and adviser, town growth with construction sites, organic streets, junctions and passing loops, second station tracks and level crossings, animated works, the ballast bed, the tunnel view and sloped earthworks. GitHub `main` is one merge behind it. This section records what the stabilization found and changed. Measurements and their limits are in PERFORMANCE.md.
+
+## What was found
+
+- On a machine that was quiet at that moment, the integrated build already held 60 frames a second at preset high in all eleven review views, three runs in a row. The 33 to 50 ms frame times and the 60 ms GPU samples of the evidence run could not be reproduced. The reference machine ran with its lid closed, its GPU changes speed by about 2.5 times in that state, and other sessions loaded it during much of the day.
+- The new features cost 0 to 3 % of a frame. The cost sits in the terrain, the multisampled scene target, the reflection and the grass.
+- Preset low was slower than preset high in 9 of 17 views, up to 2.8 times.
+- The reflection pass ran in views without visible water and drew the whole terrain a second time.
+- A company start took 2.85 s in Norway and froze the menu without a sign. Ten browser specs wait 5 s for the menu to hide and failed when the machine was busy.
+- Changing the graphics quality beside water produced about 50 WebGL feedback-loop warnings.
+- At 1280×720 the route review had 65 px left for the route choices after the bank's forecast and button were added.
+
+## What changed
+
+- Frame cost: the classic terrain program reads only weighted layers, the reflection pass skips hidden water and mirrors a coarse terrain without multisampling, the terrain is drawn in culled chunks, the scene target uses 2× multisampling on dense displays.
+- Company start: loading indicator with named steps, Norway heightfield and decoded asset packs kept between sessions, faster terrain mesh and forest placement. Norway first frame 2.85 s → 1.60 s.
+- Fixes: feedback-loop warnings at the reflection, `stats().buildings` counts drawn buildings (Norway 45), the note of a level crossing built with a line waits until no other message shows, compact route review keeps 139 px for the choices.
+- Specs: `study.spec.ts:7` follows the water clearance rule, three stale expectations updated, new `graphics-frame-time`, `session-start` and `graphics-quality-switch` specs.
+- Gameplay, simulation results and saves are unchanged. The save schema is still 16. No dependency was added.
+
+## What is verified
+
+- `npm run check` and 472 Node tests pass (2026-12-27, 10:51).
+- Browser specs, run in groups against the final build while other sessions loaded the machine: the 36 tests of the ten spec files that had failed at `94dc7e9` for reasons other than a slow start (33 passed at first, the 3 failures were looked at and fixed, see "What changed"), `study.spec.ts` (2 of 2), `graphics-quality-switch` (2 of 2, and it fails on the Tyne at `94dc7e9`), 18 terrain, graphics, session, region and works tests after the terrain and asset-pack changes.
+- A complete run of all 115 browser tests in one piece is still missing. Two attempts were stopped: the load average was 30 to 99 from a Blender job and a CAD test suite of other sessions, tests took one to three minutes each, and those that failed did so on the 60 s test timeout (graphics-v2, graphics-villages, localization-exit) after passing on their own earlier. The first 38 tests of the second attempt passed at a load average of 13 to 99, among them every spec that waits 5 s for the menu to hide.
+- Not yet run at all: `graphics-frame-time.spec.ts` and `session-start.spec.ts`. Their limits come from the capture and activation tools, not from a run of the specs.
+
+## Known limits
+
+- The GPU median target for preset high (about 12 ms) is not confirmed: see PERFORMANCE.md, "How frame time is measured". Repeat the capture with the lid open and nothing else running.
+- The Rhine street network is planned in one piece on the main thread: 1.3 to 1.5 s at a company start and after a railway change (TD16). Not fixed.
+- A company start still blocks the main thread in tasks of 0.4 to 1.6 s; the indicator is visible but the page does not respond (TD17).
+- No plan is cached in IndexedDB and nothing was moved to a worker. The whole Norway pack still loads at page start (TD22).
+- On a 2× display the scene costs about twice what the tests measure (TD19).
+- Visible differences: far Arizona ground at preset low shows a faint ring pattern at pixel level; edges on dense displays use two samples instead of four.
+
 # Studio rework on `studio/playable-rework`, 2026-12-25 and 26
 
 The branch joins the work of the simulation, interface, graphics and art teams. Reports: `docs/studio/` (design review, interface audit, novice play-test, balance results).

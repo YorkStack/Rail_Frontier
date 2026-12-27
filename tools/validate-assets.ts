@@ -44,6 +44,8 @@ function inspect(file:string):Inspection {
   return {file,bytes:bytes.length,triangles,materials:doc.materials.length,hasUvs,embeddedTextureBytes,embeddedImageHashes,bounds,dimensions:bounds.max.map((max,index)=>max-bounds.min[index]!),nodes};
 }
 
+/** Works stand on sloping ground: their walls and posts may reach 2.6 m below the floor. */
+const groundLimit=(path:string)=>/\/(works|yard)\//.test(path)?-2.6:-.02;
 const close=(actual:number,expected:number)=>assert.ok(Math.abs(actual-expected)<1e-5,`${actual} differs from ${expected}`);
 const probeResults:Omit<Inspection,'nodes'>[]=[];
 for(const lod of [0,1]) {
@@ -55,7 +57,7 @@ assert.ok(probeResults[1]!.triangles<probeResults[0]!.triangles);
 
 const pack=packSchema.parse(JSON.parse(readFileSync('assets/runtime/packs/norway.json','utf8'))),packResults=[];
 assert.equal(pack.campaignId,'norwegian-fjords');
-assert.equal(new Set(pack.assets.map(asset=>asset.id)).size,pack.assets.length);assert.equal(pack.assets.length,113);assert.equal(pack.assets.filter(asset=>asset.kind==='vehicle').length,7);assert.equal(pack.assets.filter(asset=>asset.kind==='vegetation').length,7);assert.equal(pack.assets.filter(asset=>asset.kind==='rock').length,5);assert.equal(pack.assets.filter(asset=>asset.kind==='building').length,43);
+assert.equal(new Set(pack.assets.map(asset=>asset.id)).size,pack.assets.length);assert.equal(pack.assets.length,109);assert.equal(pack.assets.filter(asset=>asset.kind==='vehicle').length,7);assert.equal(pack.assets.filter(asset=>asset.kind==='vegetation').length,7);assert.equal(pack.assets.filter(asset=>asset.kind==='rock').length,5);assert.equal(pack.assets.filter(asset=>asset.kind==='building').length,39);
 const textureIds=new Set<string>();let decodedTextureBytes=0;for(const texture of pack.textures??[]){assert.equal(textureIds.has(texture.id),false);textureIds.add(texture.id);assert.equal(texture.role==='baseColor'?texture.colorSpace:'linear',texture.colorSpace);const bytes=readFileSync(`assets/runtime${texture.path}`);assert.deepEqual([...bytes.subarray(0,8)],[137,80,78,71,13,10,26,10]);decodedTextureBytes+=Math.ceil(bytes.readUInt32BE(16)*bytes.readUInt32BE(20)*4*4/3);}
 assert.equal(textureIds.size,3);for(const binding of pack.materialBindings??[])for(const id of [binding.map,binding.normalMap,binding.roughnessMap])assert.ok(textureIds.has(id),`Unknown texture binding ${id}`);
 assert.ok(decodedTextureBytes<=128*1024*1024,`Decoded pack textures exceed 128 MiB: ${decodedTextureBytes}`);
@@ -64,7 +66,7 @@ for(const asset of pack.assets) {
     const file=`assets/runtime${lod.path}`,result=inspect(file);assert.ok(result.bytes<=lod.maxBytes,`${asset.id} exceeds byte budget`);assert.ok(result.triangles<=lod.maxTriangles,`${asset.id} exceeds triangle budget`);assert.ok(result.materials<=8,`${asset.id} exceeds material budget`);
     for(let axis=0;axis<3;axis++)assert.ok(result.dimensions[axis]!<=asset.maxDimensionsM[axis]!+.01,`${asset.id} exceeds dimension ${axis}`);
     for(const name of asset.requiredNodes)assert.ok(result.nodes.has(name),`${asset.id} is missing ${name}`);
-    assert.ok(result.bounds.min[1]!>=-.02,`${asset.id} extends below its ground pivot`);if(asset.requiredNodes.includes('footprint_nw'))assert.ok(result.hasUvs,`${asset.id} is missing texture coordinates`);return result;
+    assert.ok(result.bounds.min[1]!>=groundLimit(lod.path),`${asset.id} extends below its ground pivot`);if(asset.requiredNodes.includes('footprint_nw'))assert.ok(result.hasUvs,`${asset.id} is missing texture coordinates`);return result;
   });
   assert.ok(inspected[1]!.triangles<inspected[0]!.triangles,`${asset.id} LOD1 must simplify LOD0`);
   for(const name of asset.requiredNodes)assert.deepEqual(inspected[1]!.nodes.get(name),inspected[0]!.nodes.get(name),`${asset.id} attachment ${name} differs across LODs`);
@@ -107,7 +109,7 @@ const arizonaDetails:Readonly<Record<string,readonly string[]>>={
   'arizona-mine-headframe':['RF_AZ_Mine_Body']
 };
 for(const asset of arizonaPack.assets){
-  const inspected=asset.lods.map(lod=>{const file=`assets/runtime${lod.path}`,result=inspect(file);assert.ok(result.bytes<=lod.maxBytes,`${asset.id} exceeds byte budget`);assert.ok(result.triangles<=lod.maxTriangles,`${asset.id} exceeds triangle budget`);assert.ok(result.materials<=10,`${asset.id} exceeds material budget`);for(let axis=0;axis<3;axis++)assert.ok(result.dimensions[axis]!<=asset.maxDimensionsM[axis]!+.01,`${asset.id} exceeds dimension ${axis}`);for(const name of asset.requiredNodes)assert.ok(result.nodes.has(name),`${asset.id} is missing ${name}`);assert.ok(result.bounds.min[1]!>=-.02,`${asset.id} extends below its ground pivot`);assert.ok(result.hasUvs,`${asset.id} is missing texture coordinates`);return result;});
+  const inspected=asset.lods.map(lod=>{const file=`assets/runtime${lod.path}`,result=inspect(file);assert.ok(result.bytes<=lod.maxBytes,`${asset.id} exceeds byte budget`);assert.ok(result.triangles<=lod.maxTriangles,`${asset.id} exceeds triangle budget`);assert.ok(result.materials<=10,`${asset.id} exceeds material budget`);for(let axis=0;axis<3;axis++)assert.ok(result.dimensions[axis]!<=asset.maxDimensionsM[axis]!+.01,`${asset.id} exceeds dimension ${axis}`);for(const name of asset.requiredNodes)assert.ok(result.nodes.has(name),`${asset.id} is missing ${name}`);assert.ok(result.bounds.min[1]!>=groundLimit(lod.path),`${asset.id} extends below its ground pivot`);assert.ok(result.hasUvs,`${asset.id} is missing texture coordinates`);return result;});
   assert.ok(inspected[1]!.triangles<inspected[0]!.triangles,`${asset.id} LOD1 must simplify LOD0`);for(const name of asset.requiredNodes)assert.deepEqual(inspected[1]!.nodes.get(name),inspected[0]!.nodes.get(name),`${asset.id} attachment ${name} differs across LODs`);for(const name of arizonaDetails[asset.id]??[])assert.ok(inspected[0]!.nodes.has(name),`${asset.id} LOD0 is missing ${name}`);
   if(asset.requiredNodes.includes('roof_ridge'))for(const item of inspected){const ridge=item.nodes.get('roof_ridge')!,left=item.nodes.get('roof_eave_left')!,right=item.nodes.get('roof_eave_right')!;assert.ok(ridge[1]!>left[1]!+.5&&ridge[1]!>right[1]!+.5,`${asset.id} roof ridge must be above both eaves`);assert.ok(left[0]!<ridge[0]!&&ridge[0]!<right[0]!,`${asset.id} roof ridge must lie between the eaves`);}
   if(asset.kind==='station'){assert.deepEqual(inspected[0]!.embeddedImageHashes,inspected[1]!.embeddedImageHashes,`${asset.id}: shared LOD textures must match`);arizonaDecodedTextureBytes+=inspected[0]!.embeddedTextureBytes;}else arizonaDecodedTextureBytes+=inspected.reduce((sum,lod)=>sum+lod.embeddedTextureBytes,0);
@@ -118,11 +120,11 @@ assert.ok(decodedTextureBytes<=128*1024*1024,"Norway external + embedded texture
 assert.ok(arizonaDecodedTextureBytes<=40*1024*1024,"Arizona external + embedded textures exceed 40 MiB");
 const europeResults=[];
 for(const region of ['rhine','tyne']){
- const regional=packSchema.parse(JSON.parse(readFileSync(`assets/runtime/packs/${region}.json`,'utf8'))),ids=new Set(regional.assets.map(a=>a.id));assert.equal(ids.size,region==='rhine'?111:114);assert.equal(regional.assets.filter(a=>a.kind==='vehicle').length,12);
+ const regional=packSchema.parse(JSON.parse(readFileSync(`assets/runtime/packs/${region}.json`,'utf8'))),ids=new Set(regional.assets.map(a=>a.id));assert.equal(ids.size,region==='rhine'?110:114);assert.equal(regional.assets.filter(a=>a.kind==='vehicle').length,12);
  const textures=new Set<string>();let textureBytes=0,embeddedBytes=0;
  for(const t of regional.textures??[]){assert.ok(!textures.has(t.id));textures.add(t.id);const png=readFileSync(`assets/runtime${t.path}`);assert.deepEqual([...png.subarray(0,8)],[137,80,78,71,13,10,26,10]);textureBytes+=Math.ceil(png.readUInt32BE(16)*png.readUInt32BE(20)*4*4/3);}
  assert.ok(textureBytes<16*1024*1024);for(const binding of regional.materialBindings??[])for(const id of [binding.map,binding.normalMap,binding.roughnessMap])assert.ok(textures.has(id));
- for(const asset of regional.assets){const results=asset.lods.map(l=>{const r=inspect(`assets/runtime${l.path}`);embeddedBytes+=r.embeddedTextureBytes;assert.ok(r.bytes<=l.maxBytes,asset.id+' bytes');assert.ok(r.triangles<=l.maxTriangles,asset.id+' triangles');assert.ok(r.materials<=12,asset.id+' materials');assert.ok(r.hasUvs,asset.id+' UV');assert.ok(r.bounds.min[1]!>=-.08,asset.id+' ground pivot '+r.bounds.min[1]);for(let i=0;i<3;i++)assert.ok(r.dimensions[i]!<=asset.maxDimensionsM[i]!,asset.id+' size');for(const name of asset.requiredNodes)assert.ok(r.nodes.has(name),asset.id+' '+name);return r;});
+ for(const asset of regional.assets){const results=asset.lods.map(l=>{const r=inspect(`assets/runtime${l.path}`);embeddedBytes+=r.embeddedTextureBytes;assert.ok(r.bytes<=l.maxBytes,asset.id+' bytes');assert.ok(r.triangles<=l.maxTriangles,asset.id+' triangles');assert.ok(r.materials<=12,asset.id+' materials');assert.ok(r.hasUvs,asset.id+' UV');assert.ok(r.bounds.min[1]!>=Math.min(-.08,groundLimit(l.path)),asset.id+' ground pivot '+r.bounds.min[1]);for(let i=0;i<3;i++)assert.ok(r.dimensions[i]!<=asset.maxDimensionsM[i]!,asset.id+' size');for(const name of asset.requiredNodes)assert.ok(r.nodes.has(name),asset.id+' '+name);return r;});
  assert.ok(results[1]!.triangles<results[0]!.triangles,asset.id+' LOD');for(const name of asset.requiredNodes)assert.deepEqual(results[0]!.nodes.get(name),results[1]!.nodes.get(name),asset.id+' attachment');
  if(asset.kind==='vehicle'){assert.ok(results[0]!.nodes.get('coupler_front')![2]!<0);assert.ok(results[0]!.nodes.get('coupler_rear')![2]!>0);}
  if(asset.kind==='station'){const n=results[0]!.nodes;assert.ok(n.get('roof_ridge')![1]!>n.get('roof_eave_left')![1]!+.5);}
@@ -131,7 +133,7 @@ for(const region of ['rhine','tyne']){
  europeResults.push({campaignId:regional.campaignId,assets:regional.assets.length,decodedTextureBytes:textureBytes+embeddedBytes});
 }
 // Works, yard and harbour models: one material each, so an industry stays one instanced draw call, and small textures.
-for(const region of ['norway','rhine','tyne','arizona'])for(const asset of packSchema.parse(JSON.parse(readFileSync(`assets/runtime/packs/${region}.json`,'utf8'))).assets)for(const lod of asset.lods)if(lod.path.includes('/works/')){const model=inspect(`assets/runtime${lod.path}`);assert.equal(model.materials,1,`${asset.id} needs exactly one material`);assert.ok(model.embeddedTextureBytes<=Math.ceil(256*256*4*4/3),`${asset.id} texture exceeds 256 px`);}
+for(const region of ['norway','rhine','tyne','arizona'])for(const asset of packSchema.parse(JSON.parse(readFileSync(`assets/runtime/packs/${region}.json`,'utf8'))).assets)for(const lod of asset.lods)if(/\/(works|yard)\//.test(lod.path)){const model=inspect(`assets/runtime${lod.path}`);assert.equal(model.materials,1,`${asset.id} needs exactly one material`);assert.ok(model.embeddedTextureBytes<=Math.ceil(384*384*4*4/3),`${asset.id} texture exceeds 384 px`);}
 // Building sites and era buildings share two plot classes; cranes must keep a clean slewing axis for shader animation.
 for(const region of ['norway','rhine','tyne','arizona']){
  const assets=packSchema.parse(JSON.parse(readFileSync(`assets/runtime/packs/${region}.json`,'utf8'))).assets;

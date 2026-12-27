@@ -1,3 +1,4 @@
+import {retiredStandIns} from '../src/rendering/works/works-catalogue.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {europeCampaigns} from '../src/content/europe.js';
@@ -34,7 +35,7 @@ for(const region of ['rhine','tyne'] as const)test(`${region}: real DEM, playabl
  const game=new RailFrontierGame(state,terrain);for(const town of state.towns){const d=stationDefinitions['rural-halt'],orientationRad=bestStationOrientation(terrain,town.position,d.platformLengthM);assert.notEqual(orientationRad,null,`${town.name} needs a buildable platform direction`);const site=surveyStationSite(terrain,town.position,orientationRad!,d.platformLengthM),before=game.snapshot(),result=game.dispatch({sequence:before.operations.lastCommandSequence+1,command:{type:'placeStation',classId:d.id,position:town.position,orientationRad:orientationRad!,expectedRevision:before.railway.revision,quotedCost:d.purchaseCost+site.earthworkCost}});assert.equal(result.ok,true,JSON.stringify(result));}
  const saved=deserialize(serialize(game.snapshot() as GameState));assert.equal(campaignContentRegistry.resolve(saved).campaign.id,campaign.id);assert.equal(saved.stations.length,3);
  const pack=JSON.parse(readFileSync(`assets/runtime/packs/${region}.json`,'utf8')),ids=new Set(pack.assets.map((a:{id:string})=>a.id));const available=availableVehicles(1900,undefined,campaign.id);assert.ok(available.length>=6);for(const v of available)assert.ok(ids.has(v.id),v.id);assert.equal(available.filter(d=>d.kind==='locomotive').length,1);assert.equal(availableVehicles(2000,'locomotive',campaign.id).length,4);assert.equal(available.some(v=>v.id.startsWith('nord')),false);
- const plots=generateRegionalPlots(terrain,state);assert.ok(plots.filter(p=>p.townId).length>60);assert.deepEqual(plots,generateRegionalPlots(terrain,state));for(const p of plots)assert.ok(ids.has(p.assetId),p.assetId);
+ const plots=generateRegionalPlots(terrain,state);assert.ok(plots.filter(p=>p.townId).length>60);assert.deepEqual(plots,generateRegionalPlots(terrain,state));for(const p of plots)assert.ok(ids.has(p.assetId)||retiredStandIns.has(p.assetId),p.assetId);for(const id of retiredStandIns)assert.ok(!ids.has(id),`${id} is back in the pack`);
  const plants=generateRegionalScenery(terrain,state,2500);assert.equal(plants.length,2500);assert.ok(plants.some(p=>p.category==='understorey'));for(const p of plants){assert.ok(ids.has(p.assetId),p.assetId);assert.ok(p.y>terrain.sample(p.x,p.z).waterLevelM!);}
  if(region==='rhine')for(let z=0;z<=terrain.depthM;z+=terrain.cellM)assert.ok(Array.from({length:401},(_,ix)=>terrain.sample(ix*terrain.cellM,z)).some(sample=>sample.elevationM<sample.waterLevelM!),`Rhine channel interrupted at ${z} m`);
 });

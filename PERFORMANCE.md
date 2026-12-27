@@ -1,5 +1,117 @@
 # Performance evidence and budgets
 
+## Stabilization of the integrated build, 2026-12-27
+
+Build under test: `94dc7e9` (bank, town growth, organic streets, junctions and loops, station tracks and level crossings, works, ballast bed, tunnel view, sloped earthworks). Apple M2 Pro, installed Chrome 159 headless through Playwright, 1440×900 at pixel ratio 1, simulation paused, test-mode production build. Raw numbers: `docs/evidence/stabilization/`.
+
+### How frame time is measured, and what the machine does to it
+
+Three things about the reference machine decide how far a number can be trusted. All three were found during this work.
+
+1. The lid was closed and the built-in display was asleep for every run (`AppleClamshellState = Yes`). `caffeinate -d -u` turned the display on for ten seconds and it went off again.
+2. In that state the GPU changes speed by a factor of about 2.5 from time to time. The village view cost 4.35 ms per frame drawn back to back for 60 s, then 10.95 ms, with no change in the scene. Under vsync the same switch shows as GPU utilisation going from 40 % to 80 % and the GPU timer query going from 8 to 10 ms to a constant 19.3 ms, at an unchanged 63 frames a second. Preset low makes the same jump (55 % to 85 %). A single GPU timer reading therefore says which state the GPU was in, not what the view costs. The 60 ms and 76 ms samples in the evidence run of 94dc7e9 are of this kind.
+3. Other sessions ran on the machine for much of the day (Blender in the background at 230 to 370 % CPU, a CAD test suite, load average 8 to 83). They cost frames and seconds. Every table below says when it was taken.
+
+The tools account for this as follows.
+
+- `frame p95` and `frames over 20 ms` come from 240 frames under vsync. They say whether frames were dropped. They do not say how much room is left.
+- `back to back` is `__railProbe.benchmark(20)`: twenty frames rendered without waiting, then a one-pixel read-back that waits for the GPU, least of five rounds, in ms per frame. It is CPU submission plus GPU execution with the GPU saturated and is the cost figure used for comparisons. It still moves with the GPU's state, so comparisons bracket every variant between two baseline measurements and repeat when those disagree by more than 12 % (`tools/perf/attribute-gpu.ts`, `tools/perf/experiment.ts`).
+- The GPU timer median is recorded and loosely limited. It is not a budget.
+
+The stated goal for preset high was a frame p95 of 16.8 ms and a GPU median of about 12 ms in every fixed view. The first holds. The second cannot be stated as a fact on this machine in this state: in the fast state every view reads 4 to 9 ms, in the slow state the heaviest read 12 to 15 ms while drawing 60 frames a second. Someone has to repeat the capture with the lid open and nothing else running before that figure is quoted.
+
+### What the frame costs, by technique (before)
+
+Share of one frame's cost at preset high that disappears when the item is lowered or hidden. Negative means the frame got dearer. Shares overlap (hiding the terrain also empties the reflection), so a row does not add up to 100.
+
+| View | ms per frame | terrain | scene target and post | reflection | grass, staffage, street furniture | shadows | forest, rocks | track | towns, streets | works | terrain detail at low | preset medium | preset low |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| norway-entry | 3.70 | 41 % | 23 % | 9 % | 13 % | 8 % | 9 % | 1 % | 3 % | 0 % | -64 % | 18 % | 17 % |
+| norway-settlement | 4.48 | 44 % | 19 % | 11 % | 12 % | 2 % | 14 % | 2 % | 0 % | 1 % | -62 % | 17 % | -6 % |
+| norway-landmark | 2.45 | 32 % | 34 % | 2 % | 3 % | 15 % | 5 % | -1 % | 0 % | 1 % | -64 % | 14 % | -14 % |
+| norway-regional | 7.97 | 64 % | 14 % | 0 % | -4 % | 10 % | 6 % | 3 % | 0 % | -1 % | -99 % | 7 % | -116 % |
+| norway-train | 3.65 | 47 % | 23 % | 8 % | 18 % | 9 % | 2 % | 9 % | 2 % | 0 % | -50 % | 17 % | 16 % |
+| norway-shore | 4.73 | 51 % | 18 % | 13 % | 6 % | 10 % | 8 % | 0 % | 0 % | -1 % | -84 % | 14 % | -10 % |
+| norway-sundvik-grown | 4.83 | 50 % | 17 % | 8 % | 1 % | 7 % | 12 % | 1 % | -2 % | -1 % | -83 % | 16 % | -12 % |
+| norway-two-track-station | 4.51 | 34 % | 28 % | 13 % | -3 % | 10 % | 8 % | 15 % |  | -7 % | -37 % | -4 % | 39 % |
+| norway-level-crossing | 5.36 | 38 % | 24 % | 8 % | 19 % | 10 % | 3 % | 4 % |  | -1 % | -23 % | 22 % | 40 % |
+| norway-passing-loop | 3.77 | 28 % | 18 % | 24 % | 8 % | 7 % | 18 % | 5 % |  | 0 % | -30 % | 23 % | 28 % |
+| arizona-entry | 3.66 | 43 % | 27 % | 1 % | 6 % | 7 % | 13 % |  |  |  | -87 % | 13 % | -44 % |
+| arizona-settlement | 3.12 | 41 % | 27 % | -1 % | 2 % | 10 % | 17 % |  |  |  | -115 % | 11 % | -83 % |
+| arizona-landmark | 3.31 | 49 % | 25 % | 0 % | 0 % | 14 % | 7 % |  |  |  | -163 % | 11 % | -120 % |
+| arizona-regional | 3.96 | 60 % | 15 % | 0 % | 1 % | 11 % | 0 % |  |  |  | -204 % | 8 % | -180 % |
+| arizona-train | 2.73 | 47 % | 29 % | 1 % | 5 % | 12 % | -1 % |  |  |  | -112 % | 15 % | -66 % |
+| tyne-colliery | 3.02 | 40 % | 42 % | 1 % | 23 % | 11 % | 4 % |  |  | -3 % | -41 % | 14 % | 21 % |
+| rhine-steelworks | 3.89 | 46 % | 26 % | 24 % | 13 % | 10 % | 6 % |  |  | -1 % | -51 % | 25 % | 40 % |
+
+Reading the table:
+
+- The features merged in the last days (towns and streets, street furniture, works, construction sites, staffage) cost 0 to 3 % of a frame. The slowness reports were not caused by them.
+- The terrain is 28 to 64 % of the frame. It was one mesh of 857,000 triangles, drawn whole in the view and again in the reflection.
+- The half-float scene target with 4× multisampling is the largest single item after the terrain: turning the post chain off saves 14 to 42 %, and an experiment with 0 samples saved 27 to 29 % (2 samples: 12 to 14 %).
+- The reflection pass ran in views that show no water (passing loop: 24 % of the frame, 1.54 M triangles).
+- Tier low of the terrain was dearer than tier high by 23 to 204 %. Preset low as a whole was slower than preset high in 9 of 17 views, by up to 2.8 times in Arizona. The classic terrain program read 26 textures per pixel.
+
+### What changed
+
+| Change | Effect | Visible |
+|---|---|---|
+| Classic terrain program (tier low) reads each atlas layer only where it has weight; roughness blends four family constants | Preset low against high: Arizona regional from 180 % dearer to 21 % cheaper, Norway regional from 116 % dearer to 10 % cheaper, passing loop from 28 % to 45 % cheaper | Mean difference to the old low image 0.13 to 1.19 of 255. On the far Arizona plain a faint ring pattern replaces fine grain when zoomed to pixel level |
+| No reflection pass when no open water is in line of sight (terrain sampled along sight lines to the wet tiles) | Passing loop 3.77 → 3.13 ms, two-track station 4.06 → 3.67 ms; 1.0 to 1.5 M triangles less in those views | No. Water at any distance in sight keeps its reflection; a first version that dropped it beyond 2.6 km turned far water pale and was withdrawn |
+| Reflection target without multisampling | About 4 % of a frame at the shore | No difference found in side-by-side crops |
+| Scene target multisamples 2× instead of 4× from a pixel ratio of 1.25 | 12 % of a frame on a 2× display (9.5 ms back to back at the shore before) | Edges on a 2× display are smoothed with two samples at 1.5 times the pixel density. Not compared on a physical display |
+| Terrain drawn in about ten chunks per side, culled per pass; wide views fall back to one call | Main triangles: entry 1.03 → 0.26 M, train 1.08 → 0.30 M, passing loop 1.75 → 1.00 M. Draw calls up by 6 to 13 in close views | No (mean image difference 0.00 to 0.59 of 255) |
+| Reflection mirrors a stand-in with every second grid vertex | Reflection triangles 0.94 → 0.28 M at the shore | No difference found at the shoreline |
+| Reflection textures are taken off all texture units before the pass draws | Removes about 50 `GL_INVALID_OPERATION: Feedback loop` warnings per change of graphics quality | No |
+
+### Fixed views before and after
+
+Preset high, one capture run each with `tools/capture-realism.ts`; "before" at 08:07, "after" at 08:37, both while the machine was mostly quiet. Norway regional, train and shore were measured while the GPU was in its slow state in both runs, which is why they read 7 to 8 ms back to back; bracketed measurements of the same views in the fast state gave 4.8, 3.7 and 4.7 to 5.0 ms.
+
+| View | main calls | main triangles | reflection triangles | frame p95 ms | frames over 20 ms of 240 | GPU timer median ms | back to back ms |
+|---|---|---|---|---|---|---|---|
+| norway-entry | 78 → 84 | 1.03 M → 0.26 M | 0.94 M → 0.29 M | 16.8 → 16.7 | 1 → 0 | 6.8 → 6.1 | 3.80 → 3.61 |
+| norway-settlement | 148 → 161 | 1.58 M → 0.86 M | 1.28 M → 0.63 M | 16.8 → 16.7 | 0 → 0 | 11.7 → 5.9 | 4.45 → 4.08 |
+| norway-landmark | 89 → 89 | 1.04 M → 1.04 M | 0.00 M → 0.00 M | 16.8 → 16.8 | 0 → 0 | 4.7 → 4.3 | 2.67 → 2.73 |
+| norway-regional | 179 → 179 | 1.13 M → 1.13 M | 0.00 M → 0.00 M | 16.7 → 16.8 | 0 → 0 | 12.7 → 12.7 | 7.42 → 7.76 |
+| norway-train | 69 → 75 | 1.08 M → 0.30 M | 0.93 M → 0.27 M | 16.7 → 16.7 | 0 → 0 | 15.8 → 7.2 | 7.03 → 6.74 |
+| norway-shore | 195 → 195 | 1.51 M → 1.51 M | 0.94 M → 0.28 M | 16.7 → 16.8 | 0 → 0 | 17.6 → 12.2 | 8.23 → 8.28 |
+| norway-sundvik-grown | 194 → 194 | 1.62 M → 1.62 M | 0.94 M → 0.29 M | 16.8 → 16.8 | 0 → 0 | 11.7 → 8.1 | 4.99 → 4.97 |
+| norway-two-track-station | 195 → 208 | 1.39 M → 0.67 M | 1.05 M → 0.00 M | 16.8 → 16.8 | 0 → 0 | 9.8 → 5.8 | 4.06 → 3.67 |
+| norway-level-crossing | 83 → 90 | 1.04 M → 0.27 M | 0.88 M → 0.25 M | 16.7 → 16.7 | 0 → 0 | 9.6 → 5.2 | 3.61 → 3.40 |
+| norway-passing-loop | 105 → 114 | 1.75 M → 1.00 M | 1.54 M → 0.00 M | 16.7 → 16.7 | 0 → 0 | 6.6 → 6.0 | 3.77 → 3.13 |
+| arizona-entry | 42 → 42 | 1.00 M → 1.00 M | 0.00 M → 0.00 M | 16.8 → 16.7 | 0 → 0 | 6.9 → 6.6 | 3.56 → 3.69 |
+| arizona-settlement | 29 → 29 | 0.92 M → 0.92 M | 0.00 M → 0.00 M | 16.8 → 16.8 | 0 → 0 | 6.3 → 6.9 | 3.23 → 3.29 |
+| arizona-landmark | 23 → 23 | 0.95 M → 0.95 M | 0.00 M → 0.00 M | 16.8 → 16.8 | 0 → 0 | 6.9 → 6.0 | 3.37 → 3.52 |
+| arizona-regional | 24 → 24 | 0.95 M → 0.95 M | 0.00 M → 0.00 M | 16.7 → 16.7 | 0 → 0 | 11.7 → 12.7 | 6.70 → 6.97 |
+| arizona-train | 28 → 28 | 0.94 M → 0.94 M | 0.00 M → 0.00 M | 16.8 → 16.8 | 0 → 0 | 6.8 → 8.9 | 5.77 → 5.49 |
+| tyne-colliery | 42 → 54 | 0.71 M → 0.43 M | 0.00 M → 0.00 M | 16.8 → 16.7 | 0 → 0 | 4.6 → 5.3 | 3.16 → 3.02 |
+| rhine-steelworks | 49 → 49 | 0.55 M → 0.55 M | 0.46 M → 0.22 M | 16.7 → 16.8 | 0 → 0 | 8.4 → 5.1 | 3.89 → 3.12 |
+
+No view dropped a frame in either run, before or after. The gain is in what a frame costs and in how much geometry it moves, mostly in close views. Wide views (regional, shore) cost what they did.
+
+### Company start
+
+`tools/perf/activation.ts`: click on "Free play" or "Continue latest" until the menu is hidden and until two animation frames later. Median of the runs. Taken at a load average of 8 to 16, so these are comparisons, not a quiet-machine record.
+
+| Region | New company, first frame, before | after | Continue latest, before | after | Target |
+|---|---|---|---|---|---|
+| Norway | 2.85 s | 1.60 s | 2.85 s | 1.58 s | 2.5 s |
+| Rhine | 2.49 s | 2.62 to 2.76 s | 2.37 s | 2.41 to 2.78 s | 4 s |
+| Tyne | 1.59 s | 1.59 to 2.16 s | 1.54 s | 1.61 to 1.86 s | 4 s |
+
+Norway by phase, before → after: terrain generation 0.55 s → 0 (the heightfield is kept per world definition), terrain mesh 0.57 to 0.60 → 0.45 s, terrain check 0.16 → under 0.01 s, model fetch and decode 0.24 → 0.02 s (the decoded pack is kept), forest and rocks 0.64 → 0.34 to 0.38 s, water 0.16 s unchanged, towns and streets 0.09 s unchanged.
+
+The Rhine did not get faster. Its street network takes 1.3 to 1.5 s to plan and is planned in one piece on the main thread, at the start and again whenever the railway changes. The solid test inside it was made cheaper; the structure was not touched. See TECH_DEBT.md.
+
+A start still blocks the main thread in tasks of 0.4 to 1.6 s. The page now shows "Preparing your railway" with the running step before the work begins, and yields a frame between steps.
+
+### Guards
+
+- `tests/browser/graphics-frame-time.spec.ts`: the 17 views at preset high. Counts (main calls 300, main triangles 2.0 M, reflection calls 60, reflection triangles 0.8 M, post draws 20) are asserted once. Frame p95 17.6 ms, at most 5 % of frames over 20 ms, back to back 12 ms and GPU timer median 25 ms get three attempts per view. A second test asserts that presets medium and low cost at most 8 % more than high in the two regional views.
+- `tests/browser/session-start.spec.ts`: first frame within 3.5 s (Norway) and 5 s (Rhine, Tyne), two attempts, and that the loading indicator names its steps.
+- Node: terrain chunks cover the index once and answer rays; a kept Norway heightfield equals a fresh one; the reflection coverage estimate; session progress order.
+
 ## Pass split on the integrated build, 2026-12-26
 
 Norway, preset high, 1440x900, headless Chrome on an Apple M-series machine that was running other jobs. Counts only; frame times were not measured for this table.

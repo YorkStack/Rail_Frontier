@@ -22,10 +22,19 @@ vec2 terrainAtlasUv(float family,vec2 uv){
   vec2 cell=vec2(mod(family,2.0),floor(family/2.0));
   return cell*.5+vec2(.003)+terrainMirror(uv)*.494;
 }
-vec4 terrainSample(sampler2D atlas,float family,vec2 uv){
-  vec4 primary=texture2D(atlas,terrainAtlasUv(family,uv));
-  vec2 turned=mat2(.8,-.6,.6,.8)*(uv*1.37)+vec2(17.3,41.7)+family*7.1;
-  vec4 secondary=texture2D(atlas,terrainAtlasUv(family,turned));
+// World-position derivatives, taken once before any branch (set at the top of the surface code).
+// Every atlas fetch passes them on through textureGrad, so mip selection stays right inside
+// branches and a layer is only paid for where it has weight.
+vec3 terrainDx,terrainDy;
+#define TERRAIN_FOOTPRINT .33
+// The four families share one atlas, so its smallest mip levels mix them. A footprint is therefore
+// never allowed to grow beyond a third of a tile: far ground keeps the mean colour of its own family.
+vec2 terrainFootprint(vec2 d){return d*min(1.0,TERRAIN_FOOTPRINT/max(length(d),1e-6))*.494;}
+vec4 terrainSample(sampler2D atlas,float family,vec2 uv,vec2 dx,vec2 dy){
+  vec4 primary=textureGrad(atlas,terrainAtlasUv(family,uv),terrainFootprint(dx),terrainFootprint(dy));
+  mat2 turn=mat2(.8,-.6,.6,.8);
+  vec2 turned=turn*(uv*1.37)+vec2(17.3,41.7)+family*7.1;
+  vec4 secondary=textureGrad(atlas,terrainAtlasUv(family,turned),terrainFootprint(turn*dx*1.37),terrainFootprint(turn*dy*1.37));
   float breakup=.28+.44*terrainMacro(uv*.083+family*2.9);
   return mix(primary,secondary,breakup);
 }
@@ -33,6 +42,7 @@ vec4 terrainSample(sampler2D atlas,float family,vec2 uv){
 
 const MAP_FRAGMENT=`
 vec3 terrainN=normalize(vTerrainNormalWorld);
+terrainDx=dFdx(vTerrainWorld);terrainDy=dFdy(vTerrainWorld);
 float terrainRockMask=smoothstep(.24,.72,vTerrainMask.y);
 float terrainSteep=max(smoothstep(.1,.4,1.0-abs(terrainN.y)),terrainRockMask*.88);
 float terrainLarge=terrainMacro(vTerrainWorld.xz/430.0);
@@ -44,32 +54,43 @@ float terrainPatch=terrainMacro(vTerrainWorld.xz/47.0+19.0);
   float terrainSecondary=smoothstep(.16,.68,vTerrainMask.x)*(.76+.24*terrainPatch);
   float terrainSoil=max(smoothstep(.1,.58,vTerrainMask.z),smoothstep(.48,.88,vTerrainMask.y)*(1.0-terrainSteep)*.42);
 #endif
-vec4 terrainTop=mix(terrainSample(map,0.0,vTerrainWorld.xz/9.0),terrainSample(map,1.0,vTerrainWorld.xz/13.0),terrainSecondary);
-terrainTop=mix(terrainTop,terrainSample(map,2.0,vTerrainWorld.xz/7.0),terrainSoil*.48);
-vec3 terrainWeights=pow(abs(terrainN),vec3(5.0));
-terrainWeights/=max(dot(terrainWeights,vec3(1.0)),.0001);
-vec4 terrainRock=terrainSample(map,3.0,vTerrainWorld.zy/18.0)*terrainWeights.x
-  +terrainSample(map,3.0,vTerrainWorld.xz/18.0)*terrainWeights.y
-  +terrainSample(map,3.0,vTerrainWorld.xy/18.0)*terrainWeights.z;
-vec4 terrainSurfaceColor=mix(terrainTop,terrainRock,terrainSteep);
+// Each layer is fetched only where it shows: flat ground skips the three rock projections,
+// a rock face skips the ground layers. The thresholds are below one grey level.
+vec4 terrainSurfaceColor=vec4(0.0);
+if(terrainSteep<.998){
+  vec4 terrainTop;
+  if(terrainSecondary<.002)terrainTop=terrainSample(map,0.0,vTerrainWorld.xz/9.0,terrainDx.xz/9.0,terrainDy.xz/9.0);
+  else if(terrainSecondary>.998)terrainTop=terrainSample(map,1.0,vTerrainWorld.xz/13.0,terrainDx.xz/13.0,terrainDy.xz/13.0);
+  else terrainTop=mix(terrainSample(map,0.0,vTerrainWorld.xz/9.0,terrainDx.xz/9.0,terrainDy.xz/9.0),terrainSample(map,1.0,vTerrainWorld.xz/13.0,terrainDx.xz/13.0,terrainDy.xz/13.0),terrainSecondary);
+  if(terrainSoil>.004)terrainTop=mix(terrainTop,terrainSample(map,2.0,vTerrainWorld.xz/7.0,terrainDx.xz/7.0,terrainDy.xz/7.0),terrainSoil*.48);
+  terrainSurfaceColor=terrainTop;
+}
+if(terrainSteep>.002){
+  vec3 terrainWeights=pow(abs(terrainN),vec3(5.0));
+  terrainWeights=max(terrainWeights/max(dot(terrainWeights,vec3(1.0)),.0001)-.004,0.0);
+  terrainWeights/=max(dot(terrainWeights,vec3(1.0)),.0001);
+  vec4 terrainRock=vec4(0.0);
+  if(terrainWeights.x>0.0)terrainRock+=terrainSample(map,3.0,vTerrainWorld.zy/18.0,terrainDx.zy/18.0,terrainDy.zy/18.0)*terrainWeights.x;
+  if(terrainWeights.y>0.0)terrainRock+=terrainSample(map,3.0,vTerrainWorld.xz/18.0,terrainDx.xz/18.0,terrainDy.xz/18.0)*terrainWeights.y;
+  if(terrainWeights.z>0.0)terrainRock+=terrainSample(map,3.0,vTerrainWorld.xy/18.0,terrainDx.xy/18.0,terrainDy.xy/18.0)*terrainWeights.z;
+  terrainSurfaceColor=mix(terrainSurfaceColor,terrainRock,terrainSteep);
+}
 diffuseColor*=terrainSurfaceColor;
 `;
 
+// The roughness atlas varies by at most ±0.06 around one value per surface family
+// (terrain-textures.ts), which no highlight on ground this rough shows. The classic program
+// therefore blends the four family values with the same weights as the colour and fetches
+// nothing: it used to spend twelve more texture reads per pixel here.
 const ROUGHNESS_FRAGMENT=`
-float roughnessFactor=roughness;
-vec4 terrainTopR=mix(terrainSample(roughnessMap,0.0,vTerrainWorld.xz/9.0),terrainSample(roughnessMap,1.0,vTerrainWorld.xz/13.0),terrainSecondary);
-terrainTopR=mix(terrainTopR,terrainSample(roughnessMap,2.0,vTerrainWorld.xz/7.0),terrainSoil*.48);
-vec4 terrainRockR=terrainSample(roughnessMap,3.0,vTerrainWorld.zy/18.0)*terrainWeights.x
-  +terrainSample(roughnessMap,3.0,vTerrainWorld.xz/18.0)*terrainWeights.y
-  +terrainSample(roughnessMap,3.0,vTerrainWorld.xy/18.0)*terrainWeights.z;
-roughnessFactor*=mix(terrainTopR.g,terrainRockR.g,terrainSteep);
+float roughnessFactor=roughness*mix(mix(mix(.88,.96,terrainSecondary),.9,terrainSoil*.48),.82,terrainSteep);
 `;
 
 const NORMAL_FRAGMENT=`
 #ifdef USE_NORMALMAP_TANGENTSPACE
   float terrainNormalFamily=terrainSteep>.5?3.0:0.0;
   float terrainNormalScale=terrainSteep>.5?18.0:9.0;
-  vec3 mapN=terrainSample(normalMap,terrainNormalFamily,vTerrainWorld.xz/terrainNormalScale).xyz*2.0-1.0;
+  vec3 mapN=terrainSample(normalMap,terrainNormalFamily,vTerrainWorld.xz/terrainNormalScale,terrainDx.xz/terrainNormalScale,terrainDy.xz/terrainNormalScale).xyz*2.0-1.0;
   mapN.xy*=normalScale;
   normal=normalize(tbn*mapN);
 #endif
@@ -78,7 +99,8 @@ const NORMAL_FRAGMENT=`
 /** `realism` carries the graphics quality and shared uniforms (sun, haze, terrain shadow
  * mask, tiers). It is undefined in Node tests and tools, which keep the classic material.
  *
- * Tier low compiles the GFX-R03 chunks above unchanged, so that image stays bit-identical.
+ * Tier low compiles the classic GFX-R03 surface above: the same layers and weights as before
+ * the realism work, fetched only where they have weight (see MAP_FRAGMENT).
  * Medium and high share one second program (medium/high differ by the uniform
  * rfTierTerrain); only a switch between low and the other two recompiles. */
 export function createTerrainMaterial(profile:BiomeDefinition,realism?:RealismShared):THREE.MeshStandardMaterial {

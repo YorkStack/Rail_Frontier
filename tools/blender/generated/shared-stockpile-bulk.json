@@ -7,11 +7,8 @@
    "id": "shared-stockpile-bulk",
    "kind": "infrastructure",
    "recipe": "stockpile_bulk",
-   "slots": [
-    "timber"
-   ],
    "texture": [
-    128,
+    256,
     64
    ],
    "maxTriangles": [
@@ -20,7 +17,7 @@
    ],
    "maxBytes": [
     160000,
-    45000
+    140000
    ],
    "nodes": {
     "ground_origin": [
@@ -33,11 +30,12 @@
     "ground_origin"
    ],
    "maxDimensionsM": [
-    12.6,
-    3.2,
-    8.4
+    12.8,
+    5,
+    8.6
    ],
-   "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb"
+   "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb",
+   "quality": 88
   }
  ]
 }

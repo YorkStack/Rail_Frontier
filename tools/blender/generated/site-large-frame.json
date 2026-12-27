@@ -1,50 +1,23 @@
 {
- "source": "site-large-frame",
- "job": "1197fefb-717e-425d-a762-ad1e10999672",
- "model": "tripo_3d",
- "prompt": "A long two-storey building under construction, early 1900s building site, almost twice as long as deep: half-built brick ground floor walls with empty door and window openings, raw timber upper floor frame of vertical studs and beams without roof, sturdy wooden pole scaffolding with plank walkways along the long front, wooden ladders, realistic, neutral even lighting, clean game asset, isolated building",
- "negative_prompt": "text, sign, lettering, people, vehicles, finished roof, glass",
+ "authored": true,
  "outputs": [
   {
    "region": "norway",
    "folder": "site",
    "id": "site-large-frame",
    "kind": "building",
-   "smooth": 30,
-   "lod0": 1080,
-   "lod1": 170,
    "texture": [
     256,
     128
    ],
    "maxTriangles": [
-    2000,
-    400
+    2300,
+    440
    ],
    "maxBytes": [
     220000,
     40000
    ],
-   "rotate": [
-    0,
-    0,
-    -90
-   ],
-   "size": [
-    18.0,
-    9.8,
-    4.2
-   ],
-   "mesh": "RF_Site_Body",
-   "material": "RF_Site_large_frame",
-   "gamma": 0.85,
-   "saturation": 0.85,
-   "colours": 256,
-   "rebake": {
-    "voxel": 0.34,
-    "reach": 0.5,
-    "crumbs": 0.03
-   },
    "nodes": {
     "ground_origin": [
      0,
@@ -85,55 +58,11 @@
     15
    ],
    "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
-   "trim": [
-    [
-     0,
-     0.115,
-     0.81
-    ],
-    [
-     1,
-     0.035,
-     0.965
-    ],
-    [
-     2,
-     null,
-     0.47
-    ]
-   ],
-   "rebakeNear": {
-    "voxel": 0.12,
-    "reach": 0.3
+   "recipe": "frame",
+   "options": {
+    "size": "large"
    },
-   "scaffold": {
-    "plank": [
-     0.62,
-     0.5,
-     0.34
-    ],
-    "pole": [
-     0.66,
-     0.53,
-     0.33
-    ],
-    "frame": [
-     8.8,
-     4.7,
-     4.2,
-     6.9
-    ],
-    "runs": [
-     {
-      "axis": 0,
-      "at": -4.9,
-      "out": -1,
-      "from": -8.6,
-      "to": 8.6,
-      "lifts": 2
-     }
-    ]
-   }
+   "clip": true
   }
  ]
 }

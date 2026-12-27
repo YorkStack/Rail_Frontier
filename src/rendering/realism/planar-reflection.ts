@@ -11,6 +11,7 @@ import {tierAtLeast,type GraphicsTier} from '../graphics-quality.js';
 import {UI_LAYER,type RealismContext,type RealismFrame,type RealismShared,type RealismTechnique} from './shared.js';
 import {detailedWater,waterResources} from './water-material.js';
 import {WATER_SURFACE_OFFSET_M,type WetTile} from './water-textures.js';
+import {TERRAIN_REFLECTION_LAYER} from '../terrain-mesh.js';
 
 export interface PlanarReflection extends RealismTechnique {
   /** Called every frame after all `update`s and before the main pass. Render the mirrored
@@ -26,12 +27,13 @@ export interface PlanarReflection extends RealismTechnique {
 }
 
 /** Only objects chosen for the current frame are on this layer. The main camera never sees it. */
-const REFLECTION_LAYER=2;
+const REFLECTION_LAYER=TERRAIN_REFLECTION_LAYER;
 export interface ReflectionTier {scale:number;maxCalls:number;minPixels:number;samples:number}
 /** Quarter resolution with terrain and buildings, or half resolution with everything that is
- * large enough on screen. `maxCalls` stays below the approved 60. */
+ * large enough on screen. `maxCalls` stays below the approved 60. Neither tier multisamples:
+ * the waves bend every lookup, so smoothed edges in the mirror image cannot be told apart. */
 export function reflectionTier(tier:GraphicsTier):ReflectionTier|null {
-  return tier==='high'?{scale:.5,maxCalls:56,minPixels:5,samples:4}:tier==='medium'?{scale:.25,maxCalls:28,minPixels:10,samples:0}:null;
+  return tier==='high'?{scale:.5,maxCalls:56,minPixels:5,samples:0}:tier==='medium'?{scale:.25,maxCalls:28,minPixels:10,samples:0}:null;
 }
 /** Camera height above the water at which the reflection starts to fade, and is gone. */
 export const REFLECTION_FADE_M=[1800,3000] as const;
@@ -68,6 +70,41 @@ export function waterInView(tiles:readonly WetTile[],frustum:THREE.Frustum,box=n
   return false;
 }
 
+/** Water closer than the first distance counts in full, beyond the second not at all: by then the haze has taken it. */
+export const REFLECTION_WATER_RANGE_M=[6000,9000] as const;
+/** Share of the screen that open water in line of sight must be able to cover before the pass runs, and the share from which the
+ * reflection has full strength. Kept very small on purpose: far water without its mirror image turns pale, which shows even in a
+ * sliver of fjord at the end of a valley. The pass is saved where the water lies behind a ridge. */
+export const REFLECTION_MIN_COVERAGE=[.0004,.0012] as const;
+const LINE_OF_SIGHT_STEPS=14,sightTargets=[[.5,.5],[.25,.25],[.75,.25],[.25,.75],[.75,.75]] as const;
+
+/** Estimates how much of the screen open water in line of sight can cover, as a share of the screen (0…1, capped at the full-strength share).
+ * A tile counts with its ground area foreshortened by the viewing angle; a tile behind a ridge does not count. `ground` returns the terrain
+ * elevation; trees and buildings are ignored, so the estimate errs towards "visible". Stops as soon as the result can no longer change. */
+export function reflectedWaterCoverage(tiles:readonly WetTile[],frustum:THREE.Frustum,eye:{x:number;y:number;z:number},focalPx:number,screenPx:number,ground:(x:number,z:number)=>number,box=new THREE.Box3()):number {
+  const candidates:{tile:WetTile;px:number}[]=[];let possible=0;
+  for(const tile of tiles){
+    const height=eye.y-tile.level;if(height<=.1)continue;
+    box.min.set(tile.minX,tile.level-2,tile.minZ);box.max.set(tile.maxX,tile.level+2,tile.maxZ);if(!frustum.intersectsBox(box))continue;
+    const dx=Math.max(tile.minX-eye.x,0,eye.x-tile.maxX),dz=Math.max(tile.minZ-eye.z,0,eye.z-tile.maxZ),flat=Math.hypot(dx,dz),distance=Math.max(Math.hypot(flat,height),1);
+    const weight=1-THREE.MathUtils.smoothstep(flat,REFLECTION_WATER_RANGE_M[0],REFLECTION_WATER_RANGE_M[1]);if(weight<=0)continue;
+    const px=Math.min(screenPx,(tile.maxX-tile.minX)*(tile.maxZ-tile.minZ)*(height/distance)/(distance*distance)*focalPx*focalPx)*weight;
+    candidates.push({tile,px});possible+=px;
+  }
+  const needed=REFLECTION_MIN_COVERAGE[0]*screenPx,full=REFLECTION_MIN_COVERAGE[1]*screenPx;if(possible<needed)return 0;
+  candidates.sort((a,b)=>b.px-a.px);let seen=0;
+  for(const {tile,px} of candidates){
+    if(seen>=full||seen+possible<needed)break;possible-=px;
+    for(const [u,v] of sightTargets){
+      const x=tile.minX+(tile.maxX-tile.minX)*u,z=tile.minZ+(tile.maxZ-tile.minZ)*v;let clear=true;
+      // The last tenth of the ray runs along the tile itself, whose box may hold a bit of shore.
+      for(let step=1;step<LINE_OF_SIGHT_STEPS&&clear;step++){const t=step/LINE_OF_SIGHT_STEPS*.9;if(ground(eye.x+(x-eye.x)*t,eye.z+(z-eye.z)*t)>eye.y+(tile.level-eye.y)*t+1)clear=false;}
+      if(clear){seen+=px;break;}
+    }
+  }
+  return seen<needed?0:Math.min(seen,full)/screenPx;
+}
+
 interface Candidate {object:THREE.Object3D;calls:number;pixels:number}
 
 export function createPlanarReflection(context:RealismContext,shared:RealismShared):PlanarReflection {
@@ -86,25 +123,27 @@ export function createPlanarReflection(context:RealismContext,shared:RealismShar
     candidates.length=0;frustum.setFromProjectionMatrix(matrix.multiplyMatrices(virtual.projectionMatrix,virtual.matrixWorldInverse));
     const visit=(object:THREE.Object3D)=>{
       if(!object.visible||object.userData.noReflection===true)return;
+      // The terrain is mirrored by its coarse stand-in, which lives on the reflection layer for good: one call, a quarter of the triangles.
+      if(object.userData.terrainReflectionProxy===true){planned++;return;}
       if((object as THREE.Light).isLight){object.layers.enable(REFLECTION_LAYER);tagged.add(object);}
-      else if(object!==water&&(object as THREE.Mesh).isMesh&&object.layers.isEnabled(0)&&!object.layers.isEnabled(UI_LAYER)){
+      else if(object!==water&&(object as THREE.Mesh).isMesh&&object.layers.isEnabled(0)&&!object.layers.isEnabled(UI_LAYER)&&object!==landscape){
         const mesh=object as THREE.Mesh,materials=Array.isArray(mesh.material)?mesh.material:[mesh.material],instanced=(mesh as THREE.InstancedMesh).isInstancedMesh?mesh as THREE.InstancedMesh:null;
         // Flat decals and glass cost calls and cannot be told apart in moving water.
-        const wanted=object===landscape||((instanced===null||instanced.count>0)&&materials.some(material=>!material.transparent||(material as THREE.ShaderMaterial).isShaderMaterial));
+        const wanted=((instanced===null||instanced.count>0)&&materials.some(material=>!material.transparent||(material as THREE.ShaderMaterial).isShaderMaterial));
         if(wanted){
           if(instanced){if(instanced.boundingSphere===null)instanced.computeBoundingSphere();sphere.copy(instanced.boundingSphere!);}else{if(mesh.geometry.boundingSphere===null)mesh.geometry.computeBoundingSphere();sphere.copy(mesh.geometry.boundingSphere!);}
           sphere.applyMatrix4(mesh.matrixWorld);
           if(!mesh.frustumCulled||frustum.intersectsSphere(sphere)){
             // An instance batch counts with the size of one instance next to the camera, not the whole forest.
             const distance=Math.max(1,Math.hypot(sphere.center.x-eye[12]!,sphere.center.y-eye[13]!,sphere.center.z-eye[14]!)-sphere.radius);
-            const radius=instanced?instanceRadius(instanced):sphere.radius,pixels=object===landscape?Infinity:radius/distance*pixelScale;
+            const radius=instanced?instanceRadius(instanced):sphere.radius,pixels=radius/distance*pixelScale;
             if(pixels>=settings.minPixels)candidates.push({object,calls:Math.max(1,mesh.geometry.groups.length>1&&Array.isArray(mesh.material)?mesh.geometry.groups.length:1),pixels});
           }
         }
       }
       for(const child of object.children)visit(child);
     };
-    visit(scene);candidates.sort((a,b)=>b.pixels-a.pixels);planned=0;
+    planned=0;visit(scene);candidates.sort((a,b)=>b.pixels-a.pixels);
     for(const candidate of candidates){if(planned+candidate.calls>settings.maxCalls)continue;planned+=candidate.calls;candidate.object.layers.enable(REFLECTION_LAYER);tagged.add(candidate.object);}
   };
 
@@ -123,7 +162,11 @@ export function createPlanarReflection(context:RealismContext,shared:RealismShar
       if(above<=.1){skip('below-surface');return;}
       if(fade<=0){skip('altitude');return;}
       frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
-      if(!waterInView(waterResources(shared)?.tiles??[],frustum,box)){skip('no-water-in-view');return;}
+      const tiles=waterResources(shared)?.tiles??[];if(!waterInView(tiles,frustum,box)){skip('no-water-in-view');return;}
+      // A pass costs about as much as a tenth to a quarter of the frame; do not run it for water behind a ridge or for a far sliver.
+      const terrain=context.terrain,coverage=reflectedWaterCoverage(tiles,frustum,camera.position,height/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5))),width*height,(x,z)=>terrain.sample(Math.min(terrain.widthM,Math.max(0,x)),Math.min(terrain.depthM,Math.max(0,z))).elevationM,box);
+      if(coverage<=0){skip('water-hidden-or-small');return;}
+      const presence=THREE.MathUtils.smoothstep(coverage,REFLECTION_MIN_COVERAGE[0],REFLECTION_MIN_COVERAGE[1]);
 
       const targetWidth=Math.max(1,Math.round(width*settings.scale)),targetHeight=Math.max(1,Math.round(height*settings.scale));
       if(target&&target.samples!==settings.samples)release();
@@ -136,15 +179,26 @@ export function createPlanarReflection(context:RealismContext,shared:RealismShar
       // The sky stays empty (alpha 0); the water shader fills it with its own sky model.
       scene.background=null;scene.matrixWorldAutoUpdate=false;renderer.shadowMap.autoUpdate=false;uniforms.rfReflectionMap.value=null;
       try {
-        renderer.setRenderTarget(target);renderer.setClearColor(0x000000,0);renderer.state.buffers.depth.setMask(true);if(!renderer.autoClear)renderer.clear();renderer.render(scene,virtual);
+        renderer.setRenderTarget(target);unbindFromSamplers(renderer,target);renderer.setClearColor(0x000000,0);renderer.state.buffers.depth.setMask(true);if(!renderer.autoClear)renderer.clear();renderer.render(scene,virtual);
       } finally {
         renderer.setClearColor(clearColor,alpha);renderer.setRenderTarget(previousTarget);renderer.shadowMap.autoUpdate=shadowAutoUpdate;scene.matrixWorldAutoUpdate=sceneAutoUpdate;scene.background=background;untag();
       }
-      uniforms.rfReflectionMap.value=target.texture;water.reflectionDepth.value=target.depthTexture;uniforms.rfReflectionStrength.value=fade;active=true;reason='rendered';
+      uniforms.rfReflectionMap.value=target.texture;water.reflectionDepth.value=target.depthTexture;uniforms.rfReflectionStrength.value=fade*presence;active=true;reason='rendered';
     },
     diagnostics:()=>({active,reason,width:target?.width??0,height:target?.height??0,plannedCalls:planned,renderTargets:target?1:0}),
     dispose(){untag();release();active=false;reason='disposed';}
   };
+}
+
+/** The water of the last frame left this target's colour and depth textures bound to texture units. A program of the mirrored scene
+ * whose sampler points at such a unit and is not rebound for the draw (seen with the terrain noise sampler in the frames after a
+ * change of graphics quality) then reads the texture it draws into: GL_INVALID_OPERATION, "Feedback loop formed between Framebuffer
+ * and active Texture", once per draw call. Take the two textures off every unit first, through the renderer's own state cache. */
+function unbindFromSamplers(renderer:THREE.WebGLRenderer,target:THREE.WebGLRenderTarget):void {
+  const gl=renderer.getContext(),state=renderer.state,properties=renderer.properties,own=[target.texture,target.depthTexture].map(texture=>texture?(properties.get(texture) as {__webglTexture?:WebGLTexture}).__webglTexture:undefined).filter((texture):texture is WebGLTexture=>texture!==undefined);
+  if(own.length===0)return;const active=gl.getParameter(gl.ACTIVE_TEXTURE) as number;
+  for(let unit=0;unit<renderer.capabilities.maxTextures;unit++){state.activeTexture(gl.TEXTURE0+unit);if(own.includes(gl.getParameter(gl.TEXTURE_BINDING_2D) as WebGLTexture))state.bindTexture(gl.TEXTURE_2D,null as unknown as WebGLTexture,gl.TEXTURE0+unit);}
+  state.activeTexture(active);
 }
 
 const instanceScale=new THREE.Matrix4();

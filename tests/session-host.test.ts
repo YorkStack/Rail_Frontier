@@ -55,3 +55,16 @@ test('content registry composes a synthetic world generator without central disp
   const initial=createInitialState(),campaign={id:'synthetic-world',version:1,title:'Synthetic',startingYear:1900,startingCash:1,world:initial.world,towns:[],objectives:[]},entry=content(campaign),registry=new ContentRegistry([entry]),resolved=registry.resolve({campaignId:campaign.id,campaignVersion:campaign.version,world:campaign.world});
   assert.equal(resolved.worldGenerator.id,'test');assert.equal(resolved.worldGenerator.generate(campaign.world).widthM,campaign.world.widthM);
 });
+
+test('session host names each step before it runs and waits for the listener',async()=>{
+  const initial=createInitialState(),factory=new FakeFactory(),host=new ActiveSessionHost(new ContentRegistry([content({id:initial.campaignId,version:initial.campaignVersion,title:'test',startingYear:1900,startingCash:1,world:initial.world,towns:[],objectives:[]})]),factory);
+  const seen:string[]=[];let waiting=0;
+  const progress=async(phase:string)=>{waiting++;await new Promise(resolve=>setTimeout(resolve,1));waiting--;seen.push(`${phase}:${factory.created.length}`);};
+  await host.initialize(initial,progress);
+  // Terrain and scene are announced before a renderer exists, the models once it does.
+  assert.deepEqual(seen,['terrain:0','scene:0','models:1']);assert.equal(waiting,0);
+  seen.length=0;await host.replace(structuredClone(initial) as GameState,progress);assert.deepEqual(seen,['terrain:1','scene:1','models:2']);
+  const {phaseTimings}=await import('../src/application/startup-timing.js'),names=phaseTimings().map(phase=>phase.name);
+  for(const name of ['validate state','generate terrain','game and engineered terrain','build scene','load and place assets'])assert.ok(names.includes(name),name);
+  assert.ok(phaseTimings().every(phase=>Number.isFinite(phase.ms)&&phase.ms>=0));
+});
