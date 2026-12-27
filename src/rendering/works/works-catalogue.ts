@@ -151,8 +151,10 @@ export const variantHalf=(group:WorksGroup,variant:WorksVariant):readonly [numbe
 export function worksVariant(variants:readonly WorksVariant[],year:number,level:number):WorksVariant {
   let chosen=variants[0]!;for(const variant of variants)if(year>=(variant.fromYear??-Infinity)&&level>=(variant.minLevel??1))chosen=variant;return chosen;
 }
+/** Engine and wagons of the works railways (works-railway.ts places them). */
+export const worksRailwayModels:readonly string[]=['shared-works-shunter-1900','shared-works-ladle-car','shared-works-ingot-car','shared-works-tub-wagon'];
 /** Every model id the catalogue can place, for asset checks. */
 export function worksModels():string[] {
   const ids=new Set<string>();for(const site of worksSites)for(const group of site.groups){for(const variant of group.main){ids.add(variant.model);if(variant.stream)ids.add(variant.stream.race);}for(const annex of group.annexes??[])ids.add(annex.model);for(const prop of group.props)ids.add(prop.model);}
-  for(const mooring of worksMoorings)for(const boat of mooring.boats)ids.add(boat.model);return [...ids].sort();
+  for(const mooring of worksMoorings)for(const boat of mooring.boats)ids.add(boat.model);for(const id of worksRailwayModels)ids.add(id);return [...ids].sort();
 }
