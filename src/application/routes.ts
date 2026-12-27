@@ -1,3 +1,4 @@
+import {stationStopNodes} from '../rail/station-layout.js';
 import type { CommandHandler, CommandHandlers } from './commands.js';
 import type { GameCommand } from './ports.js';
 import { allocateId, type Id, type Train } from '../domain/model.js';
@@ -37,7 +38,7 @@ export const assignRouteHandler:CommandHandler<AssignRoute>=(state,command)=>{
   if(consist[0]!.traction==='electric'&&!routeIsElectrified(state,route))throw new Error('Electric traction requires a fully electrified route');
   const node=restingNode(state,train);
   if(!node)throw new Error('Train is not stopped at a station node');
-  const stopIndex=route.stops.findIndex(id=>state.stations.find(station=>station.id===id)!.nodeId===node);
+  const stopIndex=route.stops.findIndex(id=>stationStopNodes(state.stations.find(station=>station.id===id)!).includes(node));
   if(stopIndex<0)throw new Error('Train is not at a stop on this route');
   const direction:1|-1=route.mode==='shuttle'&&stopIndex===route.stops.length-1?-1:1,nextStopIndex=(stopIndex+direction+route.stops.length)%route.stops.length;
   const destination=state.stations.find(station=>station.id===route.stops[nextStopIndex])!.nodeId,path=new RailNetwork(state.railway).findPath(node,destination);

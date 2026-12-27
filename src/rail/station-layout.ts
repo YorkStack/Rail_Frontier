@@ -94,3 +94,8 @@ export function suggestedStationOrientation(terrain:Terrain,position:{x:number;z
   return best?.orientationRad??null;
 }
 
+
+/** Every node at which a train calls at this station: the stop of each platform track. */
+export function stationStopNodes(station:Station):Id<'node'>[] {
+  return station.layout.kind==='single-platform'?[station.layout.stopNodeId,...(station.layout.tracks??[]).map(track=>track.stopNodeId)]:[station.nodeId];
+}

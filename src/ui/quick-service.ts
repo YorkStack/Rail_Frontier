@@ -1,3 +1,4 @@
+import {stationStopNodes} from '../rail/station-layout.js';
 import type {GameCommand,CommandResult} from '../application/ports.js';
 import type {GameState,Id,Station,Train} from '../domain/model.js';
 import {availableVehicles,vehicleDefinition} from '../content/vehicles.js';
@@ -32,7 +33,7 @@ export type QuickServicePlan=
 const restingStation=(state:Readonly<GameState>,train:Train,candidates:readonly Station[]):Station|null=>{
   if(train.routeId!==null||train.phase!=='idle'||train.motion.distanceM!==0)return null;
   const leg=train.motion.path[train.motion.leg],edge=state.railway.edges.find(item=>item.id===leg?.edgeId),nodeId=leg?.reverse?edge?.to:edge?.from;
-  return candidates.find(station=>station.nodeId===nodeId)??null;
+  return candidates.find(station=>nodeId!==undefined&&stationStopNodes(station).includes(nodeId))??null;
 };
 const passengerSeats=(train:Pick<Train,'vehicleIds'>)=>train.vehicleIds.reduce((sum,id)=>sum+(vehicleDefinition(id)?.capacity.passengers??0),0);
 

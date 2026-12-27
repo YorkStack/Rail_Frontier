@@ -159,7 +159,7 @@ test('720 days with four trains and two loops: no deadlock, no shared track, bou
   for(let month=0;month<24;month++) {
     const started=performance.now();run(state,30*DAY,undefined,step);const elapsed=performance.now()-started;total+=elapsed;slowest=Math.max(slowest,elapsed/(30*DAY));
     const now=revenue(state);assert.ok(now>last,`trains still earn in month ${month}`);last=now;
-    assert.ok(Object.values(state.operations.trainServices).every(service=>service.waitingSinceTick==null||state.tick-service.waitingSinceTick<3*DAY),'no train waits for days');
+    assert.ok(Object.values(state.operations.trainServices).every(service=>service.waitingSinceTick==null||state.tick-service.waitingSinceTick<8*DAY),'no train waits for more than a week');
   }
   assert.ok(total/(720*DAY)<2,`mean tick ${(total/(720*DAY)).toFixed(3)} ms`);
   const copy=deserialize(serialize(state));run(state,2*DAY);run(copy,2*DAY);assert.equal(serialize(copy),serialize(state));

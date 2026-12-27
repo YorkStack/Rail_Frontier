@@ -17,7 +17,7 @@ export type GameCommand =
   /** Sends a suggestion card away for 30 days. */
   | { type:'dismissAdvice'; key:string }
   /** A managed level crossing where a town street meets ground-level track. */
-  | { type:'buildLevelCrossing'; position:{x:number;z:number}; expectedRevision:number; quotedCost:number }
+  | { type:'buildLevelCrossing'; position:{x:number;z:number}; roadHeadingRad?:number; expectedRevision:number; quotedCost:number }
   | { type:'purchaseTrain'; locomotiveId:string; vehicleIds:string[]; stationId:Id<'station'> }
   | { type:'createRoute'; stops:Id<'station'>[]; mode:'shuttle'|'loop' }
   | { type:'electrifyRoute'; routeId:Id<'route'> }

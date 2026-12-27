@@ -120,7 +120,9 @@ export function updateReservations(state:GameState,network:RailNetwork=new RailN
       }
     }
     if(service?.passUntilLeg!=null&&service.passUntilLeg>k){k=Math.min(last,service.passUntilLeg);hold=null;}
-    const distanceM=usable(k),toEnd=k>=last;
+    // A train that has not started and cannot leave its platform or loop track stays at its stop.
+    const parked=hold!==null&&train.speedMps<=EPSILON&&train.motion.distanceM<=EPSILON&&k>=leg&&k<last&&map.slotOf.get(path[k]!.edgeId)!==undefined&&map.slotOf.get(path[k]!.edgeId)===map.slotOf.get(path[leg]!.edgeId);
+    const distanceM=parked?0:usable(k),toEnd=k>=last;
     // Braking toward the end of a grant never quite arrives: the last decimetre counts as standing.
     if(distanceM>STOP_TOLERANCE_M||toEnd&&k>=leg) {
       allowed.add(train.id);authority.set(train.id,{distanceM,toEnd});if(toEnd)reservedNext.add(train.id);train.phase='running';

@@ -6,7 +6,7 @@ import type {TrackGeometry} from '../rail/geometry.js';
 export const LEVEL_CROSSING_PRICE=150_000;
 /** Rails are open to streets and paths this far to each side of a crossing's centre. */
 export const CROSSING_HALF_GAP_M=8;
-export const CROSSING_RULES=Object.freeze({townRadiusM:1_400,spacingM:60,turnoutDistanceM:60,stationDistanceM:25,maxPerTown:4,maxGrade:.03,minAngleRad:Math.PI/5});
+export const CROSSING_RULES=Object.freeze({townRadiusM:1_400,spacingM:60,turnoutDistanceM:60,stationDistanceM:6,maxPerTown:4,maxGrade:.03,minAngleRad:Math.PI/5});
 export type CrossingRefusal='no-track'|'station'|'bridge'|'tunnel'|'turnout'|'too-close'|'no-town'|'grade';
 type Point={x:number;z:number};
 type Geometry=ReadonlyMap<Id<'edge'>,TrackGeometry>;

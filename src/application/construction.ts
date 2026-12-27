@@ -14,6 +14,7 @@ import {compileGraph} from '../rail/graph.js';
 import {planBranch,planPassingLoop,turnoutConstraints,type BranchPlan,type Geometry} from '../rail/turnout.js';
 import {TURNOUT_RULES,turnoutFor} from '../content/turnouts.js';
 import {loopTracks} from '../simulation/occupancy.js';
+import {CROSSING_RULES,LEVEL_CROSSING_PRICE,crossingSite} from '../world/level-crossings.js';
 
 type BuildTrack=Extract<GameCommand,{type:'buildTrack'}>;
 type BuildAlignment=Extract<GameCommand,{type:'buildAlignment'}>;
@@ -300,4 +301,22 @@ export const buildPassingLoopHandler:CommandHandler<BuildPassingLoop>=(state,com
   return {createdIds};
 };
 
-export const constructionCommandHandlers:CommandHandlers={buildTrack:buildTrackHandler,buildAlignment:buildAlignmentHandler,buildPassingLoop:buildPassingLoopHandler};
+/** A managed level crossing at a place where a town street meets ground-level track. Streets and
+ * paths may pass there afterwards; trains keep priority and nothing about their running changes. */
+export const buildLevelCrossingHandler:CommandHandler<Extract<GameCommand,{type:'buildLevelCrossing'}>>=(state,command)=>{
+  const site=crossingSite(state,compileGraph(state.railway),command.position);
+  if(!site.ok)throw new Error(`A level crossing cannot be built here (${site.reason})`);
+  if(command.quotedCost!==LEVEL_CROSSING_PRICE)throw new Error('Track quote has changed');
+  if(state.company.cash<LEVEL_CROSSING_PRICE)throw new Error('Insufficient funds');
+  const road=command.roadHeadingRad,across=site.trackHeadingRad+Math.PI/2,turn=road===undefined||!Number.isFinite(road)?Math.PI:Math.abs(Math.atan2(Math.sin(road-site.trackHeadingRad),Math.cos(road-site.trackHeadingRad)));
+  // A street that meets the rails too flatly is drawn square across them.
+  const roadHeadingRad=Math.min(turn,Math.PI-turn)>=CROSSING_RULES.minAngleRad?road!:across;
+  const key=`crossing-${Math.round(site.position.x)}-${Math.round(site.position.z)}`;
+  state.operations.network.crossings.push({key,position:structuredClone(site.position),roadHeadingRad,townId:site.townId,builtYear:currentYear(state),constructionCost:LEVEL_CROSSING_PRICE});
+  postExpense(state,'construction',LEVEL_CROSSING_PRICE,site.edgeId,'Level crossing');
+  // Streets, paths and plots are derived from the railway: a new revision makes them follow.
+  state.railway.revision++;
+  return {createdIds:[]};
+};
+
+export const constructionCommandHandlers:CommandHandlers={buildTrack:buildTrackHandler,buildAlignment:buildAlignmentHandler,buildPassingLoop:buildPassingLoopHandler,buildLevelCrossing:buildLevelCrossingHandler};

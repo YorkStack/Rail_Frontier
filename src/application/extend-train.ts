@@ -1,3 +1,4 @@
+import {stationStopNodes} from '../rail/station-layout.js';
 import {stationDefinition} from '../content/stations.js';
 import {vehicleDefinition,vehicleInCampaign} from '../content/vehicles.js';
 import type {GameState,Id,Money} from '../domain/model.js';
@@ -18,7 +19,7 @@ export function extendTrainStatus(state:Readonly<GameState>,trainId:Id<'train'>,
   if(added.length===0||train.vehicleIds.length+added.length>SAVE_LIMITS.vehicleIdsPerTrain||added.some((vehicle,index)=>!vehicle||vehicle.kind!=='wagon'||vehicle.availableYear>currentYear(state)||!vehicleInCampaign(vehicleIds[index]!,state.campaignId)))return {...none,blocked:'unknown-vehicle'};
   const cost=added.reduce((sum,vehicle)=>sum+vehicle!.purchaseCost,0),lengthM=[train.locomotiveId,...train.vehicleIds,...vehicleIds].reduce((sum,id)=>sum+vehicleDefinition(id)!.lengthM,0);
   const leg=train.motion.path[train.motion.leg],edge=state.railway.edges.find(item=>item.id===leg?.edgeId),node=!edge?null:train.motion.distanceM===0?(leg!.reverse?edge.to:edge.from):train.motion.arrived?(leg!.reverse?edge.from:edge.to):null;
-  const here=state.stations.find(station=>station.nodeId===node),stops=state.routes.find(route=>route.id===train.routeId)?.stops??(here?[here.id]:[]);
+  const here=state.stations.find(station=>node!==null&&stationStopNodes(station).includes(node)),stops=state.routes.find(route=>route.id===train.routeId)?.stops??(here?[here.id]:[]);
   const platformM=stops.length===0?0:Math.min(...stops.map(id=>stationDefinition(state.stations.find(station=>station.id===id)?.classId??'')?.platformLengthM??0)),result={cost,lengthM,platformM};
   if(stops.length>0&&lengthM>platformM)return {ok:false,...result,blocked:'platform'};
   if(state.company.cash<cost)return {ok:false,...result,blocked:'cash'};

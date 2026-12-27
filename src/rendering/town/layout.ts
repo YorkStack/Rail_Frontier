@@ -221,7 +221,7 @@ export function planTownLayout(terrain:GridTerrain,state:LayoutState,assets:Read
     const navigation=buildSettlementNavigation(paths,all,base.access.hubs,access),navigator=new SettlementNavigator(navigation);
     // Connected means a real route to the town hub, as in the road planner.
     for(const entrance of extraEntrances)if(access[entrance.id]==='connected'&&!navigator.routeToTown(entrance.id)){access[entrance.id]='blocked';navigation.entrances[entrance.id]!.nodeId=null;}
-    result={paths,access,hubs:base.access.hubs,forecourts:base.access.forecourts,navigation};
+    result={paths,access,hubs:base.access.hubs,forecourts:base.access.forecourts,navigation,crossingCandidates:base.access.crossingCandidates};
   }
   const fixtureIds=new Set(resolved.fixtures.map(item=>item.id)),standing=new Map(plots.map(plot=>[plot.id,plot]));
   const ordered=[...base.plots.filter(plot=>fixtureIds.has(plot.id)||standing.has(plot.id)).map(plot=>standing.get(plot.id)??plot),...plots.filter(plot=>!basePlots.has(plot.id))];
