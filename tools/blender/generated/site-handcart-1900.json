@@ -1,18 +1,11 @@
 {
- "source": "site-handcart-1900",
- "job": "c4c337ef-0f70-4734-ba98-527ec033f0c6",
- "model": "tripo_3d",
- "prompt": "An old wooden builder's handcart from 1900, two large spoked wooden wheels, flat open wooden tray with low sides loaded with a few cement sacks, two long pull handles, weathered brown wood, realistic, neutral even lighting, clean game asset, isolated object",
- "negative_prompt": "text, people, ground",
+ "authored": true,
  "outputs": [
   {
    "region": "norway",
    "folder": "site",
    "id": "site-handcart-1900",
    "kind": "infrastructure",
-   "smooth": 40,
-   "lod0": 790,
-   "lod1": 90,
    "texture": [
     256,
     64
@@ -25,25 +18,6 @@
     90000,
     25000
    ],
-   "rotate": [
-    0,
-    0,
-    0
-   ],
-   "size": [
-    1.35,
-    2.9,
-    1.25
-   ],
-   "mesh": "RF_Site_Prop",
-   "material": "RF_Site_handcart_1900",
-   "gamma": 0.85,
-   "saturation": 0.8,
-   "rebake": {
-    "voxel": 0.08,
-    "reach": 0.15,
-    "crumbs": 0.03
-   },
    "nodes": {
     "ground_origin": [
      0,
@@ -66,33 +40,8 @@
     3.3
    ],
    "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb",
-   "wheels": {
-    "at": [
-     [
-      -0.55,
-      0.07,
-      0.46,
-      0.08
-     ],
-     [
-      0.55,
-      0.07,
-      0.46,
-      0.08
-     ]
-    ],
-    "sides": 8,
-    "tyre": [
-     0.35,
-     0.22,
-     0.15
-    ],
-    "hub": [
-     0.42,
-     0.26,
-     0.18
-    ]
-   }
+   "recipe": "handcart",
+   "clip": true
   }
  ]
 }

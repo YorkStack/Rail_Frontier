@@ -124,7 +124,7 @@ def norway_sawmill_2(kit, lod):
     if not lod: b.block((x0 + 1, -1.2, h + 2.9), (x1 - 1, 1.2, h + 4.0), 'red'); b.roof((x0 + 1, -1.2, 0), (x1 - 1, 1.2, h + 4.0), .8, 'slate', 'x', .35, .3, thick=.1)   # ventilation ridge
     frame_saw(kit, (-10.6, -2.2, f)); carriage(kit, -16.6, -5.2, -2.2, f, travel=2.4); frame_saw(kit, (-3.4, 1.8, f), 2); carriage(kit, -9.0, 2.6, 1.8, f, 'slide_carriage_2', 2.2, .29)
     F, R, B = ((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x1, y1), (x0, y1))
-    b.opening(*F, 'gate', 6.2, f, 2.6, 2.8)
+    b.opening(*F, 'gate', 6.2, f, 2.6, 2.8); b.block((4.6, y0 - 1.8, -SKIRT), (7.8, y0 - e, f), 'rubble', 'timber'); b.stairs((9.3, y0 - .95, 0), (7.8, y0 - .95, f), 1.2, 2) if not lod else None   # cart dock
     for u in (9.0, 11.6): b.opening(*F, 'window', u, f + 1.0, 1.05, 1.45)
     b.opening(*R, 'gate', -2.6, f, 2.4, 2.8); b.opening(*R, 'window', 2.4, f + 1.0, 1.05, 1.45); b.opening(*R, 'window', 0, h + .7, 1.0, 1.3); b.opening((x0, y1), (x0, y0), 'window', 0, h + .7, 1.0, 1.3)
     for u in (-11.5, 0.6, 3.4, 9.6, 12): b.opening(*B, 'window', u, f + 1.0, 1.05, 1.45)
@@ -142,7 +142,7 @@ def norway_sawmill_2(kit, lod):
     for x in (-21.4, -17.8): b.beam((x, -9.6, .95), (x, -1.6, 1.15), .3); [b.post(x, y, .95, .26) for y in (-9.2, -5.6, -2.0)]
     for k in range(9 if not lod else 3): b.log((-22.4, -9.0 + k * .74, 1.36 + k * .016), (-16.9, -9.0 + k * .74, 1.36 + k * .016), .6)
     for k in range(5) if not lod else (): b.log((-22.2, -8.6 + k * .74, 1.88 + k * .016), (-17.1, -8.6 + k * .74, 1.88 + k * .016), .56)
-    b.heap((-11.5, y1 + 2.4, -.5), 2.2, 1.7, 2.0, 'sawdust', 9 if not lod else 5, 2); kit.empty('rail_side', (0, -14, 0)); kit.empty('worker_1', (-12.6, -6.6, 0)); kit.empty('worker_2', (8, -7.6, 0))
+    b.heap((-11.5, y1 + 2.4, -.5), 2.2, 1.7, 2.0, 'sawdust', 9 if not lod else 5, 2); b.block((-12.0, y1, 1.9), (-11.0, y1 + 1.3, 2.5), 'plank', bottom=True) if not lod else None; kit.empty('rail_side', (0, -14, 0)); kit.empty('worker_1', (-12.6, -6.6, 0)); kit.empty('worker_2', (8, -7.6, 0))
 
 
 def forestry_camp(kit, lod):
@@ -176,7 +176,7 @@ def swing_gate(kit, a, b, u, z, w, h, name='swing_door', tex='gate', frame='trim
     base = kit.base; base.opening(a, b, 'dark', u, z, w, h, frame=frame, sill=False); p, q = Vector((*a, 0)), Vector((*b, 0)); d = (q - p).normalized(); n = Vector((d.y, -d.x, 0)); hinge = (p + q) / 2 + d * (u - w / 2) + n * .06 + Vector((0, 0, z)); leaf = kit.part(name, hinge, (0, 0, 1), 0, -1.8); c = [hinge, hinge + d * w, hinge + d * w + Vector((0, 0, h)), hinge + Vector((0, 0, h))]; leaf.sheet_both(c, tex, .07)
 
 
-def heap(part, x, y, rx, ry, h, tex, seed=1): part.heap((x, y, -.7), rx, ry, h + .7, tex, 10 if not part.lod else 6, seed)
+def heap(part, x, y, rx, ry, h, tex, seed=1): part.heap((x, y, -.7), rx, ry, h + .7, tex, 10 if not part.lod else 6, seed, 2 if not part.lod else 1)
 
 
 def barrel(part, c, r, length, axis='y', tex='plank'):
@@ -267,9 +267,9 @@ def grain_store(kit, lod):
     if not lod:
         for z in (3.7, 6.7): b.block((x0 - .07, y0 - .07, z), (x1 + .07, y1 + .07, z + .18), 'stonecap')
     # lucarne on the wall line with its own gable, hoist beam and the loading doors below it
-    b.block((-1.7, y0 - .12, h - .2), (1.7, y0 + 3.4, h + 2.6), 'yellow_brick'); b.tri((-1.7, y0 - .12, h + 2.6), (1.7, y0 - .12, h + 2.6), (0, y0 - .12, h + 3.9), 'yellow_brick'); b.roof((-1.7, y0 - .12, 0), (1.7, y0 + 4.6, h + 2.6), 1.3, 'slate', 'y', .35, .75, .12)
-    L = (-1.7, y0 - .12), (1.7, y0 - .12); b.opening(*L, 'door', 0, h + .3, 1.3, 2.0); [b.opening(*F, 'door', 0, z, 1.3, 2.1) for z in (4.1, 7.0)]; swing_gate(kit, *F, 0, f, 2.0, 2.4); [b.opening(*F, 'gate', u, f, 2.0, 2.4) for u in (-6.6, 6.6)]
-    beam = Vector((0, y0 - 1.35, h + 2.75)); b.beam((0, y0 + .2, beam.z), beam - Vector((0, .15, 0)), .24, 'timber'); low = Vector((0, y0 - 1.35, 5.2)); s = kit.part('slide_hook', low, (0, 0, 1), .5, 2.7); b.bar(beam, low + Vector((0, 0, .7)), .06, 'rope', 3, ends=(kit.still, s.move))
+    b.block((-1.7, y0 - .12, h - .2), (1.7, y0 + 2.4, h + 1.85), 'yellow_brick'); b.tri((-1.7, y0 - .12, h + 1.85), (1.7, y0 - .12, h + 1.85), (0, y0 - .12, h + 2.95), 'yellow_brick'); b.roof((-1.7, y0 - .12, 0), (1.7, y0 + 3.25, h + 1.85), 1.1, 'slate', 'y', .35, .75, .12)
+    L = (-1.7, y0 - .12), (1.7, y0 - .12); b.opening(*L, 'door', 0, h + .3, 1.2, 1.9); [b.opening(*F, 'door', 0, z, 1.3, 2.1) for z in (4.1, 7.0)]; swing_gate(kit, *F, 0, f, 2.0, 2.4); [b.opening(*F, 'gate', u, f, 2.0, 2.4) for u in (-6.6, 6.6)]
+    beam = Vector((0, y0 - 1.35, h + 2.62)); b.beam((0, y0 + .2, beam.z), beam - Vector((0, .15, 0)), .24, 'timber'); low = Vector((0, y0 - 1.35, 5.2)); s = kit.part('slide_hook', low, (0, 0, 1), .5, 2.7); b.bar(beam, low + Vector((0, 0, .7)), .06, 'rope', 3, ends=(kit.still, s.move))
     for x in (-.26, .26): s.bar(low + Vector((x, 0, -.45)), low + Vector((x * .8, 0, .4)), .5, 'sack', 6 if not lod else 4, True, taper=.75)
     s.bar(low + Vector((0, 0, .35)), low + Vector((0, 0, .75)), .1, 'iron', 4)
     b.block((x0 + 2.2, y0 - 2.3, -SKIRT), (x1 - 2.2, y0 - .1, f), 'ashlar', 'timber'); b.stairs((x0 + .3, y0 - 1.2, 0), (x0 + 2.2, y0 - 1.2, f), 1.2, 3)
@@ -287,7 +287,7 @@ def rhine_winery(kit, lod):
         if not lod:
             for z in (h + .1, h + 2.2, h + 4.2): r = half * (1 - (z - h) / 6.2) - .1; b.beam((o, m - r, z), (o, m + r, z), .2, caps=False)
             for t in (-2.4, 0, 2.4): zz = h + 6.2 * (1 - abs(t) / half) - .3; b.beam((o, m + t, h), (o, m + t, zz), .19, caps=False)
-            for t in (-1, 1): b.beam((o, m + t * 2.3, h + .2), (o, m + t * 1.0, h + 2.1), .16, caps=False)
+            for t in (-1, 1): b.beam((o, m + t * 4.1, h + .2), (o, m + t * 2.55, h + 2.1), .16, caps=False); b.beam((o, m + t * 1.9, h + 2.3), (o, m + t * .15, h + 4.1), .15, caps=False)
         a, c = ((x, y1), (x, y0)) if s < 0 else ((x, y0), (x, y1)); [b.opening(a, c, 'window', u, h + .55, .85, 1.2, frame='timber') for u in (-1.2, 1.2)]
     for x in (-4.0, 4.0):                                              # dormers sit on the rafters
         z, d = h + .5, y0 + .2; b.block((x - .8, d, z - .4), (x + .8, d + 2.2, z + 1.3), 'plaster'); b.tri((x - .8, d, z + 1.3), (x + .8, d, z + 1.3), (x, d, z + 2.1), 'plaster'); b.roof((x - .8, d, 0), (x + .8, d + 3.0, z + 1.3), .8, 'slate', 'y', .22, .25, .1); b.opening((x - .8, d), (x + .8, d), 'window', 0, z + .1, .8, 1.0, frame='timber')
@@ -305,12 +305,12 @@ def rhine_winery(kit, lod):
 
 def farmstead(kit, lod):
     """Three-sided farm: dwelling house, big barn with threshing doors, stable between them; dung heap and hand pump in the yard."""
-    b = kit.use(['plaster', 'grey', 'browntile', 'rubble'], ['window', 'gate', 'door'], ['straw', 'char', 'iron', 'plank']); 
+    b = kit.use(['plaster', 'grey', 'browntile', 'rubble'], ['window', 'gate', 'door'], ['straw', 'dung', 'iron', 'plank'])
     b.house((-13.2, -5.0, 0), (-4.4, 9.4, 5.0), 4.4, 'grey', 'browntile', 'rubble', 'y', .6, {'right': [('gate', -2.6, .3, 3.4, 3.6), ('gate', 3.0, .3, 2.4, 2.8)], 'front': [('gate', 0, .3, 2.6, 3.0), ('door', 0, 6.0, 1.2, 1.5)], 'left': [('gate', 2.6, .3, 3.4, 3.6)]})
     b.house((-4.3, 3.6, 0), (4.6, 9.2, 3.2), 2.5, 'plaster', 'browntile', 'rubble', 'x', .5, {'front': [('door', -2.6, .4, 1.1, 2.1), ('window', -.4, 1.3, .8, .9), ('door', 2.0, .4, 1.1, 2.1), ('window', 3.7, 1.3, .8, .9)], 'back': [('window', u, 1.4, .8, .9) for u in (-3, 0, 3)]}, corners=False)
     b.house((4.7, -2.6, 0), (12.6, 9.4, 5.6), 3.7, 'plaster', 'browntile', 'rubble', 'y', .5, {'left': [('door', 3.0, .5, 1.05, 2.1)] + [('window', u, 1.3, .95, 1.3) for u in (-4.4, -.8, 1.2)] + [('window', u, 3.9, .95, 1.25) for u in (1.2, 3.2)], 'front': [('window', u, z, .95, 1.3) for u in (-2, 2) for z in (1.3, 3.9)] + [('window', 0, 6.2, .85, 1.1)], 'right': [('window', u, z, .95, 1.3) for u in (-4, 0, 4) for z in (1.3, 3.9)], 'back': [('window', u, 3.9, .95, 1.3) for u in (-2, 2)]}, corners=False)
     top = b.chimney(8.65, 5.6, 8.2, 10.9, .75, 'rubble'); kit.empty('smoke_origin_1', top)
-    b.block((-2.8, -.6, -SKIRT), (1.2, 2.2, .5), 'rubble', 'char'); heap(b, -.8, .8, 1.7, 1.1, 1.3, 'char', 5); 
+    b.block((-2.8, -.6, -SKIRT), (1.2, 2.2, .5), 'rubble', 'dung'); heap(b, -.8, .8, 1.7, 1.1, 1.3, 'dung', 5)
     # hay wagon in front of the threshing door
     wx, wy = -1.4, -4.4; b.block((wx - 2.0, wy - .9, .75), (wx + 2.0, wy + .9, .95), 'plank', bottom=True); [b.beam((wx - 2.1, wy + s * .95, 1.35), (wx + 2.1, wy + s * 1.05, 1.35), .1, caps=False) for s in (-1, 1)]; b.heap((wx, wy, .95), 2.1, 1.05, 1.35, 'straw', 9 if not lod else 5, 4)
     for x in (-1.4, 1.4): [b.wheel((wx + x, wy + s * 1.05, .55), 'y', .55, .1, 'plank', 6, 10, .1) for s in (-1, 1)] if not lod else None
@@ -326,7 +326,7 @@ def workshop(kit, lod):
     for k in range(teeth):                                             # each tooth: glazed face to the left, slate slope to the right
         a, c = x0 + k * w, x0 + (k + 1) * w; q = h + 2.5; m = a + .5
         b.quad([(a, y1, h), (a, y0, h), (m, y0, q), (m, y1, q)], 'factory') if lod else None
-        for i in range(3) if not lod else (): p0, p1 = y1 - (y1 - y0) * i / 3, y1 - (y1 - y0) * (i + 1) / 3; b.quad([(a - .02, p0, h + .15), (a - .02, p1, h + .15), (m - .02, p1, q), (m - .02, p0, q)], 'factory')
+        for i in range(3) if not lod else (): p0, p1 = y1 - (y1 - y0) * i / 3, y1 - (y1 - y0) * (i + 1) / 3; b.quad([(a - .02, p0, h), (a - .02, p1, h), (m - .02, p1, q), (m - .02, p0, q)], 'factory')
         b.strip([(c + .02, y0 - .25, h + .05), (c + .02, y1 + .25, h + .05), (m, y1 + .25, q + .06), (m, y0 - .25, q + .06)], 'slate', (0, 1.4))
         for y, o in ((y0, 1), (y1, -1)): t = [(a, y, h), (c, y, h), (m, y, q)]; b.tri(*(t if o > 0 else [t[1], t[0], t[2]]), 'brick')
         if not lod: [b.beam((m, y, q + .1), (c, y, h + .1), .14, 'timber', False) for y in (y0 - .2, y1 + .2)]
@@ -355,7 +355,9 @@ def cliff(b, x0, x1, y, depth, height, seed=1, tex='rock', benches=1, cols=9, ja
     for i in range(n):
         p, q = crest[i], crest[i + 1]; b.strip([p, q, mids[i + 1], mids[i]], top, (xs[i] / 8, xs[i + 1] / 8)); b.strip([mids[i], mids[i + 1], (q[0], y + depth, low), (p[0], y + depth, low)], top, (xs[i] / 8, xs[i + 1] / 8))
     for i, sign in ((0, -1), (n, 1)):
-        p = crest[i]; m = mids[i]; o = p[0] + sign * depth * .30; q = [(o, y + depth * .1, low), (o, y + depth * .8, low), m, p]; b.strip(q if sign > 0 else [q[1], q[0], q[3], q[2]], top, (0, depth / 10)); T = [levels[0][i], (o, y + depth * .1, low), p]; b.add(T if sign > 0 else [T[1], T[0], T[2]], [(0, b.kit.sheet.row(tex)[0]), (.3, b.kit.sheet.row(tex)[0]), (.15, b.kit.sheet.row(tex)[1])]); T = [(o, y + depth * .8, low), (p[0], y + depth, low), m]; b.add(T if sign > 0 else [T[1], T[0], T[2]], [(0, b.kit.sheet.row(top)[0]), (.3, b.kit.sheet.row(top)[0]), (.15, b.kit.sheet.row(top)[1])])
+        p = crest[i]; m = mids[i]; o = p[0] + sign * depth * .30; q = [(o, y + depth * .1, low), (o, y + depth * .8, low), m, p]; b.strip(q if sign > 0 else [q[1], q[0], q[3], q[2]], top, (0, depth / 10)); side = [levels[k][i] for k in range(steps * 2)]; corner = (o, y + depth * .1, low); v0, v1 = b.kit.sheet.row(tex)
+        for a, c in zip(side, side[1:]): T = [a, corner, c]; b.add(T if sign > 0 else [T[1], T[0], T[2]], [(q[1] / 8 % 1, v0 + (v1 - v0) * min(1, max(0, (q[2] - low) / (height + 2)))) for q in (T if sign > 0 else [T[1], T[0], T[2]])])   # closes the stepped edge of the benches
+        T = [(o, y + depth * .8, low), (p[0], y + depth, low), m]; b.add(T if sign > 0 else [T[1], T[0], T[2]], [(0, b.kit.sheet.row(top)[0]), (.3, b.kit.sheet.row(top)[0]), (.15, b.kit.sheet.row(top)[1])])
 
 
 def octagon(x0, x1, y0, y1, r): return [(x0 + r, y0), (x1 - r, y0), (x1, y0 + r), (x1, y1 - r), (x1 - r, y1), (x0 + r, y1), (x0, y1 - r), (x0, y0 + r)]
@@ -517,11 +519,12 @@ def steelworks(kit, lod):
     if not lod:
         for k in range(15): f = (k + .5) / 15; p = foot.lerp(head, f); b.beam(p + Vector((0, -.9, 0)), p + Vector((0, .9, 0)), .14, 'iron', False)
         for f in (.3, .52, .74): p = foot.lerp(head, f); b.beam((p.x, .75, 1.0), (p.x, 3.1, p.z * .7), .14, 'iron', False)
+    [b.wheel((head.x + .1, 2.0 + s, head.z + .75), 'y', .7, .14, 'iron', 5 if not lod else 2, 10 if not lod else 5, .12) for s in (-.45, .45) if not lod]; [b.beam((head.x + .1, 2.0 + s, 23.3), (head.x + .1, 2.0 + s, head.z + .8), .22, 'iron', False) for s in (-1.1, 1.1) if not lod]
     mid = foot.lerp(head, .5); skip = kit.part('slide_carriage', mid, d, .17, 11.5); q = d.cross(Vector((0, 1, 0))); q = q if q.z > 0 else -q; o = mid + q * .75; skip.bar(o - d * 1.0, o + d * 1.0, 1.5, 'iron', 4, True, 'ore')
     for k, load in enumerate(('ore', 'char', 'limestone')): y = -10.5 + k * 6.6; b.block((22.6, y, -SKIRT), (31.0, y + .5, 3.2), 'brown_brick', 'stonecap'); b.block((30.6, y + .5, -SKIRT), (31.0, y + 6.6, 3.2), 'brown_brick', 'stonecap'); heap(b, 26.7, y + 3.6, 3.6, 2.6, 2.7, load, k + 2)
     b.block((22.6, 9.3, -SKIRT), (31.0, 9.8, 3.2), 'brown_brick', 'stonecap'); b.track((23.2, -9.6), (23.2, 9.0), 0, .8)
     # three stoves with cold and hot blast mains, dust catcher on the downcomer
-    for k in range(3): x = -11.5 - k * 6.2; b.bar((x, 4.0, -SKIRT), (x, 4.0, .6), 5.6, 'stonecap', 8 if not lod else 5, not lod); dome(b, x, 4.0, .6, 17.5, 2.35, 'plate'); b.bar((x, 1.6, 2.2), (x, 0.2, 2.2), .8, 'iron', 7) if not lod else None
+    for k in range(3): x = -11.5 - k * 6.2; b.bar((x, 4.0, -SKIRT), (x, 4.0, .6), 5.6, 'stonecap', 8, True) if not lod else None; dome(b, x, 4.0, .6 if not lod else -.5, 17.5, 2.35, 'plate'); b.bar((x, 1.6, 2.2), (x, 0.2, 2.2), .8, 'iron', 7) if not lod else None
     pipe(b, [(-25.0, .2, 2.2), (-6.2, .2, 2.2), (-4.9, 1.0, 5.2)], 1.15); pipe(b, [(-1.8, 3.4, 23.6), (-3.2, 8.0, 26.0), (-5.5, 12.4, 13.0)], 1.25); lathe(b, -5.5, 12.4, [(.5, 1.6), (2.2, 4.4), (2.2, 10.2), (.8, 13.0)], 'plate', 10 if not lod else 6); [b.beam((-5.5 + sx * 1.8, 12.4 + sy * 1.8, -SKIRT), (-5.5 + sx * 1.8, 12.4 + sy * 1.8, 5.2), .3, 'iron', False) for sx in (-1, 1) for sy in (-1, 1) if not lod]
     # cast house: open gables, glowing runner down the pig bed
     x0, x1, y0, y1 = -7.0, 7.0, -21.0, -3.4
@@ -547,7 +550,7 @@ def rolling_mill(kit, lod):
     F, B = ((x0, y0), (x1, y0)), ((x1, y1), (x0, y1)); us = [-22, -16.5, -11, -5.5, 5.5, 11, 16.5, 22]
     b.house((x0, y0, 0), (x1, y1, h), 5.2, 'brown_brick', 'iron_roof', 'ashlar', 'x', .8, {'front': [('arched', u, 2.2, 2.1, 4.8) for u in us], 'right': [('gate', 0, .3, 4.0, 5.2), ('arched', -6, 2.2, 1.8, 4.2), ('arched', 6, 2.2, 1.8, 4.2)], 'left': [('dark', 0, .3, 5.0, 5.6), ('arched', -6, 2.2, 1.8, 4.2), ('arched', 6, 2.2, 1.8, 4.2)]}, corners=False, frame='stonecap', eave=.7); b.opening(*F, 'gate', 0, .3, 3.6, 4.8, frame='stonecap'); m = (y0 + y1) / 2
     b.block((x0 + 3, m - 2.4, h + 4.0), (x1 - 3, m + 2.4, h + 6.4), 'iron_roof'); b.roof((x0 + 3, m - 2.4, 0), (x1 - 3, m + 2.4, h + 6.4), 1.2, 'iron_roof', 'x', .4, .4, .12, edge='iron'); [b.block((x - .3, y0 - .18, .8), (x + .3, y0 + .1, h - .1), 'brown_brick', 'stonecap') for x in np.arange(-24.75, 26, 5.5)] if not lod else None
-    glow = kit.part('flicker_furnace', (x0 - .1, m, 2.0), (-1, 0, 0), 2.6, .5); glow.quad([(x0 - .06, m + 1.6, .4), (x0 - .06, m - 1.6, .4), (x0 - .06, m - 1.6, 2.4), (x0 - .06, m + 1.6, 2.4)], 'fire')
+    b.block((x0 - 5.2, m - .8, -SKIRT), (x0 + .1, m + .8, .62), 'ashlar', 'iron'); [b.bar((x0 - 4.8 + i * .8, m - .75, .66), (x0 - 4.8 + i * .8, m + .75, .66), .22, 'steel', 6) for i in range(7 if not lod else 0)]; glow = kit.part('flicker_furnace', (x0 - 2, m, .9), (0, 0, 1), 2.6, .5); [glow.beam((x0 - 4.4 + i * .5, m + s, .86), (x0 + .05, m + s, .86), .20, 'fire') for i, s in enumerate((-.4, .05, .45))]   # red-hot bars run out on the roller table
     for k, x in enumerate((-15.0, 0.0, 15.0)): b.house((x - 4.0, y1 + .1, 0), (x + 4.0, y1 + 5.0, 3.8), 1.6, 'brown_brick', 'iron_roof', 'ashlar', 'x', .3, {'back': [('gate', 0, .3, 1.8, 2.3)]}, corners=False); b.block((x - 1.5, y1 + 1.6, 3.0), (x + 1.5, y1 + 4.4, 5.4), 'brown_brick', 'stonecap'); kit.empty(f'smoke_origin_{k + 1}', b.chimney(x, y1 + 3.0, 5.4, 30.0 - 2 * k, 2.4, 'brown_brick', sides=9))
     for k in range(3): [b.beam((-20 + k * 14, y0 - 3.4 + i * .5, .12 + (.24 if i % 2 else 0)), (-11 + k * 14, y0 - 3.4 + i * .5, .12 + (.24 if i % 2 else 0)), .22, 'steel', False) for i in range(6 if not lod else 0)]; b.block((-20 + k * 14, y0 - 3.7, -.4), (-11 + k * 14, y0 - .7, .1), 'plank') if not lod else b.block((-20 + k * 14, y0 - 3.7, -.4), (-11 + k * 14, y0 - .7, .5), 'steel')
     kit.empty('rail_side', (0, y0 - 6, 0)); kit.empty('worker_1', (3.4, y0 - 2.6, 0))
@@ -613,7 +616,7 @@ def coal_staith(kit, lod):
 
 def harbour_crane(kit, lod):
     """Steam crane on a wide-gauge truck: boiler cab as counterweight behind, lattice jib with tie ropes to the A-frame."""
-    b = kit.use(['iron_roof', 'plate'], ['window', 'door'], ['iron', 'steel', 'rope', 'char', 'green_paint', 'plank']); b.track((-4.2, 0), (4.2, 0), 0, 3.0); b.block((-2.5, -2.0, .85), (2.5, 2.0, 1.35), 'green_paint', 'iron', True)
+    b = kit.use(['iron_roof', 'plate'], ['window', 'door'], ['iron', 'steel', 'rope', 'char', 'green_paint', 'plank']); b.block((-2.5, -2.0, .85), (2.5, 2.0, 1.35), 'green_paint', 'iron', True)
     for x in (-1.6, 1.6): [b.bar((x, y - .1, .62), (x, y + .1, .62), .84, 'iron', 9 if not lod else 5, True) for y in (-1.5, 1.5)]
     b.bar((0, 0, 1.35), (0, 0, 1.75), 2.7, 'iron', 12 if not lod else 7, True); jib, _boom, _hook, _tip, _at = slewing_crane(kit, (0, 0, 1.75), 9.4, 9.8, 5.2, rate=.09, angle=1.25, luff=.10, hoist=2.4, rope=6.4, tex='iron', w=.36, lattice=True)
     jib.block((-1.75, -1.5, 1.78), (1.75, 3.9, 2.05), 'iron', 'plank', True); jib.block((-1.55, .5, 2.05), (1.55, 3.3, 4.5), 'iron_roof'); jib.tri((-1.55, .5, 4.5), (1.55, .5, 4.5), (0, .5, 5.3), 'iron_roof'); jib.tri((1.55, 3.3, 4.5), (-1.55, 3.3, 4.5), (0, 3.3, 5.3), 'iron_roof'); jib.roof((-1.55, .5, 0), (1.55, 3.3, 4.5), .8, 'iron_roof', 'y', .3, .3, .1, edge='iron'); jib.opening((-1.55, .5), (1.55, .5), 'window', -.75, 3.0, .9, 1.0); jib.opening((-1.55, .5), (1.55, .5), 'door', .75, 2.1, .85, 1.95); [jib.opening((1.55, .5), (1.55, 3.3), 'window', 0, 3.0, 1.0, 1.0), jib.opening((-1.55, 3.3), (-1.55, .5), 'window', 0, 3.0, 1.0, 1.0)]
@@ -645,7 +648,7 @@ def quay(kit, lod):
             r.block((x - 2.5, -1.9, T), (x + 2.5, 2.1, T + .16), 'plank')
             for i in range(5): [barrel(r, (x - 2.0 + i * 1.0, -1.2 + j * 1.5, T + .16 + .62), .46, 1.24, 'z') for j in range(2 if i < 3 else 1)]
             for i in range(4): r.bar((x + .9 + (i % 2) * .8, .7 + (i // 2) * .7, T + .16), (x + .95 + (i % 2) * .8, .72 + (i // 2) * .7, T + .98), .6, 'sack', 6, True, taper=.78)
-    kit.empty('rail_side', (0, -9.6, T)); kit.empty('waterline', (0, 0, 3.6)); kit.empty('crane_1', (0, 7.4, T)); kit.empty('crane_2', (38, 7.4, T)); kit.empty('berth_1', (0, 17.5, 3.6)); kit.empty('worker_1', (5, 4, T)); kit.empty('worker_2', (-14, 5.0, T)); kit.empty('worker_3', (34, 2, T))
+    kit.empty('rail_side', (0, -9.6, T)); kit.empty('waterline', (0, 0, 3.6)); kit.empty('crane_1', (0, 7.4, T - .09)); kit.empty('crane_2', (38, 7.4, T - .09)); kit.empty('berth_1', (0, 17.5, 3.6)); kit.empty('worker_1', (5, 4, T)); kit.empty('worker_2', (-14, 5.0, T)); kit.empty('worker_3', (34, 2, T))
 
 
 def pier(b, x0, y0, x1, y1, z, nx, ny):
@@ -714,7 +717,7 @@ def hull(part, sections, bands, deck=None, deck_tex='deck', lod=0):
             for g0, g1 in zip(cuts, cuts[1:]):
                 a, b_, c, d = rib(p, g0), rib(q, g0), rib(q, g1), rib(p, g1); part.strip([a, b_, c, d], tex, (L, L + step), rise=9); m = [Vector((-v.x, v.y, v.z)) for v in (a, b_, c, d)]; part.strip([m[1], m[0], m[3], m[2]], tex, (L + step, L), rise=9)
         L += step
-        if deck is not None: za, zb = p[2] - deck, q[2] - deck; part.strip([(-p[1] * .93, p[0], za), (p[1] * .93, p[0], za), (q[1] * .93, q[0], zb), (-q[1] * .93, q[0], zb)], deck_tex, (0, p[1] / 4), rise=9)
+        if deck is not None: za, zb = p[2] - deck, q[2] - deck; wide = lambda s: min(s[1] * .93, abs(rib(s, max(.05, 1 - deck / (s[2] - s[3]))).x) * .97); part.strip([(-wide(p), p[0], za), (wide(p), p[0], za), (wide(q), q[0], zb), (-wide(q), q[0], zb)], deck_tex, (0, p[1] / 4), rise=9)
 
 
 def steam_coaster(kit, lod):
@@ -723,7 +726,7 @@ def steam_coaster(kit, lod):
     S = [(-22.4, 1.5, 7.0, 4.9, 1.2), (-21.6, 2.7, 6.85, 3.7, 1.9), (-20.0, 3.6, 6.6, 1.2, 1.9), (-17.0, 4.5, 6.3, .15, 3.2), (-12.0, 4.95, 5.95, 0, 4.3), (-4, 5.05, 5.8, 0, 4.7), (5, 5.05, 5.8, 0, 4.7), (11.5, 4.7, 6.1, 0, 3.8), (16, 3.7, 6.7, .05, 2.3), (19.4, 2.1, 7.4, .25, 1.0), (21.6, .7, 7.95, .9, .33), (22.5, .08, 8.2, 2.2, .04)]
     if lodn: S = [S[i] for i in (0, 2, 4, 6, 8, 11)]
     hull(s, S, [(0, .47, 'bottom'), (.47, 1.0, 'hull')], .95, 'deck', lodn); s.quad([(-1.5, -22.4, 7.0), (-1.3, -22.4, 5.7), (-.5, -22.4, 4.95), (.5, -22.4, 4.95), (1.3, -22.4, 5.7), (1.5, -22.4, 7.0)], 'char')
-    [s.strip([(sx * (p[1] * .97), p[0], p[2] - .95), (sx * (q[1] * .97), q[0], q[2] - .95), (sx * q[1] * .985, q[0], q[2]), (sx * p[1] * .985, p[0], p[2])][:: -1 if sx > 0 else 1] if False else ([(sx * (q[1] - .16) * .93, q[0], q[2] - .95), (sx * (p[1] - .16) * .93, p[0], p[2] - .95), (sx * (p[1] - .12), p[0], p[2]), (sx * (q[1] - .12), q[0], q[2])] if sx > 0 else [(sx * (p[1] - .16) * .93, p[0], p[2] - .95), (sx * (q[1] - .16) * .93, q[0], q[2] - .95), (sx * (q[1] - .12), q[0], q[2]), (sx * (p[1] - .12), p[0], p[2])]), 'whitewood', (0, 1), rise=9) for p, q in zip(S[1:-2], S[2:-1]) for sx in (-1, 1)] if not lodn else None   # inner bulwarks
+    [s.strip([(sx * (p[1] * .97), p[0], p[2] - .95), (sx * (q[1] * .97), q[0], q[2] - .95), (sx * q[1] * .985, q[0], q[2]), (sx * p[1] * .985, p[0], p[2])][:: -1 if sx > 0 else 1] if False else ([(sx * (q[1] - .16) * .93, q[0], q[2] - .95), (sx * (p[1] - .16) * .93, p[0], p[2] - .95), (sx * (p[1] - .12), p[0], p[2]), (sx * (q[1] - .12), q[0], q[2])] if sx > 0 else [(sx * (p[1] - .16) * .93, p[0], p[2] - .95), (sx * (q[1] - .16) * .93, q[0], q[2] - .95), (sx * (q[1] - .12), q[0], q[2]), (sx * (p[1] - .12), p[0], p[2])]), 'whitewood', (0, 1), rise=9) for p, q in ((tuple([v[0], max(v[1], .19), *v[2:]]) for v in pair) for pair in zip(S, S[1:])) for sx in (-1, 1)]   # inner bulwarks from stem to stern
     if not lodn: [s.beam((sx * p[1], p[0], p[2] + .04), (sx * q[1], q[0], q[2] + .04), .16, 'timber', False) for p, q in zip(S, S[1:]) for sx in (-1, 1)]
     s.sheet_both([(0, -21.9, .3), (0, -20.4, .3), (0, -20.4, 3.6), (0, -21.7, 3.6)], 'red_paint', .16); s.bar((0, -20.15, 1.5), (0, -19.8, 1.5), .5, 'brass', 6, True); [s.sheet_both([(0, -20.0, 1.5), (math.cos(t) * .3 - math.sin(t) * 1.3, -20.05, 1.5 + math.sin(t) * .3 + math.cos(t) * 1.3), (-math.cos(t) * .3 - math.sin(t) * 1.3, -19.9, 1.5 - math.sin(t) * .3 + math.cos(t) * 1.3)], 'brass', .06) for t in (0, 2.09, 4.19)] if not lodn else None
     # forecastle, poop, hatches
@@ -758,7 +761,8 @@ def fishing_boat(kit, lod):
     S = [(-5.45, .10, 2.75, .8, .05), (-5.0, .72, 2.55, .4, .38), (-4.1, 1.40, 2.25, .15, .85), (-2.4, 1.90, 2.0, .03, 1.45), (.4, 2.0, 1.95, 0, 1.65), (2.6, 1.72, 2.12, .04, 1.25), (4.1, 1.10, 2.45, .2, .62), (5.0, .48, 2.8, .5, .24), (5.55, .06, 3.1, 1.0, .03)]
     if lod: S = [S[i] for i in (0, 2, 4, 6, 8)]
     hull(s, S, [(0, .38, 'tar'), (.38, .86, 'hullwood'), (.86, 1.0, 'whitewood')], .5, 'deck', lod)
-    if not lod: [s.beam((sx * p[1], p[0], p[2] + .03), (sx * q[1], q[0], q[2] + .03), .11, 'timber', False) for p, q in zip(S, S[1:]) for sx in (-1, 1)]; [s.strip(([(sx * (q[1] - .1) * .93, q[0], q[2] - .5), (sx * (p[1] - .1) * .93, p[0], p[2] - .5), (sx * (p[1] - .06), p[0], p[2]), (sx * (q[1] - .06), q[0], q[2])] if sx > 0 else [(sx * (p[1] - .1) * .93, p[0], p[2] - .5), (sx * (q[1] - .1) * .93, q[0], q[2] - .5), (sx * (q[1] - .06), q[0], q[2]), (sx * (p[1] - .06), p[0], p[2])]), 'hullwood', (0, .4), rise=9) for p, q in zip(S[1:-1], S[2:-1]) for sx in (-1, 1)]
+    if not lod: [s.beam((sx * p[1], p[0], p[2] + .03), (sx * q[1], q[0], q[2] + .03), .11, 'timber', False) for p, q in zip(S, S[1:]) for sx in (-1, 1)]
+    [s.strip(([(sx * (q[1] - .1) * .93, q[0], q[2] - .5), (sx * (p[1] - .1) * .93, p[0], p[2] - .5), (sx * (p[1] - .06), p[0], p[2]), (sx * (q[1] - .06), q[0], q[2])] if sx > 0 else [(sx * (p[1] - .1) * .93, p[0], p[2] - .5), (sx * (q[1] - .1) * .93, q[0], q[2] - .5), (sx * (q[1] - .06), q[0], q[2]), (sx * (p[1] - .06), p[0], p[2])]), 'hullwood', (0, .4), rise=9) for p, q in ((tuple([v[0], max(v[1], .13), *v[2:]]) for v in pair) for pair in zip(S, S[1:])) for sx in (-1, 1)]
     s.beam((0, 5.45, .7), (0, 5.62, 3.35), .16, 'timber'); s.beam((0, -5.35, .5), (0, -5.5, 3.0), .16, 'timber'); s.sheet_both([(0, -6.0, .5), (0, -5.45, .4), (0, -5.5, 2.3), (0, -5.85, 2.3)], 'plank', .08)
     s.block((-.85, -3.9, 1.5), (.85, -2.1, 3.35), 'whitewood', 'tar'); s.block((-1.0, -4.05, 3.35), (1.0, -1.95, 3.45), 'plank', 'tar', True); F = (.85, -2.1), (-.85, -2.1); s.opening(*F, 'window', -.42, 2.45, .5, .6, sill=False); s.opening(*F, 'window', .42, 2.45, .5, .6, sill=False); [s.opening(*Q, 'window', 0, 2.45, .7, .6, sill=False) for Q in (((.85, -3.9), (.85, -2.1)), ((-.85, -2.1), (-.85, -3.9)))]; s.opening((-.85, -3.9), (.85, -3.9), 'door', 0, 1.6, .6, 1.5)
     s.bar((0, 1.2, 1.5), (0, 1.2, 8.6), .20, 'plank', 7 if not lod else 4, True, taper=.6); s.bar((0, 1.05, 3.6), (0, -3.6, 4.2), .13, 'plank', 6 if not lod else 3, True); s.bar((0, .9, 3.8), (0, -3.3, 4.38), .27, 'canvas', 7 if not lod else 4, True, taper=.8)
@@ -787,7 +791,7 @@ def log_pile(kit, lod):
 
 def lumber_stack(kit, lod):
     """Sawn boards in stickered packs, two abreast, on stone-pad bearers that come with the first pack; a tilted cover tops the full stack."""
-    kit.use(['rubble'], (), ['boardside', 'boardend', 'plank'])
+    kit.use(['deck'], (), ['boardside', 'boardend'])
     for k in range(4):
         p = layer(kit, k, (0, 0, -.2)); z = .30 + k * .54
         if k == 0: [p.beam((x, -1.45, .1), (x, 1.45, .1), .32, 'timber', True, .4) for x in (-2.2, 0, 2.2)]; [p.block((x - .24, y - .2, -.9), (x + .24, y + .2, -.06), 'stonecap') for x in (-2.2, 0, 2.2) for y in (-1.1, 1.1)] if not lod else None
@@ -796,7 +800,10 @@ def lumber_stack(kit, lod):
                 q, h, o = z + j * .27, (.5 if lod else .22), .06 * ((j + k) % 2); a, c, d, e = -2.95 + o, 2.95 + o * .5, y - .62, y + .62
                 for m, n in (((a, d), (c, d)), ((c, d), (c, e)), ((c, e), (a, e)), ((a, e), (a, d))): p.quad([(*m, q), (*n, q), (*n, q + h), (*m, q + h)], 'boardend' if m[0] == n[0] else 'boardside')
                 p.quad([(a, d, q + h), (c, d, q + h), (c, e, q + h), (a, e, q + h)], 'boardside'); [p.beam((x, d - .05, q + h + .025), (x, e + .05, q + h + .025), .05, 'timber', False) for x in (-2.2, 2.2)] if not lod and j else None
-        if k == 3: p.sheet_both([(-3.15, -1.5, z + .56), (3.15, -1.5, z + .56), (3.15, 1.5, z + .80), (-3.15, 1.5, z + .80)], 'plank', .06); [p.beam((x, .1, z + .60), (x, 1.4, z + .60), .16, 'timber') for x in (-2.4, 0, 2.4)] if not lod else None
+        if k == 3:                                                     # weather boards nailed to three bearers, higher at the back
+            top = z + .27 + (.5 if lod else .22); [p.beam((-3.0, y, top + h / 2), (3.0, y, top + h / 2), .14, 'timber', True, h) for y, h in ((-1.15, .06), (0, .16), (1.15, .26))] if not lod else None
+            low, high = (top + .05, top + .31) if not lod else (top - .03, top + .02); T = [(-3.2, -1.55, low), (3.2, -1.55, low), (3.2, 1.55, high), (-3.2, 1.55, high)]; up = Vector((0, 0, .07)); U = [Vector(v) + up for v in T]; p.strip(U, 'deck', (0, .8)); p.strip([T[1], T[0], T[3], T[2]], 'deck', (0, .8))
+            for i in range(4): j = (i + 1) % 4; p.strip([T[i], T[j], U[j], U[i]], 'timber', (0, .8 if i % 2 == 0 else .4))
 
 
 def stockpile_bulk(kit, lod):
@@ -806,17 +813,20 @@ def stockpile_bulk(kit, lod):
         a, c = Vector(a), Vector(c); d = (c - a).normalized(); s = Vector((-d.y, d.x, 0)); L = (c - a).length
         b.block((min(a.x, c.x) - .09, min(a.y, c.y) - .09, -1.2), (max(a.x, c.x) + .09, max(a.y, c.y) + .09, 1.55), 'deck', 'timber'); [b.beam(a + d * L * i / n + s * .2 + Vector((0, 0, -1.4)), a + d * L * i / n + s * .2 + Vector((0, 0, 1.85)), .24, 'timber') for i in range(n + 1)] if not lod else None
     side((-5.8, 3.8, 0), (5.8, 3.8, 0), 5); side((-5.8, -2.0, 0), (-5.8, 3.8, 0), 3); side((5.8, 3.8, 0), (5.8, -2.0, 0), 3)
-    for k, (x, y, rx, ry, h) in enumerate(((-2.6, .9, 3.0, 2.7, 1.9), (2.7, 1.0, 2.9, 2.6, 2.1), (0, .7, 3.2, 2.8, 2.9), (.2, -1.2, 3.4, 2.4, 1.8))): layer(kit, k, (x, y, -.6)).heap((x, y, -.6), rx, ry, h + .6, 'loose', 12 if not lod else 7, k + 1, 2 if not lod else 1)
+    for k, (x, y, rx, ry, h) in enumerate(((-3.0, .9, 2.9, 2.8, 1.8), (3.0, .9, 2.9, 2.8, 1.9), (0, .8, 3.7, 3.0, 2.5), (.1, -.9, 4.6, 2.5, 1.7))): layer(kit, k, (x, y, -.6)).heap((x, y, -.6), rx, ry, h + .6, 'loose', 12 if not lod else 7, k + 1, 2 if not lod else 1)
 
 
 def sheaves(kit, lod):
-    """Shocks of corn: six bound sheaves leaning together with a cap sheaf."""
-    kit.use(['rubble'], (), ['straw', 'rope']); rng = np.random.default_rng(8); spots = [(x, y) for x in (-2.2, 0, 2.2) for y in (-2.2, 0, 2.2)]
+    """Shocks of corn: sheaves set up in two leaning rows, bound at the waist, ears up."""
+    kit.use(['rubble'], (), ['sheaf']); rng = np.random.default_rng(8); spots = [(x, y) for x in (-2.0, 1.6) for y in (-2.3, 0, 2.3)]; order = (0, 3, 4, 1, 2, 5)
     for k in range(3):
         p = layer(kit, k, (0, 0, -.2), (.03, .36, .7))
-        for x, y in spots[k::3]:
-            c = Vector((x + rng.uniform(-.3, .3), y + rng.uniform(-.3, .3), 0)); n = 3 if not lod else 1
-            for i in range(n): t = math.tau * i / n + rng.uniform(0, 1); d = Vector((math.cos(t), math.sin(t), 0)); a = c + d * (.44 if not lod else 0) - Vector((0, 0, .3)); m = c + d * .16 + Vector((0, 0, .95)); e = c + d * .02 + Vector((0, 0, 1.45)); w = .50 if not lod else 1.2; p.bar(a, m, w, 'straw', 4, taper=.46); p.bar(m, e, w * .46, 'straw', 4, not lod, taper=1.9)
+        for index in order[k * 2:k * 2 + 2]:
+            x, y = spots[index]; c = Vector((x + rng.uniform(-.25, .25), y + rng.uniform(-.2, .2), 0)); yaw = rng.uniform(-.35, .35); u, v = Vector((math.cos(yaw), math.sin(yaw), 0)), Vector((-math.sin(yaw), math.cos(yaw), 0))
+            for i in range(2 if not lod else 1):
+                for s in (-1, 1) if not lod else (0,):
+                    o = c + u * ((i - .5) * .52 if not lod else 0); foot = o + v * s * (.52 + rng.uniform(-.05, .05)) - Vector((0, 0, .32)); waist = o + v * s * .20 + Vector((0, 0, .82)); ears = o + v * s * .04 + u * rng.uniform(-.08, .08) + Vector((0, 0, 1.38 + rng.uniform(-.08, .08))); w = .60 if not lod else 1.5; sp = rng.uniform(0, .7)
+                    p.bar(foot, waist, w, 'sheaf', 5 if not lod else 4, taper=.52, spin=sp if not lod else 0); p.bar(waist, ears, w * .52, 'sheaf', 5 if not lod else 4, True, taper=1.55, spin=sp if not lod else 0)
 
 
 def fish_crates(kit, lod):
@@ -833,14 +843,16 @@ def fish_crates(kit, lod):
 def forestry_stumps(kit, lod):
     """Felled patch: stumps with root flare, brash heaps, a split butt log."""
     b = kit.use(['rubble'], (), ['bark', 'logend', 'bank']); rng = np.random.default_rng(6); spots = []
+    logs, brash = ((-1.4, 1.6, .3), (1.8, -2.4, 1.1)), ((-2.2, -2.9), (3.1, 1.2), (-.6, 3.6))
+    clear = lambda x, y: all(abs((x - a) * -math.sin(t) + (y - c) * math.cos(t)) > .85 or abs((x - a) * math.cos(t) + (y - c) * math.sin(t)) > 2.7 for a, c, t in logs) and all(math.hypot(x - a, y - c) > 1.25 for a, c in brash)
     while len(spots) < 12:
         x, y = rng.uniform(-4.6, 4.6, 2)
-        if all(math.hypot(x - p[0], y - p[1]) > 1.9 for p in spots): spots.append((x, y))
-    for x, y in spots if not lod else spots[:7]: r, h = rng.uniform(.34, .56), rng.uniform(.32, .6); b.bar((x, y, -.7), (x, y, .12), r * 1.9, 'bark', 7 if not lod else 4, taper=.66); b.bar((x, y, .12), (x, y, h), r * 1.25, 'bark', 7 if not lod else 4, not lod, 'logend', taper=.94); b.quad([(x + math.cos(math.tau * i / 5) * r * .58, y + math.sin(math.tau * i / 5) * r * .58, h + .005) for i in range(5)], 'logend') if lod else None
+        if all(math.hypot(x - p[0], y - p[1]) > 1.6 for p in spots) and clear(x, y): spots.append((x, y))
+    for x, y in spots if not lod else spots[:7]: r, h = rng.uniform(.34, .56), rng.uniform(.32, .6); b.bar((x, y, -.7), (x, y, .12), r * 1.9, 'bark', 7 if not lod else 4, taper=.66); b.bar((x, y, .12), (x, y, h), r * 1.25, 'bark', 7 if not lod else 4, True, 'logend', taper=.94)
     for k in range(3 if not lod else 0):
-        cx, cy = ((-2.2, -2.9), (3.1, 1.2), (-.6, 3.6))[k]
+        cx, cy = brash[k]
         for _ in range(9): t = rng.uniform(0, math.pi); d = Vector((math.cos(t), math.sin(t), rng.uniform(-.1, .25))) * rng.uniform(.5, .95); c = Vector((cx + rng.uniform(-.5, .5), cy + rng.uniform(-.5, .5), rng.uniform(.05, .45))); b.bar(c - d, c + d, .10, 'bark' if rng.random() < .4 else 'bank', 3)
-    for x, y, t in ((-1.4, 1.6, .3), (1.8, -2.4, 1.1)): d = Vector((math.cos(t), math.sin(t), 0)) * 2.0; b.log(Vector((x, y, .2)) - d, Vector((x, y, .2)) + d, .46) if not lod or x < 0 else None
+    for x, y, t in logs: d = Vector((math.cos(t), math.sin(t), 0)) * 2.0; b.log(Vector((x, y, .2)) - d, Vector((x, y, .2)) + d, .46) if not lod or x < 0 else None
 
 
 def yard_ramp(kit, lod):
@@ -863,10 +875,10 @@ def yard_crane(kit, lod):
 def buffer_stop(kit, lod):
     """Timber buffer beam on raked posts behind the rail ends, ballast against its feet."""
     b = kit.use(['rubble'], (), ['red_paint', 'iron', 'steel', 'gravel']); b.track((0, -1.6), (0, 1.0), 0, 1.435)
-    for x in (-.72, .72): b.beam((x, .2, -.7), (x, .2, 1.36), .28); b.beam((x, 2.05, -.75), (x, .3, 1.1), .24); b.beam((x, .2, .1), (x, 1.75, .1), .2, 'timber', False)
+    for x in (-.72, .72): b.beam((x, .2, -.7), (x, .2, 1.36), .28); b.beam((x, 2.05, -.75), (x, .3, 1.1), .24); b.beam((x, .2, .1), (x, 2.3, .1), .2, 'timber')
     b.block((-1.35, -.16, .84), (1.35, .06, 1.28), 'red_paint', bottom=True)
     for x in (-.875, .875): b.bar((x, -.16, 1.06), (x, -.44, 1.06), .2, 'iron', 7 if not lod else 4); b.bar((x, -.44, 1.06), (x, -.50, 1.06), .40, 'iron', 10 if not lod else 5, True)
-    b.quad([(-.16, -.17, .86), (.16, -.17, .86), (.16, -.17, 1.26), (-.16, -.17, 1.26)], 'trim'); b.heap((0, 1.5, -.5), 1.4, .8, .75, 'gravel', 8 if not lod else 5, 2, 1)
+    b.quad([(-.16, -.17, .86), (.16, -.17, .86), (.16, -.17, 1.26), (-.16, -.17, 1.26)], 'trim'); b.heap((0, 1.75, -.5), 1.5, 1.0, .85, 'gravel', 9 if not lod else 5, 2, 1)
 
 
 def ladder(b, x, y0, z0, y1, z1, n, w=.36, tex='iron'):
@@ -900,10 +912,22 @@ def switch_stand(kit, lod):
 
 
 def mill_race(kit, lod):
-    """Feeder for the water mill, 12 m long: intake weir with grating in the stream, then a braced flume that carries water downhill to the leat."""
-    b = kit.use(['rubble', 'turf'], (), ['plank', 'iron', 'stonecap']); hi, lo = 3.6, 2.72; y0, y1 = -8.0, 4.0; w = .8
-    d = Vector((0, y1 - y0, hi - lo)); [b.beam((s * (w + .06), y0, lo + .10), (s * (w + .06), y1, hi + .10), .12, 'timber', True, .62) for s in (-1, 1)]; b.strip([(-w, y1, hi - .2), (w, y1, hi - .2), (w, y0, lo - .2), (-w, y0, lo - .2)], 'timber', (0, .2)) ; race = kit.part('scroll_flume', (0, -2, 3), (0, -1, -.07), .2); race.water([(w, y1, hi + .12), (-w, y1, hi + .12), (-w, y0, lo + .12), (w, y0, lo + .12)], 12)
+    """Feeder for the water mill: a culvert from the stream uphill pours into a small dammed pond, and a braced flume carries the
+    water 12 m downhill to the leat. Earth banks close the pond, so it reads as a dam even where the slope behind is slight."""
+    b = kit.use(['rubble', 'turf'], (), ['plank', 'iron', 'stonecap', 'bank']); hi, lo = 3.6, 2.72; y0, y1, y2, P, w = -8.0, 4.0, 8.4, 3.0, .8
+    [b.beam((s * (w + .06), y0, lo + .10), (s * (w + .06), y1, hi + .10), .12, 'timber', True, .62) for s in (-1, 1)]; b.strip([(-w, y0, lo - .17), (w, y0, lo - .17), (w, y1, hi - .17), (-w, y1, hi - .17)], 'timber', (0, .2)); b.strip([(-w, y1, hi - .2), (w, y1, hi - .2), (w, y0, lo - .2), (-w, y0, lo - .2)], 'timber', (0, .2)); race = kit.part('scroll_flume', (0, -2, 3), (0, -1, -.07), .2); race.water([(w, y1 + .5, hi + .13), (-w, y1 + .5, hi + .13), (-w, y0, lo + .12), (w, y0, lo + .12)], 12)
     for k in range(4 if not lod else 2):
-        y = y0 + .8 + k * (3.4 if not lod else 9); z = lo + (hi - lo) * (y - y0) / (y1 - y0) - .22; [b.beam((s * 1.5, y, -SKIRT), (s * .85, y, z), .24, 'timber', False) for s in (-1, 1)]; b.beam((-1.15, y, z), (1.15, y, z), .24, 'timber'); b.beam((-1.35, y, .5), (.95, y, z - .3), .14, 'timber', False) if not lod else None; b.beam((1.35, y, .5), (-.95, y, z - .3), .14, 'timber', False) if not lod else None; b.beam((-1.05, y, z + .72), (1.05, y, z + .72), .1, 'timber', False)
-    b.block((-4.6, y1, -SKIRT), (-w, y1 + 1.0, hi + .5), 'rubble', 'stonecap'); b.block((w, y1, -SKIRT), (4.6, y1 + 1.0, hi + .5), 'rubble', 'stonecap'); b.block((-w, y1, -SKIRT), (w, y1 + 1.0, hi - .1), 'rubble', 'plank'); [b.beam((-w + .15 + i * .26, y1 + 1.05, hi - .3), (-w + .15 + i * .26, y1 + .7, hi + .9), .05, 'iron', False) for i in range(6)] if not lod else None
-    pond = kit.part('scroll_flume_2', (0, 7, hi), (0, -1, 0), .05); pond.water([(4.6, y1 + 5.0, hi + .12), (-4.6, y1 + 5.0, hi + .12), (-4.6, y1 + 1.0, hi + .12), (4.6, y1 + 1.0, hi + .12)], 4); b.block((-4.6, y1 + 1.0, -SKIRT), (4.6, y1 + 5.0, hi - .12), 'rubble'); b.block((-5.3, y1, -SKIRT), (-4.6, y1 + 5.0, hi + .5), 'rubble', 'stonecap'); b.block((4.6, y1, -SKIRT), (5.3, y1 + 5.0, hi + .5), 'rubble', 'stonecap'); kit.empty('stream_out', (0, y0, lo)); kit.empty('stream_in', (0, y1 + 5.0, hi))
+        y = y0 + .8 + k * (3.4 if not lod else 9); z = lo + (hi - lo) * (y - y0) / (y1 - y0) - .32; [b.beam((s * 1.5, y, -SKIRT), (s * .85, y, z), .24, 'timber', False) for s in (-1, 1)]; b.beam((-1.15, y, z), (1.15, y, z), .24, 'timber'); b.beam((-1.05, y, z + .82), (1.05, y, z + .82), .1, 'timber', bottom=False)
+        if not lod: b.beam((-1.35, y, .5), (.95, y, z - .3), .14, 'timber', False); b.beam((1.35, y, .5), (-.95, y, z - .3), .14, 'timber', False)
+    # dam wall with the grated outlet, side walls, culvert headwall behind
+    for a, c in ((-P - .6, -w), (w, P + .6)): b.block((a, y1, -SKIRT), (c, y1 + .9, hi + .5), 'rubble', 'stonecap')
+    b.block((-w, y1, -SKIRT), (w, y1 + .9, hi - .1), 'rubble', 'plank'); [b.beam((-w + .15 + i * .26, y1 + 1.0, hi - .3), (-w + .15 + i * .26, y1 + .7, hi + .9), .05, 'iron', False) for i in range(6 if not lod else 0)]; b.beam((-w - .1, y1 + .7, hi + .9), (w + .1, y1 + .7, hi + .9), .14, 'timber')
+    for s in (-1, 1): b.block((min(s * P, s * (P + .6)), y1 + .9, -SKIRT), (max(s * P, s * (P + .6)), y2 + .7, hi + .5), 'rubble', 'stonecap'); b.block((min(s * 1.5, s * P), y2, hi - .2), (max(s * 1.5, s * P), y2 + .7, hi + .5), 'rubble', 'stonecap')
+    b.block((-1.5, y2 - .1, hi - .2), (1.5, y2 + .9, hi + 2.0), 'rubble', 'stonecap'); n = 8 if not lod else 4; b.quad([(-.62, y2 - .13, hi + .35), (.62, y2 - .13, hi + .35)] + [(math.cos(math.pi * i / n) * .62, y2 - .13, hi + .95 + math.sin(math.pi * i / n) * .62) for i in range(n + 1)], 'dark'); b.block((-.8, y2 - .3, hi + .2), (.8, y2 - .1, hi + .36), 'stonecap')
+    pond = kit.part('scroll_flume_2', (0, 7, hi), (0, -1, 0), .05); pond.water([(P, y2, hi + .13), (-P, y2, hi + .13), (-P, y1 + .5, hi + .13), (P, y1 + .5, hi + .13)], 4)
+    fall = kit.part('scroll_flume_3', (0, y2, hi + .4), (0, -.4, -1), .4); fall.water([(.5, y2 - .12, hi + .55), (-.5, y2 - .12, hi + .55), (-.52, y2 - .42, hi + .46), (.52, y2 - .42, hi + .46)], 5); fall.water([(.52, y2 - .42, hi + .46), (-.52, y2 - .42, hi + .46), (-.6, y2 - .62, hi + .12), (.6, y2 - .62, hi + .12)], 5)
+    # earth banks at both sides and behind
+    t, g, X, B = hi + .3, -.9, P + .6, y2 + .7; run = 2.6; F = y1 + .6
+    b.strip([(X + run, F, g), (X + run, B + run, g), (X, B, t), (X, F, t)], 'turf', (0, 1)); b.strip([(-X - run, B + run, g), (-X - run, F, g), (-X, F, t), (-X, B, t)], 'turf', (0, 1)); b.strip([(X + run, B + run, g), (-X - run, B + run, g), (-X, B, t), (X, B, t)], 'turf', (0, 1.4))
+    b.quad([(X, F, g), (X + run, F, g), (X, F, t)], 'bank'); b.quad([(-X - run, F, g), (-X, F, g), (-X, F, t)], 'bank')
+    kit.empty('stream_out', (0, y0, lo)); kit.empty('stream_in', (0, B, hi + .5))

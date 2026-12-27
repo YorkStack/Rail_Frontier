@@ -15,10 +15,11 @@ SKIRT = 1.8; REPEAT = 8.0
 # tone: base colour; rise: metres of wall one strip height covers
 SKINS = {'red': ('boards', (.47, .185, .14), 3.6), 'ochre': ('boards', (.66, .52, .31), 3.6), 'white': ('boards', (.80, .78, .72), 3.6), 'grey': ('boards', (.50, .46, .40), 3.6), 'tar': ('boards', (.33, .26, .20), 3.6), 'green': ('boards', (.27, .38, .30), 3.6),
          'lap': ('lap', (.79, .77, .70), 1.5), 'logs': ('logs', (.47, .35, .24), 1.5), 'brick': ('brick', (.56, .31, .23), 1.25), 'brown_brick': ('brick', (.47, .30, .24), 1.25), 'yellow_brick': ('brick', (.66, .54, .34), 1.25), 'ashlar': ('ashlar', (.55, .53, .48), 1.6), 'rubble': ('rubble', (.51, .48, .42), 1.7), 'slatestone': ('rubble', (.43, .41, .37), 1.5),
-         'plaster': ('plaster', (.78, .74, .64), 2.6), 'concrete': ('plaster', (.60, .59, .55), 2.6), 'slate': ('slate', (.34, .36, .39), 1.6), 'redtile': ('tile', (.60, .32, .22), 1.6), 'browntile': ('tile', (.47, .32, .24), 1.6), 'iron_roof': ('ribs', (.50, .51, .50), 3.4), 'rust_iron': ('ribs', (.50, .37, .29), 3.4), 'loose': ('loose', (.56, .54, .50), 1.5), 'turf': ('turf', (.38, .43, .22), 2.2), 'rock': ('rock', (.50, .48, .45), 2.6), 'darkrock': ('rock', (.37, .37, .38), 2.6), 'sheeting': ('boards', (.52, .54, .55), 3.6), 'cobble': ('rubble', (.47, .45, .41), 1.4), 'plate': ('plate', (.42, .40, .39), 1.8), 'deck': ('deck', (.60, .50, .37), 1.6), 'hull': ('plate', (.17, .17, .18), 1.6), 'bottom': ('plate', (.47, .18, .14), 1.6), 'hullwood': ('lap', (.45, .30, .19), 1.0), 'whitewood': ('lap', (.82, .80, .74), 1.0)}
+         'plaster': ('plaster', (.78, .74, .64), 2.6), 'concrete': ('plaster', (.60, .59, .55), 2.6), 'slate': ('slate', (.34, .36, .39), 1.6), 'redtile': ('tile', (.60, .32, .22), 1.6), 'browntile': ('tile', (.47, .32, .24), 1.6), 'iron_roof': ('ribs', (.50, .51, .50), 3.4), 'rust_iron': ('ribs', (.50, .37, .29), 3.4), 'loose': ('loose', (.56, .54, .50), 1.5), 'turf': ('turf', (.34, .37, .21), 2.2), 'rock': ('rock', (.50, .48, .45), 2.6), 'darkrock': ('rock', (.37, .37, .38), 2.6), 'sheeting': ('boards', (.52, .54, .55), 3.6), 'cobble': ('rubble', (.47, .45, .41), 1.4), 'plate': ('plate', (.42, .40, .39), 1.8), 'deck': ('deck', (.60, .50, .37), 1.6), 'hull': ('plate', (.17, .17, .18), 1.6), 'bottom': ('plate', (.47, .18, .14), 1.6), 'hullwood': ('lap', (.45, .30, .19), 1.0), 'whitewood': ('lap', (.82, .80, .74), 1.0), 'earth': ('plaster', (.47, .38, .28), 2.6), 'sand': ('plaster', (.76, .66, .47), 1.2), 'debris': ('loose', (.55, .41, .34), 1.7), 'blocks': ('ashlar', (.63, .62, .59), 1.0), 'cream': ('plaster', (.82, .76, .60), 2.6), 'rose': ('plaster', (.76, .58, .50), 2.6), 'chalk': ('plaster', (.83, .82, .78), 2.6), 'sandlap': ('lap', (.74, .68, .57), 1.5), 'felt': ('plaster', (.42, .43, .44), 2.6), 'newbrick': ('brick', (.62, .37, .27), 1.25), 'buffbrick': ('brick', (.62, .54, .41), 1.25)}
 LINES = {'timber': (.50, .40, .30), 'pine': (.74, .60, .40)}           # beams and sawn wood: grain along U
-CELLS = {'window': 1, 'arched': 1, 'factory': 1, 'door': 1, 'gate': 2, 'shutter': 1}
-PLAIN = {'glass': (.20, .26, .30), 'dark': (.075, .07, .065), 'fire': (1.0, .50, .13), 'iron': (.33, .32, .31), 'steel': (.58, .59, .59), 'trim': (.84, .82, .76), 'rope': (.55, .47, .34), 'coal': (.11, .11, .115), 'ore': (.44, .27, .20), 'gravel': (.55, .52, .47), 'sawdust': (.78, .64, .42), 'lamp': (1.0, .87, .55), 'logend': (.74, .59, .39), 'bark': (.45, .35, .26), 'sack': (.70, .63, .50), 'fish': (.62, .66, .66), 'red_paint': (.60, .19, .14), 'green_paint': (.27, .40, .31), 'straw': (.78, .65, .37), 'clay': (.58, .37, .26), 'foam': (.86, .90, .90), 'brass': (.66, .52, .26), 'canvas': (.74, .69, .57), 'blue_paint': (.30, .40, .50), 'stonecap': (.62, .60, .55), 'net': (.30, .37, .33), 'cement': (.70, .69, .65), 'limestone': (.68, .66, .60), 'char': (.16, .15, .14), 'plank': (.46, .37, .28), 'boardside': (.76, .62, .42), 'boardend': (.72, .57, .38), 'bank': (.37, .39, .21), 'grit': (.50, .49, .46), 'red_lens': (.86, .16, .11), 'green_lens': (.20, .72, .42), 'woodpile': (.70, .55, .37), 'brick_cap': (.55, .32, .25)}
+CELLS = {'window': 1, 'arched': 1, 'factory': 1, 'door': 1, 'gate': 2, 'shutter': 1, 'shop': 2, 'modern': 1, 'glassdoor': 1}
+LIGHTS = {'window': (2, 3, .11, .075, (.86, .84, .78)), 'arched': (2, 4, .11, .07, (.80, .78, .70)), 'factory': (4, 5, .05, .045, (.62, .63, .60)), 'shop': (3, 1, .035, .022, (.34, .35, .35)), 'modern': (2, 1, .09, .06, (.88, .87, .84)), 'glassdoor': (2, 1, .10, .09, (.36, .37, .37))}   # columns, rows, frame, bar, paint
+PLAIN = {'glass': (.20, .26, .30), 'dark': (.075, .07, .065), 'fire': (1.0, .50, .13), 'iron': (.33, .32, .31), 'steel': (.58, .59, .59), 'trim': (.84, .82, .76), 'rope': (.55, .47, .34), 'coal': (.11, .11, .115), 'ore': (.44, .27, .20), 'gravel': (.55, .52, .47), 'sawdust': (.78, .64, .42), 'lamp': (1.0, .87, .55), 'logend': (.74, .59, .39), 'bark': (.45, .35, .26), 'sack': (.70, .63, .50), 'fish': (.62, .66, .66), 'red_paint': (.60, .19, .14), 'green_paint': (.27, .40, .31), 'straw': (.78, .65, .37), 'sheaf': (.80, .66, .37), 'clay': (.58, .37, .26), 'foam': (.86, .90, .90), 'brass': (.66, .52, .26), 'canvas': (.74, .69, .57), 'blue_paint': (.30, .40, .50), 'stonecap': (.62, .60, .55), 'net': (.30, .37, .33), 'cement': (.70, .69, .65), 'limestone': (.68, .66, .60), 'char': (.16, .15, .14), 'plank': (.46, .37, .28), 'boardside': (.76, .62, .42), 'boardend': (.72, .57, .38), 'bank': (.34, .36, .21), 'dung': (.27, .21, .15), 'grit': (.50, .49, .46), 'red_lens': (.86, .16, .11), 'green_lens': (.20, .72, .42), 'woodpile': (.70, .55, .37), 'brick_cap': (.55, .32, .25)}
 
 
 # ---------- painting ----------
@@ -52,8 +53,8 @@ def skin(kind, tone, w, h, rng):
     elif kind == 'rock':
         n = 26; edge = np.sort(rng.random(n)); c = np.searchsorted(edge, (u + .012 * np.sin(v * 7 + 3 * np.sin(u * 31))) % 1) % n; image *= rng.uniform(.80, 1.16, n)[c][..., None]; d = np.min(np.abs(((u + .012 * np.sin(v * 7 + 3 * np.sin(u * 31))) % 1)[..., None] - edge), axis=-1); image[d < .0022] *= .55
         lay = np.abs(((v * 3.3 + .35 * np.sin(u * math.tau * 5 + c)) % 1) - .5); image[lay < .03] *= .62; image *= (1 + cloud(h, w, 16, rng, .10))[..., None]
-    elif kind == 'plaster': image *= (1 + cloud(h, w, 40, rng, .06) + cloud(h, w, 12, rng, .025))[..., None]
-    elif kind == 'turf': image *= (1 + cloud(h, w, 30, rng, .16) + cloud(h, w, 5, rng, .16))[..., None]; image[rng.random((h, w)) < .06] *= (1.35, 1.2, .9)
+    elif kind == 'plaster': image *= (1 + cloud(h, w, 40, rng, .030) + cloud(h, w, 12, rng, .018))[..., None]
+    elif kind == 'turf': image *= (1 + cloud(h, w, 30, rng, .10) + cloud(h, w, 5, rng, .09))[..., None]; image[rng.random((h, w)) < .05] *= (1.18, 1.1, .92)
     elif kind == 'plate': n, m = 2, 10; r = np.minimum((v * n).astype(int), n - 1); s = u * m + r * .5; f = v * n % 1; image *= rng.uniform(.92, 1.08, (n, m))[r, s.astype(int) % m][..., None]; image[(f < .06) | (s % 1 < .02)] *= .62; rivet = (np.abs(f - .12) < .035) & ((u * m * 14) % 1 < .4); image[rivet] *= 1.35
     return np.clip(image * noise(h, w, rng), 0, 1)
 
@@ -65,8 +66,8 @@ def grain(tone, w, h, rng):
 def cell(name, w, h, rng):
     """One opening, painted with frame, glazing bars and shaded glass."""
     y, x = np.mgrid[0:h, 0:w]; u, v = x / w, 1 - y / h
-    if name in ('window', 'arched', 'factory'):
-        cols, rows, frame, bar, paint = {'window': (2, 3, .11, .075, (.86, .84, .78)), 'arched': (2, 4, .11, .07, (.80, .78, .70)), 'factory': (4, 5, .05, .045, (.62, .63, .60))}[name]; glass = np.ones((h, w, 3)) * np.array((.17, .22, .26)); glass *= (.78 + .75 * v)[..., None]; pane = rng.uniform(.82, 1.22, (rows, cols)); inside = (u > frame) & (u < 1 - frame) & (v > frame * .7) & (v < 1 - frame * .7)
+    if name in LIGHTS:
+        cols, rows, frame, bar, paint = LIGHTS[name]; glass = np.ones((h, w, 3)) * np.array((.17, .22, .26)); glass *= (.78 + .75 * v)[..., None]; pane = rng.uniform(.82, 1.22, (rows, cols)); inside = (u > frame) & (u < 1 - frame) & (v > frame * .7) & (v < 1 - frame * .7)
         a = np.clip((u - frame) / (1 - 2 * frame), 0, .999); b = np.clip((v - frame * .7) / (1 - 1.4 * frame), 0, .999); glass *= pane[(b * rows).astype(int), (a * cols).astype(int)][..., None]; glass[(a - b * .55) % .9 < .07] *= 1.35
         near = lambda q, n: np.abs(q * n - np.round(q * n)) / n; bars = (near(a, cols) < bar / 2) | (near(b, rows) < bar / 2 * w / h); image = np.where((inside & ~bars)[..., None], glass, np.array(paint)); edge = inside & ((a < .03) | (b > .975)); image[edge] *= .6; return np.clip(image, 0, 1)
     tone = {'door': (.33, .25, .18), 'gate': (.30, .38, .32), 'shutter': (.28, .37, .31)}[name]; n = 6 if name != 'gate' else 12; b = (u * n).astype(int).clip(0, n - 1); image = np.ones((h, w, 3)) * np.array(tone); image *= rng.uniform(.88, 1.12, n)[b][..., None]; image[u * n % 1 < .10] *= .6
@@ -103,11 +104,12 @@ class Sheet:
             if name in CELLS: part = cell(name, w, h, rng)
             else:
                 part = np.ones((h, w, 3)) * np.array(PLAIN[name])
-                if name in ('coal', 'ore', 'gravel', 'limestone', 'clay', 'char', 'straw', 'sawdust', 'net'): lump = np.kron(rng.uniform(.70, 1.24, (h // 6 + 1, w // 6 + 1)), np.ones((6, 6)))[:h, :w]; part *= (lump if name not in ('sawdust', 'straw') else .75 + .25 * lump)[..., None]
+                if name in ('coal', 'ore', 'gravel', 'limestone', 'clay', 'char', 'dung', 'straw', 'sawdust', 'net'): lump = np.kron(rng.uniform(.70, 1.24, (h // 6 + 1, w // 6 + 1)), np.ones((6, 6)))[:h, :w]; part *= (lump if name not in ('sawdust', 'straw') else .75 + .25 * lump)[..., None]
                 elif name == 'woodpile':
                     part[:] = (.20, .15, .11); yy, xx = np.mgrid[0:h, 0:w]
                     for r in range(4):
                         for c in range(7): d = np.hypot((xx / w * 6 - c - .5 * (r % 2)) , (yy / h * 4 - r - .5)); part[d < .46] = np.array(PLAIN[name]) * rng.uniform(.8, 1.15)
+                elif name == 'sheaf': stalk = rng.uniform(.72, 1.18, w); v = (np.arange(h) + .5) / h; part *= (stalk[None, :] * (1 - .30 * ((v < .10) | (v > .90)))[:, None])[..., None]
                 elif name == 'logend': yy, xx = np.mgrid[0:h, 0:w]; r = np.hypot((xx - w / 2) / w, (yy - h / 2) / h); part *= (.9 + .12 * np.sin(r * 60))[..., None]
                 elif name in ('plank', 'boardside', 'boardend'): v = (np.arange(h) + .5) / h; lines = 4 if name != 'boardend' else 3; part *= np.where(v * lines % 1 < .16, .55, 1)[:, None, None]; part *= (np.where((np.arange(w) + .5) / w * 5 % 1 < .12, .6, 1)[None, :, None] if name == 'boardend' else 1)
                 elif name == 'fire': part *= np.kron(rng.uniform(.75, 1.25, (h // 8 + 1, w // 8 + 1)), np.ones((8, 8)))[:h, :w][..., None]
@@ -132,6 +134,21 @@ class Arch(Part):
     @property
     def lod(self): return self.kit.lod
 
+    def add(self, corners, uvs, moves=None):
+        """With kit.clip a face is cut wherever U passes a whole number: town sites copy the sheet into an atlas, which cannot repeat."""
+        us = [u for u, _v in uvs]; first = math.floor(min(us) + 1e-6); last = math.ceil(max(us) - 1e-6)
+        if not self.kit.clip or (first == 0 and last <= 1): return super().add(corners, uvs, moves)
+        for k in range(first, max(last, first + 1)):
+            poly = [(Vector(c), u, v) for c, (u, v) in zip(corners, uvs)]
+            for edge, sign in ((k, 1), (k + 1, -1)):
+                out = []
+                for p, q in zip(poly, poly[1:] + poly[:1]):
+                    a, b = (p[1] - edge) * sign, (q[1] - edge) * sign
+                    if a >= -1e-7: out.append(p)
+                    if (a > 1e-7 and b < -1e-7) or (a < -1e-7 and b > 1e-7): t = a / (a - b); out.append((p[0].lerp(q[0], t), p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t))
+                poly = out
+            if len(poly) > 2: super().add([p[0] for p in poly], [(min(1, max(0, p[1] - k)), p[2]) for p in poly])
+
     def strip(self, corners, tex, u=(0, 1), rise=None, moves=None):
         """Quad a, b, c, d with U along ab in metres; split upwards so each strip height covers its natural rise."""
         a, b, c, d = (Vector(p) for p in corners); low, high = self.kit.sheet.row(tex); metres = (d - a).length; rise = rise or (SKINS[tex][2] if tex in SKINS else metres); n = max(1, round(metres / rise)) if not self.lod else max(1, round(metres / rise / 2)); full = metres / rise / n; full = min(1, full) if n == 1 else 1
@@ -150,12 +167,12 @@ class Arch(Part):
             if k == n - 1: self.add([p, q, c], [(at(f, 0), low), (at(f, 1), low), (foot / REPEAT, top)])
             else: self.add([p, q, r, s], [(at(f, 0), low), (at(f, 1), low), (at(g, 1), top), (at(g, 0), top)])
 
-    def beam(self, a, b, w, tex='timber', caps=True, h=None, cap=None):
+    def beam(self, a, b, w, tex='timber', caps=True, h=None, cap=None, bottom=True):
         """Square timber with the grain along it. w across, h high."""
         a, b = Vector(a), Vector(b); d = b - a; L = d.length; axis = d.normalized(); up = Vector((0, 0, 1)) if abs(axis.z) < .95 else Vector((0, 1, 0)); s = axis.cross(up).normalized(); t = s.cross(axis); h = h or w; s, t = s * w / 2, t * h / 2; off = [-s - t, s - t, s + t, -s + t]; low, high = self.kit.region(tex)[1::2] if tex in ('timber', 'pine') or tex in self.kit.sheet.skins else (None, None)
         for i in range(4):
             j = (i + 1) % 4; q = [a + off[i], b + off[i], b + off[j], a + off[j]]
-            if self.lod and i == 0 and abs(axis.z) < .5: continue
+            if (self.lod or not bottom) and i == 0 and abs(axis.z) < .5: continue
             if low is None: self.quad(q, tex)
             else: self.add(q, [(0, low), (L / REPEAT, low), (L / REPEAT, high), (0, high)])
         if caps and not self.lod: self.quad([b + o for o in reversed(off)], cap or tex_cap(self.kit, tex)); self.quad([a + o for o in off], cap or tex_cap(self.kit, tex))
@@ -187,6 +204,10 @@ class Arch(Part):
         """Window or door in the wall a -> b, u metres from its middle, z above the floor."""
         a, b = Vector((*a, 0)), Vector((*b, 0)); d = (b - a).normalized(); n = Vector((d.y, -d.x, 0)); c = (a + b) / 2 + d * u; at = lambda s, q, o: tuple(c + d * s + n * o + Vector((0, 0, q))); s = w / 2; back = .015 if not self.lod else .03
         self.quad([at(-s, z, back), at(s, z, back), at(s, z + h, back), at(-s, z + h, back)], kind)
+        if self.kit.panes is not None and kind in LIGHTS:              # separate glazing that glows at night
+            cols, rows, edge, bar = LIGHTS[kind][:4]; cols, rows = (cols, rows) if not self.lod else (1, 1); g = back + .02; inset = bar * w / 2 if not self.lod else 0; e0, e1 = edge * w, edge * .7 * h
+            for i in range(cols):
+                for j in range(rows): l, r = -s + e0 + (w - 2 * e0) * i / cols + inset, -s + e0 + (w - 2 * e0) * (i + 1) / cols - inset; o, p = z + e1 + (h - 2 * e1) * j / rows + inset, z + e1 + (h - 2 * e1) * (j + 1) / rows - inset; self.kit.panes.append([at(l, o, g), at(r, o, g), at(r, p, g), at(l, p, g)])
         if self.lod or not frame: return
         t = .13 if w < 2 else .18
         def rail(s0, s1, q0, q1, o):
@@ -194,7 +215,7 @@ class Arch(Part):
             if s1 - s0 > q1 - q0: self.quad([at(s1, q0, o), at(s1, q0, 0), at(s1, q1, 0), at(s1, q1, o)], frame); self.quad([at(s0, q0, 0), at(s0, q0, o), at(s0, q1, o), at(s0, q1, 0)], frame); self.quad([at(s0, q1, o), at(s1, q1, o), at(s1, q1, 0), at(s0, q1, 0)], frame); self.quad([at(s0, q0, 0), at(s1, q0, 0), at(s1, q0, o), at(s0, q0, o)], frame)
             else: self.quad([at(s1, q0, o), at(s1, q0, 0), at(s1, q1, 0), at(s1, q1, o)], frame); self.quad([at(s0, q0, 0), at(s0, q0, o), at(s0, q1, o), at(s0, q1, 0)], frame)
         rail(-s - t, -s, z, z + h, depth); rail(s, s + t, z, z + h, depth); rail(-s - t, s + t, z + h, z + h + t * 1.2, depth + .02)
-        if sill and kind in ('window', 'arched', 'factory', 'shutter'): rail(-s - t - .05, s + t + .05, z - .12, z, depth + .10)
+        if sill and kind in ('window', 'arched', 'factory', 'shutter', 'modern'): rail(-s - t - .05, s + t + .05, z - .12, z, depth + .10)
 
     def roof(self, low, high, ridge, tex, along='x', eave=.55, gable=.45, thick=.16, edge='trim', hip=0, soffit='timber'):
         """Gable roof with real thickness over the box low..high (z = wall head). Rests on the walls."""
@@ -268,11 +289,13 @@ class Arch(Part):
     def heap(self, centre, rx, ry, height, tex, sides=10, seed=1, rings=2):
         if tex not in self.kit.sheet.skins: return super().heap(centre, rx, ry, height, tex, sides, seed, rings)
         rng = np.random.default_rng(seed); c = Vector(centre); jag = rng.uniform(.88, 1.1, sides); ring = []
-        for k in range(rings + 1): f = 1 - k / (rings + .35); ring.append([c + Vector((math.cos(math.tau * i / sides) * rx * f * jag[i], math.sin(math.tau * i / sides) * ry * f * jag[i], height * (1 - f) ** .85 * (rng.uniform(.95, 1.05) if k else 0))) for i in range(sides)])
-        step = math.tau * (rx + ry) / 2 / sides / REPEAT
+        for k in range(rings + 1): f = 1 - k / (rings + .35); ring.append([c + Vector((math.cos(math.tau * i / sides) * rx * f * jag[i], math.sin(math.tau * i / sides) * ry * f * jag[i], height * 1.04 * (1 - f) ** .92 * (rng.uniform(.95, 1.05) if k else 0))) for i in range(sides)])
+        step = math.tau * (rx + ry) / 2 / sides / REPEAT; row = self.kit.sheet.row(tex); rise = SKINS[tex][2] * 1.6
         for low, high in zip(ring, ring[1:]):
-            for i in range(sides): j = (i + 1) % sides; self.strip([low[i], low[j], high[j], high[i]], tex, (i * step, (i + 1) * step))
-        top = c + Vector((0, 0, height)); a, b = self.kit.sheet.row(tex); [self.add([ring[-1][i], ring[-1][(i + 1) % sides], top], [(i * step, a), ((i + 1) * step, a), ((i + .5) * step, (a + b) / 2)]) for i in range(sides)]
+            for i in range(sides):                                    # U narrows with the ring, so grains keep their size up to the crown
+                j = (i + 1) % sides; wide, slim = (low[j] - low[i]).length / REPEAT / 2, (high[j] - high[i]).length / REPEAT / 2; m = (i + .5) * step; v = row[0] + (row[1] - row[0]) * min(1, (high[i] - low[i]).length / rise); self.add([low[i], low[j], high[j], high[i]], [(m - wide, row[0]), (m + wide, row[0]), (m + slim, v), (m - slim, v)])
+        top = c + Vector((0, 0, max(p.z for p in ring[-1]) - c.z + height * .035))
+        for i in range(sides): p, q = ring[-1][i], ring[-1][(i + 1) % sides]; wide = (q - p).length / REPEAT / 2; m = (i + .5) * step; self.add([p, q, top], [(m - wide, row[0]), (m + wide, row[0]), (m, row[0] + (row[1] - row[0]) * min(1, (top - p).length / rise))])
 
     def log(self, a, b, w): self.bar(a, b, w, 'bark', 7 if not self.lod else 4, True, 'logend', taper=.9)
 
@@ -293,7 +316,7 @@ class Arch(Part):
         for q in (-1, 1): self.bar(a + s * q + up, b + s * q + up, .09, 'steel', 4 if not self.lod else 3, not self.lod)
         if self.lod: return
         n = max(2, round((b - a).length / 1.0))
-        for i in range(n + 1): c = a.lerp(b, i / n) + Vector((0, 0, .02)); self.beam(c - s * 1.7, c + s * 1.7, .18, 'timber', caps=False, h=.2 if not deck else .12)
+        for i in range(n + 1): c = a.lerp(b, i / n) + Vector((0, 0, .02)); self.beam(c - s * 1.7, c + s * 1.7, .18, 'timber', bottom=False, h=.2 if not deck else .12)
 
     def water(self, corners, metres, moves=None):
         """Water surface; corners a, b, c, d with the flow from ab towards dc... U runs a -> d."""
@@ -304,7 +327,7 @@ def tex_cap(kit, tex): return ('logend' if 'logend' in kit.sheet.slots else 'tim
 
 
 class ArchKit(Kit):
-    def __init__(self, lod): super().__init__(); self.lod = lod; self.sheet = None; self.base = Arch(self, STILL)
+    def __init__(self, lod, glass=False, clip=False): super().__init__(); self.lod = lod; self.sheet = None; self.panes = [] if glass else None; self.clip = clip; self.base = Arch(self, STILL)
 
     def use(self, skins, cells=(), plain=(), facade=0):
         need = ['stonecap', 'dark', 'trim']; self.sheet = Sheet(skins, cells, list(dict.fromkeys([*plain, *need])), facade); return self.base

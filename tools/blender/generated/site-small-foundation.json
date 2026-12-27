@@ -1,18 +1,11 @@
 {
- "source": "site-small-foundation",
- "job": "9247d4a3-ee6d-40e3-b2d6-b43e92494b89",
- "model": "tripo_3d",
- "prompt": "A small house building plot at the start of construction, 1900s: low rectangular brick and stone foundation walls knee high with the room layout visible, open earth trench around them, flat bare brown earth base in a rectangle, corner stakes with string, small pile of bricks, small stack of timber planks, heap of sand, realistic, neutral even lighting, clean game asset, isolated diorama",
- "negative_prompt": "text, sign, people, vehicles, finished house, roof, grass, trees",
+ "authored": true,
  "outputs": [
   {
    "region": "norway",
    "folder": "site",
    "id": "site-small-foundation",
    "kind": "building",
-   "smooth": 30,
-   "lod0": 2000,
-   "lod1": 390,
    "texture": [
     256,
     128
@@ -25,26 +18,6 @@
     220000,
     40000
    ],
-   "rotate": [
-    0,
-    0,
-    0
-   ],
-   "size": [
-    9.6,
-    12.2,
-    1.5
-   ],
-   "mesh": "RF_Site_Body",
-   "material": "RF_Site_small_foundation",
-   "gamma": 0.8,
-   "saturation": 1.15,
-   "colours": 256,
-   "rebake": {
-    "voxel": 0.1,
-    "reach": 0.3,
-    "crumbs": 0.03
-   },
    "nodes": {
     "ground_origin": [
      0,
@@ -84,7 +57,12 @@
     14,
     15
    ],
-   "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb"
+   "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
+   "recipe": "foundation",
+   "options": {
+    "size": "small"
+   },
+   "clip": true
   }
  ]
 }

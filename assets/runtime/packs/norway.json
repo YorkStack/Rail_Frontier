@@ -1476,12 +1476,12 @@
       "lods": [
         {
           "path": "/models/site/site-large-frame_lod0.glb",
-          "maxTriangles": 2000,
+          "maxTriangles": 2300,
           "maxBytes": 220000
         },
         {
           "path": "/models/site/site-large-frame_lod1.glb",
-          "maxTriangles": 400,
+          "maxTriangles": 440,
           "maxBytes": 40000
         }
       ]
@@ -1532,12 +1532,12 @@
       "lods": [
         {
           "path": "/models/site/site-large-roofing_lod0.glb",
-          "maxTriangles": 2000,
+          "maxTriangles": 2300,
           "maxBytes": 220000
         },
         {
           "path": "/models/site/site-large-roofing_lod1.glb",
-          "maxTriangles": 400,
+          "maxTriangles": 440,
           "maxBytes": 40000
         }
       ]
@@ -1588,12 +1588,12 @@
       "lods": [
         {
           "path": "/models/site/site-large-frame-modern_lod0.glb",
-          "maxTriangles": 2000,
+          "maxTriangles": 2300,
           "maxBytes": 220000
         },
         {
           "path": "/models/site/site-large-frame-modern_lod1.glb",
-          "maxTriangles": 400,
+          "maxTriangles": 440,
           "maxBytes": 40000
         }
       ]
@@ -1668,7 +1668,7 @@
         },
         {
           "path": "/models/site/site-rubble-large_lod1.glb",
-          "maxTriangles": 150,
+          "maxTriangles": 160,
           "maxBytes": 25000
         }
       ]
@@ -2506,7 +2506,7 @@
       "lods": [
         {
           "path": "/models/works/shared-farm-sheaves_lod0.glb",
-          "maxTriangles": 620,
+          "maxTriangles": 640,
           "maxBytes": 160000
         },
         {
@@ -2561,7 +2561,7 @@
         },
         {
           "path": "/models/works/norway-sawmill-1900-2_lod1.glb",
-          "maxTriangles": 650,
+          "maxTriangles": 670,
           "maxBytes": 140000
         }
       ]
@@ -2830,7 +2830,7 @@
       "maxDimensionsM": [
         1.6,
         2.4,
-        4.2
+        7.4
       ],
       "lods": [
         {
@@ -2860,13 +2860,13 @@
       "lods": [
         {
           "path": "/models/works/shared-farm-plough-team-1900_lod0.glb",
-          "maxTriangles": 1490,
-          "maxBytes": 130000
+          "maxTriangles": 1540,
+          "maxBytes": 180000
         },
         {
           "path": "/models/works/shared-farm-plough-team-1900_lod1.glb",
-          "maxTriangles": 350,
-          "maxBytes": 45000
+          "maxTriangles": 430,
+          "maxBytes": 50000
         }
       ]
     },
@@ -2955,9 +2955,9 @@
         "stream_out"
       ],
       "maxDimensionsM": [
-        12,
-        8,
-        20
+        13.4,
+        8.4,
+        22
       ],
       "lods": [
         {

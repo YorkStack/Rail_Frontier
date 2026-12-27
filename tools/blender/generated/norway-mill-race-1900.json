@@ -32,9 +32,9 @@
     "stream_out"
    ],
    "maxDimensionsM": [
-    12,
-    8,
-    20
+    13.4,
+    8.4,
+    22
    ],
    "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
    "quality": 88

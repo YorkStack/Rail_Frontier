@@ -15,7 +15,7 @@ from mathutils.bvhtree import BVHTree
 
 ROOT = Path(__file__).resolve().parents[2]
 ARGS = sys.argv[sys.argv.index('--') + 1:]
-sys.path.insert(0, str(Path(__file__).resolve().parent)); from glb_webp import convert as webp; import works_kit, works_recipes, works_arch, works_sites
+sys.path.insert(0, str(Path(__file__).resolve().parent)); from glb_webp import convert as webp; import works_kit, works_recipes, works_arch, works_sites, works_town
 SPEC = json.loads(Path(ARGS[0]).read_text()); RAW = Path(ARGS[1])
 ONLY = ARGS[ARGS.index('--only') + 1] if '--only' in ARGS else None
 WORK = ROOT / 'artifacts/generated-textures'; WORK.mkdir(parents=True, exist_ok=True)
@@ -529,7 +529,7 @@ def cut_motion(obj, rules, table):
 
 def build_works(out, lod):
     """Generated body (optional) + authored recipe -> one mesh, one material, motion in vertex attributes."""
-    site = getattr(works_sites, out.get('recipe', ''), None); reset(); kit = works_arch.ArchKit(lod) if site else works_kit.Kit(out.get('slots', ()), bool(out.get('bodies'))); table = kit.table; obj = None; pieces = []
+    town = getattr(works_town, out.get('recipe', ''), None); site = town or getattr(works_sites, out.get('recipe', ''), None); reset(); kit = works_arch.ArchKit(lod, out.get('glass', False), out.get('clip', False)) if site else works_kit.Kit(out.get('slots', ()), bool(out.get('bodies'))); table = kit.table; obj = None; pieces = []
     for index, body in enumerate(out.get('bodies', [])):             # several generations may form one works; each gets its own part of the facade square
         for done, _rgb, _body in pieces:
             if done.name in bpy.context.collection.objects: bpy.context.collection.objects.unlink(done)   # load() joins every mesh of the scene
@@ -552,7 +552,7 @@ def build_works(out, lod):
         if pieces:                                                   # the rock surface moves into its rows of the sheet
             for loop in obj.data.uv_layers.active.data: loop.uv.y = works_kit.BODY + (loop.uv.y - works_kit.BODY) / (1 - works_kit.BODY) * .125 * kit.sheet.facade
     elif 'recipe' in out: getattr(works_recipes, out['recipe'])(kit, lod, **out.get('options', {}))
-    authored = kit.mesh('RF_Works_Kit') if any(p.faces for p in (kit.base, *kit.parts.values())) else None
+    authored = kit.mesh('RF_Works_Kit', not town) if any(p.faces for p in (kit.base, *kit.parts.values())) else None
     if authored:
         for polygon in authored.data.polygons: polygon.use_smooth = False
         if obj: activate(obj); authored.select_set(True); bpy.ops.object.join()
@@ -562,14 +562,16 @@ def build_works(out, lod):
     texture = WORK / f"{out['id']}_lod{lod}.png"; srgb_png(texture, kit.sheet.paint(out['texture'][lod]) if site else works_kit.compose(out['texture'][lod], kit.slots, facade)); obj.data.materials.append(material(out.get('material', 'RF_Works_' + out['id'].replace('-', '_')), texture, roughness=out.get('roughness', .9)))
     low, _high = bounds(obj)
     if site:
-        if low[2] < -2.6: raise ValueError(f"{out['id']} reaches {low[2]:.2f} m below its floor")
+        if low[2] < (-2.6 if not town else -.02): raise ValueError(f"{out['id']} reaches {low[2]:.2f} m below its floor")
     elif -.3 < low[2] < 0:                                             # feet of slanted poles: flatten them on the ground
         for vertex in obj.data.vertices: vertex.co.z = max(0, vertex.co.z)
     elif low[2] <= -.3: raise ValueError(f"{out['id']} reaches {low[2]:.2f} m below ground")
-    obj['rf_animated'] = json.dumps(table)
+    if not town: obj['rf_animated'] = json.dumps(table)
+    if site and kit.panes:
+        glass = bpy.data.meshes.new('RF_Generated_Window'); glass.from_pydata([tuple(p) for q in kit.panes for p in q], [], [tuple(range(i * 4, i * 4 + 4)) for i in range(len(kit.panes))]); glass.uv_layers.new(); glass.materials.append(material('RF_Glass', colour=(.045, .095, .105), roughness=.25)); bpy.context.collection.objects.link(bpy.data.objects.new('RF_Generated_Window', glass))
     for name, position in {**kit.empties, **out.get('nodes', {})}.items(): empty(name, position)
     path = ROOT / f"assets/runtime/models/{out.get('folder', out['region'])}" / f"{out['id']}_lod{lod}.glb"; path.parent.mkdir(parents=True, exist_ok=True)
-    bpy.ops.export_scene.gltf(filepath=str(path), export_format='GLB', export_yup=True, export_animations=False, export_cameras=False, export_lights=False, export_attributes=True, export_colors=False, export_extras=True); webp(path, out.get('quality', 82), None); works_kit.pack_motion(path)
+    bpy.ops.export_scene.gltf(filepath=str(path), export_format='GLB', export_yup=True, export_animations=False, export_cameras=False, export_lights=False, export_attributes=not town, export_colors=False, export_extras=True); webp(path, out.get('quality', 82), None); works_kit.pack_motion(path) if not town else None
     print('RF_GENERATED', out['id'], 'lod', lod, 'triangles', triangles(obj), 'bytes', path.stat().st_size, 'animated', len(table)); return path
 
 

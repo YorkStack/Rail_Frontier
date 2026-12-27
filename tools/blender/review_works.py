@@ -44,7 +44,7 @@ def pose(p, uv, data, t, fill, state=0):
 def colour(name, rgb, rough=.95): m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (*rgb, 1); b.inputs['Roughness'].default_value = rough; return m
 
 
-def model(path, t, fill, state):
+def model(path, t, fill, state, shift=(0, 0, 0)):
     doc, accessor, view = read(path); low, high = np.full(3, 9e9), np.full(3, -9e9); mats = []; empties = {n['name']: n.get('translation', [0, 0, 0]) for n in doc['nodes'] if 'mesh' not in n and 'name' in n}
     for i, m in enumerate(doc['materials']):
         pbr = m.get('pbrMetallicRoughness', {}); mat = colour(m.get('name', 'm'), [x for x in pbr.get('baseColorFactor', (1, 1, 1, 1))][:3], pbr.get('roughnessFactor', .9)); mats.append(mat); tree = mat.node_tree
@@ -57,7 +57,7 @@ def model(path, t, fill, state):
         for prim in doc['meshes'][node['mesh']]['primitives']:
             at = prim['attributes']; p = accessor(at['POSITION']).astype(float) + node.get('translation', [0, 0, 0]); uv = accessor(at['TEXCOORD_0']).astype(float); rest = p
             if '_RF_ANIM' in at: p, uv = pose(p, uv, {k: accessor(at[k]).astype(float) for k in ('_RF_PIVOT', '_RF_AXIS', '_RF_ANIM', '_RF_SLEW')}, t, fill, state)
-            index = accessor(prim['indices'])[:, 0].reshape(-1, 3); q = np.stack([p[:, 0], -p[:, 2], p[:, 1]], 1); low, high = np.minimum(low, q.min(0)), np.maximum(high, q.max(0)); data = bpy.data.meshes.new('m'); data.from_pydata(q.tolist(), [], index.tolist()); layer = data.uv_layers.new(); flat = np.array([l.vertex_index for l in data.loops]); layer.data.foreach_set('uv', np.stack([uv[flat, 0], 1 - uv[flat, 1]], 1).ravel().astype(np.float32)); data.materials.append(mats[prim.get('material', 0)]); obj = bpy.data.objects.new('m', data); bpy.context.collection.objects.link(obj)
+            rest = np.stack([rest[:, 0], -rest[:, 2], rest[:, 1]], 1); index = accessor(prim['indices'])[:, 0].reshape(-1, 3); q = np.stack([p[:, 0], -p[:, 2], p[:, 1]], 1); low, high = np.minimum(low, rest.min(0)), np.maximum(high, rest.max(0)); data = bpy.data.meshes.new('m'); data.from_pydata((q + shift).tolist(), [], index.tolist()); layer = data.uv_layers.new(); flat = np.array([l.vertex_index for l in data.loops]); layer.data.foreach_set('uv', np.stack([uv[flat, 0], 1 - uv[flat, 1]], 1).ravel().astype(np.float32)); data.materials.append(mats[prim.get('material', 0)]); obj = bpy.data.objects.new('m', data); bpy.context.collection.objects.link(obj)
             normal = accessor(at['NORMAL']); keep = np.stack([normal[:, 0], -normal[:, 2], normal[:, 1]], 1)
             for poly in data.polygons: poly.use_smooth = True
             data.use_auto_smooth = True; data.normals_split_custom_set([tuple(keep[l.vertex_index]) for l in data.loops])
@@ -70,7 +70,7 @@ def person(x, y, z):
 
 
 def render(entry, tile, path):
-    bpy.ops.wm.read_factory_settings(use_empty=True); lod = tile.get('lod', 0); low, high, empties = model(ROOT / ('assets/runtime' + entry['lods'][lod]['path']), tile.get('time', 0), tile.get('fill', 1), tile.get('state', 0)); span = high - low; mid = (low + high) / 2
+    bpy.ops.wm.read_factory_settings(use_empty=True); lod = tile.get('lod', 0); low, high, empties = model(ROOT / ('assets/runtime' + entry['lods'][lod]['path']), tile.get('time', 0), tile.get('fill', 1), tile.get('state', 0)); [model(ROOT / ('assets/runtime' + find(other)['lods'][lod]['path']), tile.get('time', 0), tile.get('fill', 1), 0, shift) for other, shift in tile.get('with', {}).items()]; span = high - low; mid = (low + high) / 2
     level = empties['waterline'][1] if 'waterline' in empties and not tile.get('dry') else 0; ground = tile.get('ground', -.005); slope = tile.get('slope', 0)
     if tile.get('ghost') is None:
         bpy.ops.mesh.primitive_plane_add(size=1500, location=(mid.item(0), mid.item(1), ground)); plane = bpy.context.object; plane.rotation_euler = (math.atan(slope), 0, 0); plane.data.materials.append(colour('ground', tile.get('tint', (.20, .24, .13) if 'waterline' not in empties else (.13, .20, .22))))
