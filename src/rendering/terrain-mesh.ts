@@ -14,22 +14,43 @@ const smooth=(start:number,end:number,value:number)=>{const t=clamp01((value-sta
 export function terrainMesh(terrain:GridTerrain,profile:BiomeDefinition,realism?:RealismShared):THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial> {
   const {columns,rows,cellM}=terrain,positions:number[]=[],colors:number[]=[],uvs:number[]=[],masks:number[]=[],indices:number[]=[];
   const surface=profile.surface,grass=new THREE.Color(profile.palette.lowland),forest=new THREE.Color(profile.palette.forest),rock=new THREE.Color(profile.palette.rock),scree=new THREE.Color(surface?.scree??'#898a80'),snow=new THREE.Color(profile.palette.snow),sand=new THREE.Color(surface?.sand??'#9e9b78'),soil=new THREE.Color(surface?.soil??'#756d52'),strata=(surface?.strata?.colors??[]).map(value=>new THREE.Color(value));
+  const desert=profile.id==='southwest',snowLine=surface?.snowLineM??1030,bands=surface?.strata&&strata.length>0?surface.strata:null,limits=[.13,.34,.58,.79,1];
+  /** One vertex with its colour. The colour needs the slope, taken from the elevations one cell to each side. Colours are mixed on plain numbers:
+   * this runs 430,000 times per mesh. */
+  const writeVertex=(x:number,z:number,y:number,forestMask:number,rockMask:number,urbanMask:number,left:number,right:number,near:number,far:number)=>{
+    positions.push(x,y,z);uvs.push(x/720,z/720);masks.push(forestMask,rockMask,urbanMask);
+    const dx=(right-left)/(2*cellM),dz=(far-near)/(2*cellM),slope=Math.hypot(dx,dz);
+    let r=grass.r,g=grass.g,b=grass.b;const mix=(to:THREE.Color,amount:number)=>{r+=(to.r-r)*amount;g+=(to.g-g)*amount;b+=(to.b-b)*amount;};
+    mix(forest,forestMask*.46);const rockWeight=Math.max(rockMask,smooth(.34,.95,slope)),snowNoise=terrainVariation(x+1700,z-2300,41),snowWeight=smooth(snowLine,snowLine+290,y)*(1-smooth(.45,1.05,slope))*smooth(.56,.82,snowNoise);
+    mix(scree,Math.min(.42,rockWeight*.34));mix(rock,rockWeight*.82);
+    if(bands){const period=bands.bandHeightM*6.8,shift=(terrainVariation(x*.72,z*.72,137)-.5)*bands.bandHeightM*2.1,phase=(((Math.max(0,y)+shift)%period)+period)%period/period,band=limits.findIndex(limit=>phase<limit);mix(strata[Math.max(0,band)]!,rockWeight*bands.strength*.82);}
+    mix(snow,snowWeight*.88);if(y<9)mix(sand,.82);if(urbanMask>.2)mix(soil,urbanMask*.12);
+    const broad=.94+terrainVariation(x,z,desert?73:29)*.07+terrainVariation(x*2.7,z*2.7,desert?97:53)*.02;colors.push(r*broad,g*broad,b*broad);
+  };
+  /** A vertex anywhere: samples its four neighbours. */
   const pushVertex=(x:number,z:number,height?:number)=>{
-    const sample=terrain.sample(x,z),y=height??sample.elevationM;positions.push(x,y,z);uvs.push(x/720,z/720);masks.push(sample.forest,sample.rock,sample.urban);
-    const left=terrain.sample(Math.max(0,x-cellM),z).elevationM,right=terrain.sample(Math.min(terrain.widthM,x+cellM),z).elevationM,near=terrain.sample(x,Math.max(0,z-cellM)).elevationM,far=terrain.sample(x,Math.min(terrain.depthM,z+cellM)).elevationM,dx=(right-left)/(2*cellM),dz=(far-near)/(2*cellM),slope=Math.hypot(dx,dz),normalY=1/Math.sqrt(1+slope*slope);
-    const color=grass.clone().lerp(forest,sample.forest*.46),rockWeight=Math.max(sample.rock,smooth(.34,.95,slope)),screeWeight=rockWeight*smooth(.48,.84,normalY),snowNoise=terrainVariation(x+1700,z-2300,41),snowLine=surface?.snowLineM??1030,snowWeight=smooth(snowLine,snowLine+290,y)*(1-smooth(.45,1.05,slope))*smooth(.56,.82,snowNoise);
-    color.lerp(scree,Math.min(.42,rockWeight*.34));color.lerp(rock,rockWeight*.82);if(strata.length>0&&surface?.strata){const period=surface.strata.bandHeightM*6.8,shift=(terrainVariation(x*.72,z*.72,137)-.5)*surface.strata.bandHeightM*2.1,phase=(((Math.max(0,y)+shift)%period)+period)%period/period,limits=[.13,.34,.58,.79,1],band=limits.findIndex(limit=>phase<limit);color.lerp(strata[Math.max(0,band)]!,rockWeight*surface.strata.strength*.82);}color.lerp(snow,snowWeight*.88);if(y<9)color.lerp(sand,.82);if(sample.urban>.2)color.lerp(soil,sample.urban*.12);
-    const broad=.94+terrainVariation(x,z,profile.id==='southwest'?73:29)*.07+terrainVariation(x*2.7,z*2.7,profile.id==='southwest'?97:53)*.02;color.multiplyScalar(broad);colors.push(color.r,color.g,color.b);
+    const sample=terrain.sample(x,z);
+    writeVertex(x,z,height??sample.elevationM,sample.forest,sample.rock,sample.urban,terrain.sample(Math.max(0,x-cellM),z).elevationM,terrain.sample(Math.min(terrain.widthM,x+cellM),z).elevationM,terrain.sample(x,Math.max(0,z-cellM)).elevationM,terrain.sample(x,Math.min(terrain.depthM,z+cellM)).elevationM);
   };
   // The coarse grid only draws untouched cells, so its corners carry natural ground.
   const engineered=terrain instanceof EngineeredTerrain?terrain:null,natural=engineered?.base;
-  for(let iz=0;iz<rows;iz++)for(let ix=0;ix<columns;ix++)pushVertex(ix*cellM,iz*cellM,natural?.sample(ix*cellM,iz*cellM).elevationM);
-  const affected=terrain instanceof EngineeredTerrain?terrain.affectedCellKeys():new Set<string>();
+  // The grid samples every vertex once and reads the neighbours' elevations from that pass: two samples per vertex instead of six.
+  {
+    const count=columns*rows,elevation=new Float64Array(count),layers=new Float32Array(count*3);
+    for(let iz=0,at=0;iz<rows;iz++)for(let ix=0;ix<columns;ix++,at++){const sample=terrain.sample(ix*cellM,iz*cellM);elevation[at]=sample.elevationM;layers[at*3]=sample.forest;layers[at*3+1]=sample.rock;layers[at*3+2]=sample.urban;}
+    for(let iz=0,at=0;iz<rows;iz++)for(let ix=0;ix<columns;ix++,at++){
+      const x=ix*cellM,z=iz*cellM;
+      writeVertex(x,z,natural?natural.sample(x,z).elevationM:elevation[at]!,layers[at*3]!,layers[at*3+1]!,layers[at*3+2]!,elevation[ix>0?at-1:at]!,elevation[ix<columns-1?at+1:at]!,elevation[iz>0?at-columns:at]!,elevation[iz<rows-1?at+columns:at]!);
+    }
+  }
+  const affectedKeys=terrain instanceof EngineeredTerrain?terrain.affectedCellKeys():new Set<string>(),touched=new Uint8Array((columns-1)*(rows-1));
+  for(const key of affectedKeys){const [ix,iz]=key.split(':').map(Number) as [number,number];touched[iz*(columns-1)+ix]=1;}
+  const affected={has:(key:string)=>affectedKeys.has(key),[Symbol.iterator]:()=>affectedKeys[Symbol.iterator]()};
   // Untouched cells are listed chunk by chunk, so that each chunk is one range of the index and can be culled on its own.
   const chunkCells=terrainChunkCells(terrain),chunks:TerrainChunk[]=[];
   for(let cz=0;cz<rows-1;cz+=chunkCells)for(let cx=0;cx<columns-1;cx+=chunkCells){
     const start=indices.length,endX=Math.min(columns-1,cx+chunkCells),endZ=Math.min(rows-1,cz+chunkCells);let minY=Infinity,maxY=-Infinity;
-    for(let iz=cz;iz<endZ;iz++)for(let ix=cx;ix<endX;ix++)if(!affected.has(`${ix}:${iz}`)){const a=iz*columns+ix,b=a+1,c=a+columns,d=c+1;indices.push(a,d,b,a,c,d);}
+    for(let iz=cz;iz<endZ;iz++)for(let ix=cx;ix<endX;ix++)if(touched[iz*(columns-1)+ix]===0){const a=iz*columns+ix,b=a+1,c=a+columns,d=c+1;indices.push(a,d,b,a,c,d);}
     for(let iz=cz;iz<=endZ;iz++)for(let ix=cx;ix<=endX;ix++){const y=positions[(iz*columns+ix)*3+1]!;if(y<minY)minY=y;if(y>maxY)maxY=y;}
     chunks.push({start,count:indices.length-start,minX:cx*cellM,maxX:endX*cellM,minZ:cz*cellM,maxZ:endZ*cellM,minY,maxY});
   }

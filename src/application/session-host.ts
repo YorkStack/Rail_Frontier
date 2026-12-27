@@ -26,7 +26,7 @@ export class ActiveSessionHost<Renderer extends PreparedWorldRenderer=PreparedWo
   get renderer():Renderer {if(!this.active)throw new Error('Session host is not initialized');return this.active.renderer;}
   get terrain():GridTerrain {if(!this.active)throw new Error('Session host is not initialized');return this.active.terrain;}
   get content():CampaignContent {if(!this.active)throw new Error('Session host is not initialized');return this.active.content;}
-  async initialize(initial:GameState):Promise<void> {if(this.active)throw new Error('Session host is already initialized');this.active=await this.prepare(initial,1);}
+  async initialize(initial:GameState,progress?:SessionProgress):Promise<void> {if(this.active)throw new Error('Session host is already initialized');this.active=await this.prepare(initial,1,progress);}
   async replace(candidate:GameState,progress?:SessionProgress):Promise<Readonly<GameState>> {
     if(!this.active)throw new Error('Session host is not initialized');
     if(this.switching)throw new Error('A session switch is already in progress');

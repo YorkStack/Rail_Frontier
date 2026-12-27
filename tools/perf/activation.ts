@@ -1,6 +1,6 @@
 /** Measures a cold page start and the activation of a company from the main menu.
- * For each region: load the page (cold: a fresh browser context, nothing cached), wait for the
- * menu, pick the region, click "Free play" and take the time until (a) the menu is hidden and
+ * For each region: load the page (cold: a fresh browser context, nothing cached), wait until the
+ * menu answers (its buttons have their handlers), pick the region, click "Free play" and take the time until (a) the menu is hidden and
  * (b) the first frame of the new game has been drawn (two animation frames later). Then save,
  * reload, and "Continue latest" the same way. Long tasks on the main thread (PerformanceObserver
  * `longtask`) during each activation are listed with their durations.
@@ -22,12 +22,12 @@ for(const region of ['norway','rhine','tyne']){
   const cold:number[]=[],fresh:{hiddenMs:number;frameMs:number;longTasks:number[];phases:{name:string;ms:number}[]}[]=[],resumed:typeof fresh=[];
   for(let round=0;round<rounds;round++){
     const context=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:1,locale:'en-US'}),page=await context.newPage();
-    const started=Date.now();await page.goto(`${baseUrl}/`);await page.locator('#choose-new-game').waitFor({state:'visible',timeout:120_000});await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));cold.push(Date.now()-started);
+    const started=Date.now();await page.goto(`${baseUrl}/`);await page.waitForFunction(()=>(document.querySelector('#choose-new-game') as HTMLElement|null)?.onclick!=null,null,{timeout:120_000});await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));cold.push(Date.now()-started);
     await page.locator('#choose-new-game').click();await page.locator(`input[name=region][value=${region}]`).check({force:true});
     fresh.push(await activate(page,'#free-game'));
     // Save (the probe's save writes the same quick-save slot as the Save button), reload, continue.
     await page.waitForTimeout(800);await page.evaluate('window.__railProbe.save()');
-    await page.reload();await page.locator('#continue-game').waitFor({state:'visible',timeout:120_000});await page.waitForTimeout(400);
+    await page.reload();await page.waitForFunction(()=>{const button=document.querySelector('#continue-game') as HTMLButtonElement|null;return button!=null&&button.onclick!=null&&!button.hidden&&!button.disabled;},null,{timeout:120_000});await page.waitForTimeout(400);
     resumed.push(await activate(page,'#continue-game'));
     await context.close();
   }

@@ -162,4 +162,5 @@ body .masthead .company-strip strong{margin:0;color:var(--gold);font-size:var(--
 .session-loading strong{font:600 15px/1.3 "DM Sans",sans-serif}.session-loading span{font:400 13px/1.3 "DM Sans",sans-serif;color:#d9cfb4}
 @keyframes session-loading-turn{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.session-loading i{animation:none;border-top-color:#edc879;border-right-color:#edc879}}
-.main-menu[aria-busy=true] button,.main-menu[aria-busy=true] input,.main-menu[aria-busy=true] label{pointer-events:none}
+.main-menu[aria-busy=true] button,.main-menu[aria-busy=true] input,.main-menu[aria-busy=true] label,body.starting .main-menu button,body.starting .main-menu input,body.starting .main-menu label{pointer-events:none}
+body.starting .main-menu .menu-actions{opacity:.55}

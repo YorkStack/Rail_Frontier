@@ -65,15 +65,17 @@ export interface PathValidator {
 }
 export const ROUTE_CELL_M=4;
 export function pathValidator(terrain:Terrain,obstacles:readonly PathObstacle[],rails:readonly PathPoint[][]):PathValidator {
- const bucketSize=32,buildings=new Map<string,PathObstacle[]>(),tracks=new Map<string,[PathPoint,PathPoint][]>();
- const insert=<T>(map:Map<string,T[]>,item:T,minX:number,minZ:number,maxX:number,maxZ:number)=>{for(let x=Math.floor(minX/bucketSize);x<=Math.floor(maxX/bucketSize);x++)for(let z=Math.floor(minZ/bucketSize);z<=Math.floor(maxZ/bucketSize);z++){const key=x+':'+z,list=map.get(key)??[];list.push(item);map.set(key,list);}};
- for(const b of obstacles){const radius=Math.hypot(b.halfX,b.halfZ)+4;insert(buildings,b,b.x-radius,b.z-radius,b.x+radius,b.z+radius);}
+ // Buckets are keyed by number and keep each obstacle's turn: this test runs for every sample of every candidate path.
+ const bucketSize=32,bucketKey=(x:number,z:number)=>(x+32768)*65536+(z+32768),buildings=new Map<number,{b:PathObstacle;c:number;s:number}[]>(),tracks=new Map<number,[PathPoint,PathPoint][]>();
+ const insert=<T>(map:Map<number,T[]>,item:T,minX:number,minZ:number,maxX:number,maxZ:number)=>{for(let x=Math.floor(minX/bucketSize);x<=Math.floor(maxX/bucketSize);x++)for(let z=Math.floor(minZ/bucketSize);z<=Math.floor(maxZ/bucketSize);z++){const key=bucketKey(x,z),list=map.get(key);if(list)list.push(item);else map.set(key,[item]);}};
+ for(const b of obstacles){const radius=Math.hypot(b.halfX,b.halfZ)+4;insert(buildings,{b,c:Math.cos(b.rotationY),s:Math.sin(b.rotationY)},b.x-radius,b.z-radius,b.x+radius,b.z+radius);}
  for(const line of rails)for(let i=1;i<line.length;i++){const a=line[i-1]!,b=line[i]!;insert(tracks,[a,b],Math.min(a.x,b.x)-7,Math.min(a.z,b.z)-7,Math.max(a.x,b.x)+7,Math.max(a.z,b.z)+7);}
  const insideMap=(p:PathPoint,radius:number)=>p.x>=radius&&p.z>=radius&&p.x<=terrain.widthM-radius&&p.z<=terrain.depthM-radius;
  const clearOfSolids=(p:PathPoint,radius:number,ignore?:string)=>{
-  const key=Math.floor(p.x/bucketSize)+':'+Math.floor(p.z/bucketSize);
-  for(const b of buildings.get(key)??[]){if(b.id===ignore)continue;const dx=p.x-b.x,dz=p.z-b.z,c=Math.cos(b.rotationY),s=Math.sin(b.rotationY);if(Math.abs(c*dx-s*dz)<b.halfX+radius&&Math.abs(s*dx+c*dz)<b.halfZ+radius)return false;}
-  return !(tracks.get(key)??[]).some(([a,b])=>segmentDistance(p,a,b)<radius+2.8);
+  const key=bucketKey(Math.floor(p.x/bucketSize),Math.floor(p.z/bucketSize)),near=buildings.get(key);
+  if(near)for(const {b,c,s} of near){if(b.id===ignore)continue;const dx=p.x-b.x,dz=p.z-b.z;if(Math.abs(c*dx-s*dz)<b.halfX+radius&&Math.abs(s*dx+c*dz)<b.halfZ+radius)return false;}
+  const lines=tracks.get(key);if(lines)for(const line of lines)if(segmentDistance(p,line[0],line[1])<radius+2.8)return false;
+  return true;
  };
  const dry=(sample:{elevationM:number;waterLevelM:number|null})=>sample.waterLevelM===null||sample.elevationM>sample.waterLevelM+.25;
  const point=(p:PathPoint,radius:number)=>insideMap(p,radius)&&clearOfSolids(p,radius)&&dry(terrain.sample(p.x,p.z));

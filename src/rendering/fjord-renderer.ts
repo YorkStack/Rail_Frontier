@@ -692,7 +692,11 @@ function freshCopy(source:THREE.Group):THREE.Group {
   copy.traverse(object=>{if(!(object instanceof THREE.Mesh))return;let geometry=geometries.get(object.geometry);if(!geometry){geometry=(object.geometry as THREE.BufferGeometry).clone();geometries.set(object.geometry,geometry);}object.geometry=geometry;object.material=Array.isArray(object.material)?object.material.map(own):own(object.material);});return copy;
 }
 function createWebGLRenderer(canvas:HTMLCanvasElement):THREE.WebGLRenderer {return new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});}
-function configureWebGLRenderer(renderer:THREE.WebGLRenderer):void {renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.06;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;}
+function configureWebGLRenderer(renderer:THREE.WebGLRenderer):void {
+  // Reading a program's log makes the browser finish compiling it on the spot (160 ms in a company start). Development and test
+  // builds keep the check, because the browser specs fail on shader errors; a release build lets the driver compile in the background.
+  const env=(import.meta as {env?:{DEV?:boolean;MODE?:string}}).env;renderer.debug.checkShaderErrors=env===undefined||env.DEV===true||env.MODE==='test';
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.06;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;}
 function terrainSize(terrain:GridTerrain):number {return Math.max(terrain.widthM,terrain.depthM);}
 function railwayKey(state:Readonly<GameState>):string {return `${state.railway.revision}|${state.railway.nodes.map(node=>`${node.id}:${node.position.x}:${node.position.y}:${node.position.z}`).join(',')}|${state.railway.edges.map(edge=>`${edge.id}:${edge.from}:${edge.to}`).join(',')}`;}
 /** `pack`: also release textures that belong to a decoded pack (PackLibrary). A scene leaves them alone: the next session of the region draws with them. */

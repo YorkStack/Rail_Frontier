@@ -299,7 +299,12 @@ async function start(): Promise<void> {
   if (new URLSearchParams(location.search).get('visual-clock') === 'sim') setVisualClockMode('simulation');
   const query = new URLSearchParams(location.search),world = query.get('world'),initialCampaign = world === 'rhine' ? europeCampaigns.rhine : world === 'tyne' ? europeCampaigns.tyne : world === 'arizona' ? arizonaTerrainStudy : norway,initialContent = campaignContentRegistry.resolve({ campaignId: initialCampaign.id, campaignVersion: initialCampaign.version, world: initialCampaign.world }),terrain = initialContent.worldGenerator.generate(initialCampaign.world),initial = initialCampaign.id === norway.id ? createNorwayPreviewState(terrain, initialCampaign) : addRegionalIndustries(createInitialState(initialCampaign),terrain),store = new IndexedDbSaveStore(),renderHost = new CampaignRenderHost(element<HTMLCanvasElement>('#world'),graphicsQualityFromQuery(location.search,readGraphicsQuality(preferenceStorage))),sessionHost = new ActiveSessionHost(campaignContentRegistry, renderHost);
   document.body.classList.toggle('terrain-study-mode', initialCampaign.id === arizonaTerrainStudy.id);element<HTMLCanvasElement>('#world').ariaLabel = initialCampaign.id === arizonaTerrainStudy.id ? 'Arizona basin terrain study. Drag to orbit, right drag to pan, scroll to zoom.' : 'Norwegian fjord landscape. Drag to orbit, right drag to pan, scroll to zoom.';
-  await sessionHost.initialize(initial);
+  // The page shows its menu at once, but nothing answers until the first scene is built: say so, step by step.
+  const bootLoading = element('#session-loading'),bootStep = element('#session-loading-step'),bootSteps: Record<SessionPhase, string> = { terrain: 'Shaping the land', scene: 'Laying out the landscape', models: 'Loading buildings and trains', scenery: 'Planting forests and towns' };
+  const bootPainted = () => new Promise<void>((resolve) => {const timer = window.setTimeout(resolve, 60);requestAnimationFrame(() => {window.setTimeout(() => {window.clearTimeout(timer);resolve();}, 0);});});
+  bootLoading.hidden = false;document.body.classList.add('starting');
+  try {await sessionHost.initialize(initial, async (phase) => {setText(bootStep, bootSteps[phase]);await bootPainted();});}
+  finally {bootLoading.hidden = true;}
   const validateSaveContent = (candidate: GameState) => {campaignContentRegistry.resolve(candidate);};
   let game = sessionHost.game,view = sessionHost.renderer,saves = new GameSaveManager(game, store, undefined, validateSaveContent, {snapshot:()=>routeInput?.snapshot()??null,restore:restoreDraft}),state = game.snapshot(),switchingSession = false;
   let preferences: PresentationPreferences = { ...initialPreferences };const persistPreferences = () => {applyPresentationPreferences(document.documentElement, preferences);setLanguage(preferences.language);renderBuildOptions();applyInterfaceLanguage(document, preferences.language);refreshLanguage(document.documentElement);renderTutorial();practiceRenderKey = '';if (!element('#planner').hidden) updatePlanner();if (!element('#station-planner').hidden) updateStationSelection();if (!element('#operations-panel').hidden) renderOperations();syncSpeed();void refreshSaveSlots();writePresentationPreferences(preferenceStorage, preferences);};
@@ -712,8 +717,7 @@ if(selectedStation)element<HTMLSelectElement>('#station-class').value=selectedSt
   element('#menu-settings-button').onclick = () => {gameDialog.returnValue = 'settings';gameDialog.close();openMenu();selectMenuView('settings');};
   // A session takes one to three seconds to prepare, most of it on the main thread. The indicator is painted before the work
   // starts and names the step that runs; `painted` gives the browser one frame for that (or 60 ms in a hidden tab).
-  const painted = () => new Promise<void>((resolve) => {const timer = window.setTimeout(resolve, 60);requestAnimationFrame(() => {window.setTimeout(() => {window.clearTimeout(timer);resolve();}, 0);});});
-  const sessionSteps: Record<SessionPhase, string> = { terrain: 'Shaping the land', scene: 'Laying out the landscape', models: 'Loading buildings and trains', scenery: 'Planting forests and towns' };
+  const painted = bootPainted,sessionSteps = bootSteps;
   const showSessionLoading = async () => {setText(element('#session-loading-step'), sessionSteps.terrain);element('#session-loading').hidden = false;element('#main-menu').setAttribute('aria-busy', 'true');await painted();};
   const hideSessionLoading = () => {element('#session-loading').hidden = true;element('#main-menu').removeAttribute('aria-busy');};
   const sessionProgress = async (phase: SessionPhase) => {setText(element('#session-loading-step'), sessionSteps[phase]);await painted();};
@@ -809,6 +813,7 @@ if(selectedStation)element<HTMLSelectElement>('#station-class').value=selectedSt
     request = requestAnimationFrame(frame);
   };
   request = requestAnimationFrame(frame);if (!startsInMenu) toast('Your landscape is ready. Explore the region and build your railway.');
+  document.body.classList.remove('starting');
   const dispose = () => {cancelStationAccess();deckResize.disconnect();cancelCorridorPlanning();cancelAnimationFrame(request);routeInput.dispose();window.removeEventListener('keydown', keydown);document.removeEventListener('visibilitychange', visibility);canvas.removeEventListener('click', mapClick);sessionHost.dispose();void store.close();};
   if (import.meta.hot) import.meta.hot.dispose(dispose);
   if (import.meta.env.DEV || import.meta.env.MODE === 'test') {
