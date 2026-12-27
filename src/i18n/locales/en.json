@@ -508,6 +508,8 @@
     "ui.graphicsLow": "Low",
     "ui.graphicsMedium": "Medium",
     "ui.graphicsHigh": "High",
+    "ui.graphicsWorks": "Industry animation",
+    "ui.graphicsWorksHelp": "Moving machinery, cranes and smoke at works.",
     "ui.woodland": "Woodland",
     "ui.woodlandHelp": "Show trees across the landscape.",
     "ui.reducedMotion": "Reduced motion",
