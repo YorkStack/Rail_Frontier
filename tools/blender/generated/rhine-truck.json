@@ -1,0 +1,42 @@
+{
+ "authored": true,
+ "outputs": [
+  {
+   "region": "rhine",
+   "id": "rhine-truck",
+   "kind": "building",
+   "texture": [
+    256,
+    128
+   ],
+   "quality": 88,
+   "maxTriangles": [
+    1500,
+    320
+   ],
+   "maxBytes": [
+    500000,
+    110000
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin"
+   ],
+   "maxDimensionsM": [
+    40,
+    45,
+    45
+   ],
+   "recipe": "truck",
+   "options": {},
+   "mesh": "RF_Body",
+   "roughness": 0.7
+  }
+ ]
+}

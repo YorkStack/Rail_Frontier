@@ -1,53 +1,10 @@
 {
- "source": "tyne-shop-1930",
- "job": "964d6ad2-d3ed-4fc2-8f37-e73a84cf016b",
- "model": "tripo_3d",
- "prompt": "An English parade of three small shops from the 1930s, long two-storey dark red brick building almost twice as long as deep, ground floor with three wide shop windows with green and cream tiled frames and three recessed doors on the long front, upper floor with white framed metal windows, small stepped brick parapet over the middle, slate roof behind, realistic, no signs, no lettering, neutral even lighting, clean game asset, isolated building",
- "negative_prompt": "text, sign, lettering, logo, people, ground, trees, vehicles",
+ "authored": true,
  "outputs": [
   {
    "region": "tyne",
    "id": "tyne-shop-1930",
    "kind": "building",
-   "smooth": 30,
-   "lod0": 2780,
-   "lod1": 580,
-   "texture": [
-    512,
-    64
-   ],
-   "maxTriangles": [
-    2800,
-    600
-   ],
-   "maxBytes": [
-    400000,
-    60000
-   ],
-   "rotate": [
-    0,
-    0,
-    0
-   ],
-   "size": [
-    18.6,
-    8.8,
-    10.4
-   ],
-   "mesh": "RF_Body",
-   "material": "RF_HF_tyne_shop_1930",
-   "glassMesh": "RF_Window",
-   "glassMaterial": "RF_Glass_tyne",
-   "gamma": 0.85,
-   "rebakeNear": {
-    "voxel": 0.09,
-    "reach": 0.25
-   },
-   "rebake": {
-    "voxel": 0.13,
-    "reach": 0.35,
-    "crumbs": 0.02
-   },
    "nodes": {
     "ground_origin": [
      0,
@@ -87,127 +44,38 @@
     15,
     15
    ],
-   "beside": "assets/runtime/models/tyne/tyne-brick-house_lod0.glb",
-   "openings": {
-    "front": [
-     [
-      -7.35,
-      -5.95,
-      4.25,
-      5.65,
-      4,
-      3
-     ],
-     [
-      -2.8,
-      -1.4,
-      4.25,
-      5.65,
-      4,
-      3
-     ],
-     [
-      1.3,
-      2.7,
-      4.25,
-      5.65,
-      4,
-      3
-     ],
-     [
-      5.84,
-      7.24,
-      4.25,
-      5.65,
-      4,
-      3
-     ],
-     [
-      -7.3,
-      -5.9,
-      1.1,
-      2.6,
-      4,
-      3
-     ],
-     [
-      -3.2,
-      -0.9,
-      0.75,
-      2.8,
-      3,
-      2
-     ],
-     [
-      5.2,
-      7.6,
-      0.75,
-      2.8,
-      3,
-      2
-     ]
-    ],
-    "right": [],
-    "back": [
-     [
-      -7.35,
-      -5.95,
-      4.25,
-      5.65,
-      4,
-      3
-     ],
-     [
-      -2.75,
-      -1.35,
-      4.25,
-      5.65,
-      4,
-      3
-     ],
-     [
-      1.3,
-      2.7,
-      4.25,
-      5.65,
-      4,
-      3
-     ],
-     [
-      5.84,
-      7.24,
-      4.25,
-      5.65,
-      4,
-      3
-     ],
-     [
-      -7.25,
-      -5.85,
-      1.05,
-      2.55,
-      4,
-      3
-     ],
-     [
-      1.35,
-      2.75,
-      1.05,
-      2.55,
-      4,
-      3
-     ],
-     [
-      5.8,
-      7.2,
-      1.05,
-      2.55,
-      4,
-      3
-     ]
-    ],
-    "left": []
-   }
+   "texture": [
+    384,
+    128
+   ],
+   "quality": 88,
+   "maxTriangles": [
+    3300,
+    900
+   ],
+   "maxBytes": [
+    450000,
+    90000
+   ],
+   "recipe": "later_shop",
+   "options": {
+    "H": 6.1,
+    "R": 2.9,
+    "wall": "newbrick",
+    "roof": "slate",
+    "base": "ashlar",
+    "door": 1.0,
+    "bays": 4,
+    "upper": 6,
+    "canopy": "none",
+    "fascia": "blue_paint",
+    "front": "blue_paint",
+    "stack": "newbrick",
+    "frame": "stonecap"
+   },
+   "glass": true,
+   "mesh": "RF_Body",
+   "glassMesh": "RF_Window"
   }
  ]
 }

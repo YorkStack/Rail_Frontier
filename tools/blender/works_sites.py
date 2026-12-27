@@ -558,9 +558,9 @@ def rolling_mill(kit, lod):
 
 def cement_works(kit, lod):
     """1930: crushed stone and coal climb to the kiln tops, clinker is ground in the mill house, cement waits in silos above the rail."""
-    b = kit.use(['concrete', 'iron_roof', 'brick', 'sheeting', 'loose'], ['factory', 'gate', 'door'], ['limestone', 'char', 'steel', 'iron', 'cement', 'plank']); n = 14 if not lod else 8
+    b = kit.use(['concrete', 'iron_roof', 'brick', 'sheeting', 'loose'], ['factory', 'gate', 'door'], ['limestone', 'char', 'steel', 'iron', 'cement', 'plank']); n = 14 if not lod else 12                          # fewer sides read as dents in the big shafts
     b.block((-17.0, -2.6, -SKIRT), (4.0, 6.4, 4.2), 'concrete', 'stonecap'); F = (-17.0, -2.6), (4.0, -2.6); [b.opening(*F, 'gate', u, .1, 2.2, 2.7, frame='stonecap') for u in (-7, 0, 7)]
-    for k in range(3): x = -13.5 + k * 7.0; lathe(b, x, 1.9, [(2.9, 4.2), (2.75, 11.0), (2.6, 21.0), (2.6, 22.0)] if not lod else [(2.9, 4.2), (2.6, 22.0)], 'concrete', n); [b.bar((x, 1.9, z), (x, 1.9, z + .28), 5.85, 'iron', n) for z in (8.0, 13.0, 18.0) if not lod]; lathe(b, x, 1.9, [(1.6, 24.2), (1.0, 25.4), (.85, 28.0)], 'sheeting', 8 if not lod else 5); kit.empty(f'smoke_origin_{k + 1}', (x, 1.9, 28.4)) if k < 2 else None
+    for k in range(3): x = -13.5 + k * 7.0; lathe(b, x, 1.9, [(2.9, 4.2), (2.75, 11.0), (2.6, 21.0), (2.6, 22.0)] if not lod else [(2.9, 4.2), (2.6, 22.0)], 'concrete', n); [b.bar((x, 1.9, z), (x, 1.9, z + .28), 2 * r + .14, 'iron', n, True, spin=-math.pi / n) for z, r in ((8.0, 2.815), (13.0, 2.72), (18.0, 2.645)) if not lod]; lathe(b, x, 1.9, [(1.6, 24.2), (1.0, 25.4), (.85, 28.0)], 'sheeting', 8 if not lod else 5); kit.empty(f'smoke_origin_{k + 1}', (x, 1.9, 28.4)) if k < 2 else None
     b.block((-17.0, -.9, 22.0), (3.6, 4.7, 22.3), 'iron', 'stonecap', True); b.block((-16.8, -.7, 22.3), (3.4, 4.5, 24.8), 'sheeting', 'iron_roof'); G = (-16.8, -.7), (3.4, -.7); [b.opening(*G, 'factory', u, 22.9, 2.0, 1.3, frame='stonecap') for u in (-7.5, -2.5, 2.5, 7.5)]
     # charging conveyor in a covered gantry from the stone store to the kiln tops
     conveyor(kit, (-37.0, 1.9, 1.0), (-17.0, 1.9, 23.0), 1.4, legs=4, frame='iron', rate=.05); b.block((-39.4, -.6, -SKIRT), (-36.4, 4.4, 1.2), 'concrete', 'plank')
@@ -569,7 +569,7 @@ def cement_works(kit, lod):
     x0, x1, y0, y1, h = 5.0, 21.0, -3.6, 8.4, 9.0; b.house((x0, y0, 0), (x1, y1, h), 2.6, 'brick', 'iron_roof', 'concrete', 'x', .6, {'front': [('factory', u, 4.6, 2.2, 3.0) for u in (-5.6, -2.0, 1.6, 5.2)] + [('dark', 1.8, .6, 7.6, 3.2)] + [('gate', -5.0, .4, 2.6, 3.2)], 'back': [('factory', u, 1.8, 2.2, 4.4) for u in (-5.6, -1.9, 1.9, 5.6)], 'right': [('factory', -2.6, 4.6, 2.2, 3.0), ('factory', 2.6, 4.6, 2.2, 3.0)]}, corners=False, frame='stonecap')
     mill = kit.part('spin_drum', (14.8, y0 - 1.5, 2.3), (1, 0, 0), .8); mill.bar((11.4, y0 - 1.5, 2.3), (18.2, y0 - 1.5, 2.3), 2.5, 'steel', 12 if not lod else 7, True, 'iron'); [mill.bar((x, y0 - 1.5, 2.3), (x + .4, y0 - 1.5, 2.3), 2.9, 'iron', 12 if not lod else 7, True) for x in (12.2, 17.0)]; [b.block((x - .7, y0 - 2.6, -SKIRT), (x + .7, y0 - .4, .95), 'concrete') for x in (11.3, 18.3)]; b.beam((18.2, y0 - 1.5, 2.3), (19.6, y0 - 1.5, 2.3), .4, 'iron'); b.beam((10.4, y0 - 1.5, 3.4), (10.4, y0 + .1, 5.0), .8, 'iron'); b.beam((10.4, y0 - 1.5, 3.4), (11.4, y0 - 1.5, 2.4), .7, 'iron')
     # silos over the loading track with the packing shed
-    for k in range(3): x = 25.4 + k * 5.4; lathe(b, x, 1.0, [(.7, 4.0), (2.5, 6.4), (2.5, 17.0), (2.3, 17.6)], 'concrete', n if not lod else 7); [b.beam((x + sx * 2.0, 1.0 + sy * 2.0, -SKIRT), (x + sx * 2.0, 1.0 + sy * 2.0, 7.0), .55, 'stonecap', False) for sx in (-1, 1) for sy in (-1, 1)]
+    for k in range(3): x = 25.4 + k * 5.4; lathe(b, x, 1.0, [(.7, 4.0), (2.5, 6.4), (2.5, 17.0), (2.3, 17.6)], 'concrete', n if not lod else 10); [b.beam((x + sx * 2.0, 1.0 + sy * 2.0, -SKIRT), (x + sx * 2.0, 1.0 + sy * 2.0, 7.0), .55, 'stonecap', False) for sx in (-1, 1) for sy in (-1, 1)]
     b.block((23.0, -.4, 17.6), (38.6, 2.4, 20.0), 'sheeting', 'iron_roof'); b.beam((21.0, 1.0, 11.0), (23.2, 1.0, 18.4), .9, 'iron'); b.house((22.6, -9.6, 0), (38.8, -3.0, 4.6), 1.8, 'sheeting', 'iron_roof', 'concrete', 'x', 1.1, {'front': [('gate', u, 1.1, 2.4, 2.7) for u in (-4.6, 0, 4.6)], 'right': [('factory', 0, 2.2, 1.8, 1.6)]}, corners=False, frame='stonecap'); b.block((22.4, -12.0, -SKIRT), (39.0, -9.7, 1.05), 'concrete', 'stonecap'); [crate(b, 25 + k * 1.3, -11.4, 1.05, .1) if False else b.block((25.6 + k * 1.5, -11.5, 1.05), (26.8 + k * 1.5, -10.5, 1.75), 'cement') for k in range(3)]
     b.track((-24, -15.0), (40, -15.0), 0, 1.435); kit.empty('rail_side', (0, -19, 0)); kit.empty('worker_1', (31.8, -11.0, 1.05))
 
@@ -907,7 +907,8 @@ def signal_light(kit, lod):
 def switch_stand(kit, lod):
     """Point lever on two long sleepers with a weighted handle; the target disc turns a quarter with the blades."""
     b = kit.use(['rubble'], (), ['iron', 'red_paint', 'steel']); [b.beam((-.9, y, .02), (.7, y, .02), .22, 'timber') for y in (-.24, .24)]; b.block((-.18, -.2, .12), (.18, .2, .5), 'iron'); b.beam((-.18, 0, .2), (-.95, 0, .2), .06, 'steel', False); a = kit.part('swing_arm', (0, 0, .5), (0, 0, 1), 0, 1.571); a.bar((0, 0, .5), (0, 0, 1.3), .07, 'iron', 6 if not lod else 3)
-    for s in (-1, 1): n = 10 if not lod else 6; a.quad([(math.cos(math.tau * i / n * -s) * .22, s * .025, 1.42 + math.sin(math.tau * i / n * -s) * .22) for i in range(n)], 'red_paint'); a.quad([(-.15, s * .032, 1.38), (.15, s * .032, 1.38), (.15, s * .032, 1.46), (-.15, s * .032, 1.46)][:: 1 if s < 0 else -1], 'trim')
+    a.bar((0, -.025, 1.42), (0, .025, 1.42), .44, 'red_paint', 10 if not lod else 6, True)
+    for s in (-1, 1): a.quad([(-.15, s * .032, 1.38), (.15, s * .032, 1.38), (.15, s * .032, 1.46), (-.15, s * .032, 1.46)][:: 1 if s < 0 else -1], 'trim')
     b.beam((.18, .12, .32), (.72, .12, .74), .06, 'iron', False); b.bar((.60, .02, .66), (.60, .22, .66), .26, 'iron', 8 if not lod else 5, True)
 
 

@@ -1,0 +1,96 @@
+{
+ "authored": true,
+ "outputs": [
+  {
+   "region": "arizona",
+   "id": "arizona-station",
+   "kind": "station",
+   "texture": [
+    384,
+    384
+   ],
+   "quality": 90,
+   "maxTriangles": [
+    4500,
+    1300
+   ],
+   "maxBytes": [
+    600000,
+    300000
+   ],
+   "nodes": {
+    "platform_origin": [
+     0,
+     0,
+     0
+    ],
+    "track_side": [
+     -4.2,
+     0,
+     0
+    ],
+    "public_entrance": [
+     9.15,
+     1.5,
+     0
+    ],
+    "roof_ridge": [
+     4.9,
+     1.5,
+     8.4
+    ],
+    "roof_eave_left": [
+     0.05,
+     1.5,
+     5.4
+    ],
+    "roof_eave_right": [
+     9.75,
+     1.5,
+     5.4
+    ]
+   },
+   "requiredNodes": [
+    "platform_origin",
+    "track_side",
+    "public_entrance",
+    "roof_ridge",
+    "roof_eave_left",
+    "roof_eave_right"
+   ],
+   "maxDimensionsM": [
+    17,
+    11,
+    19
+   ],
+   "recipe": "station",
+   "options": {
+    "wall": "yellowlap",
+    "roof": "shingle",
+    "base": "rubble",
+    "windows": "window",
+    "ground": [
+     1.2,
+     1.9,
+     1.0
+    ],
+    "band": "plank",
+    "corners": true,
+    "stacks": [
+     [
+      0,
+      3.8
+     ]
+    ],
+    "stack": "brick",
+    "name": "sign_depot",
+    "post": "iron"
+   },
+   "glass": true,
+   "mesh": "RF_Station_Body",
+   "glassMesh": "RF_Station_Window",
+   "glassMaterial": "RF_Station_Glass",
+   "material": "RF_Station_Wall"
+  }
+ ]
+}

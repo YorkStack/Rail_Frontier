@@ -27,12 +27,12 @@
         {
           "path": "/models/rhine/rhine-half-timber_lod0.glb",
           "maxTriangles": 3400,
-          "maxBytes": 1000000
+          "maxBytes": 500000
         },
         {
           "path": "/models/rhine/rhine-half-timber_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -55,12 +55,12 @@
         {
           "path": "/models/rhine/rhine-stone-house_lod0.glb",
           "maxTriangles": 3400,
-          "maxBytes": 1000000
+          "maxBytes": 500000
         },
         {
           "path": "/models/rhine/rhine-stone-house_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -83,12 +83,12 @@
         {
           "path": "/models/rhine/rhine-brick-house_lod0.glb",
           "maxTriangles": 3400,
-          "maxBytes": 1000000
+          "maxBytes": 500000
         },
         {
           "path": "/models/rhine/rhine-brick-house_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -111,12 +111,12 @@
         {
           "path": "/models/rhine/rhine-terrace_lod0.glb",
           "maxTriangles": 4800,
-          "maxBytes": 1000000
+          "maxBytes": 500000
         },
         {
           "path": "/models/rhine/rhine-terrace_lod1.glb",
           "maxTriangles": 1000,
-          "maxBytes": 220000
+          "maxBytes": 110000
         }
       ]
     },
@@ -139,12 +139,12 @@
         {
           "path": "/models/rhine/rhine-villa_lod0.glb",
           "maxTriangles": 3400,
-          "maxBytes": 1000000
+          "maxBytes": 500000
         },
         {
           "path": "/models/rhine/rhine-villa_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -167,12 +167,12 @@
         {
           "path": "/models/rhine/rhine-barn_lod0.glb",
           "maxTriangles": 3400,
-          "maxBytes": 1000000
+          "maxBytes": 500000
         },
         {
           "path": "/models/rhine/rhine-barn_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -195,12 +195,12 @@
         {
           "path": "/models/rhine/rhine-shop_lod0.glb",
           "maxTriangles": 3400,
-          "maxBytes": 1000000
+          "maxBytes": 500000
         },
         {
           "path": "/models/rhine/rhine-shop_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -216,20 +216,20 @@
         "roof_eave_right"
       ],
       "maxDimensionsM": [
-        40,
-        45,
-        45
+        17,
+        11,
+        19
       ],
       "lods": [
         {
           "path": "/models/rhine/rhine-station_lod0.glb",
-          "maxTriangles": 3900,
-          "maxBytes": 1000000
+          "maxTriangles": 4500,
+          "maxBytes": 600000
         },
         {
           "path": "/models/rhine/rhine-station_lod1.glb",
-          "maxTriangles": 1100,
-          "maxBytes": 220000
+          "maxTriangles": 1300,
+          "maxBytes": 300000
         }
       ]
     },
@@ -245,20 +245,20 @@
         "roof_eave_right"
       ],
       "maxDimensionsM": [
-        40,
-        45,
-        45
+        17,
+        11,
+        19
       ],
       "lods": [
         {
           "path": "/models/rhine/rhine-station-interwar_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 4500,
+          "maxBytes": 600000
         },
         {
           "path": "/models/rhine/rhine-station-interwar_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 1300,
+          "maxBytes": 300000
         }
       ]
     },
@@ -274,20 +274,20 @@
         "roof_eave_right"
       ],
       "maxDimensionsM": [
-        40,
-        45,
-        45
+        17,
+        11,
+        19
       ],
       "lods": [
         {
           "path": "/models/rhine/rhine-station-modern_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 4500,
+          "maxBytes": 600000
         },
         {
           "path": "/models/rhine/rhine-station-modern_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 1300,
+          "maxBytes": 300000
         }
       ]
     },
@@ -298,20 +298,20 @@
         "ground_origin"
       ],
       "maxDimensionsM": [
-        40,
-        45,
-        45
+        25,
+        17,
+        30
       ],
       "lods": [
         {
           "path": "/models/rhine/rhine-warehouse_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 4000,
+          "maxBytes": 600000
         },
         {
           "path": "/models/rhine/rhine-warehouse_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 900,
+          "maxBytes": 120000
         }
       ]
     },
@@ -329,13 +329,13 @@
       "lods": [
         {
           "path": "/models/rhine/rhine-crane_lod0.glb",
-          "maxTriangles": 3800,
-          "maxBytes": 1000000
+          "maxTriangles": 3400,
+          "maxBytes": 500000
         },
         {
           "path": "/models/rhine/rhine-crane_lod1.glb",
-          "maxTriangles": 800,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -594,13 +594,13 @@
       "lods": [
         {
           "path": "/models/rhine/rhine-water-tower_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 1500,
+          "maxBytes": 500000
         },
         {
           "path": "/models/rhine/rhine-water-tower_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 400,
+          "maxBytes": 110000
         }
       ]
     },
@@ -666,13 +666,13 @@
       "lods": [
         {
           "path": "/models/rhine/rhine-cart_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 1300,
+          "maxBytes": 500000
         },
         {
           "path": "/models/rhine/rhine-cart_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 300,
+          "maxBytes": 110000
         }
       ]
     },
@@ -690,13 +690,13 @@
       "lods": [
         {
           "path": "/models/rhine/rhine-truck_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 1500,
+          "maxBytes": 500000
         },
         {
           "path": "/models/rhine/rhine-truck_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 320,
+          "maxBytes": 110000
         }
       ]
     },
@@ -714,13 +714,13 @@
       "lods": [
         {
           "path": "/models/rhine/rhine-barge_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 1500,
+          "maxBytes": 500000
         },
         {
           "path": "/models/rhine/rhine-barge_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 400,
+          "maxBytes": 110000
         }
       ]
     },
@@ -739,12 +739,12 @@
         {
           "path": "/models/rhine/rhine-church_lod0.glb",
           "maxTriangles": 3400,
-          "maxBytes": 1000000
+          "maxBytes": 500000
         },
         {
           "path": "/models/rhine/rhine-church_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -786,13 +786,13 @@
       "lods": [
         {
           "path": "/models/rhine/rhine-crates_lod0.glb",
-          "maxTriangles": 18000,
-          "maxBytes": 1500000
+          "maxTriangles": 700,
+          "maxBytes": 500000
         },
         {
           "path": "/models/rhine/rhine-crates_lod1.glb",
-          "maxTriangles": 8500,
-          "maxBytes": 1500000
+          "maxTriangles": 150,
+          "maxBytes": 110000
         }
       ]
     },
@@ -1464,13 +1464,13 @@
       "lods": [
         {
           "path": "/models/site/site-small-foundation_lod0.glb",
-          "maxTriangles": 2000,
-          "maxBytes": 220000
+          "maxTriangles": 3000,
+          "maxBytes": 330000
         },
         {
           "path": "/models/site/site-small-foundation_lod1.glb",
-          "maxTriangles": 400,
-          "maxBytes": 40000
+          "maxTriangles": 500,
+          "maxBytes": 55000
         }
       ]
     },
@@ -1492,13 +1492,13 @@
       "lods": [
         {
           "path": "/models/site/site-small-frame_lod0.glb",
-          "maxTriangles": 2000,
-          "maxBytes": 220000
+          "maxTriangles": 3000,
+          "maxBytes": 330000
         },
         {
           "path": "/models/site/site-small-frame_lod1.glb",
-          "maxTriangles": 400,
-          "maxBytes": 40000
+          "maxTriangles": 500,
+          "maxBytes": 55000
         }
       ]
     },
@@ -1520,13 +1520,13 @@
       "lods": [
         {
           "path": "/models/site/site-small-frame-modern_lod0.glb",
-          "maxTriangles": 2000,
-          "maxBytes": 220000
+          "maxTriangles": 3000,
+          "maxBytes": 330000
         },
         {
           "path": "/models/site/site-small-frame-modern_lod1.glb",
-          "maxTriangles": 400,
-          "maxBytes": 40000
+          "maxTriangles": 500,
+          "maxBytes": 55000
         }
       ]
     },
@@ -1548,13 +1548,13 @@
       "lods": [
         {
           "path": "/models/site/site-small-roofing_lod0.glb",
-          "maxTriangles": 2000,
-          "maxBytes": 220000
+          "maxTriangles": 3000,
+          "maxBytes": 330000
         },
         {
           "path": "/models/site/site-small-roofing_lod1.glb",
-          "maxTriangles": 400,
-          "maxBytes": 40000
+          "maxTriangles": 500,
+          "maxBytes": 55000
         }
       ]
     },
@@ -1576,13 +1576,13 @@
       "lods": [
         {
           "path": "/models/site/site-large-foundation_lod0.glb",
-          "maxTriangles": 2000,
-          "maxBytes": 220000
+          "maxTriangles": 3000,
+          "maxBytes": 330000
         },
         {
           "path": "/models/site/site-large-foundation_lod1.glb",
-          "maxTriangles": 400,
-          "maxBytes": 40000
+          "maxTriangles": 500,
+          "maxBytes": 55000
         }
       ]
     },
@@ -1604,13 +1604,13 @@
       "lods": [
         {
           "path": "/models/site/site-large-frame_lod0.glb",
-          "maxTriangles": 2300,
-          "maxBytes": 220000
+          "maxTriangles": 3000,
+          "maxBytes": 330000
         },
         {
           "path": "/models/site/site-large-frame_lod1.glb",
-          "maxTriangles": 440,
-          "maxBytes": 40000
+          "maxTriangles": 500,
+          "maxBytes": 55000
         }
       ]
     },
@@ -1632,13 +1632,13 @@
       "lods": [
         {
           "path": "/models/site/site-large-frame-modern_lod0.glb",
-          "maxTriangles": 2300,
-          "maxBytes": 220000
+          "maxTriangles": 3000,
+          "maxBytes": 330000
         },
         {
           "path": "/models/site/site-large-frame-modern_lod1.glb",
-          "maxTriangles": 440,
-          "maxBytes": 40000
+          "maxTriangles": 500,
+          "maxBytes": 55000
         }
       ]
     },
@@ -1660,13 +1660,13 @@
       "lods": [
         {
           "path": "/models/site/site-large-roofing_lod0.glb",
-          "maxTriangles": 2300,
-          "maxBytes": 220000
+          "maxTriangles": 3000,
+          "maxBytes": 330000
         },
         {
           "path": "/models/site/site-large-roofing_lod1.glb",
-          "maxTriangles": 440,
-          "maxBytes": 40000
+          "maxTriangles": 500,
+          "maxBytes": 55000
         }
       ]
     },
@@ -1839,12 +1839,12 @@
         {
           "path": "/models/site/site-sand-heap_lod0.glb",
           "maxTriangles": 800,
-          "maxBytes": 90000
+          "maxBytes": 120000
         },
         {
           "path": "/models/site/site-sand-heap_lod1.glb",
           "maxTriangles": 150,
-          "maxBytes": 25000
+          "maxBytes": 30000
         }
       ]
     },
@@ -1863,13 +1863,13 @@
       "lods": [
         {
           "path": "/models/site/site-cement-mixer_lod0.glb",
-          "maxTriangles": 800,
-          "maxBytes": 90000
+          "maxTriangles": 900,
+          "maxBytes": 120000
         },
         {
           "path": "/models/site/site-cement-mixer_lod1.glb",
-          "maxTriangles": 150,
-          "maxBytes": 25000
+          "maxTriangles": 170,
+          "maxBytes": 30000
         }
       ]
     },
@@ -1888,13 +1888,13 @@
       "lods": [
         {
           "path": "/models/site/site-handcart-1900_lod0.glb",
-          "maxTriangles": 800,
-          "maxBytes": 90000
+          "maxTriangles": 900,
+          "maxBytes": 120000
         },
         {
           "path": "/models/site/site-handcart-1900_lod1.glb",
-          "maxTriangles": 150,
-          "maxBytes": 25000
+          "maxTriangles": 180,
+          "maxBytes": 30000
         }
       ]
     },
@@ -1906,20 +1906,20 @@
         "forward_probe"
       ],
       "maxDimensionsM": [
-        2.6,
+        2.7,
         2.4,
         6.4
       ],
       "lods": [
         {
           "path": "/models/site/site-lorry-1960_lod0.glb",
-          "maxTriangles": 800,
-          "maxBytes": 90000
+          "maxTriangles": 1500,
+          "maxBytes": 160000
         },
         {
           "path": "/models/site/site-lorry-1960_lod1.glb",
-          "maxTriangles": 150,
-          "maxBytes": 30000
+          "maxTriangles": 320,
+          "maxBytes": 45000
         }
       ]
     },
@@ -1938,13 +1938,13 @@
       "lods": [
         {
           "path": "/models/site/site-rubble-small_lod0.glb",
-          "maxTriangles": 800,
-          "maxBytes": 90000
+          "maxTriangles": 1700,
+          "maxBytes": 220000
         },
         {
           "path": "/models/site/site-rubble-small_lod1.glb",
-          "maxTriangles": 150,
-          "maxBytes": 25000
+          "maxTriangles": 280,
+          "maxBytes": 45000
         }
       ]
     },
@@ -1963,13 +1963,13 @@
       "lods": [
         {
           "path": "/models/site/site-rubble-large_lod0.glb",
-          "maxTriangles": 800,
-          "maxBytes": 90000
+          "maxTriangles": 1700,
+          "maxBytes": 220000
         },
         {
           "path": "/models/site/site-rubble-large_lod1.glb",
-          "maxTriangles": 160,
-          "maxBytes": 25000
+          "maxTriangles": 280,
+          "maxBytes": 45000
         }
       ]
     },
@@ -2066,13 +2066,13 @@
       "lods": [
         {
           "path": "/models/rhine/rhine-house-1930-a_lod0.glb",
-          "maxTriangles": 2800,
-          "maxBytes": 400000
+          "maxTriangles": 3300,
+          "maxBytes": 450000
         },
         {
           "path": "/models/rhine/rhine-house-1930-a_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 60000
+          "maxTriangles": 900,
+          "maxBytes": 90000
         }
       ]
     },
@@ -2094,13 +2094,13 @@
       "lods": [
         {
           "path": "/models/rhine/rhine-shop-1930_lod0.glb",
-          "maxTriangles": 2800,
-          "maxBytes": 400000
+          "maxTriangles": 3300,
+          "maxBytes": 450000
         },
         {
           "path": "/models/rhine/rhine-shop-1930_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 60000
+          "maxTriangles": 900,
+          "maxBytes": 90000
         }
       ]
     },
@@ -2178,13 +2178,13 @@
       "lods": [
         {
           "path": "/models/rhine/rhine-house-1990-a_lod0.glb",
-          "maxTriangles": 2800,
-          "maxBytes": 400000
+          "maxTriangles": 3300,
+          "maxBytes": 450000
         },
         {
           "path": "/models/rhine/rhine-house-1990-a_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 60000
+          "maxTriangles": 900,
+          "maxBytes": 90000
         }
       ]
     },
@@ -2237,7 +2237,7 @@
         },
         {
           "path": "/models/works/shared-goods-shed-1900-1_lod1.glb",
-          "maxTriangles": 600,
+          "maxTriangles": 760,
           "maxBytes": 140000
         }
       ]
@@ -2262,7 +2262,7 @@
         },
         {
           "path": "/models/works/shared-cooperative-1900-1_lod1.glb",
-          "maxTriangles": 620,
+          "maxTriangles": 760,
           "maxBytes": 140000
         }
       ]
@@ -2287,7 +2287,7 @@
         },
         {
           "path": "/models/works/shared-brickworks-1900-1_lod1.glb",
-          "maxTriangles": 840,
+          "maxTriangles": 1000,
           "maxBytes": 140000
         }
       ]
@@ -2312,7 +2312,7 @@
         },
         {
           "path": "/models/works/rhine-mine-1900-1_lod1.glb",
-          "maxTriangles": 640,
+          "maxTriangles": 760,
           "maxBytes": 140000
         }
       ]
@@ -2337,7 +2337,7 @@
         },
         {
           "path": "/models/works/shared-cement-1930-1_lod1.glb",
-          "maxTriangles": 900,
+          "maxTriangles": 1150,
           "maxBytes": 140000
         }
       ]
@@ -2362,7 +2362,7 @@
         },
         {
           "path": "/models/works/shared-steelworks-1900-1_lod1.glb",
-          "maxTriangles": 930,
+          "maxTriangles": 1150,
           "maxBytes": 140000
         }
       ]
@@ -2387,7 +2387,7 @@
         },
         {
           "path": "/models/works/rhine-quarry-1900-1_lod1.glb",
-          "maxTriangles": 860,
+          "maxTriangles": 1000,
           "maxBytes": 140000
         }
       ]
@@ -2412,7 +2412,7 @@
         },
         {
           "path": "/models/works/shared-workshop-1900-1_lod1.glb",
-          "maxTriangles": 620,
+          "maxTriangles": 760,
           "maxBytes": 140000
         }
       ]
@@ -2437,7 +2437,7 @@
         },
         {
           "path": "/models/works/rhine-cooperative-1900-1_lod1.glb",
-          "maxTriangles": 620,
+          "maxTriangles": 760,
           "maxBytes": 140000
         }
       ]
@@ -2463,7 +2463,7 @@
         },
         {
           "path": "/models/works/shared-farmstead-1900-1_lod1.glb",
-          "maxTriangles": 620,
+          "maxTriangles": 760,
           "maxBytes": 140000
         }
       ]
@@ -2559,7 +2559,7 @@
         },
         {
           "path": "/models/works/shared-buffer-stop_lod1.glb",
-          "maxTriangles": 150,
+          "maxTriangles": 190,
           "maxBytes": 140000
         }
       ]
@@ -2656,7 +2656,7 @@
         },
         {
           "path": "/models/works/shared-lumber-stack_lod1.glb",
-          "maxTriangles": 150,
+          "maxTriangles": 170,
           "maxBytes": 140000
         }
       ]
@@ -2779,7 +2779,7 @@
         },
         {
           "path": "/models/works/shared-harbour-crane-1900_lod1.glb",
-          "maxTriangles": 600,
+          "maxTriangles": 760,
           "maxBytes": 140000
         }
       ]
@@ -2805,7 +2805,7 @@
         },
         {
           "path": "/models/works/shared-harbour-quay-1900-1_lod1.glb",
-          "maxTriangles": 900,
+          "maxTriangles": 1150,
           "maxBytes": 140000
         }
       ]
@@ -2830,7 +2830,7 @@
         },
         {
           "path": "/models/yard/shared-steel-rolling-mill-1900_lod1.glb",
-          "maxTriangles": 620,
+          "maxTriangles": 760,
           "maxBytes": 140000
         }
       ]

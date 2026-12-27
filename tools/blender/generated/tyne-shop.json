@@ -1,85 +1,72 @@
 {
- "source": "shop",
- "job": "0efeda31-f90d-4dbe-97b8-02dc6abc2ac1",
- "model": "tripo_3d",
- "prompt": "A European small town corner shop from 1900, two storeys, pale cream plaster walls, ground floor with large wooden framed shop windows and a green striped fabric awning across the front gable end, wooden door in the middle, white framed windows above and on the sides, dark slate gable roof, brick chimney, realistic, clean game asset, isolated building",
+ "authored": true,
  "outputs": [
   {
-   "kind": "building",
-   "smooth": 30,
-   "lod0": 2800,
-   "lod1": 580,
-   "texture": [
-    768,
-    256
-   ],
-   "maxTriangles": [
-    3400,
-    600
-   ],
-   "maxBytes": [
-    1000000,
-    220000
-   ],
-   "glassMesh": "RF_Window",
-   "mesh": "RF_Body",
    "region": "tyne",
    "id": "tyne-shop",
-   "glassMaterial": "RF_Glass_tyne",
-   "material": "RF_HF_tyne_shop",
-   "colours": 64,
-   "gamma": 0.82,
-   "rebake": {
-    "voxel": 0.13,
-    "reach": 0.35
-   },
-   "rotate": [
-    0,
-    0,
-    -90
+   "kind": "building",
+   "texture": [
+    512,
+    128
    ],
-   "size": [
-    9.9,
-    10.6,
-    9.6
+   "quality": 88,
+   "maxTriangles": [
+    3400,
+    900
    ],
-   "offset": [
-    0,
-    -0.9,
-    0
+   "maxBytes": [
+    500000,
+    110000
    ],
-   "glass": {
-    "mode": "dark",
-    "maxValue": 0.56,
-    "blueRatio": 0.78,
-    "grid": [
-     2,
-     2
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
     ],
-    "bar": 0.03,
-    "minW": 0.45,
-    "maxW": 3.4,
-    "minH": 0.6,
-    "maxH": 2.2,
-    "minZ": 0.9,
-    "maxZ": 6.4,
-    "inset": 0.04,
-    "fill": 0.4,
-    "diagonal": true,
-    "step": 0.06
-   },
-   "glassLod1": {
-    "grid": [
-     1,
-     1
+    "footprint_nw": [
+     -4.5,
+     -6,
+     0
+    ],
+    "footprint_se": [
+     4.5,
+     6,
+     0
+    ],
+    "entrance": [
+     0,
+     -6,
+     0
+    ],
+    "entrance_outward": [
+     0,
+     -7,
+     0
     ]
    },
-   "saturation": 0.55,
-   "tint": [
-    0.92,
-    0.9,
-    0.86
-   ]
+   "requiredNodes": [
+    "ground_origin",
+    "footprint_nw",
+    "footprint_se",
+    "entrance",
+    "entrance_outward"
+   ],
+   "maxDimensionsM": [
+    40,
+    45,
+    45
+   ],
+   "recipe": "shop",
+   "options": {
+    "wall": "brown_brick",
+    "stack": "brown_brick",
+    "name": "sign_stores",
+    "front": "blue_paint"
+   },
+   "glass": true,
+   "glassMesh": "RF_Window",
+   "mesh": "RF_Body"
   }
  ]
 }

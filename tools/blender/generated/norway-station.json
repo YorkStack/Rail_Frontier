@@ -1,110 +1,106 @@
 {
- "source": "station",
- "job": "fa74ddbd-4c9e-450b-b43e-de78438396a2",
- "model": "tripo_3d",
- "prompt": "A rural Norwegian railway station building from 1900, long two-storey timber building with ochre yellow weatherboard walls, dark green trim, white framed windows on all four sides, steep dark grey slate gable roof, one brick chimney, grey stone foundation, a wooden canopy on posts along one long side over the doors, a door on the other long side, realistic, neutral even lighting, clean game asset, isolated building",
- "negativePrompt": "text, sign, lettering, clock, people, train, tracks, platform, ground, trees",
+ "authored": true,
  "outputs": [
   {
-   "kind": "station",
-   "smooth": 30,
-   "lod0": 4500,
-   "lod1": 1300,
-   "texture": [
-    1024,
-    1024
-   ],
-   "maxTriangles": [
-    5000,
-    1900
-   ],
-   "maxBytes": [
-    1600000,
-    1600000
-   ],
-   "glass": {
-    "grid": [
-     2,
-     3
-    ],
-    "minW": 0.5,
-    "minH": 0.6,
-    "inset": 0.1
-   },
-   "glassLod1": {
-    "grid": [
-     2,
-     2
-    ]
-   },
    "region": "norway",
    "id": "norway-station",
-   "rotate": [
-    0,
-    0,
-    -90
+   "kind": "station",
+   "texture": [
+    512,
+    512
    ],
-   "size": [
-    10.93,
-    16.6,
-    8.7
+   "quality": 90,
+   "maxTriangles": [
+    4500,
+    1300
    ],
-   "offset": [
-    5.31,
-    1.5,
-    0
+   "maxBytes": [
+    600000,
+    300000
    ],
-   "normal": 256,
-   "recolor": [
-    0.5,
-    0.26,
-    0.19
+   "nodes": {
+    "platform_origin": [
+     0,
+     0,
+     0
+    ],
+    "track_side": [
+     -4.2,
+     0,
+     0
+    ],
+    "public_entrance": [
+     9.15,
+     1.5,
+     0
+    ],
+    "roof_ridge": [
+     4.9,
+     1.5,
+     8.4
+    ],
+    "roof_eave_left": [
+     0.05,
+     1.5,
+     5.4
+    ],
+    "roof_eave_right": [
+     9.75,
+     1.5,
+     5.4
+    ]
+   },
+   "requiredNodes": [
+    "platform_origin",
+    "track_side",
+    "public_entrance",
+    "roof_ridge",
+    "roof_eave_left",
+    "roof_eave_right"
    ],
-   "glassMaterial": "RF_Station_Glass",
-   "glassMesh": "RF_Station_Window",
+   "maxDimensionsM": [
+    17,
+    11,
+    19
+   ],
+   "recipe": "station",
+   "options": {
+    "wall": "ochre",
+    "roof": "slate",
+    "base": "rubble",
+    "windows": "window",
+    "ground": [
+     1.15,
+     1.6,
+     1.05
+    ],
+    "upper": [
+     1.05,
+     1.15,
+     3.95
+    ],
+    "band": "trim",
+    "corners": true,
+    "stacks": [
+     [
+      0,
+      4.2
+     ],
+     [
+      0,
+      -4.2
+     ]
+    ],
+    "stack": "brick",
+    "name": "sign_stasjon",
+    "dormers": [],
+    "post": "iron"
+   },
+   "glass": true,
    "mesh": "RF_Station_Body",
-   "material": "RF_Station_Wall",
-   "keep": [
-    {
-     "name": "RF_Station_Canopy"
-    },
-    {
-     "name": "RF_Station_Post"
-    },
-    {
-     "name": "RF_Station_CanopyBrace"
-    },
-    {
-     "name": "RF_Station_Bench"
-    },
-    {
-     "name": "RF_Station_BenchBack"
-    },
-    {
-     "name": "RF_Station_Door",
-     "maxX": 4
-    },
-    {
-     "name": "RF_Station_DoorGlazing",
-     "maxX": 4
-    },
-    {
-     "name": "RF_Station_DoorTrim",
-     "maxX": 4
-    },
-    {
-     "name": "RF_Station_DoorLintel",
-     "maxX": 4
-    },
-    {
-     "name": "RF_Station_Chimney"
-    },
-    {
-     "name": "RF_Station_ChimneyCap"
-    }
-   ],
-   "gamma": 0.82,
-   "colours": 64
+   "glassMesh": "RF_Station_Window",
+   "glassMaterial": "RF_Station_Glass",
+   "material": "RF_Station_Wall"
   }
  ]
 }

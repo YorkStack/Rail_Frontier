@@ -1,80 +1,72 @@
 {
- "source": "villa",
- "job": "8622f840-0df4-4d7b-8b0b-4c8bd3fab84c",
- "model": "tripo_3d",
- "prompt": "An elegant European villa from 1900, two storeys, pale yellow plaster walls with light stone corner blocks, tall white framed windows with grey shutters on all four sides, dark slate mansard roof with small dormers, two chimneys, stone steps to a wooden front door in the middle of the front, realistic, clean game asset, isolated building",
+ "authored": true,
  "outputs": [
   {
-   "kind": "building",
-   "smooth": 30,
-   "lod0": 2800,
-   "lod1": 580,
-   "texture": [
-    768,
-    256
-   ],
-   "maxTriangles": [
-    3400,
-    600
-   ],
-   "maxBytes": [
-    1000000,
-    220000
-   ],
-   "glassMesh": "RF_Window",
-   "mesh": "RF_Body",
    "region": "tyne",
    "id": "tyne-villa",
-   "glassMaterial": "RF_Glass_tyne",
-   "material": "RF_HF_tyne_villa",
-   "colours": 64,
-   "gamma": 0.82,
-   "rebake": {
-    "voxel": 0.13,
-    "reach": 0.35
-   },
-   "rotate": [
-    0,
-    0,
-    -90
+   "kind": "building",
+   "texture": [
+    512,
+    128
    ],
-   "size": [
-    9.7,
-    11.9,
-    10.9
+   "quality": 88,
+   "maxTriangles": [
+    3400,
+    900
    ],
-   "glass": {
-    "mode": "dark",
-    "maxValue": 0.45,
-    "blueRatio": 0.8,
-    "grid": [
-     1,
-     2
+   "maxBytes": [
+    500000,
+    110000
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
     ],
-    "bar": 0.02,
-    "minW": 0.3,
-    "maxW": 1.6,
-    "minH": 0.5,
-    "maxH": 2.4,
-    "minZ": 1.0,
-    "maxZ": 9.5,
-    "inset": 0.02,
-    "fill": 0.35,
-    "diagonal": true,
-    "step": 0.05
-   },
-   "glassLod1": {
-    "grid": [
-     1,
-     1
+    "footprint_nw": [
+     -4.5,
+     -6,
+     0
+    ],
+    "footprint_se": [
+     4.5,
+     6,
+     0
+    ],
+    "entrance": [
+     0,
+     -6,
+     0
+    ],
+    "entrance_outward": [
+     0,
+     -7,
+     0
     ]
    },
-   "saturation": 0.55,
-   "tint": [
-    0.92,
-    0.9,
-    0.86
-   ]
+   "requiredNodes": [
+    "ground_origin",
+    "footprint_nw",
+    "footprint_se",
+    "entrance",
+    "entrance_outward"
+   ],
+   "maxDimensionsM": [
+    40,
+    45,
+    45
+   ],
+   "recipe": "villa",
+   "options": {
+    "wall": "sandstone",
+    "roof": "slate",
+    "shutter": null,
+    "base": "ashlar"
+   },
+   "glass": true,
+   "glassMesh": "RF_Window",
+   "mesh": "RF_Body"
   }
  ]
 }

@@ -11,12 +11,12 @@
     64
    ],
    "maxTriangles": [
-    800,
-    150
+    900,
+    180
    ],
    "maxBytes": [
-    90000,
-    25000
+    120000,
+    30000
    ],
    "nodes": {
     "ground_origin": [
@@ -41,7 +41,9 @@
    ],
    "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb",
    "recipe": "handcart",
-   "clip": true
+   "clip": true,
+   "quality": 90,
+   "farCaps": true
   }
  ]
 }

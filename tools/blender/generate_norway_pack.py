@@ -288,14 +288,6 @@ def electric_el18(lod):
         pipe_between('RF_El18_ContactBar',(-1.15,center,6.82),(1.15,center,6.82),.055,'electric_copper',6)
     box('RF_El18_RoofEquipment',(0,0,4.72),(1.0,1.3,.22),'electric_dark');vehicle_markers(9.25,-9.25)
 
-def house(lod):
-    box('RF_House_Body',(0,0,3.0),(8,10,6),'red');box('RF_House_Roof_A',(-2.2,0,7.0),(5.4,11,.45),'roof',(0,math.radians(45),0));box('RF_House_Roof_B',(2.2,0,7.0),(5.4,11,.45),'roof',(0,math.radians(-45),0))
-    if not lod:
-        box('RF_House_Door',(0,-5.05,2.0),(1.5,.12,3.6),'green')
-        for x in (-2.5,2.5): box('RF_House_Window',(x,-5.08,3.4),(1.25,.1,1.35),'cream')
-        cylinder('RF_House_Chimney',(2.4,1.8,8.0),.32,2.4,'stone',8)
-    empty('ground_origin',(0,0,0))
-
 def bridge(lod):
     box('RF_Bridge_Deck',(0,0,.45),(7.2,24,.9),'iron')
     for x in (-3.35,3.35):
@@ -313,10 +305,10 @@ def portal(lod):
         for x in (-4.7,-2.3,2.3,4.7): box('RF_Portal_Block',(x,-1.3,7.8),(1.9,.35,.8),'cream')
     empty('track_center',(0,0,0))
 
-BUILDERS={'nord-2-6-0':locomotive,'nord-el-1':electric_el1,'nord-di-3b':diesel_di3b,'nord-di-4':diesel_di4,'nord-el-18':electric_el18,'fjord-passenger-coach':passenger,'fjord-freight-wagon':freight,'norway-house':house,'norway-bridge-span':bridge,'norway-tunnel-portal':portal}
-KINDS={'nord-2-6-0':'vehicle','nord-el-1':'vehicle','nord-di-3b':'vehicle','nord-di-4':'vehicle','nord-el-18':'vehicle','fjord-passenger-coach':'vehicle','fjord-freight-wagon':'vehicle','norway-house':'building','norway-bridge-span':'infrastructure','norway-tunnel-portal':'infrastructure'}
-NODES={'nord-2-6-0':['coupler_front','coupler_rear','forward_probe','up_probe'],'nord-el-1':['coupler_front','coupler_rear','forward_probe','up_probe'],'nord-di-3b':['coupler_front','coupler_rear','forward_probe','up_probe'],'nord-di-4':['coupler_front','coupler_rear','forward_probe','up_probe'],'nord-el-18':['coupler_front','coupler_rear','forward_probe','up_probe'],'fjord-passenger-coach':['coupler_front','coupler_rear','forward_probe','up_probe'],'fjord-freight-wagon':['coupler_front','coupler_rear','forward_probe','up_probe'],'norway-house':['ground_origin'],'norway-bridge-span':['span_start','span_end'],'norway-tunnel-portal':['track_center']}
-MAX_DIMS={'nord-2-6-0':[4,7,17],'nord-el-1':[4,7.5,14.5],'nord-di-3b':[4,5.5,20.5],'nord-di-4':[4,5.5,22.5],'nord-el-18':[4,7.5,20.5],'fjord-passenger-coach':[4,6,20],'fjord-freight-wagon':[4,5,14],'norway-house':[12,11,13],'norway-bridge-span':[9,8,26],'norway-tunnel-portal':[12,10,4]}
+BUILDERS={'nord-2-6-0':locomotive,'nord-el-1':electric_el1,'nord-di-3b':diesel_di3b,'nord-di-4':diesel_di4,'nord-el-18':electric_el18,'fjord-passenger-coach':passenger,'fjord-freight-wagon':freight,'norway-bridge-span':bridge,'norway-tunnel-portal':portal}
+KINDS={'nord-2-6-0':'vehicle','nord-el-1':'vehicle','nord-di-3b':'vehicle','nord-di-4':'vehicle','nord-el-18':'vehicle','fjord-passenger-coach':'vehicle','fjord-freight-wagon':'vehicle','norway-bridge-span':'infrastructure','norway-tunnel-portal':'infrastructure'}
+NODES={'nord-2-6-0':['coupler_front','coupler_rear','forward_probe','up_probe'],'nord-el-1':['coupler_front','coupler_rear','forward_probe','up_probe'],'nord-di-3b':['coupler_front','coupler_rear','forward_probe','up_probe'],'nord-di-4':['coupler_front','coupler_rear','forward_probe','up_probe'],'nord-el-18':['coupler_front','coupler_rear','forward_probe','up_probe'],'fjord-passenger-coach':['coupler_front','coupler_rear','forward_probe','up_probe'],'fjord-freight-wagon':['coupler_front','coupler_rear','forward_probe','up_probe'],'norway-bridge-span':['span_start','span_end'],'norway-tunnel-portal':['track_center']}
+MAX_DIMS={'nord-2-6-0':[4,7,17],'nord-el-1':[4,7.5,14.5],'nord-di-3b':[4,5.5,20.5],'nord-di-4':[4,5.5,22.5],'nord-el-18':[4,7.5,20.5],'fjord-passenger-coach':[4,6,20],'fjord-freight-wagon':[4,5,14],'norway-bridge-span':[9,8,26],'norway-tunnel-portal':[12,10,4]}
 
 assets=[]
 for asset_id,builder in BUILDERS.items():

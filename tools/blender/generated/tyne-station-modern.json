@@ -1,0 +1,96 @@
+{
+ "authored": true,
+ "outputs": [
+  {
+   "region": "tyne",
+   "id": "tyne-station-modern",
+   "kind": "station",
+   "texture": [
+    512,
+    512
+   ],
+   "quality": 90,
+   "maxTriangles": [
+    4500,
+    1300
+   ],
+   "maxBytes": [
+    600000,
+    300000
+   ],
+   "nodes": {
+    "platform_origin": [
+     0,
+     0,
+     0
+    ],
+    "track_side": [
+     -4.2,
+     0,
+     0
+    ],
+    "public_entrance": [
+     9.15,
+     1.5,
+     0
+    ],
+    "roof_ridge": [
+     4.9,
+     1.5,
+     7.4
+    ],
+    "roof_eave_left": [
+     0.25,
+     1.5,
+     5.4
+    ],
+    "roof_eave_right": [
+     9.55,
+     1.5,
+     5.4
+    ]
+   },
+   "requiredNodes": [
+    "platform_origin",
+    "track_side",
+    "public_entrance",
+    "roof_ridge",
+    "roof_eave_left",
+    "roof_eave_right"
+   ],
+   "maxDimensionsM": [
+    17,
+    11,
+    19
+   ],
+   "recipe": "station",
+   "options": {
+    "wall": "chalk",
+    "gable": "buffbrick",
+    "roof": "felt",
+    "base": "concrete",
+    "rise": 2.0,
+    "windows": "modern",
+    "ground": [
+     3.3,
+     1.7,
+     1.15
+    ],
+    "doors": "glassdoor",
+    "spandrel": "green_paint",
+    "awning": "slab",
+    "post": "green_paint",
+    "name": "sign_station",
+    "stack": "buffbrick",
+    "hall": true,
+    "pots": false,
+    "endwall": "buffbrick"
+   },
+   "glass": true,
+   "mesh": "RF_Station_Body",
+   "glassMesh": "RF_Station_Window",
+   "glassMaterial": "RF_Station_Glass",
+   "material": "RF_Station_Wall"
+  }
+ ]
+}

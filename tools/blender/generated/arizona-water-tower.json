@@ -1,48 +1,60 @@
 {
- "source": "wtower",
- "job": "7d61cc3b-d4ac-47f6-a54f-bff383a51fa3",
- "model": "tripo_3d",
- "prompt": "An American railroad wooden water tower from 1900, large round barrel tank of vertical weathered planks with iron hoops, conical shingle roof, standing on a tall timber trestle with cross braces, water spout pipe on one side, realistic, clean game asset, isolated",
+ "authored": true,
  "outputs": [
   {
-   "kind": "building",
-   "smooth": 30,
-   "lod0": 3200,
-   "lod1": 560,
-   "texture": [
-    512,
-    128
-   ],
-   "maxTriangles": [
-    3400,
-    600
-   ],
-   "maxBytes": [
-    1000000,
-    220000
-   ],
-   "glassMesh": "RF_Window",
-   "mesh": "RF_AZ_Tower_Body",
    "region": "arizona",
    "id": "arizona-water-tower",
-   "glassMaterial": "RF_Glass_arizona",
-   "material": "RF_HF_arizona_water_tower",
-   "colours": 64,
-   "gamma": 0.85,
-   "rebake": {
-    "voxel": 0.13,
-    "reach": 0.35
-   },
-   "rotate": [
-    0,
-    0,
-    0
+   "kind": "building",
+   "texture": [
+    256,
+    128
    ],
-   "size": [
-    8.5,
-    8.5,
-    15.8
-   ]
+   "quality": 88,
+   "maxTriangles": [
+    3400,
+    900
+   ],
+   "maxBytes": [
+    500000,
+    110000
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "footprint_nw": [
+     -4.5,
+     -4.5,
+     0
+    ],
+    "footprint_se": [
+     4.5,
+     4.5,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "footprint_nw",
+    "footprint_se"
+   ],
+   "maxDimensionsM": [
+    32,
+    24,
+    32
+   ],
+   "recipe": "tank",
+   "options": {
+    "base": 7.0,
+    "h": 5.8,
+    "hat": 2.4,
+    "r": 3.5,
+    "legs": 3.0,
+    "stave": "hullwood"
+   },
+   "mesh": "RF_AZ_Tower_Body"
   }
  ]
 }

@@ -1,53 +1,10 @@
 {
- "source": "norway-house-1930-b",
- "job": "063afabf-4545-43bf-b296-fa2799956d6a",
- "model": "tripo_3d",
- "prompt": "A Norwegian wooden family house from the 1930s, one and a half storeys, horizontal timber cladding painted muted blue-grey, steep plain gable roof with red clay tiles, simple white framed windows on all four sides, small white wooden entrance porch at the front gable end with a brown door, concrete foundation, one brick chimney, realistic, no signs, neutral even lighting, clean game asset, isolated building",
- "negative_prompt": "text, sign, lettering, people, ground, trees, vehicles",
+ "authored": true,
  "outputs": [
   {
    "region": "norway",
    "id": "norway-house-1930-b",
    "kind": "building",
-   "smooth": 30,
-   "lod0": 2780,
-   "lod1": 580,
-   "texture": [
-    384,
-    64
-   ],
-   "maxTriangles": [
-    2800,
-    600
-   ],
-   "maxBytes": [
-    400000,
-    60000
-   ],
-   "rotate": [
-    0,
-    0,
-    -90
-   ],
-   "size": [
-    10.0,
-    12.4,
-    10.4
-   ],
-   "mesh": "RF_Body",
-   "material": "RF_HF_norway_house_1930_b",
-   "glassMesh": "RF_Window",
-   "glassMaterial": "RF_Glass",
-   "gamma": 0.85,
-   "rebakeNear": {
-    "voxel": 0.09,
-    "reach": 0.25
-   },
-   "rebake": {
-    "voxel": 0.13,
-    "reach": 0.35,
-    "crumbs": 0.02
-   },
    "nodes": {
     "ground_origin": [
      0,
@@ -87,145 +44,36 @@
     15,
     15
    ],
-   "beside": "assets/runtime/models/norway/norway-house-red-white_lod0.glb",
-   "openings": {
-    "front": [
-     [
-      -3.15,
-      -2.31,
-      4.32,
-      5.62,
-      2,
-      3
-     ],
-     [
-      -0.42,
-      0.42,
-      4.32,
-      5.62,
-      2,
-      3
-     ],
-     [
-      2.31,
-      3.15,
-      4.32,
-      5.62,
-      2,
-      3
-     ],
-     [
-      -3.15,
-      -2.31,
-      1.61,
-      2.91,
-      2,
-      3
-     ],
-     [
-      2.15,
-      2.99,
-      1.61,
-      2.91,
-      2,
-      3
-     ]
-    ],
-    "right": [
-     [
-      -2.25,
-      -1.41,
-      4.45,
-      5.75,
-      2,
-      3
-     ],
-     [
-      -2.25,
-      -1.41,
-      1.61,
-      2.91,
-      2,
-      3
-     ],
-     [
-      1.21,
-      2.06,
-      4.45,
-      5.75,
-      2,
-      3
-     ],
-     [
-      1.21,
-      2.06,
-      1.61,
-      2.91,
-      2,
-      3
-     ]
-    ],
-    "back": [
-     [
-      -3.22,
-      -2.38,
-      4.32,
-      5.62,
-      2,
-      3
-     ],
-     [
-      -0.42,
-      0.42,
-      4.32,
-      5.62,
-      2,
-      3
-     ],
-     [
-      2.31,
-      3.15,
-      4.32,
-      5.62,
-      2,
-      3
-     ]
-    ],
-    "left": [
-     [
-      -2.08,
-      -1.23,
-      4.45,
-      5.75,
-      2,
-      3
-     ],
-     [
-      -2.08,
-      -1.23,
-      1.61,
-      2.91,
-      2,
-      3
-     ],
-     [
-      1.41,
-      2.25,
-      4.45,
-      5.75,
-      2,
-      3
-     ],
-     [
-      1.41,
-      2.25,
-      1.61,
-      2.91,
-      2,
-      3
-     ]
-    ]
-   }
+   "texture": [
+    384,
+    128
+   ],
+   "quality": 88,
+   "maxTriangles": [
+    3300,
+    900
+   ],
+   "maxBytes": [
+    450000,
+    90000
+   ],
+   "recipe": "later_house",
+   "options": {
+    "X": 4.1,
+    "Y0": -4.3,
+    "Y1": 5.6,
+    "H": 5.7,
+    "R": 3.3,
+    "wall": "bluelap",
+    "roof": "redtile",
+    "base": "rubble",
+    "corners": true,
+    "entry": "gable",
+    "sides": 3
+   },
+   "glass": true,
+   "mesh": "RF_Body",
+   "glassMesh": "RF_Window"
   }
  ]
 }

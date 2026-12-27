@@ -1,0 +1,80 @@
+{
+ "authored": true,
+ "outputs": [
+  {
+   "region": "norway",
+   "id": "norway-house-red-white",
+   "kind": "building",
+   "texture": [
+    512,
+    128
+   ],
+   "quality": 88,
+   "maxTriangles": [
+    3900,
+    900
+   ],
+   "maxBytes": [
+    500000,
+    110000
+   ],
+   "nodes": {
+    "roof_ridge": [
+     0,
+     0,
+     9.80617
+    ],
+    "roof_eave_left": [
+     -4.52,
+     0,
+     7.08
+    ],
+    "roof_eave_right": [
+     4.52,
+     0,
+     7.08
+    ],
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "footprint_nw": [
+     -4.4,
+     -5.6,
+     0
+    ],
+    "footprint_se": [
+     4.4,
+     5.6,
+     0
+    ],
+    "entrance": [
+     0,
+     5.65,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "footprint_nw",
+    "footprint_se",
+    "roof_ridge",
+    "roof_eave_left",
+    "roof_eave_right"
+   ],
+   "maxDimensionsM": [
+    22,
+    18,
+    25
+   ],
+   "recipe": "norway_house",
+   "options": {
+    "wall": "red"
+   },
+   "glass": true,
+   "glassMesh": "RF_House_Window",
+   "mesh": "RF_House_Body"
+  }
+ ]
+}

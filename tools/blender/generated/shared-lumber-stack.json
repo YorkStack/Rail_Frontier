@@ -13,7 +13,7 @@
    ],
    "maxTriangles": [
     620,
-    150
+    170
    ],
    "maxBytes": [
     160000,
@@ -35,7 +35,8 @@
     3.4
    ],
    "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb",
-   "quality": 88
+   "quality": 88,
+   "farCaps": true
   }
  ]
 }

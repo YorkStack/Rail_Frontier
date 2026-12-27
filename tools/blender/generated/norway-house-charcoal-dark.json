@@ -1,0 +1,82 @@
+{
+ "authored": true,
+ "outputs": [
+  {
+   "region": "norway",
+   "id": "norway-house-charcoal-dark",
+   "kind": "building",
+   "texture": [
+    512,
+    128
+   ],
+   "quality": 88,
+   "maxTriangles": [
+    3900,
+    900
+   ],
+   "maxBytes": [
+    500000,
+    110000
+   ],
+   "nodes": {
+    "roof_ridge": [
+     0,
+     0,
+     6.5
+    ],
+    "roof_eave_left": [
+     -5.5,
+     -4.4,
+     3.9
+    ],
+    "roof_eave_right": [
+     5.5,
+     3.3,
+     3.9
+    ],
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "footprint_nw": [
+     -5.4,
+     -4.6,
+     0
+    ],
+    "footprint_se": [
+     5.4,
+     4.6,
+     0
+    ],
+    "entrance": [
+     0,
+     4.65,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "footprint_nw",
+    "footprint_se",
+    "roof_ridge",
+    "roof_eave_left",
+    "roof_eave_right"
+   ],
+   "maxDimensionsM": [
+    22,
+    18,
+    25
+   ],
+   "recipe": "norway_house",
+   "options": {
+    "wall": "charcoal",
+    "trim": "trim_stone",
+    "shape": "low"
+   },
+   "glass": true,
+   "glassMesh": "RF_House_Window",
+   "mesh": "RF_House_Body"
+  }
+ ]
+}

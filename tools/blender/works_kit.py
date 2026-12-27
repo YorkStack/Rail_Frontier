@@ -78,8 +78,8 @@ def pattern(name, n, rng):
     if name in ('bricks', 'brick', 'stone'):
         rows, columns = (8, 4) if name != 'stone' else (5, 3); r = (y * rows).astype(int); shift = (r % 2) * .5; c = ((x * columns + shift) % columns).astype(int); tint = rng.uniform(.76, 1.16, (rows, columns)); image *= tint[r, c][..., None]
         joint = ((y * rows) % 1 < .13) | (((x * columns + shift) % 1) < .07); image[joint] = (.42, .38, .33) if name != 'stone' else (.30, .29, .27)
-    elif name in ('boards', 'planks', 'timber', 'pine', 'red', 'green', 'white'):
-        along, over = (x, y) if name == 'boards' or name in ('red', 'green', 'white') else (y, x); k = 6; b = (along * k).astype(int) % k; image *= rng.uniform(.84, 1.12, k)[b][..., None]; image[(along * k) % 1 < .08] *= .5
+    elif name in ('boards', 'planks', 'timber', 'pine', 'red', 'white'):
+        along, over = (x, y) if name == 'boards' or name in ('red', 'white') else (y, x); k = 6; b = (along * k).astype(int) % k; image *= rng.uniform(.84, 1.12, k)[b][..., None]; image[(along * k) % 1 < .08] *= .5
         image *= 1 + .05 * np.sin(over * 23 + b * 2.1)[..., None]
     elif name in ('slate', 'redtile'):
         rows, columns = 8, 6; r = (y * rows).astype(int); c = ((x * columns + (r % 2) * .5) % columns).astype(int); image *= rng.uniform(.80, 1.18, (rows, columns))[r, c][..., None]; image[(y * rows) % 1 > .84] *= .55

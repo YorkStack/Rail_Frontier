@@ -1,0 +1,41 @@
+{
+ "authored": true,
+ "outputs": [
+  {
+   "region": "tyne",
+   "id": "tyne-crates",
+   "kind": "building",
+   "texture": [
+    128,
+    64
+   ],
+   "quality": 88,
+   "maxTriangles": [
+    700,
+    150
+   ],
+   "maxBytes": [
+    500000,
+    110000
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin"
+   ],
+   "maxDimensionsM": [
+    40,
+    45,
+    45
+   ],
+   "recipe": "crates",
+   "options": {},
+   "mesh": "RF_Body"
+  }
+ ]
+}

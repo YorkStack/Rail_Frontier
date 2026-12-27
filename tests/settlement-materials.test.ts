@@ -21,11 +21,11 @@ test('surface tiles carry colour, relief and roughness at a fixed metric scale',
 });
 
 test('Blender stations retain the public door socket, pitched roofs and textured facades in both LODs',()=>{
- for(const region of ['norway','arizona'])for(const suffix of ['','-interwar','-modern'])for(const lod of [0,1]){
+ for(const region of ['norway','rhine','tyne','arizona'])for(const suffix of ['','-interwar','-modern'])for(const lod of [0,1]){
   const bytes=readFileSync(`assets/runtime/models/${region}/${region}-station${suffix}_lod${lod}.glb`),doc=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString()),nodes=new Map<string,{translation:number[]}>(doc.nodes.map((n:{name:string;translation:number[]})=>[n.name,n]));
   const door=nodes.get('public_entrance')!.translation;assert.ok(Math.abs(door[0]!-9.15)<1e-5);assert.equal(door[1],0);assert.equal(door[2],-1.5);
-  const ridge=nodes.get('roof_ridge')!.translation,eave=nodes.get('roof_eave_left')!.translation;assert.ok(ridge[1]!>eave[1]!+1.5);assert.ok(nodes.has('RF_Station_Window'));assert.ok(nodes.has('RF_Station_DoorGlazing'));assert.ok(nodes.has('RF_Station_Chimney'));assert.ok(!nodes.has('RF_Station_Platform'));
-  const wall=doc.materials.find((m:{name:string})=>m.name==='RF_Station_Wall');assert.ok(wall.pbrMetallicRoughness.baseColorTexture);assert.ok(wall.normalTexture);assert.ok(doc.images.length>=8);
+  const ridge=nodes.get('roof_ridge')!.translation,eave=nodes.get('roof_eave_left')!.translation;assert.ok(ridge[1]!>eave[1]!+1.5);assert.ok(nodes.has('RF_Station_Window'));assert.ok(nodes.has('RF_Station_Body'));assert.ok(!nodes.has('RF_Station_Platform'));
+  const wall=doc.materials.find((m:{name:string})=>m.name==='RF_Station_Wall');assert.ok(wall.pbrMetallicRoughness.baseColorTexture);assert.equal(doc.images.length,1,'one trim sheet, shared by both levels');
  }
 });
 

@@ -1,66 +1,78 @@
 {
- "source": "depot",
- "job": "2050d716-f5e8-4dc4-8a61-96030822ebd7",
- "model": "tripo_3d",
- "prompt": "An American desert railroad depot from 1900, long single storey wooden building with mustard yellow board and batten walls and brown trim, wide overhanging shingle gable roof with brackets, bay window, freight door, low wooden platform deck around it, realistic, no signs, clean game asset, isolated building",
+ "authored": true,
  "outputs": [
   {
-   "kind": "building",
-   "smooth": 30,
-   "lod0": 3200,
-   "lod1": 560,
-   "texture": [
-    768,
-    256
-   ],
-   "maxTriangles": [
-    3400,
-    600
-   ],
-   "maxBytes": [
-    1000000,
-    220000
-   ],
-   "glassMesh": "RF_Window",
-   "mesh": "RF_AZ_Depot_Body",
    "region": "arizona",
    "id": "arizona-depot",
-   "glassMaterial": "RF_Glass_arizona",
-   "material": "RF_HF_arizona_depot",
-   "colours": 64,
-   "gamma": 0.85,
-   "rebake": {
-    "voxel": 0.13,
-    "reach": 0.35
-   },
-   "rotate": [
-    0,
-    0,
-    90
+   "kind": "building",
+   "texture": [
+    512,
+    128
    ],
-   "size": [
-    12.2,
-    27.0,
-    9.4
+   "quality": 88,
+   "maxTriangles": [
+    3400,
+    900
    ],
-   "offset": [
-    0,
-    -1.2,
-    0
+   "maxBytes": [
+    500000,
+    110000
    ],
    "nodes": {
+    "roof_ridge": [
+     0,
+     0,
+     10.3
+    ],
+    "roof_eave_left": [
+     -6.05,
+     0,
+     6.9
+    ],
+    "roof_eave_right": [
+     6.05,
+     0,
+     6.9
+    ],
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "footprint_nw": [
+     -6.3,
+     -13.5,
+     0
+    ],
+    "footprint_se": [
+     6.3,
+     13.5,
+     0
+    ],
     "RF_AZ_Depot_Door": [
      0,
      -12.9,
      0
     ]
    },
-   "saturation": 0.8,
-   "tint": [
-    0.95,
-    0.93,
-    0.9
-   ]
+   "requiredNodes": [
+    "ground_origin",
+    "footprint_nw",
+    "footprint_se",
+    "roof_ridge",
+    "roof_eave_left",
+    "roof_eave_right"
+   ],
+   "maxDimensionsM": [
+    32,
+    24,
+    32
+   ],
+   "recipe": "depot",
+   "options": {},
+   "mesh": "RF_AZ_Depot_Body",
+   "glass": true,
+   "glassMesh": "RF_Window"
   }
  ]
 }

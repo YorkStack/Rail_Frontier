@@ -465,30 +465,6 @@
       ]
     },
     {
-      "id": "norway-house",
-      "kind": "building",
-      "requiredNodes": [
-        "ground_origin"
-      ],
-      "maxDimensionsM": [
-        12,
-        11,
-        13
-      ],
-      "lods": [
-        {
-          "path": "/models/norway/norway-house_lod0.glb",
-          "maxTriangles": 12000,
-          "maxBytes": 350000
-        },
-        {
-          "path": "/models/norway/norway-house_lod1.glb",
-          "maxTriangles": 3000,
-          "maxBytes": 140000
-        }
-      ]
-    },
-    {
       "id": "norway-spruce",
       "kind": "vegetation",
       "requiredNodes": [
@@ -580,13 +556,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-house-red-white_lod0.glb",
-          "maxTriangles": 3200,
-          "maxBytes": 1000000
+          "maxTriangles": 3900,
+          "maxBytes": 500000
         },
         {
           "path": "/models/norway/norway-house-red-white_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -610,12 +586,12 @@
         {
           "path": "/models/norway/norway-house-red-dark_lod0.glb",
           "maxTriangles": 3900,
-          "maxBytes": 1000000
+          "maxBytes": 500000
         },
         {
           "path": "/models/norway/norway-house-red-dark_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -638,13 +614,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-house-ochre-white_lod0.glb",
-          "maxTriangles": 3200,
-          "maxBytes": 1000000
+          "maxTriangles": 3900,
+          "maxBytes": 500000
         },
         {
           "path": "/models/norway/norway-house-ochre-white_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -667,13 +643,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-house-ochre-cream_lod0.glb",
-          "maxTriangles": 3200,
-          "maxBytes": 1000000
+          "maxTriangles": 3900,
+          "maxBytes": 500000
         },
         {
           "path": "/models/norway/norway-house-ochre-cream_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -697,12 +673,12 @@
         {
           "path": "/models/norway/norway-house-charcoal-white_lod0.glb",
           "maxTriangles": 3900,
-          "maxBytes": 1000000
+          "maxBytes": 500000
         },
         {
           "path": "/models/norway/norway-house-charcoal-white_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -725,13 +701,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-house-charcoal-dark_lod0.glb",
-          "maxTriangles": 3200,
-          "maxBytes": 1000000
+          "maxTriangles": 3900,
+          "maxBytes": 500000
         },
         {
           "path": "/models/norway/norway-house-charcoal-dark_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -754,13 +730,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-house-white-red_lod0.glb",
-          "maxTriangles": 3200,
-          "maxBytes": 1000000
+          "maxTriangles": 3900,
+          "maxBytes": 500000
         },
         {
           "path": "/models/norway/norway-house-white-red_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -784,12 +760,12 @@
         {
           "path": "/models/norway/norway-house-white-dark_lod0.glb",
           "maxTriangles": 3900,
-          "maxBytes": 1000000
+          "maxBytes": 500000
         },
         {
           "path": "/models/norway/norway-house-white-dark_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 220000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -806,19 +782,19 @@
       ],
       "maxDimensionsM": [
         17,
-        10,
+        11,
         19
       ],
       "lods": [
         {
           "path": "/models/norway/norway-station_lod0.glb",
-          "maxTriangles": 5000,
-          "maxBytes": 1600000
+          "maxTriangles": 4500,
+          "maxBytes": 600000
         },
         {
           "path": "/models/norway/norway-station_lod1.glb",
-          "maxTriangles": 1900,
-          "maxBytes": 1600000
+          "maxTriangles": 1300,
+          "maxBytes": 300000
         }
       ]
     },
@@ -835,19 +811,19 @@
       ],
       "maxDimensionsM": [
         17,
-        10,
+        11,
         19
       ],
       "lods": [
         {
           "path": "/models/norway/norway-station-interwar_lod0.glb",
-          "maxTriangles": 5000,
-          "maxBytes": 1600000
+          "maxTriangles": 4500,
+          "maxBytes": 600000
         },
         {
           "path": "/models/norway/norway-station-interwar_lod1.glb",
-          "maxTriangles": 1900,
-          "maxBytes": 1600000
+          "maxTriangles": 1300,
+          "maxBytes": 300000
         }
       ]
     },
@@ -864,19 +840,19 @@
       ],
       "maxDimensionsM": [
         17,
-        10,
+        11,
         19
       ],
       "lods": [
         {
           "path": "/models/norway/norway-station-modern_lod0.glb",
-          "maxTriangles": 5000,
-          "maxBytes": 1600000
+          "maxTriangles": 4500,
+          "maxBytes": 600000
         },
         {
           "path": "/models/norway/norway-station-modern_lod1.glb",
-          "maxTriangles": 1900,
-          "maxBytes": 1600000
+          "maxTriangles": 1300,
+          "maxBytes": 300000
         }
       ]
     },
@@ -1250,13 +1226,13 @@
       "lods": [
         {
           "path": "/models/site/site-small-foundation_lod0.glb",
-          "maxTriangles": 2000,
-          "maxBytes": 220000
+          "maxTriangles": 3000,
+          "maxBytes": 330000
         },
         {
           "path": "/models/site/site-small-foundation_lod1.glb",
-          "maxTriangles": 400,
-          "maxBytes": 40000
+          "maxTriangles": 500,
+          "maxBytes": 55000
         }
       ]
     },
@@ -1278,13 +1254,13 @@
       "lods": [
         {
           "path": "/models/site/site-large-foundation_lod0.glb",
-          "maxTriangles": 2000,
-          "maxBytes": 220000
+          "maxTriangles": 3000,
+          "maxBytes": 330000
         },
         {
           "path": "/models/site/site-large-foundation_lod1.glb",
-          "maxTriangles": 400,
-          "maxBytes": 40000
+          "maxTriangles": 500,
+          "maxBytes": 55000
         }
       ]
     },
@@ -1306,13 +1282,13 @@
       "lods": [
         {
           "path": "/models/site/site-small-frame_lod0.glb",
-          "maxTriangles": 2000,
-          "maxBytes": 220000
+          "maxTriangles": 3000,
+          "maxBytes": 330000
         },
         {
           "path": "/models/site/site-small-frame_lod1.glb",
-          "maxTriangles": 400,
-          "maxBytes": 40000
+          "maxTriangles": 500,
+          "maxBytes": 55000
         }
       ]
     },
@@ -1334,13 +1310,13 @@
       "lods": [
         {
           "path": "/models/site/site-large-frame_lod0.glb",
-          "maxTriangles": 2300,
-          "maxBytes": 220000
+          "maxTriangles": 3000,
+          "maxBytes": 330000
         },
         {
           "path": "/models/site/site-large-frame_lod1.glb",
-          "maxTriangles": 440,
-          "maxBytes": 40000
+          "maxTriangles": 500,
+          "maxBytes": 55000
         }
       ]
     },
@@ -1362,13 +1338,13 @@
       "lods": [
         {
           "path": "/models/site/site-small-roofing_lod0.glb",
-          "maxTriangles": 2000,
-          "maxBytes": 220000
+          "maxTriangles": 3000,
+          "maxBytes": 330000
         },
         {
           "path": "/models/site/site-small-roofing_lod1.glb",
-          "maxTriangles": 400,
-          "maxBytes": 40000
+          "maxTriangles": 500,
+          "maxBytes": 55000
         }
       ]
     },
@@ -1390,13 +1366,13 @@
       "lods": [
         {
           "path": "/models/site/site-large-roofing_lod0.glb",
-          "maxTriangles": 2300,
-          "maxBytes": 220000
+          "maxTriangles": 3000,
+          "maxBytes": 330000
         },
         {
           "path": "/models/site/site-large-roofing_lod1.glb",
-          "maxTriangles": 440,
-          "maxBytes": 40000
+          "maxTriangles": 500,
+          "maxBytes": 55000
         }
       ]
     },
@@ -1418,13 +1394,13 @@
       "lods": [
         {
           "path": "/models/site/site-small-frame-modern_lod0.glb",
-          "maxTriangles": 2000,
-          "maxBytes": 220000
+          "maxTriangles": 3000,
+          "maxBytes": 330000
         },
         {
           "path": "/models/site/site-small-frame-modern_lod1.glb",
-          "maxTriangles": 400,
-          "maxBytes": 40000
+          "maxTriangles": 500,
+          "maxBytes": 55000
         }
       ]
     },
@@ -1446,13 +1422,13 @@
       "lods": [
         {
           "path": "/models/site/site-large-frame-modern_lod0.glb",
-          "maxTriangles": 2300,
-          "maxBytes": 220000
+          "maxTriangles": 3000,
+          "maxBytes": 330000
         },
         {
           "path": "/models/site/site-large-frame-modern_lod1.glb",
-          "maxTriangles": 440,
-          "maxBytes": 40000
+          "maxTriangles": 500,
+          "maxBytes": 55000
         }
       ]
     },
@@ -1471,13 +1447,13 @@
       "lods": [
         {
           "path": "/models/site/site-cement-mixer_lod0.glb",
-          "maxTriangles": 800,
-          "maxBytes": 90000
+          "maxTriangles": 900,
+          "maxBytes": 120000
         },
         {
           "path": "/models/site/site-cement-mixer_lod1.glb",
-          "maxTriangles": 150,
-          "maxBytes": 25000
+          "maxTriangles": 170,
+          "maxBytes": 30000
         }
       ]
     },
@@ -1496,13 +1472,13 @@
       "lods": [
         {
           "path": "/models/site/site-handcart-1900_lod0.glb",
-          "maxTriangles": 800,
-          "maxBytes": 90000
+          "maxTriangles": 900,
+          "maxBytes": 120000
         },
         {
           "path": "/models/site/site-handcart-1900_lod1.glb",
-          "maxTriangles": 150,
-          "maxBytes": 25000
+          "maxTriangles": 180,
+          "maxBytes": 30000
         }
       ]
     },
@@ -1521,13 +1497,13 @@
       "lods": [
         {
           "path": "/models/site/site-rubble-large_lod0.glb",
-          "maxTriangles": 800,
-          "maxBytes": 90000
+          "maxTriangles": 1700,
+          "maxBytes": 220000
         },
         {
           "path": "/models/site/site-rubble-large_lod1.glb",
-          "maxTriangles": 160,
-          "maxBytes": 25000
+          "maxTriangles": 280,
+          "maxBytes": 45000
         }
       ]
     },
@@ -1546,13 +1522,13 @@
       "lods": [
         {
           "path": "/models/site/site-rubble-small_lod0.glb",
-          "maxTriangles": 800,
-          "maxBytes": 90000
+          "maxTriangles": 1700,
+          "maxBytes": 220000
         },
         {
           "path": "/models/site/site-rubble-small_lod1.glb",
-          "maxTriangles": 150,
-          "maxBytes": 25000
+          "maxTriangles": 280,
+          "maxBytes": 45000
         }
       ]
     },
@@ -1572,12 +1548,12 @@
         {
           "path": "/models/site/site-sand-heap_lod0.glb",
           "maxTriangles": 800,
-          "maxBytes": 90000
+          "maxBytes": 120000
         },
         {
           "path": "/models/site/site-sand-heap_lod1.glb",
           "maxTriangles": 150,
-          "maxBytes": 25000
+          "maxBytes": 30000
         }
       ]
     },
@@ -1674,13 +1650,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-house-1930-a_lod0.glb",
-          "maxTriangles": 2800,
-          "maxBytes": 400000
+          "maxTriangles": 3300,
+          "maxBytes": 450000
         },
         {
           "path": "/models/norway/norway-house-1930-a_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 60000
+          "maxTriangles": 900,
+          "maxBytes": 90000
         }
       ]
     },
@@ -1702,13 +1678,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-house-1930-b_lod0.glb",
-          "maxTriangles": 2800,
-          "maxBytes": 400000
+          "maxTriangles": 3300,
+          "maxBytes": 450000
         },
         {
           "path": "/models/norway/norway-house-1930-b_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 60000
+          "maxTriangles": 900,
+          "maxBytes": 90000
         }
       ]
     },
@@ -1786,13 +1762,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-house-1960-b_lod0.glb",
-          "maxTriangles": 2800,
-          "maxBytes": 400000
+          "maxTriangles": 3900,
+          "maxBytes": 500000
         },
         {
           "path": "/models/norway/norway-house-1960-b_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 60000
+          "maxTriangles": 900,
+          "maxBytes": 110000
         }
       ]
     },
@@ -1814,13 +1790,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-shop-1960_lod0.glb",
-          "maxTriangles": 2800,
-          "maxBytes": 400000
+          "maxTriangles": 3300,
+          "maxBytes": 450000
         },
         {
           "path": "/models/norway/norway-shop-1960_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 60000
+          "maxTriangles": 900,
+          "maxBytes": 90000
         }
       ]
     },
@@ -1870,13 +1846,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-house-1990-b_lod0.glb",
-          "maxTriangles": 2800,
-          "maxBytes": 400000
+          "maxTriangles": 3300,
+          "maxBytes": 450000
         },
         {
           "path": "/models/norway/norway-house-1990-b_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 60000
+          "maxTriangles": 900,
+          "maxBytes": 90000
         }
       ]
     },
@@ -1898,13 +1874,13 @@
       "lods": [
         {
           "path": "/models/norway/norway-shop-1990_lod0.glb",
-          "maxTriangles": 2800,
-          "maxBytes": 400000
+          "maxTriangles": 3300,
+          "maxBytes": 450000
         },
         {
           "path": "/models/norway/norway-shop-1990_lod1.glb",
-          "maxTriangles": 600,
-          "maxBytes": 60000
+          "maxTriangles": 900,
+          "maxBytes": 90000
         }
       ]
     },
@@ -1916,20 +1892,20 @@
         "forward_probe"
       ],
       "maxDimensionsM": [
-        2.6,
+        2.7,
         2.4,
         6.4
       ],
       "lods": [
         {
           "path": "/models/site/site-lorry-1960_lod0.glb",
-          "maxTriangles": 800,
-          "maxBytes": 90000
+          "maxTriangles": 1500,
+          "maxBytes": 160000
         },
         {
           "path": "/models/site/site-lorry-1960_lod1.glb",
-          "maxTriangles": 150,
-          "maxBytes": 30000
+          "maxTriangles": 320,
+          "maxBytes": 45000
         }
       ]
     },
@@ -2177,7 +2153,7 @@
         },
         {
           "path": "/models/works/shared-buffer-stop_lod1.glb",
-          "maxTriangles": 150,
+          "maxTriangles": 190,
           "maxBytes": 140000
         }
       ]
@@ -2297,7 +2273,7 @@
         },
         {
           "path": "/models/works/shared-lumber-stack_lod1.glb",
-          "maxTriangles": 150,
+          "maxTriangles": 170,
           "maxBytes": 140000
         }
       ]
@@ -2394,7 +2370,7 @@
         },
         {
           "path": "/models/works/norway-sawmill-1900-1_lod1.glb",
-          "maxTriangles": 600,
+          "maxTriangles": 760,
           "maxBytes": 140000
         }
       ]
@@ -2419,7 +2395,7 @@
         },
         {
           "path": "/models/works/norway-sawmill-1900-2_lod1.glb",
-          "maxTriangles": 670,
+          "maxTriangles": 760,
           "maxBytes": 140000
         }
       ]
@@ -2444,7 +2420,7 @@
         },
         {
           "path": "/models/works/norway-cooperative-1900-1_lod1.glb",
-          "maxTriangles": 600,
+          "maxTriangles": 760,
           "maxBytes": 140000
         }
       ]
@@ -2469,7 +2445,7 @@
         },
         {
           "path": "/models/works/norway-forestry-1900-1_lod1.glb",
-          "maxTriangles": 600,
+          "maxTriangles": 760,
           "maxBytes": 140000
         }
       ]
@@ -2495,7 +2471,7 @@
         },
         {
           "path": "/models/works/norway-goods-shed-1900-1_lod1.glb",
-          "maxTriangles": 600,
+          "maxTriangles": 760,
           "maxBytes": 140000
         }
       ]
@@ -2520,7 +2496,7 @@
         },
         {
           "path": "/models/works/shared-harbour-crane-1900_lod1.glb",
-          "maxTriangles": 600,
+          "maxTriangles": 760,
           "maxBytes": 140000
         }
       ]
@@ -2546,7 +2522,7 @@
         },
         {
           "path": "/models/works/shared-harbour-quay-1900-1_lod1.glb",
-          "maxTriangles": 900,
+          "maxTriangles": 1150,
           "maxBytes": 140000
         }
       ]
@@ -2572,7 +2548,7 @@
         },
         {
           "path": "/models/works/norway-fishing-harbour-1900-1_lod1.glb",
-          "maxTriangles": 900,
+          "maxTriangles": 1150,
           "maxBytes": 140000
         }
       ]
@@ -2773,7 +2749,7 @@
         },
         {
           "path": "/models/works/shared-workshop-1900-1_lod1.glb",
-          "maxTriangles": 620,
+          "maxTriangles": 760,
           "maxBytes": 140000
         }
       ]
@@ -2799,7 +2775,7 @@
         },
         {
           "path": "/models/works/shared-farmstead-1900-1_lod1.glb",
-          "maxTriangles": 620,
+          "maxTriangles": 760,
           "maxBytes": 140000
         }
       ]

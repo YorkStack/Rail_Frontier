@@ -1,74 +1,71 @@
 {
- "source": "tyne-b",
- "job": "0b4a87fa-0ed9-4d36-844e-c162b0445e47",
- "model": "tripo_3d",
- "prompt": "A detached northern English brick house from 1900, two storeys, sooty red brick walls, pale stone lintels and corner quoins, white framed sash windows on all four sides, dark slate gable roof, brick chimney stacks at both gable ends, wooden front door in the gable end with a stone step, realistic, no signs, neutral even lighting, clean game asset, isolated building",
+ "authored": true,
  "outputs": [
   {
-   "kind": "building",
-   "smooth": 30,
-   "lod0": 2800,
-   "lod1": 580,
-   "texture": [
-    1024,
-    256
-   ],
-   "maxTriangles": [
-    3400,
-    600
-   ],
-   "maxBytes": [
-    1000000,
-    220000
-   ],
-   "glass": {
-    "grid": [
-     2,
-     3
-    ],
-    "minW": 0.6,
-    "minH": 0.7,
-    "inset": 0.1
-   },
-   "glassLod1": {
-    "grid": [
-     1,
-     1
-    ],
-    "bar": 0
-   },
-   "glassMesh": "RF_Window",
-   "mesh": "RF_Body",
    "region": "tyne",
    "id": "tyne-stone-house",
-   "rotate": [
-    0,
-    0,
-    -90
+   "kind": "building",
+   "texture": [
+    512,
+    128
    ],
-   "size": [
-    9.9,
-    12.4,
-    10.9
+   "quality": 88,
+   "maxTriangles": [
+    3400,
+    900
    ],
-   "glassMaterial": "RF_Glass_tyne",
-   "material": "RF_HF_tyne_stone_house",
-   "mirror": [
-    1,
-    -1
+   "maxBytes": [
+    500000,
+    110000
    ],
-   "colours": 64,
-   "gamma": 0.62,
-   "rebake": {
-    "voxel": 0.13,
-    "reach": 0.35
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "footprint_nw": [
+     -4.5,
+     -6,
+     0
+    ],
+    "footprint_se": [
+     4.5,
+     6,
+     0
+    ],
+    "entrance": [
+     0,
+     -6,
+     0
+    ],
+    "entrance_outward": [
+     0,
+     -7,
+     0
+    ]
    },
-   "saturation": 0.18,
-   "tint": [
-    1.12,
-    1.08,
-    0.98
-   ]
+   "requiredNodes": [
+    "ground_origin",
+    "footprint_nw",
+    "footprint_se",
+    "entrance",
+    "entrance_outward"
+   ],
+   "maxDimensionsM": [
+    40,
+    45,
+    45
+   ],
+   "recipe": "brick_house",
+   "options": {
+    "wall": "ashlar",
+    "roof": "slate",
+    "base": "rubble"
+   },
+   "glass": true,
+   "glassMesh": "RF_Window",
+   "mesh": "RF_Body"
   }
  ]
 }

@@ -1,74 +1,24 @@
 {
- "source": "azbrick",
- "job": "06e68855-9e78-43ec-b8e1-f4c4a39fd852",
- "model": "tripo_3d",
- "prompt": "An American frontier brick house from 1900, two storeys, orange red brick walls, white wooden front porch with posts across the gable end, white framed windows on all four sides, brown shingle gable roof, one brick chimney, realistic, clean game asset, isolated building",
+ "authored": true,
  "outputs": [
   {
-   "kind": "building",
-   "smooth": 30,
-   "lod0": 3200,
-   "lod1": 560,
-   "texture": [
-    768,
-    256
-   ],
-   "maxTriangles": [
-    3400,
-    600
-   ],
-   "maxBytes": [
-    1000000,
-    220000
-   ],
-   "glassMesh": "RF_AZ_Brick_Window",
-   "mesh": "RF_AZ_Brick_Body",
    "region": "arizona",
    "id": "arizona-brick-house",
-   "glassMaterial": "RF_Glass_AZ",
-   "material": "RF_HF_arizona_brick_house",
-   "colours": 64,
-   "gamma": 0.85,
-   "rebake": {
-    "voxel": 0.13,
-    "reach": 0.35
-   },
-   "rotate": [
-    0,
-    0,
-    0
+   "kind": "building",
+   "texture": [
+    384,
+    128
    ],
-   "size": [
-    10.8,
-    12.2,
-    11.0
+   "quality": 88,
+   "maxTriangles": [
+    3400,
+    900
    ],
-   "glass": {
-    "grid": [
-     2,
-     3
-    ],
-    "minW": 0.45,
-    "minH": 0.6,
-    "inset": 0.1,
-    "minValue": 0.4,
-    "maxChroma": 0.15,
-    "minZ": 0.8,
-    "maxZ": 9
-   },
-   "glassLod1": {
-    "grid": [
-     1,
-     1
-    ],
-    "bar": 0
-   },
+   "maxBytes": [
+    500000,
+    110000
+   ],
    "nodes": {
-    "RF_AZ_Brick_Door": [
-     0,
-     -5.6,
-     0
-    ],
     "roof_ridge": [
      0,
      1.3,
@@ -83,13 +33,56 @@
      5.3,
      5.8,
      6.4
+    ],
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "footprint_nw": [
+     -5.35,
+     -6.35,
+     0
+    ],
+    "footprint_se": [
+     5.35,
+     6.35,
+     0
+    ],
+    "RF_AZ_Brick_Door": [
+     0,
+     -5.6,
+     0
     ]
    },
-   "tint": [
-    0.93,
-    0.86,
-    0.82
-   ]
+   "requiredNodes": [
+    "ground_origin",
+    "footprint_nw",
+    "footprint_se",
+    "roof_ridge",
+    "roof_eave_left",
+    "roof_eave_right"
+   ],
+   "maxDimensionsM": [
+    32,
+    24,
+    32
+   ],
+   "recipe": "ranch_house",
+   "options": {
+    "wall": "newbrick",
+    "X": 4.85,
+    "Y0": -3.9,
+    "Y1": 5.4,
+    "H": 6.4,
+    "R": 3.3,
+    "cross": false,
+    "stack": "newbrick",
+    "roof": "slate"
+   },
+   "mesh": "RF_AZ_Brick_Body",
+   "glass": true,
+   "glassMesh": "RF_AZ_Brick_Window"
   }
  ]
 }

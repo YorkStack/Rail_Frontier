@@ -1,86 +1,24 @@
 {
- "source": "aztimber",
- "job": "e1325271-bd48-4e75-8331-9af20fe3cccd",
- "model": "tripo_3d",
- "prompt": "An American frontier wooden farmhouse from 1900, two storeys, pale weathered sage green board walls, covered wooden porch with posts across the front gable end, white framed windows on all four sides, brown shingle gable roof, one stone chimney, realistic, clean game asset, isolated building",
+ "authored": true,
  "outputs": [
   {
-   "kind": "building",
-   "smooth": 30,
-   "lod0": 3200,
-   "lod1": 560,
-   "texture": [
-    768,
-    256
-   ],
-   "maxTriangles": [
-    3400,
-    600
-   ],
-   "maxBytes": [
-    1000000,
-    220000
-   ],
-   "glassMesh": "RF_AZ_Gable_Window",
-   "mesh": "RF_AZ_Gable_Body",
    "region": "arizona",
    "id": "arizona-timber-house-gable",
-   "glassMaterial": "RF_Glass_AZ",
-   "material": "RF_HF_arizona_timber_house_gable",
-   "colours": 64,
-   "gamma": 0.85,
-   "rebake": {
-    "voxel": 0.13,
-    "reach": 0.35
-   },
-   "rotate": [
-    0,
-    0,
-    0
+   "kind": "building",
+   "texture": [
+    384,
+    128
    ],
-   "size": [
-    9.8,
-    10.8,
-    9.0
+   "quality": 88,
+   "maxTriangles": [
+    3400,
+    900
    ],
-   "offset": [
-    0,
-    -1.0,
-    0
+   "maxBytes": [
+    500000,
+    110000
    ],
-   "glass": {
-    "mode": "dark",
-    "maxValue": 0.52,
-    "blueRatio": 0.86,
-    "grid": [
-     2,
-     3
-    ],
-    "bar": 0.03,
-    "minW": 0.4,
-    "maxW": 1.6,
-    "minH": 0.6,
-    "maxH": 2,
-    "inset": 0.03,
-    "fill": 0.35,
-    "diagonal": true,
-    "minZ": 0.9,
-    "maxZ": 7,
-    "step": 0.05
-   },
-   "glassLod1": {
-    "grid": [
-     1,
-     1
-    ],
-    "bar": 0
-   },
    "nodes": {
-    "RF_AZ_Gable_Door": [
-     0,
-     -5.4,
-     0
-    ],
     "roof_ridge": [
      0,
      0.4,
@@ -95,8 +33,50 @@
      4.8,
      4.2,
      4.6
+    ],
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "footprint_nw": [
+     -4.9,
+     -7,
+     0
+    ],
+    "footprint_se": [
+     4.9,
+     7,
+     0
+    ],
+    "RF_AZ_Gable_Door": [
+     0,
+     -5.4,
+     0
     ]
-   }
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "footprint_nw",
+    "footprint_se",
+    "roof_ridge",
+    "roof_eave_left",
+    "roof_eave_right"
+   ],
+   "maxDimensionsM": [
+    32,
+    24,
+    32
+   ],
+   "recipe": "ranch_house",
+   "options": {
+    "wall": "sagelap",
+    "H": 5.0,
+    "R": 2.9
+   },
+   "mesh": "RF_AZ_Gable_Body",
+   "glass": true,
+   "glassMesh": "RF_AZ_Gable_Window"
   }
  ]
 }

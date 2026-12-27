@@ -1,0 +1,48 @@
+{
+ "authored": true,
+ "outputs": [
+  {
+   "region": "norway",
+   "folder": "site",
+   "id": "site-lorry-1960",
+   "kind": "infrastructure",
+   "texture": [
+    256,
+    128
+   ],
+   "quality": 92,
+   "maxTriangles": [
+    1500,
+    320
+   ],
+   "maxBytes": [
+    160000,
+    45000
+   ],
+   "roughness": 0.7,
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "forward_probe": [
+     0,
+     1,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "forward_probe"
+   ],
+   "maxDimensionsM": [
+    2.7,
+    2.4,
+    6.4
+   ],
+   "recipe": "lorry",
+   "clip": true
+  }
+ ]
+}
