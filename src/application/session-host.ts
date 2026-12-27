@@ -4,6 +4,7 @@ import {validateState} from '../persistence/save.js';
 import type {CampaignContent,ContentRegistry} from '../content/registry.js';
 import {RailFrontierGame} from './game.js';
 import type {WorldRenderer} from './ports.js';
+import {resetPhaseTimings,timed,timedAsync} from './startup-timing.js';
 
 export interface PreparedWorldRenderer extends WorldRenderer {loadAssets():Promise<void>}
 export interface WorldRendererFactory<Renderer extends PreparedWorldRenderer=PreparedWorldRenderer> {
@@ -35,8 +36,9 @@ export class ActiveSessionHost<Renderer extends PreparedWorldRenderer=PreparedWo
   }
   dispose():void {this.active?.renderer.dispose();this.active=null;this.renderers.dispose();}
   private async prepare(value:GameState,initialSpeed:0|1):Promise<ActiveSession<Renderer>> {
-    const state=validateState(structuredClone(value)),content=this.registry.resolve(state),baseTerrain:Heightfield=content.worldGenerator.generate(state.world),game=new RailFrontierGame(state,baseTerrain,{initialSpeed}),terrain=game.terrain,renderer=this.renderers.create(terrain,state,content);
-    try {await renderer.loadAssets();return {game,terrain,renderer,content};}
+    resetPhaseTimings();
+    const state=timed('validate state',()=>validateState(structuredClone(value))),content=this.registry.resolve(state),baseTerrain:Heightfield=timed('generate terrain',()=>content.worldGenerator.generate(state.world)),game=timed('game and engineered terrain',()=>new RailFrontierGame(state,baseTerrain,{initialSpeed})),terrain=game.terrain,renderer=timed('build scene',()=>this.renderers.create(terrain,state,content));
+    try {await timedAsync('load and place assets',()=>renderer.loadAssets());return {game,terrain,renderer,content};}
     catch(error){renderer.dispose();throw error;}
   }
 }

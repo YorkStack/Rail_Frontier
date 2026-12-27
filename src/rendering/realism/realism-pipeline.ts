@@ -60,6 +60,8 @@ export interface RealismDiagnostics {
   shadowMapSize:number;shadowRadiusM:number;
   /** GPU time of the last measured frame, or null when EXT_disjoint_timer_query_webgl2 is unavailable. */
   gpuMs:number|null;
+  /** The most recent GPU timer results (up to 64 frames), oldest first. One reading says little; take the median. */
+  gpuSamplesMs:number[];
   techniques:Record<string,Readonly<Record<string,number|boolean|string|null>>>;
 }
 
@@ -94,6 +96,7 @@ export class RealismPipeline {
   private ready=false;
   private disposed=false;
   private gpuMs:number|null=null;
+  private readonly gpuSamples:number[]=[];
   private gpuQuery:WebGLQuery|null=null;
   private gpuQueryPending=false;
   private gpuQueryActive=false;
@@ -205,7 +208,7 @@ export class RealismPipeline {
       triangles:{main:counts.mainTriangles,shadow:counts.shadowTriangles,reflection:counts.reflectionTriangles,total:counts.triangles},
       composerActive:!this.disposed&&this.post.active,
       shadowMapSize:shadow.mapSize.x,shadowRadiusM:shadow.camera.right,
-      gpuMs:this.gpuMs,techniques
+      gpuMs:this.gpuMs,gpuSamplesMs:[...this.gpuSamples],techniques
     };
   }
 
@@ -243,7 +246,7 @@ export class RealismPipeline {
     if(!this.timerExtension)return;const gl=this.context.renderer.getContext() as WebGL2RenderingContext;
     if(this.gpuQuery&&this.gpuQueryPending){
       if(!gl.getQueryParameter(this.gpuQuery,gl.QUERY_RESULT_AVAILABLE))return;
-      if(!gl.getParameter(GPU_DISJOINT_EXT))this.gpuMs=Number(gl.getQueryParameter(this.gpuQuery,gl.QUERY_RESULT))/1e6;
+      if(!gl.getParameter(GPU_DISJOINT_EXT)){this.gpuMs=Number(gl.getQueryParameter(this.gpuQuery,gl.QUERY_RESULT))/1e6;this.gpuSamples.push(this.gpuMs);if(this.gpuSamples.length>64)this.gpuSamples.shift();}
       this.gpuQueryPending=false;
     }
     this.gpuQuery??=gl.createQuery();if(!this.gpuQuery)return;
