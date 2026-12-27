@@ -42,8 +42,8 @@ export interface TrafficDiagnostics {
   vehicles:number;active:number;moving:number;waitingAtCrossings:number;waitingAtJunctions:number;waitingInTraffic:number;
   parked:number;trams:number;tramLines:number;tramRefused:string|null;poles:number;stops:number;
   byModel:Record<string,number>;models:string[];
-  /** Level crossings a train is near. */
-  closedCrossings:string[];
+  /** Level crossings a train is near, and how far the nearest end of a train is from a crossing on the routes (metres; -1 without one). */
+  closedCrossings:string[];nearestTrainM:number;
   /** Main-pass draws and triangles this module causes in the current view, before frustum culling. */
   calls:number;triangles:number;
   planMs:number;plans:number;workTimeS:number;leftHand:boolean;
@@ -91,7 +91,7 @@ export class TrafficRenderer {
   private fixtures:Fixture[]=[];private rails:THREE.Mesh|null=null;private routeLines:THREE.LineSegments|null=null;
   private townId:string|null=null;private yearOverride:number|null=null;private phaseOverride:1|2|3|4|null=null;
   private lastTownCheckS=-Infinity;private lastCrossingCheckS=-Infinity;private lastDay=-1;private wallS=0;
-  private lastSimS=0;private lastWorkS=0;private trainPace=1;
+  private lastSimS=0;private lastWorkS=0;private trainPace=1;private nearestTrainM=-1;
   private readonly closed=new Set<string>();private readonly forced=new Map<string,boolean>();private readonly trainGaps=new Map<string,number>();
   private planMs=0;private plans=0;private disposed=false;private probed=false;private probe:TrafficProbe|null=null;private showRoutesWanted=false;
   private readonly unsubscribe:()=>void;
@@ -207,16 +207,17 @@ export class TrafficRenderer {
 
   /** Level crossings on the routes close while a train comes near; a train that has passed opens them. */
   private watchCrossings(state:Readonly<GameState>):void {
-    const keys=new Set(this.plan!.routes.flatMap(route=>route.crossings.map(item=>item.key)));this.closed.clear();if(!keys.size&&!this.forced.size)return;
+    const keys=new Set(this.plan!.routes.flatMap(route=>route.crossings.map(item=>item.key)));this.closed.clear();this.nearestTrainM=-1;if(!keys.size&&!this.forced.size)return;
     const tracks=this.context.tracks() as Parameters<typeof motionPosition>[1];
     for(const crossing of state.operations.network.crossings){
       if(!keys.has(crossing.key))continue;let closed=false;
       for(const train of state.trains){
         let x:number,z:number;try{const p=motionPosition(train.motion,tracks);x=p.x;z=p.z;}catch{continue;}
         const d=Math.hypot(x-crossing.position.x,z-crossing.position.z),id=`${crossing.key}|${train.id}`,before=this.trainGaps.get(id)??d;this.trainGaps.set(id,d);
+        const gapM=()=>Math.max(0,d-halfM);
         const halfM=train.vehicleIds.reduce((sum,vehicle)=>sum+(vehicleDefinition(vehicle)?.lengthM??12)+.6,vehicleDefinition(train.locomotiveId)?.lengthM??15.2)/2;
         // Coming: far enough ahead for the slowest cart to clear the rails. Gone, or standing at a platform nearby: only while it is at the crossing.
-        const coming=d<before-1e-4&&train.speedMps>.3;
+        const coming=d<before-1e-4&&train.speedMps>.3;if(this.nearestTrainM<0||gapM()<this.nearestTrainM)this.nearestTrainM=gapM();
         if(d<(coming?Math.max(70,45+train.speedMps*18*this.trainPace)+halfM:halfM+(train.speedMps>.3?12:22)))closed=true;
       }
       if(closed)this.closed.add(crossing.key);
@@ -280,7 +281,7 @@ export class TrafficRenderer {
     const counts=this.lastCounts,plan=this.plan;
     return {town:this.townId,year:plan?.year??0,density:Math.max(0,this.density()),vehicles:plan?.trips.length??0,active:counts?.active??0,moving:counts?.moving??0,waitingAtCrossings:counts?.waitingAtCrossings??0,waitingAtJunctions:counts?.waitingAtJunctions??0,waitingInTraffic:counts?.waitingInTraffic??0,
       parked:this.drawn.parked,trams:counts?.trams??0,tramLines:plan?.tram?1:0,tramRefused:plan?.tramRefused??null,poles:plan?.tram?.poles.length??0,stops:plan?.tram?.stops.length??0,byModel:{...(counts?.byModel??{})},models:[...(plan?.models??[])],
-      closedCrossings:[...this.closed],calls:this.drawn.calls,triangles:this.drawn.triangles,planMs:Math.round(this.planMs*10)/10,plans:this.plans,workTimeS:this.context.shared.uniforms.rfWorkTime.value,leftHand:plan?.leftHand??false};
+      closedCrossings:[...this.closed],nearestTrainM:Math.round(this.nearestTrainM*10)/10,calls:this.drawn.calls,triangles:this.drawn.triangles,planMs:Math.round(this.planMs*10)/10,plans:this.plans,workTimeS:this.context.shared.uniforms.rfWorkTime.value,leftHand:plan?.leftHand??false};
   }
   private attachProbe():void {
     const probe=(globalThis as {__railProbe?:{traffic?:TrafficProbe}}).__railProbe;if(!probe)return;this.probed=true;
