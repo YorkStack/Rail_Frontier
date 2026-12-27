@@ -216,7 +216,13 @@ export const buildTrackHandler:CommandHandler<BuildTrack>=(state,command,context
 };
 
 export const buildAlignmentHandler:CommandHandler<BuildAlignment>=(state,command,context)=>{
-  requireEngineeringRulesVersion(command.rulesVersion);const definition=trackClass(command.trackClassId);
+  requireEngineeringRulesVersion(command.rulesVersion);
+  return {createdIds:buildAlignment(state,context.terrain,{...command,description:'Railway alignment construction'}).createdIds};
+};
+/** Lays a certified line with its turnouts, earthworks and cost records, and charges it. Used by the track tool's
+ * command and by the private siding. `nodes` are the nodes along the line, `edgeIds` its pieces in order. */
+export function buildAlignment(state:GameState,terrain:Terrain,command:{curves:readonly CubicCurve[];from:RailAnchor;to:RailAnchor;trackClassId?:TrackClassId|undefined;quotedCost:number;description:string;/** Lays the line on a copy of the state without charging it, to read the network as it would be. */trial?:boolean}):{createdIds:string[];nodes:Id<'node'>[];edgeIds:Id<'edge'>[];cost:number} {
+  const definition=trackClass(command.trackClassId),context={terrain};
   const curves=command.curves.map(curve=>structuredClone(curve));if(!curves.length)throw new Error('Alignment needs at least one section');
   for(let index=0;index<curves.length-1;index++) {
     const current=curves[index]!,next=curves[index+1]!;
@@ -229,7 +235,7 @@ export const buildAlignmentHandler:CommandHandler<BuildAlignment>=(state,command
   if(certificates.some(certificate=>!certificate.valid)||quotes.some(quote=>!quote.valid))throw new Error(reasons.join(' · '));
   const cost=quoted.cost;
   if(!Number.isSafeInteger(cost)||cost!==command.quotedCost)throw new Error('Track quote has changed');
-  if(state.company.cash<cost)throw new Error('Insufficient funds');
+  if(!command.trial&&state.company.cash<cost)throw new Error('Insufficient funds');
   const fromPlan=planAnchor(state,command.from,curves[0]!.p0),toPlan=planAnchor(state,command.to,curves.at(-1)!.p3);
   if(fromPlan.kind==='node'&&!start)requireTerminalTangent(state,fromPlan.nodeId,curves[0]!,true);
   if(toPlan.kind==='node'&&!end)requireTerminalTangent(state,toPlan.nodeId,curves.at(-1)!,false);
@@ -242,9 +248,9 @@ export const buildAlignmentHandler:CommandHandler<BuildAlignment>=(state,command
   for(let index=0;index<curves.length-1;index++) {const nodeId=allocateId(state,'node');state.railway.nodes.push({id:nodeId,position:structuredClone(curves[index]!.p3)});createdIds.push(nodeId);nodes.push(nodeId);}
   nodes.push(to);
   if(new Set(nodes).size!==nodes.length)throw new Error('Alignment nodes must be distinct');
-  let firstEdgeId:Id<'edge'>|null=null;const terrainSequence=state.operations.terrain.revision+1,year=currentYear(state);
+  let firstEdgeId:Id<'edge'>|null=null;const terrainSequence=state.operations.terrain.revision+1,year=currentYear(state),edgeIds:Id<'edge'>[]=[];
   for(let index=0;index<curves.length;index++) {
-    const edgeId=allocateId(state,'edge'),quote=quotes[index]!;firstEdgeId??=edgeId;
+    const edgeId=allocateId(state,'edge'),quote=quotes[index]!;firstEdgeId??=edgeId;edgeIds.push(edgeId);
     const branch=start&&index<start.curves.length?start:end&&index>=curves.length-end.curves.length?end:null,price=branch&&(index===0&&branch===start||index===curves.length-1&&branch===end)?branch.template.price:0;
     state.railway.edges.push({id:edgeId,from:nodes[index]!,to:nodes[index+1]!,curve:curves[index]!,speedLimitMps:branch?Math.min(definition.speedLimitMps,branch.template.branchSpeedMps):definition.speedLimitMps,ownerId:state.company.id});
     state.operations.infrastructure[edgeId]={spans:engineeringSpans(quote).map(({startM,endM,kind})=>({startM,endM,kind})),constructionCost:quote.cost+price,maintenancePerDay:Math.max(1,Math.round((quote.cost+price)*.00005)),electrified:false,electrificationCost:0,electrificationMaintenancePerDay:0};
@@ -253,11 +259,11 @@ export const buildAlignmentHandler:CommandHandler<BuildAlignment>=(state,command
   }
   if(start)markTurnout(state,from,start,year);
   if(end)markTurnout(state,to,end,year);
-  postExpense(state,'construction',cost,firstEdgeId!,'Railway alignment construction');
+  if(!command.trial)postExpense(state,'construction',cost,firstEdgeId!,command.description);
   state.operations.terrain.revision=terrainSequence;
   state.railway.revision++;
-  return {createdIds};
-};
+  return {createdIds,nodes,edgeIds,cost};
+}
 
 const classOfEdge=(speedLimitMps:number):TrackClassId=>(Object.values(trackClasses).find(item=>Math.abs(item.speedLimitMps-speedLimitMps)<.01)?.id??'local');
 const compass=(dx:number,dz:number)=>(['e','se','s','sw','w','nw','n','ne'] as const)[((Math.round(Math.atan2(dz,dx)/(Math.PI/4))%8)+8)%8]!;

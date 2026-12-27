@@ -34,6 +34,15 @@ export function validateCommand(state:GameState,command:GameCommand):void {
       if(!state.stations.some(station=>station.id===command.stationId))throw new Error(`Unknown station: ${command.stationId}`);
       if(command.option!=='track'&&command.option!=='goods-shed')throw new Error('Unknown station expansion');
       return;
+    case 'connectSiding':
+      if(!Number.isSafeInteger(command.expectedRevision)||command.expectedRevision!==state.railway.revision)throw new Error('Siding preview is stale');
+      if(!Number.isSafeInteger(command.quotedCost)||command.quotedCost<0)throw new Error('Invalid quoted cost');
+      if(!state.industries.some(industry=>industry.id===command.industryId))throw new Error(`Unknown industry: ${command.industryId}`);
+      if(command.curves.length<2||command.curves.length>127)throw new Error('A siding must contain 2 to 127 sections');
+      {const anchor=command.from;
+        if('nodeId' in anchor&&!state.railway.nodes.some(node=>node.id===anchor.nodeId))throw new Error(`Unknown rail anchor: ${anchor.nodeId}`);
+        if('position' in anchor&&!finitePosition(anchor.position))throw new Error('Invalid rail anchor position');}
+      return;
     case 'dismissAdvice':
       if(typeof command.key!=='string'||command.key.length<1||command.key.length>120)throw new Error('Invalid advice key');
       return;
