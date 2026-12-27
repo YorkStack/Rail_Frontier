@@ -8,7 +8,7 @@
    "kind": "infrastructure",
    "recipe": "signal_semaphore",
    "texture": [
-    256,
+    128,
     64
    ],
    "maxTriangles": [

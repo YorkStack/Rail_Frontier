@@ -8,7 +8,7 @@
    "kind": "infrastructure",
    "recipe": "forestry_stumps",
    "texture": [
-    256,
+    128,
     64
    ],
    "maxTriangles": [
