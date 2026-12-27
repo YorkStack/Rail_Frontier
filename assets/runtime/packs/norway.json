@@ -465,30 +465,6 @@
       ]
     },
     {
-      "id": "norway-house",
-      "kind": "building",
-      "requiredNodes": [
-        "ground_origin"
-      ],
-      "maxDimensionsM": [
-        12,
-        11,
-        13
-      ],
-      "lods": [
-        {
-          "path": "/models/norway/norway-house_lod0.glb",
-          "maxTriangles": 12000,
-          "maxBytes": 350000
-        },
-        {
-          "path": "/models/norway/norway-house_lod1.glb",
-          "maxTriangles": 3000,
-          "maxBytes": 140000
-        }
-      ]
-    },
-    {
       "id": "norway-spruce",
       "kind": "vegetation",
       "requiredNodes": [
