@@ -28,6 +28,8 @@ export interface TownReport {
 /** The part that only changes with railway, stations or terrain. */
 export interface TownBase {
   readonly key:string;readonly plots:TownPlot[];readonly access:SettlementAccess;
+  /** The yards the streets were planned around. */
+  readonly yards:readonly YardPlot[];
   /** Placements of earlier layouts on this base, by town. Placing is sequential, so as long
    * as a town's entries begin the same way their plots and paths are reused without a search. */
   readonly memo:Map<string,MemoEntry[]>;
@@ -46,10 +48,14 @@ export interface TownLayout {
   readonly towns:TownReport[];
   readonly base:TownBase;
 }
-export interface LayoutOptions {readonly views?:readonly TownView[];readonly base?:TownBase|null;readonly available?:AssetAvailable;readonly mask?:RailMask;readonly norwayHousesPerTown?:number}
+/** Ground another module builds on, as a square of half side `footprintRadiusM` turned by `rotationY`. */
+export interface YardPlot {readonly id:string;readonly assetId:string;readonly townId:null;readonly x:number;readonly y:number;readonly z:number;readonly rotationY:number;readonly scale:number;readonly footprintRadiusM:number}
+export interface LayoutOptions {readonly views?:readonly TownView[];readonly base?:TownBase|null;/** Works yards and quays: the road planner routes around them. */readonly yards?:readonly YardPlot[];readonly available?:AssetAvailable;readonly mask?:RailMask;readonly norwayHousesPerTown?:number}
 
 export type LayoutState=ResolveState&Pick<GameState,'operations'>;
 export const townBaseKey=(state:LayoutState):string=>JSON.stringify([state.world.seed,state.railway.revision,state.railway.nodes.length,state.railway.edges.length,state.operations.terrain.revision,state.stations.map(station=>[station.id,station.nodeId,station.layout.kind==='single-platform'?station.layout.orientationRad:0])]);
+
+const yardKey=(yards:readonly YardPlot[])=>yards.length?'|'+yards.map(yard=>`${Math.round(yard.x)}:${Math.round(yard.z)}:${Math.round(yard.footprintRadiusM)}`).join(','):'';
 
 function stationSite(state:LayoutState,station:GameState['stations'][number]):{center:{x:number;y:number;z:number};yaw:number}|null {
   const node=state.railway.nodes.find(n=>n.id===station.nodeId);if(!node)return null;
@@ -80,18 +86,20 @@ function standingPlots(terrain:GridTerrain,resolved:ResolvedPlots):TownPlot[] {
 /** Step 1 alone: plots and paths of the day-one town under the current railway. */
 export function planTownBase(terrain:GridTerrain,state:LayoutState,assets:ReadonlyMap<string,BuildingAccess>,southwest:boolean,options:LayoutOptions={}):TownBase {
   const resolved=resolveTownPlots(terrain,state,{mask:options.mask??railMask(state),available:options.available??baselineAvailable,...(options.norwayHousesPerTown===undefined?{}:{norwayHousesPerTown:options.norwayHousesPerTown})}),plots=standingPlots(terrain,resolved);
-  return {key:townBaseKey(state),plots,access:generateSettlementAccess(terrain,state as Readonly<GameState>,plots,assets as Map<string,BuildingAccess>,southwest),memo:new Map()};
+  const yards=options.yards??[];
+  return {key:townBaseKey(state)+yardKey(yards),plots,yards,access:generateSettlementAccess(terrain,state as Readonly<GameState>,[...plots,...yards],assets as Map<string,BuildingAccess>,southwest),memo:new Map()};
 }
 
 export function planTownLayout(terrain:GridTerrain,state:LayoutState,assets:ReadonlyMap<string,BuildingAccess>,southwest:boolean,options:LayoutOptions={}):TownLayout {
   const views=options.views??readTownViews(state),mask=options.mask??railMask(state),available=options.available??(assets.size?((id:string)=>assets.has(id)||baselineAvailable(id)):baselineAvailable);
   const shared={mask,available,...(options.norwayHousesPerTown===undefined?{}:{norwayHousesPerTown:options.norwayHousesPerTown})};
-  const base=options.base&&options.base.key===townBaseKey(state)?options.base:planTownBase(terrain,state,assets,southwest,shared);
+  const yards=options.yards??[],base=options.base&&options.base.key===townBaseKey(state)+yardKey(yards)?options.base:planTownBase(terrain,state,assets,southwest,{...shared,yards});
   const resolved=resolveTownPlots(terrain,state,{...shared,views}),basePlots=new Map(base.plots.map(plot=>[plot.id,plot]));
   const plots:TownPlot[]=[],sites:SitePlacement[]=[],growthPaths:SettlementPath[]=[],access:Record<string,'connected'|'blocked'|'remote'>={...base.access.access},reports:TownReport[]=[];
   // Obstacles and entrances as the road planner saw them.
   const obstacles:PathObstacle[]=[],entrances:PathEntrance[]=[];
   for(const plot of base.plots){const asset=assets.get(plot.assetId);if(asset){const placed=placedBuildingAccess(plot,asset);obstacles.push(placed.obstacle);if(placed.entrance)entrances.push(placed.entrance);}else obstacles.push({id:plot.id,x:plot.x,z:plot.z,halfX:plot.footprintRadiusM,halfZ:plot.footprintRadiusM,rotationY:plot.rotationY});}
+  for(const yard of base.yards)obstacles.push({id:yard.id,x:yard.x,z:yard.z,halfX:yard.footprintRadiusM,halfZ:yard.footprintRadiusM,rotationY:yard.rotationY});
   for(const station of state.stations){const site=stationSite(state,station);if(!site)continue;const placed=placedStationAccess(station.id,station.townId??'',site.center,site.yaw);obstacles.push(placed.obstacle);entrances.push(placed.entrance);}
   let baseValid:ReturnType<typeof pathValidator>|null=null;
   const rerouted=new Set<string>(),extraObstacles:PathObstacle[]=[],extraEntrances:PathEntrance[]=[];

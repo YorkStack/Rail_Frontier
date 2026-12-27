@@ -508,6 +508,8 @@
     "ui.graphicsLow": "Niedrig",
     "ui.graphicsMedium": "Mittel",
     "ui.graphicsHigh": "Hoch",
+    "ui.graphicsWorks": "Industrie-Animation",
+    "ui.graphicsWorksHelp": "Bewegte Maschinen, Kräne und Rauch an den Betrieben.",
     "ui.woodland": "Wald anzeigen",
     "ui.woodlandHelp": "Zeigt Bäume in der Landschaft.",
     "ui.reducedMotion": "Weniger Bewegung",

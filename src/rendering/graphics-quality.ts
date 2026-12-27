@@ -5,7 +5,8 @@ export type GraphicsTier=typeof graphicsTiers[number];
 export const graphicsPresetIds=['low','medium','high'] as const;
 export type GraphicsPresetId=typeof graphicsPresetIds[number];
 export type GraphicsPreset=GraphicsPresetId|'custom';
-export const graphicsTechniques=['terrainDetail','foliageCards','groundCover','shadows','translucency','reflection','water','atmosphere','bloom'] as const;
+/** `works`: machinery, cranes, signals and smoke at production sites. Low = static, medium = motion with half the smoke, high = everything. */
+export const graphicsTechniques=['terrainDetail','foliageCards','groundCover','shadows','translucency','reflection','water','atmosphere','bloom','works'] as const;
 export type GraphicsTechnique=typeof graphicsTechniques[number];
 export type GraphicsQuality=Readonly<{preset:GraphicsPreset}&Record<GraphicsTechnique,GraphicsTier>>;
 

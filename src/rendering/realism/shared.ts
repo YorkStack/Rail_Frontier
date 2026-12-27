@@ -48,6 +48,10 @@ export interface RealismContext {
 export interface RealismUniforms {
   /** Visual animation time in seconds: wall-clock by default, simulation time in test mode. Pipeline. */
   readonly rfTime:{value:number};
+  /** Work clock in seconds for machinery, cranes, signals and smoke: runs with the simulation,
+   * at most at twice real time, and stands still while the game is paused. Written by
+   * works/works-renderer.ts each frame; read through works/work-motion.ts. */
+  readonly rfWorkTime:{value:number};
   /** Unit vector from the scene toward the sun, world space. Pipeline, each frame. */
   readonly rfSunDirection:{value:THREE.Vector3};
   /** Linear sun colour multiplied by intensity. Pipeline, each frame. */
