@@ -14,7 +14,7 @@ import {campaignContentRegistry} from '../src/content/registry.js';
 import {currentYear} from '../src/simulation/calendar.js';
 import {townPlotPlan} from '../src/rendering/town/plots.js';
 import {worksModels,worksRegisteredOnly,worksSiteFor,worksSites,worksVariant,type WorksRegion} from '../src/rendering/works/works-catalogue.js';
-import {coveredByWorks,isLegacyIndustryPlot,planWorks,WATER_SURFACE_M,type WorksAnchors} from '../src/rendering/works/works-placement.js';
+import {APPROACH_FALL,APPROACH_MAX_M,APPROACH_STEP_M,coveredByWorks,isLegacyIndustryPlot,planWorks,WATER_SURFACE_M,type WorksAnchors} from '../src/rendering/works/works-placement.js';
 import {FLOOR_BURY_M,SITE_RADIUS_M,SITE_SLACK_M,SITE_WIDE_RADIUS_M,SKIRT_REACH_M,fitFootprint,seatHeight,siteCandidates,turned} from '../src/rendering/works/works-siting.js';
 import {BROOK_LIFT_M,BROOK_LIMITS,CULVERT_WATER_M,MILL_RACE_AT,POND_RIM_M,TAILRACE_WATER_M,deriveHeadwater,deriveTailwater,millRaceJoint,type BrookWorld} from '../src/rendering/works/brook.js';
 import {TRACK_CLEARANCE_M} from '../src/rendering/realism/blocked-ground.js';
@@ -189,6 +189,11 @@ test('a harbour goes to the bank: quay front in the water, ship afloat, staith o
   assert.ok(flat.sample(ship.x,ship.z).elevationM<-.6&&ship.waterside&&quay.waterside&&!shed.waterside);
   assert.equal(plan.instances.filter(item=>item.model==='shared-harbour-crane-1900').length,2);assert.ok(plan.instances.filter(item=>item.model==='shared-harbour-crane-1900').every(item=>Math.abs(item.y-(quay.y+6))<1e-9));
   assert.ok(Math.hypot(quay.x-staith.x,quay.z-staith.z)>80,'quay and staith do not share a berth');
+  // The staith's deck stands above the land at its landward end: an approach trestle runs inland and down to the ground at 1 in 25.
+  const approach=plan.approaches[0]!,first=approach.points[0]!,last=approach.points[approach.points.length-1]!,rail=turned(staith.yaw,-30,0);assert.equal(plan.approaches.length,1);
+  assert.ok(Math.hypot(first.x-staith.x-rail.x,first.z-staith.z-rail.z)<1e-9&&Math.abs(first.y-(staith.y+12.5))<1e-9,'it starts at the rail side of the deck');assert.ok(last.aboveM<=.3&&last.x>first.x,'and ends on the ground, inland');
+  for(let i=1;i<approach.points.length;i++){const a=approach.points[i-1]!,b=approach.points[i]!;assert.ok(b.y<=a.y&&a.y-b.y<=APPROACH_FALL*APPROACH_STEP_M+1e-9);assert.ok(Math.abs(b.aboveM-(b.y-flat.sample(b.x,b.z).elevationM))<1e-9&&b.aboveM>-1);assert.ok(coveredByWorks(plan,b.x,b.z));}
+  assert.ok((approach.points.length-1)*APPROACH_STEP_M<=APPROACH_MAX_M);
   // Dry country: the land part is drawn, the water part is reported as skipped.
   const dry=planWorks({...flatWorld([industry('freight-port',{},1500,1000)]),terrain:new Heightfield(81,81,25,new Float64Array(81*81).fill(6),null)});
   assert.equal(dry.instances.some(item=>item.waterside),false);assert.equal(dry.skipped.length,2);assert.equal(dry.drawn.length,1);
@@ -294,7 +299,7 @@ test('the water mill is built only where a brook reaches it; without water the s
 
 test('the worn ground and the brook follow the terrain: no table, no raised edge, water never under the ground',()=>{
   const plan=planWorks(millWorld(valley)),height=(x:number,z:number)=>valley.sample(Math.max(0,Math.min(valley.widthM,x)),Math.max(0,Math.min(valley.depthM,z))).elevationM;
-  const uniforms:WorkUniforms={rfWorkTime:{value:0},rfWorkMotion:{value:1},rfWorkGlow:{value:1}},shared={uniforms:{rfSunColor:{value:new THREE.Color(1,1,1)}}} as unknown as RealismShared;
+  const uniforms:WorkUniforms={rfWorkTime:{value:0},rfWorkMotion:{value:1},rfWorkGlow:{value:1}},shared={uniforms:{rfSunColor:{value:new THREE.Color(1,1,1)},rfSunDirection:{value:new THREE.Vector3(0,1,0)}}} as unknown as RealismShared;
   const {decal,water}=buildWorksGround(plan.grounds,plan.brooks,valley,{ground:'#6f7f45',soil:'#6b6150'},shared,uniforms);assert.ok(decal&&water);
   // Every vertex of the decal lies a hand above the ground under it, wherever the ground goes; its rim is transparent.
   const position=decal.geometry.getAttribute('position'),colour=decal.geometry.getAttribute('color');let lowest=Infinity,highest=-Infinity,opaque=0;

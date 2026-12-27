@@ -63,6 +63,9 @@ export interface WorksGroup {
   readonly annexes?:readonly WorksAnnex[];
   /** shore: the local axis that points out to the water, and how far beyond the waterline the origin lies. */
   readonly water?:{readonly axis:'-z'|'+x';readonly outM:number};
+  /** shore: a railway reaches the deck at `rail_side`. Where the land lies below it, a timber approach trestle
+   * runs inland from there and falls at 1 in 25 until it meets the ground. */
+  readonly approach?:boolean;
   readonly props:readonly WorksProp[];
 }
 export interface WorksSite {
@@ -107,7 +110,7 @@ export const worksSites:readonly WorksSite[]=[
   {definitionId:'freight-port',regions:['tyne'],groups:[shed([]),
     quay([{model:'shared-harbour-crane-1900',anchor:'crane_2'},{model:'shared-ship-coaster-1900',anchor:'berth_1',at:[0,-2],yaw:Math.PI/2,afloat:true},
       {model:'shared-fishing-boat-1900',at:[-74,-26],yaw:.5,afloat:true},{model:'shared-fishing-boat-1900',at:[79,-33],yaw:-2.2,afloat:true}]),
-    {ground:'shore',main:[{model:'tyne-staith-1900-1'}],halfM:[30,8.4],water:{axis:'+x',outM:19},props:[worker('worker_1'),worker('worker_2','shared-yard-porter')]}]},
+    {ground:'shore',main:[{model:'tyne-staith-1900-1'}],halfM:[30,8.4],water:{axis:'+x',outM:19},approach:true,props:[worker('worker_1'),worker('worker_2','shared-yard-porter')]}]},
   // Registered for the day the simulation has the industry; nothing creates a cement works yet.
   {definitionId:'cement-works',regions:['rhine','tyne'],fromYear:1930,groups:[{ground:'land',main:[{model:'shared-cement-1930-1'}],halfM:[41,16],slope:.03,props:[worker('worker_1')]}]},
   {definitionId:'quarry',regions:['rhine'],groups:[{ground:'land',main:[{model:'rhine-quarry-1900-1'}],halfM:[28,20],slope:.03,fromZ:-4,props:[worker('worker_1'),worker('worker_2')]}]},

@@ -20,7 +20,7 @@ import {tierLevel} from '../graphics-quality.js';
 import {getVisualClockMode} from '../realism/realism-pipeline.js';
 import type {RealismShared} from '../realism/shared.js';
 import {cargoTint,worksSiteFor,worksVariant,type WorksFill,type WorksRegion} from './works-catalogue.js';
-import {coveredByWorks,isLegacyIndustryPlot,planWorks,type WorksAnchors,type WorksGround,type WorksInstance,type WorksPlan} from './works-placement.js';
+import {coveredByWorks,isLegacyIndustryPlot,planWorks,type WorksAnchors,type WorksApproach,type WorksGround,type WorksInstance,type WorksPlan} from './works-placement.js';
 import type {Brook} from './brook.js';
 import {buildWorksGround} from './works-ground.js';
 import {workFill,workSignature,workStatus,type ForcedWork,type WorkStatus} from './works-state.js';
@@ -47,7 +47,7 @@ export interface WorksDiagnostics {
   models:string[];
 }
 export interface WorksSiteReport {id:string;definitionId:string;models:string[];running:boolean;reason:string;forced:ForcedWork;fill:number;localTimeS:number;position:{x:number;y:number;z:number}}
-export interface WorksProbe {force(industryId:string,mode:ForcedWork):boolean;sites():WorksSiteReport[];diagnostics():WorksDiagnostics;/** Aims the camera at a point from an offset in metres. */look(target:{x:number;y:number;z:number},offset:{x:number;y:number;z:number}):void;/** Placed models, for evidence shots. */instances():{model:string;siteId:string;x:number;y:number;z:number}[];/** How every building was seated, and the brooks. */grounds():WorksGround[];brooks():Brook[];/** Hides or shows everything this module draws, to measure what it costs. */show(visible:boolean):void}
+export interface WorksProbe {force(industryId:string,mode:ForcedWork):boolean;sites():WorksSiteReport[];diagnostics():WorksDiagnostics;/** Aims the camera at a point from an offset in metres. */look(target:{x:number;y:number;z:number},offset:{x:number;y:number;z:number}):void;/** Placed models, for evidence shots. */instances():{model:string;siteId:string;x:number;y:number;z:number}[];/** How every building was seated, and the brooks. */grounds():WorksGround[];brooks():Brook[];approaches():WorksApproach[];/** Hides or shows everything this module draws, to measure what it costs. */show(visible:boolean):void}
 
 /** A building plot as the settlement placement emits it. */
 export interface LegacyPlot {id:string;assetId:string;x:number;z:number;townId:string|null;composition?:string;footprintRadiusM:number;scale:number}
@@ -81,7 +81,7 @@ export class WorksRenderer {
   private readonly smoke:WorkSmoke;
   private readonly info=new Map<string,ModelInfo>();
   private readonly forced=new Map<string,ForcedWork>();
-  private plan:WorksPlan={instances:[],grounds:[],footprints:[],brooks:[],drawn:[],skipped:[]};
+  private plan:WorksPlan={instances:[],grounds:[],footprints:[],brooks:[],approaches:[],drawn:[],skipped:[]};
   private batches:ModelBatches[]=[];
   private sites:Site[]=[];
   private ground:THREE.Mesh|null=null;private brook:THREE.Mesh|null=null;
@@ -173,7 +173,7 @@ export class WorksRenderer {
       this.batches.push(batches);
     }
     this.sites=[...sites.values()];
-    const meshes=buildWorksGround(this.plan.grounds,this.plan.brooks,this.context.terrain,{ground:this.context.groundColor,soil:this.context.soilColor},this.context.shared,this.uniforms);
+    const meshes=buildWorksGround(this.plan.grounds,this.plan.brooks,this.context.terrain,{ground:this.context.groundColor,soil:this.context.soilColor},this.context.shared,this.uniforms,this.plan.approaches);
     this.ground=meshes.decal;this.brook=meshes.water;if(this.ground)this.group.add(this.ground);if(this.brook)this.group.add(this.brook);
     this.smoke.setEmitters(this.sites.flatMap(site=>site.emitters));
     this.syncState(true);
@@ -280,7 +280,7 @@ export class WorksRenderer {
   }
   private attachProbe():void {
     const probe=(globalThis as {__railProbe?:{works?:WorksProbe}}).__railProbe;if(!probe)return;this.probed=true;
-    this.probe={force:(id,mode)=>this.force(id,mode),sites:()=>this.siteReports(),diagnostics:()=>this.diagnostics(),look:(target,offset)=>{this.context.controlsTarget().set(target.x,target.y,target.z);this.context.camera.position.set(target.x+offset.x,target.y+offset.y,target.z+offset.z);},show:visible=>{this.group.visible=visible;},grounds:()=>[...this.plan.grounds],brooks:()=>[...this.plan.brooks],instances:()=>this.batches.flatMap(item=>item.slots.map(slot=>({model:item.model,siteId:slot.instance.siteId,x:slot.position.x,y:slot.position.y,z:slot.position.z})))};probe.works=this.probe;
+    this.probe={force:(id,mode)=>this.force(id,mode),sites:()=>this.siteReports(),diagnostics:()=>this.diagnostics(),look:(target,offset)=>{this.context.controlsTarget().set(target.x,target.y,target.z);this.context.camera.position.set(target.x+offset.x,target.y+offset.y,target.z+offset.z);},show:visible=>{this.group.visible=visible;},grounds:()=>[...this.plan.grounds],brooks:()=>[...this.plan.brooks],approaches:()=>[...this.plan.approaches],instances:()=>this.batches.flatMap(item=>item.slots.map(slot=>({model:item.model,siteId:slot.instance.siteId,x:slot.position.x,y:slot.position.y,z:slot.position.z})))};probe.works=this.probe;
   }
 
   private release():void {

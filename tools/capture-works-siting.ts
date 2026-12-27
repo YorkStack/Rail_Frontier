@@ -28,6 +28,8 @@ const shots:Shot[]=[
   {id:'granli-forest-camp-grazing',query:'',model:'norway-forestry-1900-1',eye:[30,2.4,36],at:[0,2,2]},
   {id:'rhine-brickworks-grazing',query:'&world=rhine',model:'shared-brickworks-1900-1',eye:[70,5,62],at:[0,6,0]},
   {id:'rhine-steelworks-rolling-mill',query:'&world=rhine',model:'shared-steelworks-1900-1',eye:[60,40,150],at:[-30,8,0]},
+  {id:'rhine-steelworks-side',query:'&world=rhine',model:'shared-steelworks-1900-1',eye:[95,9,6],at:[0,9,0]},
+  {id:'rhine-steelworks-rear',query:'&world=rhine',model:'shared-steelworks-1900-1',eye:[30,34,-120],at:[-25,6,0]},
   {id:'tyne-colliery-grazing',query:'&world=tyne',model:'tyne-colliery-1900-1',eye:[-70,4,64],at:[0,8,0]},
   {id:'tyne-steelworks-rolling-mill',query:'&world=tyne',model:'shared-steelworks-1900-1',eye:[50,22,140],at:[-30,8,0]},
   {id:'tyne-staith-harbour',query:'&world=tyne',model:'tyne-staith-1900-1',eye:[-70,16,70],at:[0,9,0]}

@@ -44,12 +44,18 @@ export interface WorksGround {
   /** Radians between the rail side and the direction of the nearest track (or the town while there is none). */
   readonly railTurn:number;
 }
+/** A timber trestle that carries a track from the land up to a staith. Scenery: no track runs on it yet. */
+export interface WorksApproach {readonly siteId:string;readonly widthM:number;readonly points:readonly {readonly x:number;readonly y:number;readonly z:number;/** Height of the deck above the ground or the water bed. */readonly aboveM:number}[]}
+/** The approach falls at 1 in 25 and is at most this long. */
+export const APPROACH_FALL=.04,APPROACH_MAX_M=240,APPROACH_STEP_M=6;
 /** A circle of ground that grass, animals and village paths must leave free. */
 export interface WorksFootprint {readonly x:number;readonly y:number;readonly z:number;readonly yaw:number;readonly radiusM:number}
 export interface WorksPlan {
   readonly instances:readonly WorksInstance[];readonly grounds:readonly WorksGround[];readonly footprints:readonly WorksFootprint[];
   /** Brooks of the water mills, spring to mill and mill to pond or open water. */
   readonly brooks:readonly Brook[];
+  /** Approach trestles of staiths: the top of the deck from the staith inland, down to the ground. */
+  readonly approaches:readonly WorksApproach[];
   /** Industries the catalogue draws; their older stand-in buildings are left out. */
   readonly drawn:readonly string[];
   /** Groups that found no ground (track in the way, no bank within reach). */
@@ -77,7 +83,7 @@ const SHORE_REACH_M=360,COAST_REACH_M=4500,SITE_TRACK_MARGIN_M=TRACK_CLEARANCE_M
 const RACE_RECT={z:-1.85,halfX:6.2,halfZ:9.85};
 
 export function planWorks(world:WorksWorld):WorksPlan {
-  const {terrain,state,region,year}=world,instances:WorksInstance[]=[],grounds:WorksGround[]=[],footprints:WorksFootprint[]=[],brooks:Brook[]=[],drawn:string[]=[],skipped:string[]=[];
+  const {terrain,state,region,year}=world,instances:WorksInstance[]=[],grounds:WorksGround[]=[],footprints:WorksFootprint[]=[],brooks:Brook[]=[],approaches:WorksApproach[]=[],drawn:string[]=[],skipped:string[]=[];
   const inside=(x:number,z:number,margin=6)=>x>=margin&&z>=margin&&x<=terrain.widthM-margin&&z<=terrain.depthM-margin;
   const ground=(x:number,z:number)=>terrain.sample(x,z).elevationM;
   // A river has its own level at every point, so the water is always asked for locally.
@@ -268,6 +274,15 @@ export function planWorks(world:WorksWorld):WorksPlan {
     if(!best)return false;
     const origin={x:best.x,y:best.y,z:best.z,yaw:best.yaw};coverRect(best.x,best.deckY,best.z,best.yaw,halfX,halfZ);
     instances.push({model,...origin,siteId:industry.id,role:'main',fill:group.mainFill??'full',tint:null,waterside:true,scenery:false,loose:false});
+    if(group.approach&&anchors.rail_side){
+      // Inland from the rail side, level for one step and then down at 1 in 25, until the deck meets the ground.
+      const start=turned(best.yaw,anchors.rail_side[0],anchors.rail_side[2]),inland=axis==='+x'?turned(best.yaw,-1,0):turned(best.yaw,0,1),points:WorksApproach['points'][number][]=[];
+      for(let along=0;along<=APPROACH_MAX_M;along+=APPROACH_STEP_M){
+        const x=best.x+start.x+inland.x*along,z=best.z+start.z+inland.z*along;if(!inside(x,z,12)||along>0&&(nearTrack(x,z,SITE_TRACK_MARGIN_M)||!free(x,z,3)))break;
+        const y=best.deckY-Math.max(0,along-APPROACH_STEP_M)*APPROACH_FALL,aboveM=y-ground(x,z);points.push({x,y,z,aboveM});if(aboveM<=.3)break;
+      }
+      if(points.length>1){approaches.push({siteId:industry.id,widthM:4.2,points});for(const point of points){footprints.push({x:point.x,y:point.y,z:point.z,yaw:0,radiusM:4});taken.push({x:point.x,z:point.z,radiusM:4});}}
+    }
     addProps(group,industry.id,origin,model,true,false);return true;
   };
 
@@ -300,7 +315,7 @@ export function planWorks(world:WorksWorld):WorksPlan {
       }
     }
   }
-  return {instances,grounds,footprints,brooks,drawn,skipped};
+  return {instances,grounds,footprints,brooks,approaches,drawn,skipped};
 }
 
 /** The buildings the older placement puts on an industry. Where the catalogue draws the

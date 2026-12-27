@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import type {GridTerrain} from '../../world/terrain.js';
 import type {RealismShared} from '../realism/shared.js';
 import {BROOK_LIFT_M,type Brook,type BrookPoint} from './brook.js';
-import type {WorksGround} from './works-placement.js';
+import type {WorksApproach,WorksGround} from './works-placement.js';
 import type {WorkUniforms} from './work-motion.js';
 
 /** Height of the decal above the terrain; the roads lie at 0.16. */
@@ -26,9 +26,9 @@ const hash=(a:number,b:number)=>((Math.sin(a*12.9898+b*78.233)*43758.5453)%1+1)%
 export const brookWidth=(alongM:number):number=>1.8+.3*Math.sin(alongM*.13)+.12*Math.sin(alongM*.41+1.7);
 
 /** Builds both meshes for a plan. Either is null when the plan has nothing for it. */
-export function buildWorksGround(grounds:readonly WorksGround[],brooks:readonly Brook[],terrain:GridTerrain,colours:{ground:string;soil:string},shared:RealismShared,uniforms:WorkUniforms):WorksGroundMeshes {
+export function buildWorksGround(grounds:readonly WorksGround[],brooks:readonly Brook[],terrain:GridTerrain,colours:{ground:string;soil:string},shared:RealismShared,uniforms:WorkUniforms,approaches:readonly WorksApproach[]=[]):WorksGroundMeshes {
   const height=(x:number,z:number)=>terrain.sample(Math.max(0,Math.min(terrain.widthM,x)),Math.max(0,Math.min(terrain.depthM,z))).elevationM;
-  return {decal:buildDecal(grounds,brooks,height,colours),water:brooks.length?buildWater(brooks,height,shared,uniforms):null};
+  return {decal:buildDecal(grounds,brooks,height,colours),water:brooks.length||approaches.length?buildWater(brooks,approaches,height,shared,uniforms):null};
 }
 
 function buildDecal(grounds:readonly WorksGround[],brooks:readonly Brook[],height:(x:number,z:number)=>number,colours:{ground:string;soil:string}):THREE.Mesh|null {
@@ -98,6 +98,7 @@ const WATER_FRAGMENT=`
 uniform float rfWorkTime;
 uniform float rfWorkMotion;
 uniform vec3 rfSunColor;
+uniform vec3 rfSunDirection;
 varying vec4 vFlow;
 varying vec2 vGround;
 #include <fog_pars_fragment>
@@ -105,7 +106,8 @@ float rfHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float rfNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(rfHash(i),rfHash(i+vec2(1.0,0.0)),f.x),mix(rfHash(i+vec2(0.0,1.0)),rfHash(i+vec2(1.0,1.0)),f.x),f.y);}
 void main(){
   float kind=vFlow.z,t=rfWorkTime*rfWorkMotion;
-  vec3 light=rfSunColor*.62+vec3(.2,.22,.25),colour;
+  // Sun and sky on a level surface, as the terrain receives them.
+  vec3 light=(rfSunColor*max(rfSunDirection.y,0.0)+vec3(1.1,1.3,1.6))*.3183,colour;
   if(kind>.5&&kind<1.5){
     // Timber of the launder: the shade of each face is baked.
     colour=vec3(.34,.25,.16)*vFlow.w*(.85+.3*rfNoise(vGround*3.0));
@@ -114,12 +116,11 @@ void main(){
     vec2 flow=vec2(vFlow.x*1.6,vFlow.y*.55-t*speed);
     float streak=rfNoise(flow*vec2(2.2,1.0))*.6+rfNoise(flow*vec2(5.0,2.4)+7.3)*.4;
     // Still and dark in the pond; lighter and broken where the brook is steep.
-    vec3 deep=vec3(.07,.15,.16),shallow=vec3(.24,.4,.42),white=vec3(.78,.86,.86);
+    vec3 deep=vec3(.035,.1,.12),shallow=vec3(.13,.3,.34),white=vec3(.6,.68,.7);
     colour=mix(deep,shallow,streak*.75+.15*(1.0-pond));
     colour=mix(colour,white,smoothstep(.62,.9,streak+.28*vFlow.w*(1.0-pond))*(.25+.6*vFlow.w)*(1.0-pond));
     // The edge is wet gravel showing through shallow water, so the ribbon has no hard rim.
-    colour=mix(colour,vec3(.2,.19,.16),smoothstep(.55,1.0,across+.25*(rfNoise(vec2(vFlow.y*.8,vFlow.x*2.0))-.5)));
-    colour+=vec3(.05,.06,.07)*(1.0-across);
+    colour=mix(colour,vec3(.1,.095,.08),smoothstep(.55,1.0,across+.25*(rfNoise(vec2(vFlow.y*.8,vFlow.x*2.0))-.5)));
   }
   colour*=light;
   gl_FragColor=vec4(colour,1.0);
@@ -128,7 +129,7 @@ void main(){
   #include <fog_fragment>
 }`;
 
-function buildWater(brooks:readonly Brook[],height:(x:number,z:number)=>number,shared:RealismShared,uniforms:WorkUniforms):THREE.Mesh {
+function buildWater(brooks:readonly Brook[],approaches:readonly WorksApproach[],height:(x:number,z:number)=>number,shared:RealismShared,uniforms:WorkUniforms):THREE.Mesh {
   const positions:number[]=[],flow:number[]=[],index:number[]=[];
   const vertex=(x:number,y:number,z:number,u:number,v:number,kind:number,w:number)=>{positions.push(x,y,z);flow.push(u,v,kind,w);return positions.length/3-1;};
   const quad=(a:number,b:number,c:number,d:number)=>{index.push(a,b,c,b,d,c);};
@@ -172,9 +173,24 @@ function buildWater(brooks:readonly Brook[],height:(x:number,z:number)=>number,s
       for(let k=0;k<segments;k++)index.push(centre,first+(k+1)%segments,first+k);
     }
   }
+  // Approach trestles: a plank deck on two stringers, a bent of two raked posts and a cap every 6 m, two rails.
+  for(const approach of approaches){
+    const half=approach.widthM/2,points=approach.points;
+    points.forEach((point,at)=>{
+      const before=points[Math.max(0,at-1)]!,after=points[Math.min(points.length-1,at+1)]!,length=Math.hypot(after.x-before.x,after.z-before.z)||1,nx=-(after.z-before.z)/length,nz=(after.x-before.x)/length;
+      if(point.aboveM>.6){
+        for(const side of [-1,1]){const foot=point.y-point.aboveM-.4;beam(point.x+nx*side*(half+.12*point.aboveM),foot,point.z+nz*side*(half+.12*point.aboveM),point.x+nx*side*(half-.5),point.y-.55,point.z+nz*side*(half-.5),.3);}
+        beam(point.x-nx*(half+.2),point.y-.6,point.z-nz*(half+.2),point.x+nx*(half+.2),point.y-.6,point.z+nz*(half+.2),.3);
+        if(point.aboveM>3)beam(point.x-nx*(half+.12*point.aboveM)*.8,point.y-point.aboveM*.75,point.z-nz*(half+.12*point.aboveM)*.8,point.x+nx*(half-.5),point.y-.9,point.z+nz*(half-.5),.16);
+      }
+      if(at===0)return;
+      for(const side of [-1,1]){beam(before.x+nx*side*(half-.5),before.y-.3,before.z+nz*side*(half-.5),point.x+nx*side*(half-.5),point.y-.3,point.z+nz*side*(half-.5),.34);beam(before.x+nx*side*.72,before.y+.08,before.z+nz*side*.72,point.x+nx*side*.72,point.y+.08,point.z+nz*side*.72,.12);}
+      quad(vertex(before.x-nx*half,before.y,before.z-nz*half,0,0,1,.95),vertex(before.x+nx*half,before.y,before.z+nz*half,0,0,1,.95),vertex(point.x-nx*half,point.y,point.z-nz*half,0,0,1,.95),vertex(point.x+nx*half,point.y,point.z+nz*half,0,0,1,.95));
+    });
+  }
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('aFlow',new THREE.Float32BufferAttribute(flow,4));geometry.setIndex(index);
   const material=new THREE.ShaderMaterial({name:'rf-works-brook',vertexShader:WATER_VERTEX,fragmentShader:WATER_FRAGMENT,fog:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,
-    uniforms:{...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),rfWorkTime:uniforms.rfWorkTime,rfWorkMotion:uniforms.rfWorkMotion,rfSunColor:shared.uniforms.rfSunColor}});
+    uniforms:{...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),rfWorkTime:uniforms.rfWorkTime,rfWorkMotion:uniforms.rfWorkMotion,rfSunColor:shared.uniforms.rfSunColor,rfSunDirection:shared.uniforms.rfSunDirection}});
   const mesh=new THREE.Mesh(geometry,material);mesh.name='works-brook';mesh.castShadow=false;mesh.receiveShadow=false;mesh.matrixAutoUpdate=false;mesh.renderOrder=2;mesh.userData.noReflection=true;return mesh;
 }
 
