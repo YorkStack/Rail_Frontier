@@ -5,8 +5,8 @@ from mathutils import Vector
 
 def cement_mixer(kit, lod):
     """Portable mixer of the 1930s: drum turns about its slanted axis on a two-wheeled frame."""
-    b = kit.base; sides = 12 if not lod else 6
-    for x in (-.52, .52): b.wheel((x, .1, .33), 'x', .33, .07, 'iron', 6 if not lod else 0, sides, .06, .06 if not lod else None)
+    b = kit.base; sides = 14 if not lod else 8
+    for x in (-.52, .52): b.wheel((x, .1, .33), 'x', .33, .07, 'iron', 6, sides, .06, .06) if not lod else b.bar((x - .035, .1, .33), (x + .035, .1, .33), .66, 'iron', 9, True)
     b.bar((-.52, .1, .33), (.52, .1, .33), .07, 'iron')
     if lod: b.bar((0, .1, .33), (0, .1, .95), .2, 'green')
     else:
@@ -16,5 +16,5 @@ def cement_mixer(kit, lod):
     centre = Vector((0, 0, 1.12)); axis = Vector((0, -.82, .57)).normalized(); drum = kit.part('spin_drum', centre, axis, 2.1); u = Vector((1, 0, 0)); v = axis.cross(u); rings = [(-.40, .20), (-.30, .36), (.06, .38), (.38, .20)] if not lod else [(-.38, .24), (0, .40), (.38, .20)]
     at = lambda t, s, r: centre + axis * s + (u * math.cos(t) + v * math.sin(t)) * r
     for (s0, r0), (s1, r1) in zip(rings, rings[1:]):
-        for i in range(sides): t0, t1 = math.tau * i / sides, math.tau * (i + 1) / sides; drum.quad([at(t0, s0, r0), at(t1, s0, r0), at(t1, s1, r1), at(t0, s1, r1)], 'green' if i % 3 else 'steel')
+        for i in range(sides): t0, t1 = math.tau * i / sides, math.tau * (i + 1) / sides; drum.quad([at(t0, s0, r0), at(t1, s0, r0), at(t1, s1, r1), at(t0, s1, r1)], 'green')
     drum.quad([at(math.tau * i / sides, *rings[-1]) for i in range(sides)], 'dark' if not lod else 'iron'); drum.quad([at(-math.tau * i / sides, *rings[0]) for i in range(sides)], 'green')

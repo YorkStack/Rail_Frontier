@@ -7,14 +7,51 @@
    "id": "site-cement-mixer",
    "kind": "infrastructure",
    "recipe": "cement_mixer",
-   "slots": ["green", "steel", "iron", "dark", "timber", "sand", "red", "white"],
-   "texture": [128, 64],
-   "maxTriangles": [800, 150],
-   "maxBytes": [90000, 25000],
-   "nodes": {"ground_origin": [0, 0, 0], "forward_probe": [0, 1, 0]},
-   "requiredNodes": ["ground_origin", "forward_probe"],
-   "maxDimensionsM": [1.7, 2, 2.3],
-   "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb"
+   "slots": [
+    "green",
+    "steel",
+    "iron",
+    "dark",
+    "timber",
+    "sand",
+    "red",
+    "white"
+   ],
+   "texture": [
+    256,
+    64
+   ],
+   "maxTriangles": [
+    900,
+    170
+   ],
+   "maxBytes": [
+    120000,
+    30000
+   ],
+   "nodes": {
+    "ground_origin": [
+     0,
+     0,
+     0
+    ],
+    "forward_probe": [
+     0,
+     1,
+     0
+    ]
+   },
+   "requiredNodes": [
+    "ground_origin",
+    "forward_probe"
+   ],
+   "maxDimensionsM": [
+    1.7,
+    2,
+    2.3
+   ],
+   "beside": "assets/runtime/models/norway/staffage-railway-worker_lod0.glb",
+   "quality": 90
   }
  ]
 }

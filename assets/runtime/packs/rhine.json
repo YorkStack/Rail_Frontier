@@ -1839,12 +1839,12 @@
         {
           "path": "/models/site/site-sand-heap_lod0.glb",
           "maxTriangles": 800,
-          "maxBytes": 90000
+          "maxBytes": 120000
         },
         {
           "path": "/models/site/site-sand-heap_lod1.glb",
           "maxTriangles": 150,
-          "maxBytes": 25000
+          "maxBytes": 30000
         }
       ]
     },
@@ -1863,13 +1863,13 @@
       "lods": [
         {
           "path": "/models/site/site-cement-mixer_lod0.glb",
-          "maxTriangles": 800,
-          "maxBytes": 90000
+          "maxTriangles": 900,
+          "maxBytes": 120000
         },
         {
           "path": "/models/site/site-cement-mixer_lod1.glb",
-          "maxTriangles": 150,
-          "maxBytes": 25000
+          "maxTriangles": 170,
+          "maxBytes": 30000
         }
       ]
     },
@@ -1888,13 +1888,13 @@
       "lods": [
         {
           "path": "/models/site/site-handcart-1900_lod0.glb",
-          "maxTriangles": 800,
-          "maxBytes": 90000
+          "maxTriangles": 900,
+          "maxBytes": 120000
         },
         {
           "path": "/models/site/site-handcart-1900_lod1.glb",
-          "maxTriangles": 150,
-          "maxBytes": 25000
+          "maxTriangles": 160,
+          "maxBytes": 30000
         }
       ]
     },
