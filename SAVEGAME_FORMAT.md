@@ -89,3 +89,10 @@ Format `{ "schemaVersion": 16, "gameVersion": "0.16.0", ... }`. The migration ad
 - `operations.network.crossings[]` holds `key`, `position`, `roadHeadingRad`, `townId`, year and price of each level crossing.
 
 Validation: track nodes and edges exist; counters belong to existing stations; a crossing's town exists.
+
+## Works grounds: terrain operation `works-bench`
+
+A world created from now on may hold terrain operations of kind `works-bench`, version 1: `id` (`terrain:<sequence>:<industry id>:<part>`), `sequence`, `industryId`, `part` (0 the main building, 1 the second), `center` (its `y` is the floor), `orientationRad` (heading of the rail side, as a model is turned), `halfXM`, `halfZM`, `targetElevationM`, `cutM3`, `fillM3`, `bounds`. The ground is level inside the turned rectangle and 9 m beyond it; outside, a cutting may rise at 1:1 and an embankment may fall at 1:1.5, with the slope formula of alignment version 2. The floor is the height at which cut and fill balance. Formula and search are in `src/world/works-ground.ts`.
+
+The operations are written once, by `addRegionalIndustries`, when the world of a new company is made. All of them share one sequence number. They cost nothing and leave no ledger line. The schema number stays 16: the list of terrain operations only gained a kind, and no existing save holds one. A save without these operations is not changed on load; its works are sited by the renderer as before, on a masonry plinth where the slope asks for one. An older build cannot read a save that holds a `works-bench`.
+

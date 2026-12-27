@@ -101,6 +101,17 @@ Every works model carries its own foundation: walls, posts and plinths reach 1.8
 
 The renderer lays a worn patch over each footprint and a little beyond it on the rail side. It is a decal 9 cm above the terrain, sampled every 3 m, with an uneven outline that fades into the grass. It has no edge and no height of its own.
 
+### Graded ground: the bench
+
+A masonry plinth under a blast furnace is a table by another name. In a world made from now on, a works that cannot stand on the natural slope gets a bench instead, as a builder would make one: the hill is cut away behind, the spoil is tipped in front, and the floor lies where cut and fill balance. `src/world/works-ground.ts` plans it when the industries of a new company are created, and stores it as a terrain operation (`works-bench`, see `SAVEGAME_FORMAT.md`). Planner, picking, quotes and rendering then read the same ground. The renderer seats the model on the bench and draws no plinth.
+
+- Which sites: a steelworks always (furnace and rolling mill are built to a plan), a brickworks or colliery where no spot within 160 m is within its tolerance.
+- Where: the search of rule 1, with the rail side toward the town. It looks beyond 160 m, up to 320 m, only where a building near the industry would span more than 5 m.
+- Shape: level under the footprint and 9 m around it, cutting at 1:1, embankment at 1:1.5, both running out on natural ground. No wall is drawn; the search keeps 23 m of room around every footprint so that the slopes fit, and keeps off all town plots, reserve plots included.
+- Furnace and rolling mill each have a bench, 20 m apart, with their fronts in line. Their levels are balanced separately and joined where they differ by less than 0.6 m, so on a hillside the works steps down and the step is a slope of earth.
+- A save from before has no bench. Its works are sited as described above, on a plinth where needed.
+- If the player later lays track across a bench, the works move off it as they move off any track, and the bench stays as graded ground.
+
 ### Water for the water mill
 
 `norway-sawmill-1900-1` is built only where water can reach it. The search above gets three more conditions for it:
@@ -177,8 +188,9 @@ In `docs/art/realism/works-siting/`, taken with `tools/capture-works-siting.ts`.
 
 ## Known limits
 
-- The Rhine steelworks has no ground its skirt can take. The valley side falls at 13 %, and the only level ground within 320 m is the town. Furnace and rolling mill stand 313 m and 372 m from the industry's position on masonry plinths, 5.7 m and 3.1 m high on the valley side. That reads as a works terraced into a hillside, and it is still a wall where the artists planned none. An industry position on level ground would do without it.
-- The Tyne rolling mill finds no level ground in line with its furnace. It stands apart from it, 7 m lower, on a plinth of 2 m.
+- In saves from before the benches, the Rhine steelworks and the two rolling mills stand on masonry plinths (5.7 m, 3.1 m and 2.0 m). New companies get graded benches instead.
+- A bench needs room for its slopes, so it is not built where a plot, a neighbour or the map edge is nearer than 23 m. There is no retaining wall for a tight spot; such a spot is simply not chosen.
+- The race pond of the Sundvik mill still stands on the earth bank of its model.
 - The approach trestle of the Tyne staith, the launder, the plinths and the brook are drawn by one small shader. They are lit by sun and sky but cast and receive no shadow and are not mirrored in the water.
 - A brook is water lying on the ground. It has no bed cut into the terrain. Seen from very low it is a ribbon 14 cm above the grass. Beyond 900 m it is not drawn.
 - The brook of Sundvik ends in a pond on the village terrace because the height model drains the terrace toward its middle.
