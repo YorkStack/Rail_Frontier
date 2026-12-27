@@ -140,48 +140,48 @@ All models of `assets/runtime/models/works/` and `assets/runtime/models/yard/` h
 
 | Model | Packs | Triangles | Size m (x, z, y) | Moving parts | Empties |
 |---|---|---|---|---|---|
-| `norway-cooperative-1900-1` | N | 1358/316 | 19.9 x 10.9 x 12.9 | `swing_door` | `smoke_origin_1`, `rail_side`, `worker_1` |
-| `norway-fishing-harbour-1900-1` | N | 2898/621 | 48.1 x 31.0 x 11.6 | `swing_jib`, `slide_hook` | `smoke_origin_1`, `rail_side`, `waterline`, `berth_1`, `berth_2`, `worker_1`, `worker_2` |
-| `norway-forestry-1900-1` | N | 1856/360 | 17.9 x 14.7 x 5.4 | `spin_grindstone` | `smoke_origin_1`, `rail_side`, `worker_1`, `worker_2` |
-| `norway-goods-shed-1900-1` | N | 748/142 | 19.7 x 9.5 x 8.2 | `swing_door` | `smoke_origin_1`, `worker_1`, `rail_side` |
+| `norway-cooperative-1900-1` | N | 1358/364 | 19.9 x 10.9 x 12.9 | `swing_door` | `smoke_origin_1`, `rail_side`, `worker_1` |
+| `norway-fishing-harbour-1900-1` | N | 2898/653 | 48.1 x 31.0 x 11.6 | `swing_jib`, `slide_hook` | `smoke_origin_1`, `rail_side`, `waterline`, `berth_1`, `berth_2`, `worker_1`, `worker_2` |
+| `norway-forestry-1900-1` | N | 1856/376 | 17.9 x 14.7 x 5.4 | `spin_grindstone` | `smoke_origin_1`, `rail_side`, `worker_1`, `worker_2` |
+| `norway-goods-shed-1900-1` | N | 748/158 | 19.7 x 9.5 x 8.2 | `swing_door` | `smoke_origin_1`, `worker_1`, `rail_side` |
 | `norway-mill-race-1900` | N | 509/229 | 12.4 x 19.7 x 5.6 | `scroll_flume`, `scroll_flume_2`, `scroll_flume_3` | `stream_out`, `stream_in` |
-| `norway-sawmill-1900-1` | N | 1813/509 | 29.0 x 24.0 x 9.7 | `slide_sawframe`, `slide_carriage`, `spin_wheel`, `scroll_flume`, `scroll_flume_2`, `scroll_flume_3` | `smoke_origin_1`, `rail_side`, `worker_1`, `worker_2`, `stream_in`, `stream_out` |
-| `norway-sawmill-1900-2` | N | 2429/658 | 47.0 x 24.9 x 16.8 | `slide_sawframe`, `slide_carriage`, `slide_sawframe_2`, `slide_carriage_2`, `spin_wheel`, `scroll_conveyor` | `smoke_origin_1`, `steam_origin_1`, `rail_side`, `worker_1`, `worker_2` |
-| `rhine-cooperative-1900-1` | R | 2184/308 | 22.0 x 13.9 x 13.8 | `spin_screw`, `slide_hook` | `smoke_origin_1`, `rail_side`, `worker_1` |
-| `rhine-mine-1900-1` | R | 1774/410 | 29.0 x 30.0 x 9.4 | `slide_carriage`, `scroll_conveyor` | `smoke_origin_1`, `rail_side`, `worker_1`, `worker_2` |
-| `rhine-quarry-1900-1` | R | 2214/734 | 50.1 x 36.8 x 13.5 | `swing_jib`, `swing_boom`, `slide_hook`, `slide_carriage`, `scroll_conveyor`, `spin_wheel` | `smoke_origin_1`, `rail_side`, `worker_1`, `worker_2` |
-| `shared-brickworks-1900-1` | RT | 3636/648 | 44.6 x 33.7 x 31.2 | `slide_hook`, `scroll_conveyor`, `slide_carriage`, `reveal_pile_1`, `reveal_pile_2`, `reveal_pile_3`, `reveal_pile_4` | `smoke_origin_1`, `rail_side`, `worker_1`, `worker_2` |
-| `shared-buffer-stop` | NRTA | 275/131 | 2.9 x 4.5 x 1.4 | - | - |
-| `shared-cement-1930-1` | RT | 3120/814 | 81.5 x 25.2 x 28.0 | `scroll_conveyor`, `spin_drum` | `smoke_origin_1`, `smoke_origin_2`, `rail_side`, `worker_1` |
-| `shared-cooperative-1900-1` | RT | 2459/257 | 25.7 x 11.1 x 14.2 | `swing_door`, `slide_hook` | `rail_side`, `worker_1`, `worker_2`, `smoke_origin_1` |
+| `norway-sawmill-1900-1` | N | 1813/525 | 29.0 x 24.0 x 9.7 | `slide_sawframe`, `slide_carriage`, `spin_wheel`, `scroll_flume`, `scroll_flume_2`, `scroll_flume_3` | `smoke_origin_1`, `rail_side`, `worker_1`, `worker_2`, `stream_in`, `stream_out` |
+| `norway-sawmill-1900-2` | N | 2429/690 | 47.0 x 24.9 x 16.8 | `slide_sawframe`, `slide_carriage`, `slide_sawframe_2`, `slide_carriage_2`, `spin_wheel`, `scroll_conveyor` | `smoke_origin_1`, `steam_origin_1`, `rail_side`, `worker_1`, `worker_2` |
+| `rhine-cooperative-1900-1` | R | 2184/356 | 22.0 x 13.9 x 13.8 | `spin_screw`, `slide_hook` | `smoke_origin_1`, `rail_side`, `worker_1` |
+| `rhine-mine-1900-1` | R | 1774/442 | 29.0 x 30.0 x 9.4 | `slide_carriage`, `scroll_conveyor` | `smoke_origin_1`, `rail_side`, `worker_1`, `worker_2` |
+| `rhine-quarry-1900-1` | R | 2214/766 | 50.1 x 36.8 x 13.5 | `swing_jib`, `swing_boom`, `slide_hook`, `slide_carriage`, `scroll_conveyor`, `spin_wheel` | `smoke_origin_1`, `rail_side`, `worker_1`, `worker_2` |
+| `shared-brickworks-1900-1` | RT | 3636/712 | 44.6 x 33.7 x 31.2 | `slide_hook`, `scroll_conveyor`, `slide_carriage`, `reveal_pile_1`, `reveal_pile_2`, `reveal_pile_3`, `reveal_pile_4` | `smoke_origin_1`, `rail_side`, `worker_1`, `worker_2` |
+| `shared-buffer-stop` | NRTA | 275/155 | 2.9 x 4.5 x 1.4 | - | - |
+| `shared-cement-1930-1` | RT | 3336/945 | 81.5 x 25.2 x 28.0 | `scroll_conveyor`, `spin_drum` | `smoke_origin_1`, `smoke_origin_2`, `rail_side`, `worker_1` |
+| `shared-cooperative-1900-1` | RT | 2459/289 | 25.7 x 11.1 x 14.2 | `swing_door`, `slide_hook` | `rail_side`, `worker_1`, `worker_2`, `smoke_origin_1` |
 | `shared-farm-plough-team-1900` | NRT | 1513/402 | 2.2 x 6.3 x 2.3 | - | - |
 | `shared-farm-sheaves` | NRT | 624/120 | 5.2 x 6.1 x 1.5 | `reveal_pile_1`, `reveal_pile_2`, `reveal_pile_3` | - |
-| `shared-farmstead-1900-1` | NRT | 1851/255 | 26.9 x 15.4 x 11.1 | `swing_arm` | `smoke_origin_1`, `rail_side`, `worker_1` |
+| `shared-farmstead-1900-1` | NRT | 1851/303 | 26.9 x 15.4 x 11.1 | `swing_arm` | `smoke_origin_1`, `rail_side`, `worker_1` |
 | `shared-fish-crates` | NT | 498/72 | 5.3 x 2.2 x 1.3 | `reveal_pile_1`, `reveal_pile_2`, `reveal_pile_3` | - |
 | `shared-fishing-boat-1900` | NT | 715/243 | 4.1 x 11.7 x 8.6 | `bob_hull` | `waterline` |
 | `shared-forestry-feller-1900` | N | 586/148 | 1.0 x 0.8 x 1.8 | - | - |
 | `shared-forestry-horse-team-1900` | N | 544/160 | 0.8 x 7.1 x 2.1 | - | - |
-| `shared-forestry-log-pile` | N | 592/84 | 7.4 x 4.4 x 1.9 | `reveal_pile_1`, `reveal_pile_2`, `reveal_pile_3`, `reveal_pile_4` | - |
+| `shared-forestry-log-pile` | N | 592/108 | 7.4 x 4.4 x 1.9 | `reveal_pile_1`, `reveal_pile_2`, `reveal_pile_3`, `reveal_pile_4` | - |
 | `shared-forestry-stumps` | N | 666/152 | 9.5 x 9.1 x 0.6 | - | - |
-| `shared-goods-shed-1900-1` | RT | 1156/152 | 22.3 x 10.1 x 8.5 | `swing_door` | `smoke_origin_1`, `worker_1`, `rail_side` |
-| `shared-harbour-crane-1900` | NRT | 762/210 | 5.0 x 13.5 x 11.8 | `swing_jib`, `swing_boom`, `slide_hook` | `steam_origin_1`, `worker_1` |
-| `shared-harbour-quay-1900-1` | NRT | 4080/270 | 120.2 x 25.4 x 15.6 | `swing_door`, `reveal_pile_1`, `reveal_pile_2`, `reveal_pile_3`, `reveal_pile_4` | `lamp_1`, `lamp_2`, `lamp_3`, `lamp_4`, `rail_side`, `waterline`, `crane_1`, `crane_2`, `berth_1`, `worker_1`, `worker_2`, `worker_3` |
-| `shared-lumber-stack` | NRT | 436/110 | 6.4 x 3.1 x 2.8 | `reveal_pile_1`, `reveal_pile_2`, `reveal_pile_3`, `reveal_pile_4` | - |
+| `shared-goods-shed-1900-1` | RT | 1156/168 | 22.3 x 10.1 x 8.5 | `swing_door` | `smoke_origin_1`, `worker_1`, `rail_side` |
+| `shared-harbour-crane-1900` | NRT | 762/226 | 5.0 x 13.5 x 11.8 | `swing_jib`, `swing_boom`, `slide_hook` | `steam_origin_1`, `worker_1` |
+| `shared-harbour-quay-1900-1` | NRT | 4080/286 | 120.2 x 25.4 x 15.6 | `swing_door`, `reveal_pile_1`, `reveal_pile_2`, `reveal_pile_3`, `reveal_pile_4` | `lamp_1`, `lamp_2`, `lamp_3`, `lamp_4`, `rail_side`, `waterline`, `crane_1`, `crane_2`, `berth_1`, `worker_1`, `worker_2`, `worker_3` |
+| `shared-lumber-stack` | NRT | 436/122 | 6.4 x 3.1 x 2.8 | `reveal_pile_1`, `reveal_pile_2`, `reveal_pile_3`, `reveal_pile_4` | - |
 | `shared-ship-coaster-1900` | NT | 1506/348 | 10.3 x 45.0 x 18.0 | `bob_hull` | `waterline`, `smoke_origin_1` |
 | `shared-signal-light-1960` | NRTA | 238/50 | 0.8 x 1.0 x 5.7 | `flicker_lamp_red`, `flicker_lamp_green` | - |
 | `shared-signal-semaphore-1900` | NRTA | 380/114 | 2.1 x 1.3 x 7.9 | `swing_arm` | `lamp` |
-| `shared-steel-rolling-mill-1900` | RT | 2346/446 | 57.7 x 28.2 x 30.2 | `flicker_furnace` | `smoke_origin_1`, `smoke_origin_2`, `smoke_origin_3`, `rail_side`, `worker_1` |
-| `shared-steelworks-1900-1` | RT | 4549/926 | 58.9 x 45.8 x 36.2 | `slide_carriage`, `flicker_furnace`, `flicker_furnace_2`, `slide_carriage_2` | `smoke_origin_1`, `smoke_origin_2`, `smoke_origin_3`, `steam_origin_1`, `rail_side`, `worker_1`, `worker_2` |
+| `shared-steel-rolling-mill-1900` | RT | 2346/526 | 57.7 x 28.2 x 30.2 | `flicker_furnace` | `smoke_origin_1`, `smoke_origin_2`, `smoke_origin_3`, `rail_side`, `worker_1` |
+| `shared-steelworks-1900-1` | RT | 4549/990 | 58.9 x 45.8 x 36.2 | `slide_carriage`, `flicker_furnace`, `flicker_furnace_2`, `slide_carriage_2` | `smoke_origin_1`, `smoke_origin_2`, `smoke_origin_3`, `steam_origin_1`, `rail_side`, `worker_1`, `worker_2` |
 | `shared-stockpile-bulk` | NRT | 462/114 | 12.2 x 7.5 x 2.4 | `reveal_pile_1`, `reveal_pile_2`, `reveal_pile_3`, `reveal_pile_4` | - |
-| `shared-switch-stand-1900` | NRTA | 110/70 | 1.7 x 0.7 x 1.6 | `swing_arm` | - |
+| `shared-switch-stand-1900` | NRTA | 130/90 | 1.7 x 0.7 x 1.6 | `swing_arm` | - |
 | `shared-works-labourer` | NRT | 582/148 | 0.8 x 0.7 x 1.8 | - | - |
-| `shared-workshop-1900-1` | NRT | 1604/406 | 32.1 x 14.7 x 16.2 | `swing_door`, `spin_wheel`, `flicker_forge` | `smoke_origin_1`, `smoke_origin_2`, `rail_side`, `worker_1` |
+| `shared-workshop-1900-1` | NRT | 1604/422 | 32.1 x 14.7 x 16.2 | `swing_door`, `spin_wheel`, `flicker_forge` | `smoke_origin_1`, `smoke_origin_2`, `rail_side`, `worker_1` |
 | `shared-yard-crane-1900` | NRT | 376/116 | 2.8 x 5.9 x 6.0 | `swing_jib`, `slide_hook` | - |
 | `shared-yard-porter` | NRT | 586/148 | 1.7 x 1.7 x 1.8 | - | - |
 | `shared-yard-ramp-1900` | NRT | 354/90 | 14.2 x 5.0 x 2.6 | - | - |
-| `tyne-colliery-1900-1` | T | 3820/848 | 44.2 x 42.0 x 30.2 | `spin_headframe_wheel`, `spin_headframe_wheel_2`, `slide_cage`, `slide_carriage`, `scroll_conveyor`, `scroll_conveyor_2` | `smoke_origin_1`, `steam_origin_1`, `rail_side`, `worker_1`, `worker_2` |
-| `tyne-fish-quay-1900-1` | T | 1506/364 | 67.0 x 20.4 x 15.6 | `swing_jib`, `slide_hook` | `smoke_origin_1`, `smoke_origin_2`, `smoke_origin_3`, `rail_side`, `waterline`, `berth_1`, `worker_1`, `worker_2` |
-| `tyne-staith-1900-1` | T | 3824/574 | 60.1 x 17.3 x 20.7 | `swing_arm`, `swing_arm_2`, `swing_arm_3`, `slide_carriage` | `rail_side`, `waterline`, `berth_1`, `worker_1`, `worker_2` |
+| `tyne-colliery-1900-1` | T | 3820/896 | 44.2 x 42.0 x 30.2 | `spin_headframe_wheel`, `spin_headframe_wheel_2`, `slide_cage`, `slide_carriage`, `scroll_conveyor`, `scroll_conveyor_2` | `smoke_origin_1`, `steam_origin_1`, `rail_side`, `worker_1`, `worker_2` |
+| `tyne-fish-quay-1900-1` | T | 1506/444 | 67.0 x 20.4 x 15.6 | `swing_jib`, `slide_hook` | `smoke_origin_1`, `smoke_origin_2`, `smoke_origin_3`, `rail_side`, `waterline`, `berth_1`, `worker_1`, `worker_2` |
+| `tyne-staith-1900-1` | T | 3824/622 | 60.1 x 17.3 x 20.7 | `swing_arm`, `swing_arm_2`, `swing_arm_3`, `slide_carriage` | `rail_side`, `waterline`, `berth_1`, `worker_1`, `worker_2` |
 
 The older static `norway-sawmill`, `norway-timber-yard` and the mine, factory, warehouse and crane of Rhine and Tyne stay until the renderer places the new works. Removing `norway-sawmill` and the four mines and cranes afterwards frees texture memory.
 
