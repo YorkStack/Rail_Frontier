@@ -5,6 +5,7 @@ import type {CubicCurve} from '../domain/model.js';
 import {STATION_PAD_BLEND_M,STATION_PAD_LEVEL_MARGIN_M,TERRAIN_PATCH_GENERATOR_VERSION} from '../rail/earthworks.js';
 import {slopedElevation,slopeVertices,type SlopeVertex} from './earthwork-surface.js';
 import type {GridTerrain,TerrainSample} from './terrain.js';
+import {benchElevation} from './works-ground.js';
 
 interface AlignmentCache {operation:Extract<TerrainOperation,{kind:'alignment'}>;points:{x:number;y:number;z:number;distanceM:number;tx:number;tz:number}[]}
 export const ENGINEERED_PATCH_CELL_M=6;
@@ -62,6 +63,9 @@ export class EngineeredTerrain implements GridTerrain {
         const sin=Math.sin(operation.orientationRad),cos=Math.cos(operation.orientationRad),dx=x-operation.center.x,dz=z-operation.center.z,along=dx*sin+dz*cos,side=dx*cos-dz*sin,innerAlong=operation.lengthM/2+STATION_PAD_LEVEL_MARGIN_M,innerSide=operation.widthM/2+STATION_PAD_LEVEL_MARGIN_M,outerAlong=innerAlong+STATION_PAD_BLEND_M,outerSide=innerSide+STATION_PAD_BLEND_M;
         if(Math.abs(along)>outerAlong||Math.abs(side)>outerSide)continue;
         const edge=Math.max(0,(Math.abs(along)-innerAlong)/STATION_PAD_BLEND_M,(Math.abs(side)-innerSide)/STATION_PAD_BLEND_M),weight=1-smooth(edge);elevation=elevation+(operation.targetElevationM-elevation)*weight;
+      } else if(operation.kind==='works-bench') {
+        if(original.waterLevelM!==null&&original.elevationM<original.waterLevelM)continue;
+        elevation=benchElevation(operation,x,z,elevation);
       } else if(operation.version===2) {
         const vertex=this.slopes.get(operation.id)?.get(key);if(!vertex||(original.waterLevelM!==null&&original.elevationM<original.waterLevelM))continue;
         const next=slopedElevation(elevation,vertex);if(Math.abs(next-elevation)>1e-9){elevation=next;sloped=true;}
@@ -81,7 +85,7 @@ export class EngineeredTerrain implements GridTerrain {
     if(this.state.patchGeneratorVersion!==TERRAIN_PATCH_GENERATOR_VERSION)throw new Error('Unsupported terrain patch generator');
     const ids=new Set<string>();for(const operation of operations){if(ids.has(operation.id))throw new Error('Duplicate terrain operation');ids.add(operation.id);}
     const alignments=operations.flatMap(operation=>{if(operation.kind!=='alignment'||operation.version===2)return [];const geometry=compileCurve(operation.curve),count=Math.max(1,Math.ceil(geometry.lengthM/2)),points=Array.from({length:count+1},(_,index)=>{const distanceM=geometry.lengthM*index/count,p=sampleDistance(geometry,distanceM),q=sampleDistance(geometry,Math.min(geometry.lengthM,distanceM+1));return {x:p.x,y:p.y,z:p.z,distanceM,tx:q.x-p.x,tz:q.z-p.z};});return [{operation,points}];}),affected=new Set<string>(),addCell=(ix:number,iz:number)=>{if(ix>=0&&iz>=0&&ix<this.columns-1&&iz<this.rows-1)affected.add(`${ix}:${iz}`);};
-    for(const operation of operations)if(operation.kind==='station-pad'){const minX=Math.max(0,Math.floor(operation.bounds.minX/this.cellM)),maxX=Math.min(this.columns-2,Math.floor(operation.bounds.maxX/this.cellM)),minZ=Math.max(0,Math.floor(operation.bounds.minZ/this.cellM)),maxZ=Math.min(this.rows-2,Math.floor(operation.bounds.maxZ/this.cellM));for(let iz=minZ;iz<=maxZ;iz++)for(let ix=minX;ix<=maxX;ix++)addCell(ix,iz);}else if(operation.version===1){const cache=alignments.find(item=>item.operation.id===operation.id)!;for(const point of cache.points){const section=operation.sections.find(item=>point.distanceM>=item.startM-1e-6&&point.distanceM<=item.endM+1e-6);if(!section)continue;const influence=operation.formationWidthM/2+operation.shoulderWidthM+section.maxDepthM*1.5,range=Math.ceil(influence/this.cellM)+1,cx=Math.floor(point.x/this.cellM),cz=Math.floor(point.z/this.cellM);for(let dz=-range;dz<=range;dz++)for(let dx=-range;dx<=range;dx++){const ix=cx+dx,iz=cz+dz,nearestX=Math.max(ix*this.cellM,Math.min(point.x,(ix+1)*this.cellM)),nearestZ=Math.max(iz*this.cellM,Math.min(point.z,(iz+1)*this.cellM));if(Math.hypot(point.x-nearestX,point.z-nearestZ)<=influence)addCell(ix,iz);}}}
+    for(const operation of operations)if(operation.kind==='station-pad'||operation.kind==='works-bench'){const minX=Math.max(0,Math.floor(operation.bounds.minX/this.cellM)),maxX=Math.min(this.columns-2,Math.floor(operation.bounds.maxX/this.cellM)),minZ=Math.max(0,Math.floor(operation.bounds.minZ/this.cellM)),maxZ=Math.min(this.rows-2,Math.floor(operation.bounds.maxZ/this.cellM));for(let iz=minZ;iz<=maxZ;iz++)for(let ix=minX;ix<=maxX;ix++)addCell(ix,iz);}else if(operation.kind==='alignment'&&operation.version===1){const cache=alignments.find(item=>item.operation.id===operation.id)!;for(const point of cache.points){const section=operation.sections.find(item=>point.distanceM>=item.startM-1e-6&&point.distanceM<=item.endM+1e-6);if(!section)continue;const influence=operation.formationWidthM/2+operation.shoulderWidthM+section.maxDepthM*1.5,range=Math.ceil(influence/this.cellM)+1,cx=Math.floor(point.x/this.cellM),cz=Math.floor(point.z/this.cellM);for(let dz=-range;dz<=range;dz++)for(let dx=-range;dx<=range;dx++){const ix=cx+dx,iz=cz+dz,nearestX=Math.max(ix*this.cellM,Math.min(point.x,(ix+1)*this.cellM)),nearestZ=Math.max(iz*this.cellM,Math.min(point.z,(iz+1)*this.cellM));if(Math.hypot(point.x-nearestX,point.z-nearestZ)<=influence)addCell(ix,iz);}}}
     return {alignments,affected};
   }
 }

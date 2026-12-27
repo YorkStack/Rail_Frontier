@@ -7,7 +7,7 @@
  * the steepest descent from the tailrace until it meets open water, or until the ground lies
  * flat or a railway is near; there it ends in a small pond. A brook never enters the clearance
  * of a track: the game has no culvert piece for it, so the course stops short instead. */
-import {turned} from './works-siting.js';
+import {turned} from '../../world/works-siting.js';
 
 /** Height of the drawn water above the ground it runs on. */
 export const BROOK_LIFT_M=.14;

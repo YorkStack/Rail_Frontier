@@ -117,7 +117,7 @@ export class WorksRenderer {
     this.state=state;const started=performance.now();
     // Stand-in buildings of the older placement are no obstacle: they go when the site is drawn.
     const obstacles=plots.filter(plot=>!isLegacyIndustryPlot(plot,state)).map(plot=>({x:plot.x,z:plot.z,radiusM:plot.footprintRadiusM*plot.scale}));
-    this.plan=planWorks({terrain:this.context.terrain,state,region:this.context.region,year:currentYear(state),level:industry=>industryLevel(state,industry),anchors:model=>this.context.assetLevels.has(model)?this.info.get(model)?.anchors:undefined,supported:(model,anchor)=>this.info.get(model)?.supported.has(anchor)??false,obstacles});
+    this.plan=planWorks({terrain:this.context.terrain,state,region:this.context.region,year:currentYear(state),level:industry=>industryLevel(state,industry),anchors:model=>this.context.assetLevels.has(model)?this.info.get(model)?.anchors:undefined,supported:(model,anchor)=>this.info.get(model)?.supported.has(anchor)??false,obstacles,benches:state.operations.terrain.operations.filter(operation=>operation.kind==='works-bench')});
     this.groundList=null;this.planMs=performance.now()-started;return this.plan;
   }
   /** True on the ground of a works building, a quay or a brook: FjordRenderer plants no tree there. */

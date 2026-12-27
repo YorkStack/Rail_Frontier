@@ -2,6 +2,7 @@
  * Pure data: no Three.js, never saved. A site is drawn only for an industry that exists in
  * the simulation today; everything else is registered below and waits for its simulation. */
 import type {CargoKind} from '../../domain/model.js';
+import {ROLLING_MILL_AT} from '../../world/works-ground.js';
 
 export type WorksRegion='norway'|'rhine'|'tyne';
 /** What a `reveal` pile follows: always full, the whole store of the industry, or one cargo in it. */
@@ -102,8 +103,8 @@ export const worksSites:readonly WorksSite[]=[
   {definitionId:'iron-mine',regions:['rhine'],groups:[{ground:'land',main:[{model:'rhine-mine-1900-1'}],halfM:[14.8,17.5],slope:.03,fromZ:0,props:[bulk([-22,10],'ore'),bulk([22,10],'ore'),worker('worker_1'),worker('worker_2')]}]},
   {definitionId:'coal-mine',regions:['tyne'],groups:[{ground:'land',main:[{model:'tyne-colliery-1900-1'}],halfM:[24,26],slope:.04,props:[bulk([-31,10],'coal'),bulk([-31,-5],'coal'),worker('worker_1'),worker('worker_2','shared-yard-porter')]}]},
   // Furnace and rolling mill stand side by side with their fronts in line, each on its own ground.
-  {definitionId:'steelworks',regions:['rhine','tyne'],groups:[{ground:'land',main:[{model:'shared-steelworks-1900-1'}],halfM:[31,23],slope:.03,annexes:[{model:'shared-steel-rolling-mill-1900',at:[-62,8.5],halfM:[31,14.5],slope:.05}],
-    props:[bulk([39,14],'coal'),bulk([39,-1],'ore'),bulk([39,-16],'ore'),worker('worker_1'),worker('worker_2')]}]},
+  {definitionId:'steelworks',regions:['rhine','tyne'],groups:[{ground:'land',main:[{model:'shared-steelworks-1900-1'}],halfM:[31,23],slope:.03,annexes:[{model:'shared-steel-rolling-mill-1900',at:ROLLING_MILL_AT,halfM:[31,14.5],slope:.05}],
+    props:[bulk([35.5,14],'coal'),bulk([35.5,-1],'ore'),bulk([35.5,-16],'ore'),worker('worker_1'),worker('worker_2')]}]},
   // The Rhine coal wharf lands coal from barges: a quay at the bank, the stock yard at the halt.
   {definitionId:'coal-terminal',regions:['rhine'],groups:[shed([bulk([-13,-11.5],'coal',0),bulk([0,-11.5],'coal',0),bulk([13,-11.5],'coal',0)]),quay([])]},
   {definitionId:'freight-port',regions:['rhine'],groups:[shed([]),quay([{model:'shared-harbour-crane-1900',anchor:'crane_2'}])]},

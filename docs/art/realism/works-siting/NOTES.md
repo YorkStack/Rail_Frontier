@@ -1,12 +1,12 @@
 # Works siting: working notes
 
-Images are captured with `npx tsx tools/capture-works-siting.ts http://127.0.0.1:5195 docs/art/realism/works-siting` on the test build (`npm run build:test`, `npx vite preview --port 5195 --strictPort`), graphics high. The tool writes 14 images; ten are kept here.
-
 ## Done
-- All ten images looked at. What they show is listed under "Evidence" in `../WORKS.md`.
-- Browser specs passed on port 5195, one at a time: works, graphics-villages, graphics-regression, session-switch, regions, freight, operations, city, first-ride.
-- Cost table and known limits in `../WORKS.md` are current.
+- Works grounds are graded by cut and fill for new companies (`works-bench` terrain operation, `src/world/works-ground.ts`, tests in `tests/works-ground.test.ts`). Old saves keep the plinth.
+- Seen by eye: Rhine steelworks front, rear, side, grazing (benches, no wall); Tyne pair on one level. Images here; `*-before.jpg` are the plinths.
+- Browser specs passed on 5195: works, regions, region-opening, graphics-regression, session-switch, first-ride, construction, tunnel-view.
+- Docs: SAVEGAME_FORMAT.md, DECISIONS.md D24, ../WORKS.md.
 
 ## Open
-- Rhine steelworks stands on a masonry plinth because the valley side has no level ground. See "Known limits".
-- Timings were taken on battery; they say nothing about frame time.
+- No retaining wall for tight spots: the search keeps room for the slopes instead.
+- Sundvik race pond still stands on the bank of its model; Norway gets no bench.
+- A track the player lays across a bench makes the works move off it; the planner does not refuse it.
