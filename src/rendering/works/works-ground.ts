@@ -28,7 +28,7 @@ export const brookWidth=(alongM:number):number=>1.8+.3*Math.sin(alongM*.13)+.12*
 /** Builds both meshes for a plan. Either is null when the plan has nothing for it. */
 export function buildWorksGround(grounds:readonly WorksGround[],brooks:readonly Brook[],terrain:GridTerrain,colours:{ground:string;soil:string},shared:RealismShared,uniforms:WorkUniforms,approaches:readonly WorksApproach[]=[]):WorksGroundMeshes {
   const height=(x:number,z:number)=>terrain.sample(Math.max(0,Math.min(terrain.widthM,x)),Math.max(0,Math.min(terrain.depthM,z))).elevationM;
-  return {decal:buildDecal(grounds,brooks,height,colours),water:brooks.length||approaches.length?buildWater(brooks,approaches,height,shared,uniforms):null};
+  return {decal:buildDecal(grounds,brooks,height,colours),water:brooks.length||approaches.length||grounds.some(ground=>ground.plinthM>0)?buildWater(brooks,approaches,grounds,height,shared,uniforms):null};
 }
 
 function buildDecal(grounds:readonly WorksGround[],brooks:readonly Brook[],height:(x:number,z:number)=>number,colours:{ground:string;soil:string}):THREE.Mesh|null {
@@ -87,9 +87,10 @@ const WATER_VERTEX=`
 attribute vec4 aFlow;
 varying vec4 vFlow;
 varying vec2 vGround;
+varying float vHeight;
 #include <fog_pars_vertex>
 void main(){
-  vFlow=aFlow;vGround=position.xz;
+  vFlow=aFlow;vGround=position.xz;vHeight=position.y;
   vec4 mvPosition=modelViewMatrix*vec4(position,1.0);
   gl_Position=projectionMatrix*mvPosition;
   #include <fog_vertex>
@@ -101,6 +102,7 @@ uniform vec3 rfSunColor;
 uniform vec3 rfSunDirection;
 varying vec4 vFlow;
 varying vec2 vGround;
+varying float vHeight;
 #include <fog_pars_fragment>
 float rfHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float rfNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(rfHash(i),rfHash(i+vec2(1.0,0.0)),f.x),mix(rfHash(i+vec2(0.0,1.0)),rfHash(i+vec2(1.0,1.0)),f.x),f.y);}
@@ -110,7 +112,12 @@ void main(){
   vec3 light=(rfSunColor*max(rfSunDirection.y,0.0)+vec3(1.1,1.3,1.6))*.3183,colour;
   if(kind>.5&&kind<1.5){
     // Timber of the launder: the shade of each face is baked.
-    colour=vec3(.34,.25,.16)*vFlow.w*(.85+.3*rfNoise(vGround*3.0));
+    colour=vec3(.15,.105,.065)*vFlow.w*(.8+.4*rfNoise(vGround*3.0+vHeight));
+  }else if(kind>2.5){
+    // Rubble masonry: courses 40 cm high, stones of uneven length and tone, dark joints.
+    float course=vHeight*2.5,row=floor(course),along=(vGround.x+vGround.y)*.9+row*.37,stone=rfHash(vec2(floor(along),row));
+    float joint=smoothstep(.0,.08,fract(course))*smoothstep(.0,.06,fract(along));
+    colour=mix(vec3(.2,.19,.17),vec3(.36,.33,.29),stone)*(.45+.55*joint)*vFlow.w;
   }else{
     float across=abs(vFlow.x),pond=step(1.5,kind),speed=mix(1.6+2.4*vFlow.w,.12,pond);
     vec2 flow=vec2(vFlow.x*1.6,vFlow.y*.55-t*speed);
@@ -118,7 +125,7 @@ void main(){
     // Still and dark in the pond; lighter and broken where the brook is steep.
     vec3 deep=vec3(.035,.1,.12),shallow=vec3(.13,.3,.34),white=vec3(.6,.68,.7);
     colour=mix(deep,shallow,streak*.75+.15*(1.0-pond));
-    colour=mix(colour,white,smoothstep(.62,.9,streak+.28*vFlow.w*(1.0-pond))*(.25+.6*vFlow.w)*(1.0-pond));
+    colour=mix(colour,white,smoothstep(.66,.92,streak+.2*vFlow.w*(1.0-pond))*(.2+.4*vFlow.w)*(1.0-pond));
     // The edge is wet gravel showing through shallow water, so the ribbon has no hard rim.
     colour=mix(colour,vec3(.1,.095,.08),smoothstep(.55,1.0,across+.25*(rfNoise(vec2(vFlow.y*.8,vFlow.x*2.0))-.5)));
   }
@@ -129,7 +136,7 @@ void main(){
   #include <fog_fragment>
 }`;
 
-function buildWater(brooks:readonly Brook[],approaches:readonly WorksApproach[],height:(x:number,z:number)=>number,shared:RealismShared,uniforms:WorkUniforms):THREE.Mesh {
+function buildWater(brooks:readonly Brook[],approaches:readonly WorksApproach[],grounds:readonly WorksGround[],height:(x:number,z:number)=>number,shared:RealismShared,uniforms:WorkUniforms):THREE.Mesh {
   const positions:number[]=[],flow:number[]=[],index:number[]=[];
   const vertex=(x:number,y:number,z:number,u:number,v:number,kind:number,w:number)=>{positions.push(x,y,z);flow.push(u,v,kind,w);return positions.length/3-1;};
   const quad=(a:number,b:number,c:number,d:number)=>{index.push(a,b,c,b,d,c);};
@@ -172,6 +179,16 @@ function buildWater(brooks:readonly Brook[],approaches:readonly WorksApproach[],
       for(let k=0;k<segments;k++){const angle=k/segments*Math.PI*2,r=radiusM*(1+.14*Math.sin(angle*3+x)+.08*Math.sin(angle*5+z))+.2;vertex(x+Math.cos(angle)*r,y,z+Math.sin(angle)*r,1,angle*radiusM,2,0);}
       for(let k=0;k<segments;k++)index.push(centre,first+(k+1)%segments,first+k);
     }
+  }
+  // Plinths: rubble masonry under a building whose ground falls further than its skirt reaches. The wall follows the
+  // ground at its foot, so it is tall on the valley side and runs out to nothing uphill.
+  for(const ground of grounds){
+    if(!(ground.plinthM>0))continue;
+    const cos=Math.cos(ground.yaw),sin=Math.sin(ground.yaw),hx=ground.halfX+.9,hz=ground.halfZ+.9,top=ground.y-.04,world=(lx:number,lz:number):[number,number]=>[ground.x+cos*lx+sin*lz,ground.z-sin*lx+cos*lz];
+    const ring:[number,number][]=[];for(const [ax,az,bx,bz] of [[-hx,-hz,hx,-hz],[hx,-hz,hx,hz],[hx,hz,-hx,hz],[-hx,hz,-hx,-hz]] as const){const steps=Math.max(2,Math.round(Math.hypot(bx-ax,bz-az)/4));for(let k=0;k<steps;k++)ring.push([ax+(bx-ax)*k/steps,az+(bz-az)*k/steps]);}
+    const rows=ring.map(([lx,lz],at)=>{const [x,z]=world(lx,lz),foot=Math.min(top,height(x,z)-.4),shade=.62+.3*Math.abs(Math.cos(at/ring.length*Math.PI*2+ground.yaw));return {upper:vertex(x,top,z,at*4,top,3,shade),lower:vertex(x,foot,z,at*4,foot,3,shade)};});
+    for(let k=0;k<rows.length;k++){const a=rows[k]!,b=rows[(k+1)%rows.length]!;quad(a.upper,b.upper,a.lower,b.lower);}
+    const corners=[[-hx,-hz],[hx,-hz],[-hx,hz],[hx,hz]].map(([lx,lz])=>{const [x,z]=world(lx!,lz!);return vertex(x,top,z,0,top,3,1);});quad(corners[0]!,corners[1]!,corners[2]!,corners[3]!);
   }
   // Approach trestles: a plank deck on two stringers, a bent of two raked posts and a cap every 6 m, two rails.
   for(const approach of approaches){

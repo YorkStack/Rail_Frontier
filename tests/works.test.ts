@@ -177,7 +177,9 @@ test('on a slope the search finds ground the skirt can take, and every pile stan
   for(const item of plan.instances.filter(entry=>entry.role!=='main'))assert.equal(item.y,height(item.x,item.z),`${item.model} stands on the ground`);
   // Where nothing within reach is level enough, the site is still drawn, on the flattest ground there is, and says so.
   const slope=new Heightfield(81,81,25,Float64Array.from({length:81*81},(_,i)=>20+(i%81)*25*.12),null),steep=planWorks({...flatWorld([industry('coal-mine',{},1000,1000)]),terrain:slope}).grounds[0]!;
-  assert.ok(!steep.withinTolerance&&steep.buriedM>1&&steep.offsetM<=SITE_WIDE_RADIUS_M);
+  assert.ok(!steep.withinTolerance&&steep.offsetM<=SITE_WIDE_RADIUS_M);
+  // There the floor keeps to the uphill ground and a plinth carries the valley side.
+  assert.ok(steep.plinthM>SKIRT_REACH_M&&steep.buriedM<=.5&&Math.abs(steep.plinthM-(steep.reliefM-.5))<1e-9);assert.equal(planWorks(flatWorld([industry('coal-mine',{})])).grounds[0]!.plinthM,0);
 });
 
 test('a harbour goes to the bank: quay front in the water, ship afloat, staith out over it',()=>{
@@ -338,7 +340,8 @@ test('every industry with a model finds its ground in the three shipped regions'
       for(const plot of obstacles){const local=turned(-ground.yaw,plot.x-ground.x,plot.z-ground.z);assert.ok(Math.abs(local.x)>=ground.halfX+plot.radiusM||Math.abs(local.z)>=ground.halfZ+plot.radiusM,`${region} ${ground.model} on a house`);}
       // The skirt reaches the lowest ground under every building: nothing floats.
       let low=Infinity;for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){const at=turned(ground.yaw,i/4*ground.halfX,j/4*ground.halfZ);low=Math.min(low,height(ground.x+at.x,ground.z+at.z));}
-      assert.ok(ground.y<=low+SKIRT_REACH_M+.1||ground.model.includes('mine')||ground.model.includes('quarry'),`${region} ${ground.model} floats ${ground.y-low} m over its lowest ground`);
+      assert.ok(ground.y<=low+SKIRT_REACH_M+.1||ground.plinthM>0||ground.model.includes('mine')||ground.model.includes('quarry'),`${region} ${ground.model} floats ${ground.y-low} m over its lowest ground`);
+      assert.ok(ground.buriedM<=.5+1e-9,`${region} ${ground.model} is buried ${ground.buriedM} m`);assert.equal(ground.plinthM>0,!ground.withinTolerance);
       if(ground.withinTolerance)assert.ok(ground.buriedM<=SITE_SLACK_M+1e-9&&ground.offsetM<=SITE_RADIUS_M+(ground.model==='shared-steel-rolling-mill-1900'?160:0)||ground.offsetM>SITE_RADIUS_M,`${region} ${ground.model}`);else unlevel.push(`${definitionId}:${ground.model}`);
     }
     // Known limit: the Rhine steelworks has no ground within 320 m that a 59 m furnace can stand on; the Tyne rolling mill steps down beside its furnace.

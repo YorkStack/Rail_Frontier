@@ -37,6 +37,9 @@ export interface WorksGround {
   readonly reliefM:number;
   /** Metres the highest ground stands above the floor; 0 where the model's tolerance holds. */
   readonly buriedM:number;
+  /** Where the relief is more than the skirt takes, the floor follows the uphill ground and a masonry plinth carries the
+   * building on the valley side: its height above the lowest ground, 0 without one. */
+  readonly plinthM:number;
   /** Relief and slope are within what the model takes on its skirt. */
   readonly withinTolerance:boolean;
   /** Distance from the position the simulation gives the industry. */
@@ -78,7 +81,7 @@ export interface WorksWorld {
 interface Point {x:number;z:number}
 interface Piece {readonly model:string;readonly lx:number;readonly lz:number;readonly halfX:number;readonly halfZ:number;readonly slope:number;readonly fromZ?:number|undefined}
 interface Seat {x:number;z:number;yaw:number;y:number;fit:SiteFit;cost:number;offsetM:number;railTurn:number}
-const SHORE_REACH_M=360,COAST_REACH_M=4500,SITE_TRACK_MARGIN_M=TRACK_CLEARANCE_M+1.4,STATION_MARGIN_M=34,BROOK_TRACK_MARGIN_M=TRACK_CLEARANCE_M+1.5,STREAM_TRIES=80,ANNEX_REACH_M=90;
+const SHORE_REACH_M=360,COAST_REACH_M=4500,SITE_TRACK_MARGIN_M=TRACK_CLEARANCE_M+1.4,STATION_MARGIN_M=34,BROOK_TRACK_MARGIN_M=TRACK_CLEARANCE_M+1.5,STREAM_TRIES=80,ANNEX_REACH_M=90,PLINTH_BURY_M=.5;
 /** Footprint of the mill race in its own coordinates: centre z and half sizes. */
 const RACE_RECT={z:-1.85,halfX:6.2,halfZ:9.85};
 
@@ -114,15 +117,17 @@ export function planWorks(world:WorksWorld):WorksPlan {
   };
   /** Ground of the brooks: props keep off it, and it enters the footprints. */
   const wet:{x:number;z:number;radiusM:number}[]=[];
-  const addProps=(group:WorksGroup,siteId:string,origin:{x:number;y:number;z:number;yaw:number},mainModel:string,waterside:boolean,scenery:boolean,pieces:readonly {x:number;z:number;yaw:number;halfX:number;halfZ:number}[]=[])=>{
+  const addProps=(group:WorksGroup,siteId:string,origin:{x:number;y:number;z:number;yaw:number},mainModel:string,waterside:boolean,scenery:boolean,pieces:readonly {x:number;z:number;yaw:number;halfX:number;halfZ:number}[]=[],plinth:{halfX:number;halfZ:number}|null=null)=>{
     const anchors=world.anchors(mainModel)??{};
     for(const prop of group.props){
       const propAnchors=world.anchors(prop.model);if(!propAnchors||prop.only&&prop.only!==mainModel)continue;
       const anchor=prop.anchor?anchors[prop.anchor]:undefined;if(prop.anchor&&!anchor)continue;
       const local=turned(origin.yaw,(anchor?.[0]??0)+(prop.at?.[0]??0),(anchor?.[2]??0)+(prop.at?.[1]??0)),x=origin.x+local.x,z=origin.z+local.z;if(!inside(x,z))continue;
       // On the building where the empty lies on a floor, a deck or a quay; on the natural ground everywhere else.
-      const onModel=anchor!==undefined&&(waterside||(world.supported?world.supported(mainModel,prop.anchor!):anchor[1]>.2));
-      let y=onModel?origin.y+anchor[1]:ground(x,z);
+      // On a plinth everything within its top stands at floor height.
+      const lx=(anchor?.[0]??0)+(prop.at?.[0]??0),lz=(anchor?.[2]??0)+(prop.at?.[1]??0),onPlinth=plinth!==null&&Math.abs(lx)<plinth.halfX+.6&&Math.abs(lz)<plinth.halfZ+.6;
+      const onModel=onPlinth||anchor!==undefined&&(waterside||(world.supported?world.supported(mainModel,prop.anchor!):anchor[1]>.2));
+      let y=onModel?origin.y+(anchor?.[1]??0):ground(x,z);
       if(prop.afloat){
         // A hull needs water under its whole length, not only under its middle.
         const line=propAnchors.waterline?.[1]??0,yaw=origin.yaw+(prop.yaw??0),bow=turned(yaw,0,-9),water=waterAt(x,z);
@@ -155,7 +160,8 @@ export function planWorks(world:WorksWorld):WorksPlan {
         // the model's tolerance weighs far more, so it is taken only where nothing else exists. A rail side that
         // looks uphill costs extra: that is the side people look at.
         const railTurn=angleBetween(yaw,wanted),more=extra?extra(spot.x,spot.z,yaw,fit):{cost:0,y:fit.y};if(!more)continue;
-        seats.push({x:spot.x,z:spot.z,yaw,y:more.y,fit,cost:spot.distanceM*.012+railTurn+(fit.top-fit.low)*.5+(fit.ok?0:40+fit.excessM*12)+Math.max(0,-fit.slopeZ)*piece.halfZ*.6+more.cost,offsetM:spot.distanceM,railTurn});
+        // Beyond the skirt's reach the floor keeps to the uphill ground, half a metre into it, and the valley side gets a plinth.
+        seats.push({x:spot.x,z:spot.z,yaw,y:fit.ok?more.y:fit.top-PLINTH_BURY_M,fit,cost:spot.distanceM*.012+railTurn+(fit.top-fit.low)*.5+(fit.ok?0:40+fit.excessM*12)+Math.max(0,-fit.slopeZ)*piece.halfZ*.6+more.cost,offsetM:spot.distanceM,railTurn});
       }
     };
     spots.forEach((spot,order)=>{
@@ -206,7 +212,7 @@ export function planWorks(world:WorksWorld):WorksPlan {
     if(!best)return false;
     const origin={x:best.x,y:best.y,z:best.z,yaw:best.yaw},rects:{x:number;z:number;yaw:number;halfX:number;halfZ:number}[]=[];
     const stand=(item:Piece,seat:Seat)=>{
-      grounds.push({siteId:industry.id,model:item.model,x:seat.x,y:seat.y,z:seat.z,yaw:seat.yaw,halfX:item.halfX,halfZ:item.halfZ,reliefM:seat.fit.top-seat.fit.low,buriedM:Math.max(0,seat.fit.top-seat.y-FLOOR_BURY_M),withinTolerance:seat.fit.ok,offsetM:Math.hypot(seat.x-ix,seat.z-iz),railTurn:seat.railTurn});
+      grounds.push({siteId:industry.id,model:item.model,x:seat.x,y:seat.y,z:seat.z,yaw:seat.yaw,halfX:item.halfX,halfZ:item.halfZ,reliefM:seat.fit.top-seat.fit.low,buriedM:Math.max(0,seat.fit.top-seat.y-FLOOR_BURY_M),plinthM:seat.fit.ok?0:seat.y-seat.fit.low,withinTolerance:seat.fit.ok,offsetM:Math.hypot(seat.x-ix,seat.z-iz),railTurn:seat.railTurn});
       coverRect(seat.x,seat.y,seat.z,seat.yaw,item.halfX,item.halfZ);rects.push({x:seat.x,z:seat.z,yaw:seat.yaw,halfX:item.halfX,halfZ:item.halfZ});
       instances.push({model:item.model,x:seat.x,y:seat.y,z:seat.z,yaw:seat.yaw,siteId:industry.id,role:'main',fill:item===piece?group.mainFill??'full':'full',tint:null,waterside:false,scenery:false,loose:false});
     };
@@ -227,7 +233,7 @@ export function planWorks(world:WorksWorld):WorksPlan {
       const seat=seatPiece(item,siteCandidates(bx,bz,ANNEX_REACH_M,10),()=>best.yaw,[0])[0];
       if(seat)stand(item,{...seat,railTurn:best.railTurn});else skipped.push(`${industry.id}:${annex.model}`);
     }
-    addProps(group,industry.id,origin,model,false,false,rects.slice(1));return true;
+    addProps(group,industry.id,origin,model,false,false,rects.slice(1),best.fit.ok?null:{halfX,halfZ});return true;
   };
 
   /** Banks of open water around a point, nearest first: the waterline and the unit vector out to
