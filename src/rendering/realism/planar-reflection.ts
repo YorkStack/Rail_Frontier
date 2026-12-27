@@ -11,6 +11,7 @@ import {tierAtLeast,type GraphicsTier} from '../graphics-quality.js';
 import {UI_LAYER,type RealismContext,type RealismFrame,type RealismShared,type RealismTechnique} from './shared.js';
 import {detailedWater,waterResources} from './water-material.js';
 import {WATER_SURFACE_OFFSET_M,type WetTile} from './water-textures.js';
+import {TERRAIN_REFLECTION_LAYER} from '../terrain-mesh.js';
 
 export interface PlanarReflection extends RealismTechnique {
   /** Called every frame after all `update`s and before the main pass. Render the mirrored
@@ -26,7 +27,7 @@ export interface PlanarReflection extends RealismTechnique {
 }
 
 /** Only objects chosen for the current frame are on this layer. The main camera never sees it. */
-const REFLECTION_LAYER=2;
+const REFLECTION_LAYER=TERRAIN_REFLECTION_LAYER;
 export interface ReflectionTier {scale:number;maxCalls:number;minPixels:number;samples:number}
 /** Quarter resolution with terrain and buildings, or half resolution with everything that is
  * large enough on screen. `maxCalls` stays below the approved 60. Neither tier multisamples:
@@ -122,25 +123,27 @@ export function createPlanarReflection(context:RealismContext,shared:RealismShar
     candidates.length=0;frustum.setFromProjectionMatrix(matrix.multiplyMatrices(virtual.projectionMatrix,virtual.matrixWorldInverse));
     const visit=(object:THREE.Object3D)=>{
       if(!object.visible||object.userData.noReflection===true)return;
+      // The terrain is mirrored by its coarse stand-in, which lives on the reflection layer for good: one call, a quarter of the triangles.
+      if(object.userData.terrainReflectionProxy===true){planned++;return;}
       if((object as THREE.Light).isLight){object.layers.enable(REFLECTION_LAYER);tagged.add(object);}
-      else if(object!==water&&(object as THREE.Mesh).isMesh&&object.layers.isEnabled(0)&&!object.layers.isEnabled(UI_LAYER)){
+      else if(object!==water&&(object as THREE.Mesh).isMesh&&object.layers.isEnabled(0)&&!object.layers.isEnabled(UI_LAYER)&&object!==landscape){
         const mesh=object as THREE.Mesh,materials=Array.isArray(mesh.material)?mesh.material:[mesh.material],instanced=(mesh as THREE.InstancedMesh).isInstancedMesh?mesh as THREE.InstancedMesh:null;
         // Flat decals and glass cost calls and cannot be told apart in moving water.
-        const wanted=object===landscape||((instanced===null||instanced.count>0)&&materials.some(material=>!material.transparent||(material as THREE.ShaderMaterial).isShaderMaterial));
+        const wanted=((instanced===null||instanced.count>0)&&materials.some(material=>!material.transparent||(material as THREE.ShaderMaterial).isShaderMaterial));
         if(wanted){
           if(instanced){if(instanced.boundingSphere===null)instanced.computeBoundingSphere();sphere.copy(instanced.boundingSphere!);}else{if(mesh.geometry.boundingSphere===null)mesh.geometry.computeBoundingSphere();sphere.copy(mesh.geometry.boundingSphere!);}
           sphere.applyMatrix4(mesh.matrixWorld);
           if(!mesh.frustumCulled||frustum.intersectsSphere(sphere)){
             // An instance batch counts with the size of one instance next to the camera, not the whole forest.
             const distance=Math.max(1,Math.hypot(sphere.center.x-eye[12]!,sphere.center.y-eye[13]!,sphere.center.z-eye[14]!)-sphere.radius);
-            const radius=instanced?instanceRadius(instanced):sphere.radius,pixels=object===landscape?Infinity:radius/distance*pixelScale;
+            const radius=instanced?instanceRadius(instanced):sphere.radius,pixels=radius/distance*pixelScale;
             if(pixels>=settings.minPixels)candidates.push({object,calls:Math.max(1,mesh.geometry.groups.length>1&&Array.isArray(mesh.material)?mesh.geometry.groups.length:1),pixels});
           }
         }
       }
       for(const child of object.children)visit(child);
     };
-    visit(scene);candidates.sort((a,b)=>b.pixels-a.pixels);planned=0;
+    planned=0;visit(scene);candidates.sort((a,b)=>b.pixels-a.pixels);
     for(const candidate of candidates){if(planned+candidate.calls>settings.maxCalls)continue;planned+=candidate.calls;candidate.object.layers.enable(REFLECTION_LAYER);tagged.add(candidate.object);}
   };
 

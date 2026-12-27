@@ -45,3 +45,24 @@ test('snow lies in Norway only and detail textures are deterministic',()=>{
   for(const biome of [arizonaBiome,europeCampaigns.rhine,europeCampaigns.tyne].map(item=>'terrain' in item?item:campaignContentRegistry.resolve({campaignId:item.id,campaignVersion:item.version,world:item.world}).presentation.biome))assert.ok(terrainLook(biome).altitude[2]>1e5,biome.id);
   const noise=detailNoiseData();assert.deepEqual(noise,detailNoiseData());let sum=0;for(let i=0;i<noise.length;i+=4)sum+=noise[i]!;assert.ok(Math.abs(sum/(noise.length/4)-127.5)<4,'noise keeps a neutral mean so layers can fade out');
 });
+
+test('the terrain index is cut into chunks that cover every cell once; the parent draws nothing and a coarse stand-in serves the reflection',async()=>{
+  const {terrainCellRange,terrainChunkCells,terrainChunks,TERRAIN_REFLECTION_LAYER,TERRAIN_MAX_CHUNK_DRAWS,updateTerrainDraw}=await import('../src/rendering/terrain-mesh.js');
+  const columns=41,rows=33,heights=new Float64Array(columns*rows).map((_,i)=>Math.sin(i*.37)*40+60),terrain=new Heightfield(columns,rows,25,heights,0),mesh=terrainMesh(terrain,norwayBiome),index=mesh.geometry.getIndex()!;
+  const chunks=terrainChunks(mesh),cells=terrainChunkCells(terrain);assert.equal(cells,8);assert.equal(chunks.length,5*4);
+  let next=0;for(const chunk of chunks){assert.equal(chunk.start,next,'chunks follow each other without a gap');next+=chunk.count;}assert.equal(next,index.count);assert.equal(index.count,(columns-1)*(rows-1)*6);
+  // Every triangle of a chunk lies inside its box, and the chunk of a cell holds that cell.
+  const position=mesh.geometry.getAttribute('position');
+  for(const chunk of chunks)for(let i=chunk.start;i<chunk.start+chunk.count;i++){const v=index.getX(i),x=position.getX(v),y=position.getY(v),z=position.getZ(v);assert.ok(x>=chunk.minX&&x<=chunk.maxX&&z>=chunk.minZ&&z<=chunk.maxZ&&y>=chunk.minY-1e-3&&y<=chunk.maxY+1e-3);}
+  const range=terrainCellRange(mesh,terrain,19,30),corner=30*columns+19;let found=false;for(let i=range.start;i<range.start+range.count;i+=6)if(index.getX(i)===corner)found=true;assert.ok(found);
+  assert.equal(mesh.geometry.drawRange.count,0,'the parent draws nothing');
+  const parts=mesh.children.filter(child=>child.userData.terrainChunk) as THREE.Mesh[],proxy=mesh.children.find(child=>child.userData.terrainReflectionProxy) as THREE.Mesh;
+  assert.equal(parts.length,chunks.length);for(const part of parts){assert.equal(part.material,mesh.material);assert.equal(part.geometry.getAttribute('position'),position,'chunks share the vertex buffers');assert.equal(part.userData.noReflection,true);}
+  assert.equal(proxy.geometry.getIndex()!.count,(columns-1)/2*(rows-1)/2*6);assert.equal(proxy.layers.mask,1<<TERRAIN_REFLECTION_LAYER);
+  // A ray from above finds the surface through the chunks, exactly once.
+  mesh.updateMatrixWorld(true);const hits=new THREE.Raycaster(new THREE.Vector3(512,5000,388),new THREE.Vector3(0,-1,0)).intersectObject(mesh);assert.equal(hits.length,1);assert.ok(Math.abs(hits[0]!.point.y-terrain.sample(512,388).elevationM)<1e-3);
+  // A camera that sees the whole map hands the draw back to the parent; a close one keeps the chunks.
+  const wide=new THREE.PerspectiveCamera(42,1.6,.5,50000);wide.position.set(500,6000,400);wide.lookAt(500,0,401);wide.updateMatrixWorld();assert.ok(chunks.length<=TERRAIN_MAX_CHUNK_DRAWS||updateTerrainDraw(mesh,wide)>TERRAIN_MAX_CHUNK_DRAWS);
+  const close=new THREE.PerspectiveCamera(42,1.6,.5,50000);close.position.set(100,90,100);close.lookAt(100,60,60);close.updateMatrixWorld();const seen=updateTerrainDraw(mesh,close);assert.ok(seen>=1&&seen<chunks.length);assert.equal(mesh.geometry.drawRange.count,0);assert.ok(parts.every(part=>part.visible));
+  for(const child of mesh.children)(child as THREE.Mesh).geometry.dispose();mesh.geometry.dispose();mesh.material.map?.dispose();mesh.material.normalMap?.dispose();mesh.material.roughnessMap?.dispose();mesh.material.dispose();
+});

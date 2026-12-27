@@ -25,7 +25,15 @@ export function terrainMesh(terrain:GridTerrain,profile:BiomeDefinition,realism?
   const engineered=terrain instanceof EngineeredTerrain?terrain:null,natural=engineered?.base;
   for(let iz=0;iz<rows;iz++)for(let ix=0;ix<columns;ix++)pushVertex(ix*cellM,iz*cellM,natural?.sample(ix*cellM,iz*cellM).elevationM);
   const affected=terrain instanceof EngineeredTerrain?terrain.affectedCellKeys():new Set<string>();
-  for(let iz=0;iz<rows-1;iz++)for(let ix=0;ix<columns-1;ix++)if(!affected.has(`${ix}:${iz}`)){const a=iz*columns+ix,b=a+1,c=a+columns,d=c+1;indices.push(a,d,b,a,c,d);}
+  // Untouched cells are listed chunk by chunk, so that each chunk is one range of the index and can be culled on its own.
+  const chunkCells=terrainChunkCells(terrain),chunks:TerrainChunk[]=[];
+  for(let cz=0;cz<rows-1;cz+=chunkCells)for(let cx=0;cx<columns-1;cx+=chunkCells){
+    const start=indices.length,endX=Math.min(columns-1,cx+chunkCells),endZ=Math.min(rows-1,cz+chunkCells);let minY=Infinity,maxY=-Infinity;
+    for(let iz=cz;iz<endZ;iz++)for(let ix=cx;ix<endX;ix++)if(!affected.has(`${ix}:${iz}`)){const a=iz*columns+ix,b=a+1,c=a+columns,d=c+1;indices.push(a,d,b,a,c,d);}
+    for(let iz=cz;iz<=endZ;iz++)for(let ix=cx;ix<=endX;ix++){const y=positions[(iz*columns+ix)*3+1]!;if(y<minY)minY=y;if(y>maxY)maxY=y;}
+    chunks.push({start,count:indices.length-start,minX:cx*cellM,maxX:endX*cellM,minZ:cz*cellM,maxZ:endZ*cellM,minY,maxY});
+  }
+  const patchStart=indices.length;
   const divisions=Math.max(1,Math.ceil(cellM/ENGINEERED_PATCH_CELL_M)),step=cellM/divisions;
   for(const key of affected){const [ix,iz]=key.split(':').map(Number),base=positions.length/3;for(let zIndex=0;zIndex<=divisions;zIndex++)for(let xIndex=0;xIndex<=divisions;xIndex++){const x=ix!*cellM+xIndex*step,z=iz!*cellM+zIndex*step;pushVertex(x,z,engineered?.elevationInCell(x,z,ix!,iz!));}for(let zIndex=0;zIndex<divisions;zIndex++)for(let xIndex=0;xIndex<divisions;xIndex++){const a=base+zIndex*(divisions+1)+xIndex,b=a+1,c=a+divisions+1,d=c+1;indices.push(a,d,b,a,c,d);}}
   // Earthworks of older saves can end in a step at the patch border. A rock face closes it without
@@ -43,9 +51,65 @@ export function terrainMesh(terrain:GridTerrain,profile:BiomeDefinition,realism?
       }
     }
   }
-  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.setAttribute('terrainMask',new THREE.Float32BufferAttribute(masks,3));geometry.setIndex(indices);geometry.computeVertexNormals();if(engineered)joinPatchNormals(engineered,positions,geometry.getAttribute('normal') as THREE.BufferAttribute);geometry.computeTangents();
-  const mesh=new THREE.Mesh(geometry,createTerrainMaterial(profile,realism));mesh.receiveShadow=true;mesh.name='authoritative-terrain';return mesh;
+  if(indices.length>patchStart){
+    // Earthwork patches and their seam faces follow the grid; together they form one more range.
+    let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity,minY=Infinity,maxY=-Infinity;
+    for(let i=patchStart;i<indices.length;i++){const at=indices[i]!*3,x=positions[at]!,y=positions[at+1]!,z=positions[at+2]!;if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;if(z<minZ)minZ=z;if(z>maxZ)maxZ=z;}
+    chunks.push({start:patchStart,count:indices.length-patchStart,minX,maxX,minZ,maxZ,minY,maxY});
+  }
+  const geometry=new THREE.BufferGeometry();geometry.userData.terrainChunks=chunks;geometry.userData.terrainChunkCells=chunkCells;geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.setAttribute('terrainMask',new THREE.Float32BufferAttribute(masks,3));geometry.setIndex(indices);geometry.computeVertexNormals();if(engineered)joinPatchNormals(engineered,positions,geometry.getAttribute('normal') as THREE.BufferAttribute);geometry.computeTangents();
+  const mesh=new THREE.Mesh(geometry,createTerrainMaterial(profile,realism));mesh.receiveShadow=true;mesh.name='authoritative-terrain';attachTerrainChunks(mesh,terrain);return mesh;
 }
+
+/** One range of the terrain index with the box around its triangles. */
+export interface TerrainChunk {start:number;count:number;minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number}
+/** About ten chunks along the longer side: few enough to add little to the draw calls, small enough that a close view draws a fraction of the terrain. */
+export const terrainChunkCells=(terrain:Pick<GridTerrain,'columns'|'rows'>):number=>Math.max(8,Math.ceil((Math.max(terrain.columns,terrain.rows)-1)/10));
+export const terrainChunks=(mesh:THREE.Mesh):readonly TerrainChunk[]=>(mesh.geometry.userData.terrainChunks??[]) as TerrainChunk[];
+/** The index range that holds the untouched cell (ix, iz). */
+export function terrainCellRange(mesh:THREE.Mesh,terrain:Pick<GridTerrain,'columns'|'rows'>,ix:number,iz:number):{start:number;count:number} {
+  const cells=mesh.geometry.userData.terrainChunkCells as number,across=Math.ceil((terrain.columns-1)/cells),chunk=terrainChunks(mesh)[Math.floor(iz/cells)*across+Math.floor(ix/cells)]!;return {start:chunk.start,count:chunk.count};
+}
+/** Mirror image of the terrain in the water: every second vertex of the grid, a quarter of the triangles. Lives on this layer only. */
+export const TERRAIN_REFLECTION_LAYER=2;
+const REFLECTION_STRIDE=2;
+
+/** The terrain is one vertex buffer of up to 860,000 triangles. Drawn as one mesh, every pass paid for all of them, also in a close
+ * view that shows a hundredth of the map. The mesh itself therefore draws nothing (`drawRange` 0): child meshes share its buffers and
+ * each draws one chunk of the index, which the renderer culls against the camera (`updateTerrainDraw` hands a wide view back to the
+ * parent). Everything else still finds positions, colours, the material and `visible` on the parent; rays hit the children.
+ * A further child with every second grid vertex stands in for the terrain in the water reflection. */
+function attachTerrainChunks(mesh:THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>,terrain:GridTerrain):void {
+  const source=mesh.geometry,view=()=>{const geometry=new THREE.BufferGeometry();for(const [name,attribute] of Object.entries(source.attributes))geometry.setAttribute(name,attribute);return geometry;};
+  for(const chunk of terrainChunks(mesh)){
+    if(chunk.count===0)continue;
+    const geometry=view();geometry.setIndex(source.getIndex());geometry.setDrawRange(chunk.start,chunk.count);
+    geometry.boundingBox=new THREE.Box3(new THREE.Vector3(chunk.minX,chunk.minY,chunk.minZ),new THREE.Vector3(chunk.maxX,chunk.maxY,chunk.maxZ));geometry.boundingSphere=geometry.boundingBox.getBoundingSphere(new THREE.Sphere());
+    const part=new THREE.Mesh(geometry,mesh.material);part.name='terrain-chunk';part.receiveShadow=true;part.matrixAutoUpdate=false;part.userData.terrainChunk=true;part.userData.noReflection=true;mesh.add(part);
+  }
+  const {columns,rows}=terrain,index:number[]=[];
+  for(let iz=0;iz<rows-1;iz+=REFLECTION_STRIDE)for(let ix=0;ix<columns-1;ix+=REFLECTION_STRIDE){const x1=Math.min(columns-1,ix+REFLECTION_STRIDE),z1=Math.min(rows-1,iz+REFLECTION_STRIDE),a=iz*columns+ix,b=iz*columns+x1,c=z1*columns+ix,d=z1*columns+x1;index.push(a,d,b,a,c,d);}
+  const coarse=view();coarse.setIndex(index);coarse.boundingSphere=null;coarse.computeBoundingSphere();
+  const proxy=new THREE.Mesh(coarse,mesh.material);proxy.name='terrain-reflection-proxy';proxy.matrixAutoUpdate=false;proxy.layers.set(TERRAIN_REFLECTION_LAYER);proxy.userData.terrainReflectionProxy=true;mesh.add(proxy);
+  source.setDrawRange(0,0);
+  // A ray is answered by the chunks. The parent answers only while a caller asks it for a range of its own (`userData.rayWindow`, the terrain check).
+  const raycast=THREE.Mesh.prototype.raycast;mesh.raycast=function(raycaster,intersects){if(this.userData.rayWindow===true)raycast.call(this,raycaster,intersects);};
+}
+/** A wide view sees most chunks; then one call for the whole index is cheaper than sixty. */
+export const TERRAIN_MAX_CHUNK_DRAWS=20;
+const drawFrustum=new THREE.Frustum(),drawMatrix=new THREE.Matrix4();
+/** Once per frame, before the passes: chunks for a view that sees few of them, the whole index otherwise. Returns the number of chunks in view. */
+export function updateTerrainDraw(mesh:THREE.Mesh,camera:THREE.Camera):number {
+  drawFrustum.setFromProjectionMatrix(drawMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));let inView=0;
+  // The same test the renderer applies to each chunk, so the count is the number of calls.
+  for(const child of mesh.children)if(child.userData.terrainChunk===true&&drawFrustum.intersectsSphere((child as THREE.Mesh).geometry.boundingSphere!))inView++;
+  const whole=inView>TERRAIN_MAX_CHUNK_DRAWS;mesh.geometry.setDrawRange(0,whole?Infinity:0);for(const child of mesh.children)if(child.userData.terrainChunk===true)child.visible=!whole;
+  return inView;
+}
+/** Assigns the surface material to the terrain and to the meshes that draw it. */
+export function setTerrainMaterial(mesh:THREE.Mesh,material:THREE.Material):void {mesh.material=material;for(const child of mesh.children)if(child instanceof THREE.Mesh)child.material=material;}
+/** Releases the terrain's buffers, including the index views of its chunks. */
+export function disposeTerrainGeometry(mesh:THREE.Mesh):void {for(const child of mesh.children)if(child instanceof THREE.Mesh)child.geometry.dispose();mesh.geometry.dispose();}
 
 /** Patches and the coarse grid own separate vertices. Shared normals keep light, rock and snow
  * continuous across their borders; at a step in an older save each side keeps its own. */

@@ -27,7 +27,7 @@ import { SeededRandom } from '../world/random.js';
 import { shorelineX } from '../world/fjord-study.js';
 import { compileGraph } from '../rail/graph.js';
 import { motionPosition } from '../simulation/motion.js';
-import { terrainMesh } from './terrain-mesh.js';
+import { disposeTerrainGeometry,setTerrainMaterial,terrainCellRange,terrainMesh,updateTerrainDraw } from './terrain-mesh.js';
 import { createElectrification,createTrack } from './track-mesh.js';
 import { turnoutLayout } from './turnout-layout.js';
 import { createLevelCrossings,createSignals,createTrackTwoFurniture,createTurnouts } from './turnout-mesh.js';
@@ -523,7 +523,7 @@ export class FjordRenderer implements WorldRenderer {
     }
   }
   setTrees(visible:boolean):void {this.trees.visible=visible;}
-  setTerrainBlockout(enabled:boolean):void {if(enabled){this.terrainBlockoutMaterial??=new THREE.MeshStandardMaterial({color:'#8b9188',roughness:1,metalness:0});this.landscape.material=this.terrainBlockoutMaterial;}else{this.landscape.material=this.terrainSurfaceMaterial;this.terrainBlockoutMaterial?.dispose();this.terrainBlockoutMaterial=null;}}
+  setTerrainBlockout(enabled:boolean):void {if(enabled){this.terrainBlockoutMaterial??=new THREE.MeshStandardMaterial({color:'#8b9188',roughness:1,metalness:0});setTerrainMaterial(this.landscape,this.terrainBlockoutMaterial);}else{setTerrainMaterial(this.landscape,this.terrainSurfaceMaterial);this.terrainBlockoutMaterial?.dispose();this.terrainBlockoutMaterial=null;}}
   private platformEra='';
   private electrificationKey(state:Readonly<GameState>):string {return Object.entries(state.operations.infrastructure).filter(([,item])=>item.electrified).map(([edgeId])=>edgeId).sort().join('|');}
   private rebuildTracks(state:Readonly<GameState>):void {
@@ -557,7 +557,7 @@ export class FjordRenderer implements WorldRenderer {
     this.scene.add(this.trackGroup);if(this.assetLevels.size>0){this.rebuildAuthoredInfrastructure(state);this.replaceAuthoredScenery(state);}
     this.realism.worldChanged(state,this.settlementPaths);
   }
-  private rebuildTerrain(state:Readonly<GameState>):void {const previous=this.landscape,next=terrainMesh(this.terrain,this.profile,this.realism.shared);next.visible=previous.visible;this.scene.remove(previous);previous.geometry.dispose();this.terrainSurfaceMaterial.dispose();this.landscape=next;this.terrainSurfaceMaterial=next.material;this.terrainRevision=state.operations.terrain.revision;if(this.terrainBlockoutMaterial)this.landscape.material=this.terrainBlockoutMaterial;this.scene.add(this.landscape);this.terrainErrorM=0;this.verifyTerrain();this.realism.worldChanged(state,this.settlementPaths);}
+  private rebuildTerrain(state:Readonly<GameState>):void {const previous=this.landscape,next=terrainMesh(this.terrain,this.profile,this.realism.shared);next.visible=previous.visible;this.scene.remove(previous);disposeTerrainGeometry(previous);this.terrainSurfaceMaterial.dispose();this.landscape=next;this.terrainSurfaceMaterial=next.material;this.terrainRevision=state.operations.terrain.revision;if(this.terrainBlockoutMaterial)setTerrainMaterial(this.landscape,this.terrainBlockoutMaterial);this.scene.add(this.landscape);this.terrainErrorM=0;this.verifyTerrain();this.realism.worldChanged(state,this.settlementPaths);}
   focus(position:Vec3):void {this.follow=false;this.controls.target.set(position.x,position.y,position.z);this.camera.position.set(position.x+160,position.y+110,position.z+190);this.controls.update();}
   canFollowTrain():boolean {return followTarget(this.modelState)!==undefined;}
   followTrain(id?:string):boolean {
@@ -599,19 +599,20 @@ export class FjordRenderer implements WorldRenderer {
     this.waterfall.material.uniforms.time!.value=visualTimeS;
     if(this.stressTrains){const dummy=new THREE.Object3D(),track=[...this.geometry.values()][1]!;for(let i=0;i<99;i++){const s=(i*11+current.tick*.9)%track.lengthM,p=sampleDistance(track,s),q=sampleDistance(track,Math.min(track.lengthM,s+1));dummy.position.set(p.x,p.y+1.6,p.z);dummy.rotation.y=Math.atan2(q.x-p.x,q.z-p.z);dummy.updateMatrix();this.stressTrains.setMatrixAt(i,dummy.matrix);}this.stressTrains.instanceMatrix.needsUpdate=true;}
     this.tunnelView.update({camera:this.camera,target:this.controls.target,followedId:this.follow?this.followedTrainId??null:null,viewportWidthPx:this.renderer.domElement.width,viewportHeightPx:this.renderer.domElement.height},this.inspectionModel===null);
+    updateTerrainDraw(this.landscape,this.camera);
     this.realism.render();
   }
   project(position:Vec3,elevationOffset=25):{x:number;y:number;visible:boolean} {const vector=new THREE.Vector3(position.x,position.y+elevationOffset,position.z).project(this.camera),rect=this.canvas.getBoundingClientRect();return {x:(vector.x+1)*rect.width/2,y:(1-vector.y)*rect.height/2,visible:vector.z>-1&&vector.z<1&&Math.abs(vector.x)<1&&Math.abs(vector.y)<1};}
   pick(screenX:number,screenY:number):Vec3|null {const rect=this.canvas.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((screenX-rect.left)/rect.width*2-1,-(screenY-rect.top)/rect.height*2+1),this.camera);const point=ray.intersectObject(this.landscape)[0]?.point;return point?{x:point.x,y:point.y,z:point.z}:null;}
   pickEntity(screenX:number,screenY:number):WorldSelection|null {const rect=this.canvas.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((screenX-rect.left)/rect.width*2-1,-(screenY-rect.top)/rect.height*2+1),this.camera);const roots=[...this.trainModels.values()].map(item=>item.group as THREE.Object3D).concat([...this.stationModels.values()]);for(const hit of ray.intersectObjects(roots,true)){let object:THREE.Object3D|null=hit.object;while(object){if(object.userData.selection)return object.userData.selection as WorldSelection;object=object.parent;}}return null;}
-  /** Checks at four places that the drawn surface is the surface the simulation samples. A ray against the whole mesh walks all
-   * 857,000 triangles (30 ms each); the mesh lists its untouched cells row by row, so the cell under the point is looked for in a
-   * short window of the index first and in the whole mesh only when it is not there (a cell replaced by an earthwork patch). */
+  /** Checks at four places that the drawn surface is the surface the simulation samples. A ray against the whole index walks all
+   * 857,000 triangles (30 ms each); the cell under the point is looked for in its chunk of the index (terrain-mesh.ts). */
   private verifyTerrain():void {
-    this.landscape.updateMatrixWorld(true);const scale=this.terrain.widthM/4000,geometry=this.landscape.geometry,range={...geometry.drawRange},patched=this.terrain instanceof EngineeredTerrain?this.terrain.affectedCellKeys().size:0,{columns,rows,cellM}=this.terrain;
+    this.landscape.updateMatrixWorld(true);const scale=this.terrain.widthM/4000,geometry=this.landscape.geometry,range={...geometry.drawRange},{columns,rows,cellM}=this.terrain;
     for(const [x,z] of [[2173,1857],[2411,932],[1601,2047],[2809,2991]]){
-      const sx=x!*scale,sz=z!*scale,ray=new THREE.Raycaster(new THREE.Vector3(sx,3000,sz),new THREE.Vector3(0,-1,0)),cell=Math.min(rows-2,Math.floor(sz/cellM))*(columns-1)+Math.min(columns-2,Math.floor(sx/cellM));
-      geometry.setDrawRange(Math.max(0,cell-patched-1)*6,(patched+3)*6);let hit=ray.intersectObject(this.landscape)[0];geometry.setDrawRange(range.start,range.count);hit??=ray.intersectObject(this.landscape)[0];
+      const sx=x!*scale,sz=z!*scale,ray=new THREE.Raycaster(new THREE.Vector3(sx,3000,sz),new THREE.Vector3(0,-1,0)),window=terrainCellRange(this.landscape,this.terrain,Math.min(columns-2,Math.floor(sx/cellM)),Math.min(rows-2,Math.floor(sz/cellM)));
+      // First the chunk of the index that lists the cell, on the terrain mesh itself; if the cell is an earthwork patch, the chunk meshes answer.
+      geometry.setDrawRange(window.start,window.count);this.landscape.userData.rayWindow=true;let hit=window.count>0?ray.intersectObject(this.landscape,false)[0]:undefined;this.landscape.userData.rayWindow=false;geometry.setDrawRange(range.start,range.count);hit??=ray.intersectObject(this.landscape)[0];
       if(!hit)throw new Error('Terrain raycast missed');this.terrainErrorM=Math.max(this.terrainErrorM,Math.abs(hit.point.y-this.terrain.sample(sx,sz).elevationM));
     }
     if(this.terrainErrorM>.001)throw new Error('Rendered terrain differs from simulation');
@@ -646,7 +647,7 @@ export class FjordRenderer implements WorldRenderer {
   townReport():Record<string,unknown> {return this.town.report();}
   /** Test probe: draw the towns as they would be `days` later (real rules, every town served). Nothing is saved. */
   townFastForward(options:Partial<FastForwardOptions>):Record<string,unknown> {this.town.setFastForward(options);if(this.buildings.userData.town&&this.town.changed(this.modelState))this.growTowns(this.modelState);return this.town.report();}
-  dispose():void {window.removeEventListener('resize',this.onResize);window.removeEventListener('keydown',this.keyDown);window.removeEventListener('keyup',this.keyUp);window.removeEventListener('blur',this.clearKeys);this.controls.removeEventListener('start',this.controlStart);this.controls.dispose();if(this.terrainBlockoutMaterial){this.landscape.material=this.terrainSurfaceMaterial;this.terrainBlockoutMaterial.dispose();this.terrainBlockoutMaterial=null;}this.works.dispose();this.realism.dispose();this.tunnelView.dispose();this.town.dispose();disposeObject(this.scene);if(this.ownsRenderer){this.renderer.dispose();this.renderer.forceContextLoss();}}
+  dispose():void {window.removeEventListener('resize',this.onResize);window.removeEventListener('keydown',this.keyDown);window.removeEventListener('keyup',this.keyUp);window.removeEventListener('blur',this.clearKeys);this.controls.removeEventListener('start',this.controlStart);this.controls.dispose();if(this.terrainBlockoutMaterial){setTerrainMaterial(this.landscape,this.terrainSurfaceMaterial);this.terrainBlockoutMaterial.dispose();this.terrainBlockoutMaterial=null;}this.works.dispose();this.realism.dispose();this.tunnelView.dispose();this.town.dispose();disposeObject(this.scene);if(this.ownsRenderer){this.renderer.dispose();this.renderer.forceContextLoss();}}
 }
 export class CampaignRenderHost {
   readonly renderer:THREE.WebGLRenderer;
