@@ -15,7 +15,7 @@ from mathutils.bvhtree import BVHTree
 
 ROOT = Path(__file__).resolve().parents[2]
 ARGS = sys.argv[sys.argv.index('--') + 1:]
-sys.path.insert(0, str(Path(__file__).resolve().parent)); from glb_webp import convert as webp; import works_kit, works_recipes, works_arch, works_sites, works_town, works_station, works_house
+sys.path.insert(0, str(Path(__file__).resolve().parent)); from glb_webp import convert as webp; import works_kit, works_recipes, works_arch, works_sites, works_town, works_station, works_house, works_west
 SPEC = json.loads(Path(ARGS[0]).read_text()); RAW = Path(ARGS[1])
 ONLY = ARGS[ARGS.index('--only') + 1] if '--only' in ARGS else None
 WORK = ROOT / 'artifacts/generated-textures'; WORK.mkdir(parents=True, exist_ok=True)
@@ -529,7 +529,7 @@ def cut_motion(obj, rules, table):
 
 def build_works(out, lod):
     """Generated body (optional) + authored recipe -> one mesh, one material, motion in vertex attributes."""
-    town = getattr(works_town, out.get('recipe', ''), None) or getattr(works_station, out.get('recipe', ''), None) or getattr(works_house, out.get('recipe', ''), None); site = town or getattr(works_sites, out.get('recipe', ''), None); reset(); kit = works_arch.ArchKit(lod, out.get('glass', False), out.get('clip', False)) if site else works_kit.Kit(out.get('slots', ()), bool(out.get('bodies'))); table = kit.table; obj = None; pieces = []
+    town = getattr(works_town, out.get('recipe', ''), None) or getattr(works_station, out.get('recipe', ''), None) or getattr(works_house, out.get("recipe", ""), None) or getattr(works_west, out.get("recipe", ""), None); site = town or getattr(works_sites, out.get('recipe', ''), None); reset(); kit = works_arch.ArchKit(lod, out.get('glass', False), out.get('clip', False)) if site else works_kit.Kit(out.get('slots', ()), bool(out.get('bodies'))); table = kit.table; obj = None; pieces = []
     if site: kit.size, kit.compact, kit.same = out['texture'][lod], bool(town), out['kind'] == 'station'   # both levels of a station share one image
     for index, body in enumerate(out.get('bodies', [])):             # several generations may form one works; each gets its own part of the facade square
         for done, _rgb, _body in pieces:
