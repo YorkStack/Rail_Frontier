@@ -33,7 +33,7 @@ export function gapRails(rails:readonly Point[][],crossings:readonly Pick<LevelC
 
 /** The track point under a map position, when a crossing may be built there; otherwise the reason. */
 export function crossingSite(state:View,geometry:Geometry,position:Point):{ok:true;position:Vec3;trackHeadingRad:number;townId:Id<'town'>|null;edgeId:Id<'edge'>}|{ok:false;reason:CrossingRefusal} {
-  const internal=new Set<Id<'edge'>>();for(const station of state.stations)if(station.layout.kind==='single-platform'){station.layout.internalEdgeIds.forEach(id=>internal.add(id));for(const track of station.layout.tracks??[])track.edgeIds.forEach(id=>internal.add(id));}
+  const internal=new Set<Id<'edge'>>();for(const station of state.stations)if(station.layout.kind==='single-platform'){station.layout.internalEdgeIds.forEach(id=>internal.add(id));for(const track of station.layout.tracks??[])track.edgeIds.forEach(id=>internal.add(id));}else if(station.layout.kind==='works-siding')station.layout.edgeIds.forEach(id=>internal.add(id));
   let best:{edgeId:Id<'edge'>;distanceM:number;position:Vec3;heading:number;grade:number;gap:number}|null=null;
   for(const edge of state.railway.edges) {
     const track=geometry.get(edge.id);if(!track)continue;

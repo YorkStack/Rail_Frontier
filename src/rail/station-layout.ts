@@ -60,11 +60,12 @@ export function straightCurve(from:Vec3,to:Vec3):CubicCurve {
 }
 
 export function stationInternalEdges(station:Station):Set<Id<'edge'>> {
-  return new Set(station.layout.kind==='single-platform'?station.layout.internalEdgeIds:[]);
+  return new Set(station.layout.kind==='single-platform'?station.layout.internalEdgeIds:station.layout.kind==='works-siding'?station.layout.edgeIds:[]);
 }
 
 export function stationHasExternalConnection(state:Pick<GameState,'railway'>,station:Station):boolean {
-  if(station.layout.kind==='legacy-node')return true;
+  // A loading point is built together with the branch that reaches it.
+  if(station.layout.kind!=='single-platform')return true;
   const internal=stationInternalEdges(station),ports=new Set(station.layout.ports.map(port=>port.nodeId));
   return state.railway.edges.some(edge=>!internal.has(edge.id)&&(ports.has(edge.from)||ports.has(edge.to)));
 }
@@ -98,4 +99,13 @@ export function suggestedStationOrientation(terrain:Terrain,position:{x:number;z
 /** Every node at which a train calls at this station: the stop of each platform track. */
 export function stationStopNodes(station:Station):Id<'node'>[] {
   return station.layout.kind==='single-platform'?[station.layout.stopNodeId,...(station.layout.tracks??[]).map(track=>track.stopNodeId)]:[station.nodeId];
+}
+
+/** The loading point of a private siding: a freight stop of one works, without catchment, passengers or building. */
+export const isWorksSiding=(station:Pick<Station,'layout'>):boolean=>station.layout.kind==='works-siding';
+/** The works a loading point belongs to. */
+export const sidingIndustryId=(station:Pick<Station,'layout'>):Id<'industry'>|null=>station.layout.kind==='works-siding'?station.layout.industryId:null;
+/** The loading point of an industry's private siding, if it has one. */
+export function sidingStation<S extends Pick<Station,'layout'>>(state:{stations:readonly S[]},industryId:Id<'industry'>):S|undefined {
+  return state.stations.find(station=>station.layout.kind==='works-siding'&&station.layout.industryId===industryId);
 }

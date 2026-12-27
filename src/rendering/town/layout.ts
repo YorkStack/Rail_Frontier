@@ -59,7 +59,7 @@ export const townBaseKey=(state:LayoutState):string=>JSON.stringify([state.world
 const groundKey=(grounds:readonly WorkGroundPlot[])=>grounds.length?'|'+grounds.map(ground=>`${Math.round(ground.x)}:${Math.round(ground.z)}:${Math.round(ground.footprintRadiusM)}`).join(','):'';
 
 function stationSite(state:LayoutState,station:GameState['stations'][number]):{center:{x:number;y:number;z:number};yaw:number}|null {
-  const node=state.railway.nodes.find(n=>n.id===station.nodeId);if(!node)return null;
+  const node=state.railway.nodes.find(n=>n.id===station.nodeId);if(!node||station.layout.kind==='works-siding')return null;
   const edge=state.railway.edges.find(e=>e.from===node.id||e.to===node.id),other=edge?state.railway.nodes.find(n=>n.id===(edge.from===node.id?edge.to:edge.from)):undefined;
   return {center:node.position,yaw:station.layout.kind==='single-platform'?station.layout.orientationRad:other?Math.atan2(-(other.position.x-node.position.x),-(other.position.z-node.position.z)):0};
 }

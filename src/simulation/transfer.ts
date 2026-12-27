@@ -1,4 +1,5 @@
-import {FREIGHT_BUFFER,freightPerStop} from '../content/station-modules.js';
+import {FREIGHT_BUFFER,FREIGHT_PER_STOP,freightPerStop} from '../content/station-modules.js';
+import {isWorksSiding,sidingIndustryId} from '../rail/station-layout.js';
 import {stationStatsFor} from '../domain/operations.js';
 import {ECONOMY_INTERVAL_TICKS} from './clock.js';
 import { vehicleDefinition } from '../content/vehicles.js';
@@ -93,6 +94,9 @@ export function serviceMail(state:GameState,train:Train,stationId:Id<'station'>)
 }
 
 function industriesAtStation(state:GameState,stationId:Id<'station'>):Industry[] {
+  // The loading point of a private siding serves its works and nothing else.
+  const own=sidingIndustryId(state.stations.find(station=>station.id===stationId)??{layout:{kind:'legacy-node',version:1}});
+  if(own)return state.industries.filter(industry=>industry.id===own);
   const coverage=industryCoverage(state);
   return state.industries.filter(industry=>coverage.get(industry.id)===stationId).sort((a,b)=>a.id.localeCompare(b.id));
 }
@@ -101,8 +105,8 @@ function freightDestination(state:GameState,routeStops:Id<'station'>[],current:I
   const coverage=industryCoverage(state);
   for(const stationId of routeStops) {
     if(stationId===current)continue;
-    if(state.industries.some(industry=>(industryDefinition(industry.definitionId)?.inputs[kind]??0)>0&&coverage.get(industry.id)===stationId))return stationId;
-    const station=state.stations.find(candidate=>candidate.id===stationId);if(kind===townPlan(state.world.biomeId).material&&station?.townId!=null&&(state.operations.townEconomy[station.townId]?.lumberDemand??0)>0)return stationId;
+    const station=state.stations.find(candidate=>candidate.id===stationId),own=station?sidingIndustryId(station):null;
+    if(state.industries.some(industry=>(industryDefinition(industry.definitionId)?.inputs[kind]??0)>0&&(own?industry.id===own:coverage.get(industry.id)===stationId)))return stationId;if(kind===townPlan(state.world.biomeId).material&&station?.townId!=null&&(state.operations.townEconomy[station.townId]?.lumberDemand??0)>0)return stationId;
   }
   return undefined;
 }
@@ -121,7 +125,7 @@ export function serviceFreight(state:GameState,train:Train,stationId:Id<'station
   const station=state.stations.find(candidate=>candidate.id===stationId);if(!station)return;
   const local=industriesAtStation(state,stationId),sawmill=local.find(industry=>industry.definitionId==='sawmill');
   // A stop moves a limited amount of each cargo; a goods shed doubles it and lets served industries store more.
-  const facility=station.layout.kind==='single-platform'?station.layout.freight?.kind??null:null,limit=freightPerStop(facility),buffer=facility?FREIGHT_BUFFER[facility]:0,stats=()=>stationStatsFor(state.operations,stationId,Math.floor(state.tick/ECONOMY_INTERVAL_TICKS));
+  const facility=station.layout.kind==='single-platform'?station.layout.freight?.kind??null:null,limit=isWorksSiding(station)?FREIGHT_PER_STOP.siding:freightPerStop(facility),buffer=facility?FREIGHT_BUFFER[facility]:0,stats=()=>stationStatsFor(state.operations,stationId,Math.floor(state.tick/ECONOMY_INTERVAL_TICKS));
   const retained=[] as Train['cargo'];
   for(const lot of train.cargo) {
     if(lot.destinationId!==stationId||!isFreight(lot.kind)){retained.push(lot);continue;}

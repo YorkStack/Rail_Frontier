@@ -129,7 +129,7 @@ export function rewriteSplitEdge(state:GameState,oldId:Id<'edge'>,left:RailEdge,
 
 const reversed=(curves:readonly CubicCurve[]):CubicCurve[]=>[...curves].reverse().map(reverseCurve);
 const sameCurve=(a:CubicCurve,b:CubicCurve)=>distance(a.p0,b.p0)<=.001&&distance(a.p1,b.p1)<=.001&&distance(a.p2,b.p2)<=.001&&distance(a.p3,b.p3)<=.001;
-const stationTrackNodes=(state:GameState)=>new Set(state.stations.flatMap(station=>station.layout.kind==='single-platform'?[station.nodeId,station.layout.stopNodeId,...station.layout.ports.map(port=>port.nodeId)]:[station.nodeId]));
+const stationTrackNodes=(state:GameState)=>new Set(state.stations.flatMap(station=>station.layout.kind==='single-platform'?[station.nodeId,station.layout.stopNodeId,...station.layout.ports.map(port=>port.nodeId)]:station.layout.kind==='works-siding'?[station.nodeId,station.layout.throatNodeId]:[station.nodeId]));
 
 /** The turnout a new line needs where it meets an open line: at a point inside an edge, or at a
  * node where two pieces of plain line join. Null when the anchor is a rail end, a station port or
