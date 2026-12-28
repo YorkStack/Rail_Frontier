@@ -32,3 +32,9 @@ Higgsfield balance: 559 credits.
 - `studio/traffic` (HEAD 5bfb0e4, worktree `rf-traffic`): PAUSED mid-work, not merged. tsc passes, 15 Node tests for plan/timetable/simulation, renderer hooked in and seen in the browser for all four eras. Missing: `tests/browser/street-traffic.spec.ts`, evidence pictures, crossing queue never observed, full `npm test` not rerun. Continue from `docs/studio/TRAFFIC_NOTES.md` on that branch.
 - No agents and no dev servers running. Restart the game with `npm run dev -- --host 127.0.0.1 --port 5173` in the main clone.
 - Next: finish traffic, merge, then full browser suite twice plus GPU capture (lid open, on power, no other load), then move `main`.
+
+## State 2026-12-28
+
+- `studio/integration` now also contains street traffic by era (merged from `studio/traffic`, 4b77ef0) and the track-sketch fixes (edge chips to off-screen stations, connected sketch lines, Escape discards). 513/513 Node tests, tsc and validate:assets pass; sketch browser specs 11/11.
+- Traffic open points: tram rails hard to see, trams fade at line ends, vehicles may overlap in narrow pinches, bus/tram doors wrong side on Tyne, crossing queue seen once with one vehicle. See `TRAFFIC_NOTES.md`.
+- Owner feedback 2026-12-28: building track is hard; destination not findable on the map; remnants of sketch attempts. First fixes are in; a broader pass on track-building ease is still owed.
