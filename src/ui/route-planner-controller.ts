@@ -10,7 +10,9 @@ export type {RouteDraft} from '../rail/planning-draft.js';
 export interface RouteConnection {point: Vec3;label: string;station?:boolean;}
 interface Adapter {
   canvas: HTMLCanvasElement;overlay: HTMLElement;enabled: () => boolean;
-  pick: (x: number, y: number) => Vec3 | null;surface: (x: number, z: number) => number;project: (p: Vec3) => {x: number;y: number;visible: boolean;};
+  pick: (x: number, y: number) => Vec3 | null;surface: (x: number, z: number) => number;project: (p: Vec3) => {x: number;y: number;visible: boolean;front?: boolean;};
+  /** Moves the camera so that these places are in view. */
+  reveal?: (points: Vec3[]) => void;
   ports: () => RouteConnection[];proposal: () => {points: Vec3[];kind: string;}[];pan: (active: boolean) => void;lock: (value: boolean) => void;
   connectionName: (point: Vec3) => string;
   /** A place on an open line near `point` where a branch may start or end, or why not. Null away from track. */
@@ -79,7 +81,10 @@ export class RoutePlannerController {
   }
   private stop(e: Event) {e.preventDefault();e.stopImmediatePropagation();}
   private down = (e: PointerEvent) => {
-    if (!this.a.enabled() || e.button !== 0 || !this.onMap(e.target)) return;
+    if (!this.a.enabled() || e.button !== 0) return;
+    const away = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-route-away]') : null;
+    if (away) {const port = this.a.ports()[Number(away.dataset.routeAway)];this.stop(e);if (port) this.a.reveal?.([...this.draft.points.slice(0, 1), ...this.draft.points.slice(-1), port.point]);return;}
+    if (!this.onMap(e.target)) return;
     if (e.altKey || this.space) {this.a.pan(this.space);return;}
     this.stop(e);if(this.keyboardGesture)this.finishKeyboard();if (this.gesture) {this.cancel();return;}
     const target = e.target as Element,handle = target.closest<HTMLElement>('[data-route-handle]')?.dataset.routeHandle;
@@ -138,6 +143,7 @@ export class RoutePlannerController {
   private key = (e: KeyboardEvent) => {if (!this.a.enabled() || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement) return;
     if (e.code === 'Space' && e.target === this.a.canvas) {this.space = true;this.stop(e);return;}
     if (e.code === 'Escape' && this.busy) {this.stop(e);this.cancel();return;}
+    if (e.code === 'Escape' && this.draft.points.length && !this.draft.complete) {this.stop(e);this.clear();return;}
     if ((e.metaKey || e.ctrlKey) && e.code === 'KeyZ') {this.stop(e);e.shiftKey ? this.redo() : this.undo();return;}
     const target = e.target instanceof HTMLElement ? e.target.closest<HTMLElement>('[data-route-handle]') : null;if (!target) return;const index = Number(target.dataset.routeHandle),point = this.draft.points[index];if (!point) return;
     if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) {
@@ -162,8 +168,8 @@ export class RoutePlannerController {
     const root = this.a.overlay;root.hidden = !this.a.enabled();
     if (!root.hidden) {
       const screens = this.draft.points.map((p) => this.a.project(p));let svg = root.querySelector<SVGSVGElement>('svg');
-      if (!svg) {setHtml(root, '<svg aria-hidden="true"><path /><g class="route-proposal"></g><g class="route-cursor"><path /></g></svg><div class="route-grips"></div><div class="route-connections"></div><div class="route-start-badge"></div><div class="route-end-badge"></div><div class="route-line-snap" hidden></div><div class="route-cursor-hint"></div>');svg = root.querySelector('svg')!;}
-      const pathData = (ps: typeof screens) => ps.map((p, i) => `${i && ps[i - 1]!.visible && p.visible ? 'L' : 'M'}${p.x},${p.y}`).join(' ');
+      if (!svg) {setHtml(root, '<svg aria-hidden="true"><path /><g class="route-proposal"></g><g class="route-cursor"><path /></g></svg><div class="route-grips"></div><div class="route-connections"></div><div class="route-away"></div><div class="route-start-badge"></div><div class="route-end-badge"></div><div class="route-line-snap" hidden></div><div class="route-cursor-hint"></div>');svg = root.querySelector('svg')!;}
+      const pathData = (ps: typeof screens) => ps.map((p, i) => `${i && (ps[i - 1]!.front ?? ps[i - 1]!.visible) && (p.front ?? p.visible) ? 'L' : 'M'}${p.x},${p.y}`).join(' ');
       svg.setAttribute('viewBox', `0 0 ${innerWidth} ${innerHeight}`);svg.querySelector('path')!.setAttribute('d', pathData(screens));
       const proposal = svg.querySelector('.route-proposal')!,lines = this.a.proposal();while (proposal.children.length > lines.length) proposal.lastElementChild!.remove();while (proposal.children.length < lines.length) proposal.append(document.createElementNS('http://www.w3.org/2000/svg', 'path'));[...proposal.children].forEach((path, i) => {const line = lines[i]!;path.setAttribute('d', pathData(line.points.map((p) => this.a.project(p))));path.setAttribute('class', line.kind);});
       const ports = this.a.ports(),connections = root.querySelector<HTMLElement>('.route-connections')!;
@@ -174,6 +180,19 @@ export class RoutePlannerController {
         button.dataset.routePort = String(i);setAttribute(button, 'aria-label', label);setText(button.querySelector('span')!, label);button.hidden = !screen.visible || this.draft.complete;button.classList.toggle('snap-ready', Boolean(this.cursor?.port && horizontalDistance(this.cursor.port.point, port.point) < 1));button.style.transform = `translate(${screen.x - 22}px,${screen.y - 22}px)`;button.onclick = (e) => {if (e.detail === 0) this.connect(port.point);};
         if(!button.hidden){const span=button.querySelector('span')!,width=span.offsetWidth,height=span.offsetHeight,left=Math.max(8,Math.min(screen.x+15,innerWidth-width-8)),top=Math.max(8,Math.min(screen.y-22,innerHeight-height-8));span.style.left=`${left-screen.x+22}px`;span.style.top=`${top-screen.y+22}px`;labelButtons.push(button);labelBoxes.push({x:left,y:top,width,height,priority:button===document.activeElement?3:button.classList.contains('snap-ready')?2:port.station?1:0});}
       });
+      // A station outside the window gets a chip at the window edge that points to it; a click brings it into view.
+      const awayRoot = root.querySelector<HTMLElement>('.route-away')!,panel = document.querySelector<HTMLElement>('#planner'),panelLeft = panel && !panel.hidden && panel.offsetWidth ? panel.getBoundingClientRect().left : innerWidth;
+      const box = { left: 24, top: 84, right: Math.max(320, Math.min(innerWidth, panelLeft) - 24), bottom: innerHeight - 200 },cx = (box.left + box.right) / 2,cy = (box.top + box.bottom) / 2;
+      const away = this.draft.complete ? [] : ports.map((port, i) => ({ port, i, screen: this.a.project(port.point) })).filter((item) => item.port.station && (!item.screen.visible || item.screen.x < box.left || item.screen.x > box.right || item.screen.y < box.top - 30 || item.screen.y > box.bottom));
+      while (awayRoot.children.length > away.length) awayRoot.lastElementChild!.remove();
+      while (awayRoot.children.length < away.length) {const button = document.createElement('button');button.type = 'button';button.className = 'route-away-chip';setHtml(button, '<i aria-hidden="true">➜</i><span></span>');awayRoot.append(button);}
+      [...awayRoot.children].forEach((node, n) => {const button = node as HTMLButtonElement,{ port, i, screen } = away[n]!,behind = screen.front === false;
+        let dx = (screen.x - cx) * (behind ? -1 : 1),dy = (screen.y - cy) * (behind ? -1 : 1);if (behind || !Number.isFinite(dx) || !Number.isFinite(dy) || Math.hypot(dx, dy) < 1) {dx = Number.isFinite(dx) && dx ? dx : 0;dy = behind ? Math.abs(dy) + innerHeight : dy || 1;}
+        const scale = Math.min((dx > 0 ? box.right - cx : cx - box.left) / Math.max(1e-6, Math.abs(dx)), (dy > 0 ? box.bottom - cy : cy - box.top) / Math.max(1e-6, Math.abs(dy))),x = cx + dx * scale,y = cy + dy * scale;
+        const label = `${this.draft.points.length ? 'Finish here' : 'Start here'} · ${translateSource(port.label)}`;button.dataset.routeAway = String(i);setAttribute(button, 'aria-label', label);setText(button.querySelector('span')!, label);
+        button.querySelector<HTMLElement>('i')!.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;const width = button.offsetWidth,height = button.offsetHeight;
+        button.style.transform = `translate(${Math.max(box.left, Math.min(x - width / 2, box.right - width))}px,${Math.max(box.top, Math.min(y - height / 2, box.bottom - height))}px)`;
+        button.onclick = (e) => {if (e.detail === 0) this.a.reveal?.([...this.draft.points.slice(0, 1), ...this.draft.points.slice(-1), port.point]);};});
       const visibleLabels=visibleConnectionLabels(labelBoxes);labelButtons.forEach((button,index)=>button.classList.toggle('label-collapsed',!visibleLabels.has(index)));
       const grips = root.querySelector<HTMLElement>('.route-grips')!,count = Math.max(0, screens.length - 1 - (this.draft.complete ? 1 : 0));while (grips.children.length > count) grips.lastElementChild!.remove();while (grips.children.length < count) {const button = document.createElement('button');button.type = 'button';button.className = 'route-handle';grips.append(button);}
       [...grips.children].forEach((el, i) => {const button = el as HTMLButtonElement,p = screens[i + 1]!;button.dataset.routeHandle = String(i + 1);setAttribute(button, 'aria-label', `Route point ${i + 1}, drag or use arrow keys`);button.hidden = !p.visible;button.style.transform = `translate(${p.x - 22}px,${p.y - 22}px)`;});

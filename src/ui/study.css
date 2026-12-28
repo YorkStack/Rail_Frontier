@@ -160,3 +160,9 @@ body.construction-practice :is(.field-notes,.chapter,.objective-card){display:no
 .growth-card button:disabled,.station-growth-options button:disabled{opacity:.55;cursor:not-allowed}
 .station-growth-options{display:grid;gap:8px;margin-top:10px}
 .station-growth-options p{margin:0;font-size:.8125rem;line-height:1.4;color:#e6ecd9}
+
+/* A station outside the window: chip at the window edge, click brings it into view. */
+.route-away-chip{position:absolute;top:0;left:0;display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 12px;pointer-events:auto;cursor:pointer;border:1px solid var(--gold);border-radius:20px;background:oklch(30% .035 155);color:oklch(94% .035 88);font:600 14px inherit;font-family:inherit;white-space:nowrap;box-shadow:0 3px 12px oklch(18% .025 155 / .35)}
+.route-away-chip i{display:inline-block;font-style:normal;color:var(--gold)}
+.route-away-chip:hover,.route-away-chip:focus-visible{background:var(--gold);color:oklch(27% .035 155)}
+.route-away-chip:hover i,.route-away-chip:focus-visible i{color:inherit}
