@@ -17,7 +17,7 @@ type NetworkView=Pick<GameState,'railway'|'stations'>;
 export interface LineChain {legs:{traversal:Traversal;startM:number;lengthM:number}[];lengthM:number;startNode:Id<'node'>;endNode:Id<'node'>}
 export interface ChainPoint {position:Vec3;tangent:{x:number;z:number};grade:number;edgeId:Id<'edge'>;t:number;edgeDistanceM:number}
 
-const stationNodes=(state:NetworkView)=>{const ports=new Set<Id<'node'>>(),internal=new Set<Id<'edge'>>();for(const station of state.stations){ports.add(station.nodeId);if(station.layout.kind==='single-platform'){station.layout.ports.forEach(port=>ports.add(port.nodeId));ports.add(station.layout.stopNodeId);station.layout.internalEdgeIds.forEach(id=>internal.add(id));}}return {ports,internal};};
+const stationNodes=(state:NetworkView)=>{const ports=new Set<Id<'node'>>(),internal=new Set<Id<'edge'>>();for(const station of state.stations){ports.add(station.nodeId);if(station.layout.kind==='single-platform'){station.layout.ports.forEach(port=>ports.add(port.nodeId));ports.add(station.layout.stopNodeId);station.layout.internalEdgeIds.forEach(id=>internal.add(id));}else if(station.layout.kind==='works-siding'){ports.add(station.layout.throatNodeId);station.layout.edgeIds.forEach(id=>internal.add(id));}}return {ports,internal};};
 
 /** The plain line through `edgeId`, oriented like that edge. Null for track inside a station. */
 export function lineChain(state:NetworkView,geometry:Geometry,edgeId:Id<'edge'>):LineChain|null {

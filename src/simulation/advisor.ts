@@ -1,6 +1,9 @@
 import {lineDelay,passingLoopProposal} from './dispatch-stats.js';
 import {ADVICE_THRESHOLDS,freightLeftBehind,stationTrackBenefit} from './station-advice.js';
-import {GOODS_SHED,STATION_TRACK} from '../content/station-modules.js';
+import {FREIGHT_PER_STOP,GOODS_SHED,STATION_TRACK} from '../content/station-modules.js';
+import {SIDING_RULES} from '../content/sidings.js';
+import {sidingEligible,sidingProposal} from '../application/siding.js';
+import {sidingStation} from '../rail/station-layout.js';
 import {bankTerms} from '../content/bank.js';
 import {industryDefinition} from '../content/industries.js';
 import {stationDefinition,stationDefinitions} from '../content/stations.js';
@@ -37,7 +40,9 @@ export type OpportunityAction=
   /** Shows the proposed passing loop on the map with its price. */
   | {type:'build-loop';routeId:Id<'route'>}
   /** Shows the second platform track or the goods shed with its price. */
-  | {type:'expand-station';stationId:Id<'station'>;option:'track'|'goods-shed'};
+  | {type:'expand-station';stationId:Id<'station'>;option:'track'|'goods-shed'}
+  /** Shows the proposed private siding of a works on the map with its price. */
+  | {type:'connect-siding';industryId:Id<'industry'>};
 export interface Opportunity {
   id:string;kind:OpportunityKind;
   /** A warning tells of money being lost; it has no purchase behind it. */
@@ -216,7 +221,7 @@ function connectIndustries(context:Context):Opportunity[] {
   const {state,terrain}=context,covered=industryCoverage(state),result:Opportunity[]=[];
   if(state.stations.length===0)return result;
   for(const industry of state.industries) {
-    if(covered.has(industry.id))continue;const recipe=industryDefinition(industry.definitionId);if(!recipe)continue;
+    if(covered.has(industry.id)||sidingStation(state,industry.id))continue;const recipe=industryDefinition(industry.definitionId);if(!recipe)continue;
     const [kind,units]=(Object.entries(recipe.outputs) as [CargoKind,number][])[0]??[];if(!kind||!units)continue;
     // A buyer: another industry that consumes it, or for building material a town that builds with it.
     const buyers=[...state.industries.filter(other=>other.id!==industry.id&&(industryDefinition(other.definitionId)?.inputs[kind]??0)>0).map(other=>({position:other.position,perDay:(industryDefinition(other.definitionId)!.inputs[kind]??0)*ECONOMY_INTERVAL_TICKS/industryDefinition(other.definitionId)!.cycleTicks})),
@@ -296,11 +301,35 @@ function expandStations(context:Context):Opportunity[] {
   }
   return result;
 }
+/** Heavy works that leave freight behind at their station, or stand beside the line without any station: a private
+ * siding loads 240 units per stop at the works itself. */
+function connectSidings(context:Context):Opportunity[] {
+  const {state}=context,covered=industryCoverage(state),result:Opportunity[]=[];
+  if(state.railway.edges.length===0||state.learning?.status==='active')return result;
+  for(const industry of [...state.industries].sort((a,b)=>a.id.localeCompare(b.id))) {
+    if(!sidingEligible(industry)||sidingStation(state,industry.id))continue;
+    const recipe=industryDefinition(industry.definitionId),[kind,units]=(Object.entries(recipe?.outputs??{}) as [CargoKind,number][])[0]??[];if(!recipe||!kind||!units)continue;
+    const stationId=covered.get(industry.id),freight=stationId?freightLeftBehind(state,stationId):null,stock=industry.inventory[kind]??0;
+    // With a station: only when freight was left behind there and the works has more in store than a stop takes.
+    if(freight&&(freight.units10d<ADVICE_THRESHOLDS.freightLeftBehind||stock<=freight.limitPerStop||freight.limitPerStop>=FREIGHT_PER_STOP.siding))continue;
+    const proposal=surveyed(()=>sidingProposal(state,context.terrain as Terrain,industry.id));if(!proposal?.ok)continue;
+    // Without a station: only where the rails lead on to a station the works trades with.
+    if(!freight&&!proposal.reaches.length)continue;
+    const perDay=units*ECONOMY_INTERVAL_TICKS/recipe.cycleTicks,upkeep=(SIDING_RULES.maintenancePerDay+Math.round(proposal.cost*TRACK_UPKEEP_SHARE))*FORECAST_DAYS;
+    // What was left behind in ten days, taken over a month and never more than the works makes; or the whole output of a works nobody serves.
+    const extra=freight?Math.min(freight.units10d*3,perDay*FORECAST_DAYS):perDay*FORECAST_DAYS,gain=Math.round(.9*extra*unitFare(kind,3_000,state.campaignId))-upkeep,profit=gain>0?gain:null,payback=profit?paybackMonths(proposal.cost,profit):null;
+    const base=freight?.limitPerStop??0,key=freight?'advisor.connect-siding':'advisor.connect-siding.unserved';
+    result.push({id:`connect-siding:${industry.id}`,kind:'connect-siding',warning:false,monthlyProfit:profit,cost:proposal.cost,estimated:false,paybackMonths:payback,
+      reason:{key:profit?key:`${key}.plain`,params:{industry:industry.definitionId,times:base?Math.round(proposal.limitPerStop/base):0,limit:proposal.limitPerStop,base,units:freight?.units10d??Math.round(perDay)},money:{...(profit?{profit}:{}),cost:proposal.cost}},
+      action:{type:'connect-siding',industryId:industry.id},funding:profit?funding(context,summary(proposal.cost,profit,upkeep)):state.company.cash>=proposal.cost?'cash':'unknown',score:profit?scoreOf(profit,payback):2});
+  }
+  return result;
+}
 /** At most `limit` opportunities, best first; warnings lead. Deterministic for a given state and terrain. */
 export function advise(state:Readonly<GameState>,terrain:Pick<Terrain,'sample'>,limit=5):Opportunity[] {
   const coverage=townCoverage(state),context:Context={state,terrain,network:new RailNetwork(state.railway),needs:townNeeds(state),coverage,applicant:bankApplicant(state),
     townName:id=>state.towns.find(town=>town.id===id)?.name??id,station:id=>state.stations.find(station=>station.id===id)};
-  const all=[...losingLines(context),...strengthenLines(context),...connectTowns(context),...supplyTowns(context),...connectIndustries(context),...buildLoops(context),...expandStations(context)];
+  const all=[...losingLines(context),...strengthenLines(context),...connectTowns(context),...supplyTowns(context),...connectIndustries(context),...buildLoops(context),...expandStations(context),...connectSidings(context)];
   return all.sort((a,b)=>Number(b.warning)-Number(a.warning)||b.score-a.score||a.id.localeCompare(b.id)).slice(0,limit);
 }
 

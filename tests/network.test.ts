@@ -173,7 +173,7 @@ test('schema 14 saves gain an empty network and keep running, two trains on one 
   const json=JSON.stringify(old),loaded=deserialize(json);assert.equal(JSON.stringify(old),json);
   assert.deepEqual(loaded,state);assert.deepEqual(loaded.operations.network,{version:1,turnouts:{},loops:[],crossings:[]});
   const earned=revenue(loaded);run(loaded,10*DAY);assert.ok(revenue(loaded)>earned);assert.ok(Object.values(loaded.operations.trainServices).every(service=>service.revenue>0));
-  assert.throws(()=>deserialize(json.replace('"schemaVersion":14','"schemaVersion":17')),/newer/);
+  assert.throws(()=>deserialize(json.replace('"schemaVersion":14','"schemaVersion":18')),/newer/);
   const broken=JSON.parse(serialize(state));broken.state.operations.network.turnouts['node:999999']={template:'T190',hand:'left',builtYear:1900,constructionCost:1};assert.throws(()=>deserialize(JSON.stringify(broken)));
 });
 

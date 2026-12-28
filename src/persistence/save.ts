@@ -8,6 +8,7 @@ import { emptyOperations,initialTownDevelopment,initialTownEconomy } from '../do
 import { FIRST_SERVICE_POINTS,MAX_ACTIVE_SITES } from '../content/town-growth.js';
 import { industryDefinition } from '../content/industries.js';
 import { stationDefinition } from '../content/stations.js';
+import {WORKS_SIDING_CLASS} from '../content/sidings.js';
 import { vehicleDefinition,vehicleInCampaign } from '../content/vehicles.js';
 import { currentYear } from '../simulation/calendar.js';
 import {compileCurve} from '../rail/geometry.js';
@@ -177,6 +178,11 @@ const stationedStateSchema=networkedStateSchema.extend({
   operations:operationsV15.extend({stationStats:stationStatsSchema,advice:z.strictObject({dismissedUntilDay:z.record(z.string().min(1).max(120),nonnegative)}),network:operationsV15.shape.network.extend({crossings:z.array(crossingSchema).max(2_000)})})
 }) satisfies z.ZodType<GameState>;
 const stationedEnvelope=networkedEnvelope.extend({schemaVersion:z.literal(16),gameVersion:z.literal('0.16.0'),state:stationedStateSchema});
+// Schema 17: the loading point of a private siding as a third station layout.
+const sidingLayoutSchema=z.strictObject({kind:z.literal('works-siding'),version:z.literal(1),industryId:id('industry'),stopNodeId:id('node'),throatNodeId:id('node'),edgeIds:z.array(id('edge')).min(1).max(16),usableLengthM:finite.positive().max(1_000),turnoutNodeId:id('node').nullable(),seat:z.strictObject({x:finite,z:finite,yaw:finite}),builtYear:integer});
+const stationV16=stationedStateSchema.shape.stations.element;
+const sidingStateSchema=stationedStateSchema.extend({stations:z.array(stationV16.extend({layout:z.discriminatedUnion('kind',[...stationV16.shape.layout.options,sidingLayoutSchema])}))}) satisfies z.ZodType<GameState>;
+const sidingEnvelope=stationedEnvelope.extend({schemaVersion:z.literal(17),gameVersion:z.literal('0.17.0'),state:sidingStateSchema});
 export interface SaveDocument {state:GameState;planning:PlanningDraft|null}
 function validatePlanning(value:unknown,state:GameState):PlanningDraft|null {
  const planning=planningSchema.parse(value);if(!planning)return null;
@@ -192,7 +198,7 @@ const versionThreeEnvelope=z.strictObject({schemaVersion:z.literal(3),gameVersio
 const versionTwoEnvelope=z.strictObject({schemaVersion:z.literal(2),gameVersion:z.literal('0.2.0'),state:stateV2Schema});
 const legacyEnvelope=z.strictObject({schemaVersion:z.literal(1),gameVersion:z.literal('0.1.0'),state:stateV3Schema.omit({operations:true})});
 export function validateState(value: unknown): GameState {
-  const state=stationedStateSchema.parse(value), geometry=compileGraph(state.railway);
+  const state=sidingStateSchema.parse(value), geometry=compileGraph(state.railway);
   const entities=[...state.railway.nodes,...state.railway.edges,...state.stations,...state.trains,...state.routes,...state.towns,...state.industries,state.company,...state.company.ledger,...state.company.bank.loans];
   const ids=new Set<string>(entities.map(e=>e.id));
   if(ids.size!==entities.length || entities.some(e=>Number(e.id.split(':')[1])>=state.nextEntityId)) throw new Error('Duplicate ID or stale ID counter');
@@ -201,6 +207,16 @@ export function validateState(value: unknown): GameState {
     requireRef(station.nodeId);requireRef(station.townId);const definition=stationDefinition(station.classId);if(!definition)throw new Error(`Unknown station class: ${station.classId}`);
     const stored=station.storage.reduce((sum,lot)=>sum+lot.quantity,0);if(!Number.isSafeInteger(stored)||stored>definition.storageCapacity)throw new Error('Station storage exceeds capacity');
     const layout=station.layout!;
+    if((layout.kind==='works-siding')!==(station.classId===WORKS_SIDING_CLASS))throw new Error('Loading point and station class disagree');
+    if(layout.kind==='works-siding') {
+      // One loading point per works; its track runs from the throat to the buffer stop, where trains stop.
+      requireRef(layout.industryId);requireRef(layout.stopNodeId);requireRef(layout.throatNodeId);requireRef(layout.turnoutNodeId);layout.edgeIds.forEach(requireRef);
+      if(station.nodeId!==layout.stopNodeId||station.townId!==null||station.storage.length>0||layout.throatNodeId===layout.stopNodeId||new Set(layout.edgeIds).size!==layout.edgeIds.length)throw new Error('Invalid loading point');
+      if(state.stations.some(other=>other!==station&&other.layout.kind==='works-siding'&&other.layout.industryId===layout.industryId))throw new Error('A works has two loading points');
+      let node=layout.throatNodeId;
+      for(const edgeId of layout.edgeIds){const edge=state.railway.edges.find(candidate=>candidate.id===edgeId)!;if(edge.from!==node&&edge.to!==node)throw new Error('Loading track is not continuous');node=edge.from===node?edge.to:edge.from;}
+      if(node!==layout.stopNodeId||state.railway.edges.filter(edge=>edge.from===node||edge.to===node).length!==1)throw new Error('Loading track does not end at its buffer stop');
+    }
     if(layout.kind==='single-platform') {
       requireRef(layout.stopNodeId);layout.ports.forEach(port=>requireRef(port.nodeId));layout.internalEdgeIds.forEach(requireRef);
       if(station.nodeId!==layout.stopNodeId||layout.ports[0].key!=='a'||layout.ports[1].key!=='b'||new Set([layout.stopNodeId,...layout.ports.map(port=>port.nodeId)]).size!==3||new Set(layout.internalEdgeIds).size!==2)throw new Error('Invalid station topology');
@@ -312,9 +328,11 @@ export const migrations=new Map<number,(value:unknown)=>unknown>([
   // nodes get no turnout mark, so every path that existed stays valid.
   [14,(value)=>{const previous=bankedEnvelope.parse(value);return {...previous,schemaVersion:15,gameVersion:'0.15.0',state:{...previous.state,operations:{...previous.state.operations,network:{version:1,turnouts:{},loops:[]},lineStats:{}}}};}],
   // Station growth and level crossings: empty counters, no dismissed advice, no crossings. Stations keep their single track.
-  [15,(value)=>{const previous=networkedEnvelope.parse(value);return {...previous,schemaVersion:16,gameVersion:'0.16.0',state:{...previous.state,operations:{...previous.state.operations,stationStats:{},advice:{dismissedUntilDay:{}},network:{...previous.state.operations.network,crossings:[]}}}};}]
+  [15,(value)=>{const previous=networkedEnvelope.parse(value);return {...previous,schemaVersion:16,gameVersion:'0.16.0',state:{...previous.state,operations:{...previous.state.operations,stationStats:{},advice:{dismissedUntilDay:{}},network:{...previous.state.operations.network,crossings:[]}}}};}],
+  // Private sidings: nothing to add. No works of an older company has a loading point; every station keeps its layout.
+  [16,(value)=>({...stationedEnvelope.parse(value),schemaVersion:17,gameVersion:'0.17.0'})]
 ]);
-export function serialize(state:GameState,planning:PlanningDraft|null=null):string { return JSON.stringify({schemaVersion:16,gameVersion:'0.16.0',state:validateState(state),planning:validatePlanning(planning,state)}); }
+export function serialize(state:GameState,planning:PlanningDraft|null=null):string { return JSON.stringify({schemaVersion:17,gameVersion:'0.17.0',state:validateState(state),planning:validatePlanning(planning,state)}); }
 export function deserialize(json:string):GameState {return deserializeDocument(json).state;}
 export function deserializeDocument(json:string):SaveDocument {
   if(json.length>SAVE_LIMITS.bytes||new TextEncoder().encode(json).byteLength>SAVE_LIMITS.bytes) throw new Error('Save exceeds 20 MB limit');
@@ -322,7 +340,7 @@ export function deserializeDocument(json:string):SaveDocument {
   preflightEnvelope(value);
   const header=z.object({schemaVersion:integer.positive()});
   let version=header.parse(value).schemaVersion;
-  if(version>16) throw new Error('Save was created by a newer game');
-  while(version<16) {const migrate=migrations.get(version);if(!migrate)throw new Error('Missing migration');value=migrate(value);const next=header.parse(value).schemaVersion;if(next!==version+1)throw new Error('Migration must advance exactly one schema version');version=next;}
-  const parsed=stationedEnvelope.parse(value),state=validateState(parsed.state);return {state,planning:validatePlanning(parsed.planning,state)};
+  if(version>17) throw new Error('Save was created by a newer game');
+  while(version<17) {const migrate=migrations.get(version);if(!migrate)throw new Error('Missing migration');value=migrate(value);const next=header.parse(value).schemaVersion;if(next!==version+1)throw new Error('Migration must advance exactly one schema version');version=next;}
+  const parsed=sidingEnvelope.parse(value),state=validateState(parsed.state);return {state,planning:validatePlanning(parsed.planning,state)};
 }

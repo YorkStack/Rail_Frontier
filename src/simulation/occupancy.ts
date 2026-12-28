@@ -50,6 +50,8 @@ export function buildBlockMap(state:Pick<GameState,'railway'|'stations'|'operati
     // Further platform tracks reach from throat to throat; a train running through stops clear of the far turnout.
     for(const track of station.layout.tracks??[])add({key:`platform:${station.id}:${track.index}`,kind:'platform',edges:[...track.edgeIds],stationId:station.id,loopKey:null,usableLengthM:Infinity,stopMarginM:THROAT_STOP_MARGIN_M,stopNodeId:track.stopNodeId});
   }
+  // The loading track of a private siding: a waiting place as long as the track.
+  for(const station of state.stations)if(station.layout.kind==='works-siding')add({key:`siding:${station.id}`,kind:'platform',edges:[...station.layout.edgeIds],stationId:station.id,loopKey:null,usableLengthM:station.layout.usableLengthM,stopMarginM:PLATFORM_STOP_MARGIN_M,stopNodeId:station.layout.stopNodeId});
   for(const loop of state.operations.network.loops)loopTracks(state,loop).forEach((edges,index)=>add({key:`loop:${loop.key}:${index}`,kind:'loop',edges,stationId:null,loopKey:loop.key,usableLengthM:loop.usableLengthM,stopMarginM:loop.clearM+CLEAR_STOP_MARGIN_M}));
   return {slotOf,slots};
 }

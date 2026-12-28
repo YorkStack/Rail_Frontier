@@ -30,7 +30,7 @@ import { motionPosition } from '../simulation/motion.js';
 import { disposeTerrainGeometry,setTerrainMaterial,terrainCellRange,terrainMesh,updateTerrainDraw } from './terrain-mesh.js';
 import { createElectrification,createTrack } from './track-mesh.js';
 import { turnoutLayout } from './turnout-layout.js';
-import { createLevelCrossings,createSignals,createTrackTwoFurniture,createTurnouts } from './turnout-mesh.js';
+import { createBufferStop,createLevelCrossings,createSignals,createTrackTwoFurniture,createTurnouts } from './turnout-mesh.js';
 import { crossingCandidates,type CrossingCandidate } from '../world/level-crossings.js';
 import {timed} from '../application/startup-timing.js';
 import type {TownPlot} from './town/plots.js';
@@ -301,7 +301,7 @@ export class FjordRenderer implements WorldRenderer {
   }
   private syncStationModels(state:Readonly<GameState>):void {
     const assetId=this.content.presentation.assetRoles.station;if(!assetId||!this.assetLevels.has(assetId))return;for(const model of this.stationModels.values())model.visible=false;
-    for(const station of state.stations){if(!this.stationModels.has(station.id)){const chosen=stationAssetFor(assetId,stationConstructionYear(state,station.id)),model=this.cloneLod(chosen,260);model.userData.assetId=chosen;model.userData.selection={kind:'station',id:station.id} satisfies WorldSelection;this.scene.add(model);this.stationModels.set(station.id,model);}const model=this.stationModels.get(station.id)!,node=state.railway.nodes.find(candidate=>candidate.id===station.nodeId),edge=state.railway.edges.find(candidate=>candidate.from===station.nodeId||candidate.to===station.nodeId);if(!node||!edge)continue;const otherId=edge.from===node.id?edge.to:edge.from,other=state.railway.nodes.find(candidate=>candidate.id===otherId);if(!other)continue;const yaw=station.layout.kind==='single-platform'?station.layout.orientationRad:Math.atan2(-(other.position.x-node.position.x),-(other.position.z-node.position.z));model.position.set(node.position.x+Math.cos(yaw)*STATION_MODEL_OFFSET_M,node.position.y,node.position.z-Math.sin(yaw)*STATION_MODEL_OFFSET_M);model.rotation.y=yaw;model.visible=this.inspectionModel===null;}
+    for(const station of state.stations){if(station.layout.kind==='works-siding')continue;if(!this.stationModels.has(station.id)){const chosen=stationAssetFor(assetId,stationConstructionYear(state,station.id)),model=this.cloneLod(chosen,260);model.userData.assetId=chosen;model.userData.selection={kind:'station',id:station.id} satisfies WorldSelection;this.scene.add(model);this.stationModels.set(station.id,model);}const model=this.stationModels.get(station.id)!,node=state.railway.nodes.find(candidate=>candidate.id===station.nodeId),edge=state.railway.edges.find(candidate=>candidate.from===station.nodeId||candidate.to===station.nodeId);if(!node||!edge)continue;const otherId=edge.from===node.id?edge.to:edge.from,other=state.railway.nodes.find(candidate=>candidate.id===otherId);if(!other)continue;const yaw=station.layout.kind==='single-platform'?station.layout.orientationRad:Math.atan2(-(other.position.x-node.position.x),-(other.position.z-node.position.z));model.position.set(node.position.x+Math.cos(yaw)*STATION_MODEL_OFFSET_M,node.position.y,node.position.z-Math.sin(yaw)*STATION_MODEL_OFFSET_M);model.rotation.y=yaw;model.visible=this.inspectionModel===null;}
   }
   private rebuildAuthoredInfrastructure(state:Readonly<GameState>):void {
     this.scene.remove(this.infrastructureModels);disposeObject(this.infrastructureModels);this.infrastructureModels=new THREE.Group();
@@ -443,10 +443,20 @@ export class FjordRenderer implements WorldRenderer {
   setPreview(geometry:TrackGeometry|null,color='#edc879'):void {
     this.setAlignmentPreview(geometry?[geometry]:[],color);
   }
-  setAlignmentPreview(geometries:readonly TrackGeometry[],color='#edc879',spans?:readonly (readonly EngineeringInterval[])[]):void {
+  /** `ribbonM` lays a band of that width under the line, for a plan the player did not draw and has to find on the map. */
+  setAlignmentPreview(geometries:readonly TrackGeometry[],color='#edc879',spans?:readonly (readonly EngineeringInterval[])[],ribbonM=0):void {
     if(this.preview){this.scene.remove(this.preview);disposeObject(this.preview);this.preview=null;}
     if(geometries.length===0)return;
     const group=new THREE.Group(),material=new THREE.LineBasicMaterial({color,depthTest:false});
+    if(ribbonM>0){
+      const positions:number[]=[],half=ribbonM/2;
+      for(const geometry of geometries)for(let index=1;index<geometry.samples.length;index++){
+        const a=geometry.samples[index-1]!.position,b=geometry.samples[index]!.position,dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz)||1,nx=dz/length*half,nz=-dx/length*half;
+        positions.push(a.x-nx,a.y+.5,a.z-nz,a.x+nx,a.y+.5,a.z+nz,b.x+nx,b.y+.5,b.z+nz,a.x-nx,a.y+.5,a.z-nz,b.x+nx,b.y+.5,b.z+nz,b.x-nx,b.y+.5,b.z-nz);
+      }
+      const band=new THREE.BufferGeometry();band.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+      const mesh=new THREE.Mesh(band,new THREE.MeshBasicMaterial({color,transparent:true,opacity:.82,depthTest:false,side:THREE.DoubleSide}));mesh.renderOrder=5;mesh.name='alignment-preview-band';group.add(mesh);
+    }
     geometries.forEach((geometry,index)=>{
       const sections=spans?.[index];if(!sections){const points=geometry.samples.map(s=>new THREE.Vector3(s.position.x,s.position.y+.6,s.position.z));group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),material));return;}
       for(const span of sections){const count=Math.max(2,Math.min(128,Math.ceil((span.endM-span.startM)/12))),points=Array.from({length:count+1},(_,i)=>{const p=sampleDistance(geometry,span.startM+(span.endM-span.startM)*i/count);return new THREE.Vector3(p.x,p.y+1,p.z);});
@@ -547,6 +557,11 @@ export class FjordRenderer implements WorldRenderer {
     for(const station of state.stations){
       const node=state.railway.nodes.find(item=>item.id===station.nodeId);if(!node)continue;
       const edge=state.railway.edges.find(item=>item.from===node.id||item.to===node.id),other=edge?state.railway.nodes.find(item=>item.id===(edge.from===node.id?edge.to:edge.from)):undefined;
+      // The loading point of a private siding: no platform and no building, a buffer stop at the end of its track.
+      if(station.layout.kind==='works-siding'){
+        if(other){const stop=createBufferStop();stop.position.set(node.position.x,node.position.y,node.position.z);stop.rotation.y=Math.atan2(node.position.x-other.position.x,node.position.z-other.position.z);stop.userData.selection={kind:'station',id:station.id} satisfies WorldSelection;this.trackGroup.add(stop);}
+        continue;
+      }
       const yaw=station.layout.kind==='single-platform'?station.layout.orientationRad:other?Math.atan2(-(other.position.x-node.position.x),-(other.position.z-node.position.z)):0;
       const platform=createStationPlatform(station.layout.kind==='single-platform'?station.layout.pad.lengthM:28,currentYear(state),this.content.presentation.proceduralScenery==='southwest-study');platform.position.set(node.position.x,node.position.y,node.position.z);platform.rotation.y=yaw;platform.userData.selection={kind:'station',id:station.id} satisfies WorldSelection;this.trackGroup.add(platform);
       if(station.layout.kind==='single-platform') {
@@ -610,7 +625,9 @@ export class FjordRenderer implements WorldRenderer {
   }
   project(position:Vec3,elevationOffset=25):{x:number;y:number;visible:boolean} {const vector=new THREE.Vector3(position.x,position.y+elevationOffset,position.z).project(this.camera),rect=this.canvas.getBoundingClientRect();return {x:(vector.x+1)*rect.width/2,y:(1-vector.y)*rect.height/2,visible:vector.z>-1&&vector.z<1&&Math.abs(vector.x)<1&&Math.abs(vector.y)<1};}
   pick(screenX:number,screenY:number):Vec3|null {const rect=this.canvas.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((screenX-rect.left)/rect.width*2-1,-(screenY-rect.top)/rect.height*2+1),this.camera);const point=ray.intersectObject(this.landscape)[0]?.point;return point?{x:point.x,y:point.y,z:point.z}:null;}
-  pickEntity(screenX:number,screenY:number):WorldSelection|null {const rect=this.canvas.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((screenX-rect.left)/rect.width*2-1,-(screenY-rect.top)/rect.height*2+1),this.camera);const roots=[...this.trainModels.values()].map(item=>item.group as THREE.Object3D).concat([...this.stationModels.values()]);for(const hit of ray.intersectObjects(roots,true)){let object:THREE.Object3D|null=hit.object;while(object){if(object.userData.selection)return object.userData.selection as WorldSelection;object=object.parent;}}return null;}
+  pickEntity(screenX:number,screenY:number):WorldSelection|null {const rect=this.canvas.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((screenX-rect.left)/rect.width*2-1,-(screenY-rect.top)/rect.height*2+1),this.camera);const roots=[...this.trainModels.values()].map(item=>item.group as THREE.Object3D).concat([...this.stationModels.values()]);for(const hit of ray.intersectObjects(roots,true)){let object:THREE.Object3D|null=hit.object;while(object){if(object.userData.selection)return object.userData.selection as WorldSelection;object=object.parent;}}
+    // A works is picked by the ground its buildings stand on.
+    const ground=this.pick(screenX,screenY),industryId=ground?this.works.siteAt(ground.x,ground.z):null;return industryId?{kind:'industry',id:industryId} as WorldSelection:null;}
   /** Checks at four places that the drawn surface is the surface the simulation samples. A ray against the whole index walks all
    * 857,000 triangles (30 ms each); the cell under the point is looked for in its chunk of the index (terrain-mesh.ts). */
   private verifyTerrain():void {

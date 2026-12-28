@@ -10,6 +10,7 @@ Work happens in `~/RailFrontierStudio` (not in iCloud Documents, not in /tmp). E
 | `studio/art4` | art audit: authored works/harbour/site/era models, mill race, rolling mill | pushed |
 | `studio/works2` | stabilize + art4 + works siting without plateau, brook for the water mill, legacy assets retired | pushed; browser evidence in progress |
 | `studio/art5` | works2 + fixes for the owner's 13 gallery notes | in progress |
+| `studio/siding` | integration state 65cf88b + private sidings (schema 17), works railway with shunter and works wagons | pushed; Node suite green, works-siding browser journey green; see `SIDING_IMPLEMENTATION.md` |
 
 Order to finish: works2 evidence → art5 → merge (stabilize, station, works2, art5) → full browser suite twice + GPU capture with the lid open → main.
 
@@ -23,3 +24,11 @@ Higgsfield balance: 559 credits.
 - Works grading by cut and fill instead of a high terrace (in progress on `studio/works2`).
 - Large industries (steelworks, rolling mill, colliery, cement) get their own rail connection: a private siding the player connects ("Gleis anschließen", design section B/S2), and, when large enough, a works railway: small shunting locomotive and works wagons (ladle, ingot, tub) moving between the plant's buildings on its own track, as cheap animated scenery tied to production.
 - Street traffic in towns by era: horse carriages and carts (1900), early cars, buses and lorries (1930), cars, buses, lorries (1960, 1990), trams where a town is large enough (horse or early electric tram 1900, later types by era) with rails in the street; vehicles follow the street graph, wait at level crossings while a train passes, scale with town size, cheap (instanced, near camera only, off at graphics tier low).
+
+## Pause 2026-12-27
+
+- `studio/integration` = main clone HEAD: includes sidings and works railway (schema 17). 498/498 Node tests, tsc and validate:assets pass. Browser suite not run on the merged state.
+- `studio/siding`: merged into integration; worktree removed.
+- `studio/traffic` (HEAD 5bfb0e4, worktree `rf-traffic`): PAUSED mid-work, not merged. tsc passes, 15 Node tests for plan/timetable/simulation, renderer hooked in and seen in the browser for all four eras. Missing: `tests/browser/street-traffic.spec.ts`, evidence pictures, crossing queue never observed, full `npm test` not rerun. Continue from `docs/studio/TRAFFIC_NOTES.md` on that branch.
+- No agents and no dev servers running. Restart the game with `npm run dev -- --host 127.0.0.1 --port 5173` in the main clone.
+- Next: finish traffic, merge, then full browser suite twice plus GPU capture (lid open, on power, no other load), then move `main`.

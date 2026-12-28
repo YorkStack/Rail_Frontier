@@ -96,3 +96,17 @@ A world created from now on may hold terrain operations of kind `works-bench`, v
 
 The operations are written once, by `addRegionalIndustries`, when the world of a new company is made. All of them share one sequence number. They cost nothing and leave no ledger line. The schema number stays 16: the list of terrain operations only gained a kind, and no existing save holds one. A save without these operations is not changed on load; its works are sited by the renderer as before, on a masonry plinth where the slope asks for one. An older build cannot read a save that holds a `works-bench`.
 
+
+### Schema 16 → 17: private sidings
+
+Format `{ "schemaVersion": 17, "gameVersion": "0.17.0", ... }`. The migration changes nothing but the two version fields: no works of an older company has a siding, and every station keeps its layout.
+
+New in 17 is a third station layout, the loading point of a private siding:
+
+- `station.classId` is `works-siding`; `townId` is `null`; `storage` is empty. The class has no catchment, a platform length of 140 m (the longest train that may call) and an upkeep of 15 a day.
+- `station.layout` is `{kind: "works-siding", version: 1, industryId, stopNodeId, throatNodeId, edgeIds, usableLengthM, turnoutNodeId, seat: {x, z, yaw}, builtYear}`. `edgeIds` is the loading track from its throat to the buffer stop, where trains stop (`stopNodeId`, equal to `station.nodeId`). `turnoutNodeId` is the turnout on the older line, or `null` where the branch starts at a free rail end. `seat` is where the works stood when the track was laid; the renderer keeps the works there.
+- Turnout, branch and loading track are ordinary rail edges with their own cost records and `alignment` terrain operations, built by the command `connectSiding {industryId, curves, from, expectedRevision, quotedCost, rulesVersion}`.
+
+Validation: class and layout kind agree; the industry, the three nodes and the edges exist; a works has at most one loading point; the edges form one chain from the throat to the stop node, and nothing else meets the stop node.
+
+The works railway (works track, shunter and works wagons) is scenery and is not saved.
