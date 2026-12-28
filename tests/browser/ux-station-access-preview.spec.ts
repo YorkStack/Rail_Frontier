@@ -25,8 +25,10 @@ test('cancel, switch tool, failed worker and retry never accept a stale station 
  test.setTimeout(120000);await page.goto('/?lang=de');await page.waitForFunction(()=>window.__railProbe?.ready);await page.locator('#choose-new-game').click();await page.locator('#new-game').click();await expect(page.locator('#main-menu')).toBeHidden();
  const before=await page.evaluate(()=>window.__railProbe.snapshot());
  await page.route('**/station-access.worker-*.js',route=>route.abort());
- await page.locator('#place-station').click();await expect(page.locator('#retry-station-access')).toBeVisible();await expect(page.locator('#commit-station')).toBeDisabled();expect(await page.evaluate(()=>window.__railProbe.stationAccessPreview())).toBeNull();
- await page.unroute('**/station-access.worker-*.js');await page.locator('#retry-station-access').click();await expect(page.locator('#commit-station')).toBeEnabled();
+ await page.locator('#place-station').click();await expect(page.locator('#retry-station-access')).toBeVisible();
+ // A check that could not run is no dead end: building stays possible, but no path is claimed.
+ await expect(page.locator('#commit-station')).toBeEnabled();expect(await page.evaluate(()=>window.__railProbe.stationAccessPreview())).toBeNull();
+ await page.unroute('**/station-access.worker-*.js');await page.locator('#retry-station-access').click();await expect.poll(()=>page.evaluate(()=>window.__railProbe.stationAccessPreview()!==null),{timeout:20000}).toBe(true);await expect(page.locator('#commit-station')).toBeEnabled();
  // A changed orientation invalidates the old ready result immediately; closing stops the replacement worker.
  await page.locator('#station-orientation').fill('90');await page.locator('#close-station').click();await expect(page.locator('#station-planner')).toBeHidden();await page.waitForTimeout(600);expect(await page.evaluate(()=>window.__railProbe.stationAccessPreview())).toBeNull();await expect(page.locator('#commit-station')).toBeDisabled();
  await page.locator('#place-station').click();await page.locator('#operations').click();await expect(page.locator('#station-planner')).toBeHidden();await page.waitForTimeout(600);expect(await page.evaluate(()=>window.__railProbe.stationAccessPreview())).toBeNull();
