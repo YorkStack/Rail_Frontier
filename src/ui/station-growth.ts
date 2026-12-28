@@ -42,6 +42,8 @@ export function createStationGrowthUi(host:StationGrowthHost) {
     if(key!==cacheKey){cacheKey=key;cached=stationSuggestions(state,host.terrain());}return cached;
   };
   function pick(state:Readonly<GameState>):Card|null {
+    // Before the first line there is nothing to improve; the road plan may still belong to the company shown before.
+    if(state.stations.length<2)return null;
     const day=Math.floor(state.tick/DAY_TICKS),silent=(key:string)=>(state.operations.advice.dismissedUntilDay[key]??0)>day,roads=host.crossings();
     // A town cut in two comes first: its houses have no way to the station at all. Not while the crossings of a new line are still being built.
     if(autoLeft<=0&&roads.revision===state.railway.revision)for(const candidate of roads.candidates){const key=`crossing:${candidate.townId}`,cut=roads.blocked[candidate.townId]??0;if(cut>0&&!silent(key))return {key,kind:'crossing',candidate,cost:LEVEL_CROSSING_PRICE,text:translate('net.crossing.card',{town:townName(candidate.townId),count:cut})};}

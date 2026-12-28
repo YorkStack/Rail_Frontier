@@ -186,12 +186,16 @@ export class RoutePlannerController {
       const away = this.draft.complete ? [] : ports.map((port, i) => ({ port, i, screen: this.a.project(port.point) })).filter((item) => item.port.station && (!item.screen.visible || item.screen.x < box.left || item.screen.x > box.right || item.screen.y < box.top - 30 || item.screen.y > box.bottom));
       while (awayRoot.children.length > away.length) awayRoot.lastElementChild!.remove();
       while (awayRoot.children.length < away.length) {const button = document.createElement('button');button.type = 'button';button.className = 'route-away-chip';setHtml(button, '<i aria-hidden="true">➜</i><span></span>');awayRoot.append(button);}
+      const chips: {left: number;top: number;width: number;}[] = [];
       [...awayRoot.children].forEach((node, n) => {const button = node as HTMLButtonElement,{ port, i, screen } = away[n]!,behind = screen.front === false;
         let dx = (screen.x - cx) * (behind ? -1 : 1),dy = (screen.y - cy) * (behind ? -1 : 1);if (behind || !Number.isFinite(dx) || !Number.isFinite(dy) || Math.hypot(dx, dy) < 1) {dx = Number.isFinite(dx) && dx ? dx : 0;dy = behind ? Math.abs(dy) + innerHeight : dy || 1;}
         const scale = Math.min((dx > 0 ? box.right - cx : cx - box.left) / Math.max(1e-6, Math.abs(dx)), (dy > 0 ? box.bottom - cy : cy - box.top) / Math.max(1e-6, Math.abs(dy))),x = cx + dx * scale,y = cy + dy * scale;
         const label = `${this.draft.points.length ? 'Finish here' : 'Start here'} · ${translateSource(port.label)}`;button.dataset.routeAway = String(i);setAttribute(button, 'aria-label', label);setText(button.querySelector('span')!, label);
         button.querySelector<HTMLElement>('i')!.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;const width = button.offsetWidth,height = button.offsetHeight;
-        button.style.transform = `translate(${Math.max(box.left, Math.min(x - width / 2, box.right - width))}px,${Math.max(box.top, Math.min(y - height / 2, box.bottom - height))}px)`;
+        const left = Math.max(box.left, Math.min(x - width / 2, box.right - width));let top = Math.max(box.top, Math.min(y - height / 2, box.bottom - height));
+        // Chips that point the same way are stacked instead of covering each other.
+        const down = top < cy ? 1 : -1;for (let tries = 0; tries < chips.length + 1; tries++) {const hit = chips.find((c) => left < c.left + c.width && c.left < left + width && top < c.top + height + 6 && c.top < top + height + 6);if (!hit) break;top = hit.top + down * (height + 6);}chips.push({ left, top, width });
+        button.style.transform = `translate(${left}px,${top}px)`;
         button.onclick = (e) => {if (e.detail === 0) this.a.reveal?.([...this.draft.points.slice(0, 1), ...this.draft.points.slice(-1), port.point]);};});
       const visibleLabels=visibleConnectionLabels(labelBoxes);labelButtons.forEach((button,index)=>button.classList.toggle('label-collapsed',!visibleLabels.has(index)));
       const grips = root.querySelector<HTMLElement>('.route-grips')!,count = Math.max(0, screens.length - 1 - (this.draft.complete ? 1 : 0));while (grips.children.length > count) grips.lastElementChild!.remove();while (grips.children.length < count) {const button = document.createElement('button');button.type = 'button';button.className = 'route-handle';grips.append(button);}

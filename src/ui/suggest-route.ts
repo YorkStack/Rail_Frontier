@@ -48,6 +48,8 @@ export interface SuggestedSketch {
   points:Vec3[];
   /** True when the points follow the terrain instead of the straight line. */
   followsTerrain:boolean;
+  /** Second try for a sketch along which the planner finds no buildable route. */
+  fallback?:()=>Vec3[];
 }
 
 /** A terrain sketch replaces the straight line only when the shared cost model rates it this much cheaper. */
@@ -78,5 +80,5 @@ export function suggestSketch(state:Readonly<GameState>,terrain:Terrain,suggesti
   const [start,end]=ends as [typeof ends[number],typeof ends[number]];
   const sketch=terrainFollowingSketch({from:start.point,to:end.point,...(start.outward?{startDirection:start.outward}:{}),...(end.outward?{endDirection:{x:-end.outward.x,z:-end.outward.z}}:{}),terrain,...limits});
   if(!sketch||sketch.weightedM>=straightLineWeightedM(suggestion.from.point,suggestion.to.point,terrain)*TERRAIN_SKETCH_ADVANTAGE)return straight;
-  return {points:sketch.points,followsTerrain:true};
+  return {points:sketch.points,followsTerrain:true,fallback:sketch.drivable};
 }

@@ -1,3 +1,4 @@
+import {easeTightCorners,loopFromPlatform} from './end-loops.js';
 import {MAX_CUTTING_DEPTH_M,MAX_EMBANKMENT_HEIGHT_M} from '../content/engineering-rules.js';
 import type {Vec3} from '../domain/model.js';
 import type {Terrain} from '../world/terrain.js';
@@ -16,6 +17,8 @@ export interface TerrainSketch {
   /** Length weighted by the even-grade cost model: metres of plain ground track that would cost the same. */
   weightedM:number;
   cells:number;expansions:number;
+  /** The same way with loops and corners a train can run: the second try when the planner finds no route along `points`. */
+  drivable:()=>Vec3[];
 }
 
 /** Bounds of the two passes: cells of the coarse survey, cell size and grid size of the fine pass. */
@@ -85,7 +88,14 @@ export function terrainFollowingSketch(request:TerrainSketchRequest):TerrainSket
   let leg=1;
   for(let i=1;i<pieces;i++){const distance=total*i/pieces;while(leg<line.length-1&&lengths[leg]!<distance)leg++;const p=line[leg-1]!,q=line[leg]!,t=(distance-lengths[leg-1]!)/Math.max(1e-9,lengths[leg]!-lengths[leg-1]!),x=p.x+(q.x-p.x)*t,z=p.z+(q.z-p.z)*t;points.push({x,y:terrain.sample(x,z).elevationM,z});}
   points.push({...to});
-  return {points,lengthM:total,weightedM:weighPath(points,weightAt),cells,expansions};
+  return {points,lengthM:total,weightedM:weighPath(points,weightAt),cells,expansions,drivable:()=>{
+    // The walk may turn back right behind a platform or bend sharply on a narrow bank: a loop and eased corners make it drivable.
+    const weigh=(way:readonly {x:number;z:number}[])=>weighPath(way.map(p=>({x:p.x,y:0,z:p.z})),weightAt);let line=points;
+    if(startDir)line=loopFromPlatform(line,startDir,minRadiusM,terrain,weigh);
+    if(endDir)line=loopFromPlatform([...line].reverse(),{x:-endDir.x,z:-endDir.z},minRadiusM,terrain,weigh).reverse();
+    line=easeTightCorners(line,{...(startDir?{start:startDir}:{}),...(endDir?{end:endDir}:{})},minRadiusM,(x,z)=>terrain.sample(x,z).elevationM);
+    return line.length<=64?line:points;
+  }};
 }
 
 /** Per-metre weight of a point under one even grade from `from` to `to`, in units of plain ground track. */

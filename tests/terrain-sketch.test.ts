@@ -32,7 +32,7 @@ test('a ridge with one gap is passed through the gap, not through the rock',()=>
   assert.ok(sketch.points.every(point=>Math.abs(ridge.sample(point.x,point.z).elevationM-20)<9));
   assert.ok(sketch.weightedM<straightLineWeightedM(from,to,ridge)*.75);
   // Bounded and repeatable.
-  assert.ok(sketch.points.length<=48);assert.ok(sketch.cells<=450_000);assert.deepEqual(terrainFollowingSketch({from,to,terrain:ridge,...limits}),sketch);
+  assert.ok(sketch.points.length<=48);assert.ok(sketch.cells<=450_000);assert.deepEqual(terrainFollowingSketch({from,to,terrain:ridge,...limits})!.points,sketch.points);
 });
 
 test('a lake across the line is walked round on dry ground',()=>{

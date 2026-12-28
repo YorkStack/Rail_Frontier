@@ -109,3 +109,48 @@ export const sidingIndustryId=(station:Pick<Station,'layout'>):Id<'industry'>|nu
 export function sidingStation<S extends Pick<Station,'layout'>>(state:{stations:readonly S[]},industryId:Id<'industry'>):S|undefined {
   return state.stations.find(station=>station.layout.kind==='works-siding'&&station.layout.industryId===industryId);
 }
+
+/** How far from the town centre a suggested station may stand. */
+export const STATION_SEARCH_RADIUS_M=600;
+export interface SuggestedStationSite {position:{x:number;z:number};orientationRad:number;earthworkCost:number;forecourt:boolean}
+
+/** Where a beginner's station for a town should stand: dry, nearly level ground close to the centre, with a
+ * usable forecourt and room for the lines that leave in `directions` (none, one or two unit vectors). The town centre
+ * itself often lies on a slope or on the river bank. Lower score is better; one point is about 10,000 in money.
+ * `forecourtFits` is the survey of the world layer, passed in so that this module stays free of it. */
+export function suggestedStationSite(terrain:Terrain,town:{x:number;z:number},lengthM:number,directions:readonly {x:number;z:number}[],forecourtFits:(center:Vec3,orientationRad:number)=>boolean,level:{min:number;max:number}|null=null,radiusM=STATION_SEARCH_RADIUS_M):SuggestedStationSite|null {
+  const wet=(x:number,z:number)=>{const s=terrain.sample(x,z);return s.waterLevelM!==null&&s.elevationM<=s.waterLevelM+1.2;};
+  const inside=(x:number,z:number)=>x>=0&&z>=0&&x<=terrain.widthM&&z<=terrain.depthM;
+  const ranked:{position:{x:number;z:number};site:StationSite;score:number}[]=[];
+  for(let ring=0;ring*60<=radiusM;ring++)for(let spoke=0,count=ring===0?1:Math.max(6,ring*5);spoke<count;spoke++){
+    const angle=spoke/count*Math.PI*2,position={x:town.x+Math.sin(angle)*ring*60,z:town.z+Math.cos(angle)*ring*60};
+    if(!inside(position.x,position.z)||wet(position.x,position.z))continue;
+    if(level){const y=terrain.sample(position.x,position.z).elevationM;if(y<level.min||y>=level.max)continue;}
+    for(let turn=0;turn<16;turn++){
+      const orientationRad=turn*Math.PI/8;let site:StationSite;
+      try{site=surveyStationSite(terrain,position,orientationRad,lengthM);}catch{continue;}
+      let approach=0,flooded=false;
+      // How far each platform end points along each wanted direction; two directions want one end each.
+      const facing=(sign:number,to:{x:number;z:number})=>sign*(site.direction.x*to.x+site.direction.z*to.z),[one,two]=directions;
+      const forward=!one?1:two?(facing(1,one)+facing(-1,two)>=facing(-1,one)+facing(1,two)?1:-1):facing(1,one)>=0?1:-1;
+      const away=!one?0:10*(1-facing(forward,one))+(two?10*(1-facing(-forward,two)):0);
+      for(const sign of [-1,1]){
+        // An end that a line will use must be able to leave on the ground; a spare end matters less.
+        const weight=!one?.5:two||sign===forward?1:.25;
+        for(const alongM of [lengthM/2,lengthM/2+80,lengthM/2+180]){
+          const x=position.x+site.direction.x*sign*alongM,z=position.z+site.direction.z*sign*alongM;
+          if(!inside(x,z)){approach+=weight*6;continue;}
+          if(wet(x,z)){if(alongM===lengthM/2)flooded=true;approach+=weight*6;continue;}
+          approach+=weight*Math.max(0,Math.abs(terrain.sample(x,z).elevationM-site.center.y)-(alongM-lengthM/2)*.02);
+        }
+      }
+      if(flooded)continue;
+      ranked.push({position,site,score:site.earthworkCost/1_000_000+approach+away+Math.hypot(position.x-town.x,position.z-town.z)/50});
+    }
+  }
+  ranked.sort((a,b)=>a.score-b.score);
+  // The forecourt survey is dearer than the ground survey: only the best places are asked.
+  const answer=(entry:typeof ranked[number],forecourt:boolean):SuggestedStationSite=>({position:entry.position,orientationRad:entry.site.orientationRad,earthworkCost:entry.site.earthworkCost,forecourt});
+  for(const entry of ranked.slice(0,240))if(forecourtFits(entry.site.center,entry.site.orientationRad))return answer(entry,true);
+  return ranked[0]?answer(ranked[0],false):null;
+}
