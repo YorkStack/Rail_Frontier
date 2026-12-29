@@ -5,6 +5,9 @@ import {RailNetwork} from '../rail/graph.js';
 export const FIRST_RAILWAY_LESSON='norway-first-railway' as const;
 export const TUTORIAL_STAGES:readonly TutorialStage[]=['station-one','station-two','track-planned','track-built','train-bought','service-started','first-revenue'];
 
+/** The step the player counts. Buying the train and sending it off is one click, so both are step 5. */
+const STEPS:Readonly<Record<TutorialStage,number>>={'station-one':1,'station-two':2,'track-planned':3,'track-built':4,'train-bought':5,'service-started':5,'first-revenue':6};
+
 export interface TutorialPrompt {step:number;total:number;stage:TutorialStage;title:string;instruction:string;action:'station'|'track'|'operations'|'observe'}
 
 export function createFirstRailwayLearning(state:Pick<GameState,'operations'|'company'>):LearningState {
@@ -73,5 +76,5 @@ export function tutorialPrompt(state:Readonly<GameState>,trackDraftReady=false):
     'service-started':{title:'All aboard!',instruction:'The train will run back and forth between Sundvik and Granli. Send it off.',action:'operations'},
     'first-revenue':{title:'The first journey',instruction:'Follow your train to Granli. Passengers pay their fares when they arrive.',action:'observe'}
   };
-  return {step:TUTORIAL_STAGES.indexOf(stage)+1,total:TUTORIAL_STAGES.length,stage,...copy[stage]};
+  return {step:STEPS[stage],total:STEPS['first-revenue'],stage,...copy[stage]};
 }

@@ -19,6 +19,10 @@ export interface AdvisorHost {
   placeStationGhost(position:{x:number;z:number},degrees:number|null):void;
   focus(position:Vec3):void;
   suggest(suggestion:RouteSuggestion):void;
+  /** Opens the office with this train as the one-click offer; with a wagon it is a freight train. */
+  offerTrain(stationIds:readonly [Id<'station'>,Id<'station'>],wagonId:string|null,monthlyProfit:number|null):void;
+  /** Opens the form that gives a waiting train its line. */
+  assignTrain(trainId:Id<'train'>):void;
   refreshCash():void;
 }
 
@@ -59,13 +63,8 @@ export function createAdvisorFlow(host:AdvisorHost,words:()=>AdvisorWords,couple
     if(action.type==='build-loop'){advisorActions.buildLoop?.(action.routeId);return;}
     if(action.type==='expand-station'){advisorActions.expandStation?.(action.stationId,action.option);return;}
     if(action.type==='connect-siding'){advisorActions.connectSiding?.(action.industryId);return;}
-    if(action.type==='buy-train') {
-      host.openOffice();if(!action.wagonId)return;
-      // A freight train is put together in the detailed forms: station, freight and the right wagon are chosen already.
-      const choose=(selector:string,value:string)=>{const select=document.querySelector<HTMLSelectElement>(selector);if(!select||![...select.options].some(option=>option.value===value))return;select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}));};
-      const details=document.querySelector<HTMLDetailsElement>('#service-customize');if(details)details.open=true;
-      choose('#purchase-station',action.stationIds[0]);choose('#consist-kind','freight');choose('#wagon-id',action.wagonId);document.querySelector<HTMLElement>('#purchase-train')?.scrollIntoView({block:'nearest'});return;
-    }
+    if(action.type==='buy-train'){host.offerTrain(action.stationIds,action.wagonId,item.monthlyProfit);return;}
+    if(action.type==='assign-train'){host.assignTrain(action.trainId);return;}
     if(action.needsStation){host.openStation(action.needsStation);return;}
     if(action.stationAt){host.openStation();host.placeStationGhost(action.stationAt,null);return;}
     host.openPlanner();const suggestion=suggestRoute(state,action.stationIds);

@@ -1,5 +1,5 @@
-import type { SaveStore } from '../application/ports.js';
-interface Slot { id:string;name:string;modifiedAt:string;json:string }
+import type { SaveStore,SaveSummary } from '../application/ports.js';
+interface Slot { id:string;name:string;modifiedAt:string;json:string;summary?:SaveSummary|undefined }
 const storageError=(error:unknown):Error=>{
   if(error instanceof DOMException&&error.name==='QuotaExceededError')return new Error('Browser storage is full. Export or delete a saved company, then try again.');
   if(error instanceof DOMException&&(error.name==='SecurityError'||error.name==='InvalidStateError'))return new Error('Browser storage is unavailable. Check private-browsing and site-storage settings.');
@@ -25,12 +25,12 @@ export class IndexedDbSaveStore implements SaveStore {
       transaction.onabort=()=>reject(storageError(transaction.error??new Error('Save transaction aborted')));
     });
   }
-  async list():Promise<{id:string;name:string;modifiedAt:string}[]> {
+  async list():Promise<{id:string;name:string;modifiedAt:string;summary?:SaveSummary|undefined}[]> {
     const values:Slot[]=await this.transaction('readonly',store=>store.getAll());
-    return values.map(({id,name,modifiedAt})=>({id,name,modifiedAt})).sort((a,b)=>b.modifiedAt.localeCompare(a.modifiedAt));
+    return values.map(({id,name,modifiedAt,summary})=>({id,name,modifiedAt,summary})).sort((a,b)=>b.modifiedAt.localeCompare(a.modifiedAt));
   }
-  async write(id:string,name:string,json:string):Promise<void> {
-    await this.transaction('readwrite',store=>store.put({id,name,json,modifiedAt:new Date().toISOString()} satisfies Slot));
+  async write(id:string,name:string,json:string,summary?:SaveSummary):Promise<void> {
+    await this.transaction('readwrite',store=>store.put({id,name,json,...(summary?{summary}:{}),modifiedAt:new Date().toISOString()} satisfies Slot));
   }
   async read(id:string):Promise<string> {
     const value:Slot|undefined=await this.transaction('readonly',store=>store.get(id));

@@ -3,6 +3,7 @@ import {ADVICE_THRESHOLDS,freightLeftBehind,goodsShedGain,platformWait,routeInco
 import {FREIGHT_PER_STOP} from '../content/station-modules.js';
 import {SIDING_RULES} from '../content/sidings.js';
 import {sidingEligible,sidingProposal} from '../application/siding.js';
+import {trainStation} from '../application/routes.js';
 import {sidingStation} from '../rail/station-layout.js';
 import {bankTerms} from '../content/bank.js';
 import {industryDefinition} from '../content/industries.js';
@@ -29,7 +30,7 @@ import {townNeeds,type TownNeeds} from './town-needs.js';
  * (build-loop, expand-station-track, add-freight-module, connect-siding, grow-industry,
  * export-via-harbour, import-for-town) by adding a finder below.
  */
-export type OpportunityKind='connect-towns'|'run-line'|'strengthen-line'|'supply-town'|'connect-industry'|'losing-line'
+export type OpportunityKind='connect-towns'|'run-line'|'idle-train'|'strengthen-line'|'supply-town'|'connect-industry'|'losing-line'
   |'build-loop'|'expand-station-track'|'add-freight-module'|'connect-siding'|'grow-industry'|'export-via-harbour'|'import-for-town';
 /** What the interface should open, already filled in. */
 export type OpportunityAction=
@@ -37,6 +38,8 @@ export type OpportunityAction=
   | {type:'buy-train';stationIds:[Id<'station'>,Id<'station'>];/** The freight wagon the train is for; null for the recommended passenger train. */wagonId:string|null}
   | {type:'extend-train';trainId:Id<'train'>;vehicleId:string}
   | {type:'open-office'}
+  /** Opens the form that gives a waiting train its line. */
+  | {type:'assign-train';trainId:Id<'train'>}
   /** Shows the proposed passing loop on the map with its price. */
   | {type:'build-loop';routeId:Id<'route'>}
   /** Shows the second platform track or the goods shed with its price. */
@@ -128,6 +131,17 @@ function connectTowns(context:Context):Opportunity[] {
 /** The first trip is over once the train has earned something or has run the length of its line. */
 const hasRun=(state:Readonly<GameState>,trainId:Id<'train'>,lengthM:number):boolean=>{const service=state.operations.trainServices[trainId];return service!==undefined&&(service.revenue>0||service.distanceM>=lengthM);};
 
+/** Trains bought and never sent off: they cost upkeep every day and earn nothing. */
+function idleTrains(context:Context):Opportunity[] {
+  const {state}=context;
+  return state.trains.filter(train=>train.routeId===null).sort((a,b)=>a.id.localeCompare(b.id)).map(train=>{
+    const at=trainStation(state,train),town=context.station(at)?.townId,loss=FORECAST_DAYS*consistFigures(train).maintenancePerDay;
+    return {id:`idle-train:${train.id}`,kind:'idle-train',warning:true,monthlyProfit:-loss,cost:0,estimated:false,paybackMonths:null,
+      reason:{key:town?'advisor.idle-train':'advisor.idle-train.plain',params:{number:train.id.split(':')[1]!,town:town?context.townName(town):''},money:{loss}},action:{type:'assign-train',trainId:train.id},funding:'unknown',score:6} satisfies Opportunity;
+  });
+}
+const trainCarries=(train:Consist,kind:CargoKind)=>train.vehicleIds.some(id=>(vehicleDefinition(id)?.capacity[kind]??0)>0);
+
 /** Track is laid between two towns and no train runs there: the line costs upkeep and earns nothing until it has one. */
 function runLines(context:Context):Opportunity[] {
   const {state,network,coverage}=context,stops=new Set(state.stations.map(station=>station.nodeId)),result:Opportunity[]=[];
@@ -147,6 +161,8 @@ function runLines(context:Context):Opportunity[] {
       return [{other,cost:train.purchaseCost,forecast}];
     }).sort((a,b)=>b.forecast.profit-a.forecast.profit||a.other.station.id.localeCompare(b.other.station.id))[0];
     if(!best)continue;
+    // A passenger train that waits at one of the ends is what the line needs; the adviser speaks of that train instead.
+    if(state.trains.some(train=>train.routeId===null&&consistFigures(train).seats>0&&[end.station.id,best.other.station.id].includes(trainStation(state,train)!)))continue;
     const profit=best.forecast.profit>0?best.forecast.profit:null,payback=profit?paybackMonths(best.cost,profit):null;
     result.push({id:`run-line:${best.other.station.id}:${end.station.id}`,kind:'run-line',warning:false,monthlyProfit:profit,cost:best.cost,estimated:false,paybackMonths:payback,
       reason:{key:profit?'advisor.run-line':'advisor.run-line.plain',params:{from:best.other.town.name,to:end.town.name},money:{cost:best.cost,...(profit?{profit}:{})}},
@@ -230,6 +246,24 @@ function supplyTowns(context:Context):Opportunity[] {
     const base={id:`supply-town:${town.id}`,kind:'supply-town' as const,warning:false,score:2+need.material.waitingSites},params={town:town.name,sites:need.material.waitingSites,cargo:kind,source:source.industry.definitionId};
     const path=source.station&&source.station.id!==target.id?network.findPath(source.station.nodeId,target.nodeId):null;
     if(source.station&&path) {
+      const onLine=(a:Id<'station'>,b:Id<'station'>,train:GameState['trains'][number])=>{const route=state.routes.find(item=>item.id===train.routeId);return route!==undefined&&route.stops.includes(a)&&route.stops.includes(b);};
+      if(source.perDay<=0) {
+        // The producer stands still for want of its own material: the tip is the train that brings it.
+        const raw=(Object.keys(industryDefinition(source.industry.definitionId)?.inputs??{}) as CargoKind[])[0],rawWagon=raw&&cheapestWagon(state,raw);
+        const supply=raw?producersOf(state,raw).map(industry=>({industry,station:context.station(industries.get(industry.id)),perDay:industryOutputPerDay(industry,raw)})).filter(item=>item.station&&item.station.id!==source.station!.id&&item.perDay>0&&network.findPath(item.station.nodeId,source.station!.nodeId)).sort((x,y)=>x.industry.id.localeCompare(y.industry.id))[0]:undefined;
+        if(raw&&rawWagon&&supply?.station) {
+          const start=supply.station,end=source.station,running=state.trains.filter(train=>onLine(start.id,end.id,train)).sort((x,y)=>x.id.localeCompare(y.id));
+          // It is on its way already.
+          if(running.some(train=>trainCarries(train,raw)))continue;
+          const way=network.findPath(start.nodeId,end.nodeId)!,wayM=way.reduce((sum,leg)=>sum+network.geometry.get(leg.edgeId)!.lengthM,0),limit=Math.min(...way.map(leg=>state.railway.edges.find(edge=>edge.id===leg.edgeId)!.speedLimitMps));
+          const host=running.find(train=>hasRun(state,train.id,wayM)&&consistFigures(train).lengthM+rawWagon.lengthM<=shortestPlatformM(state.routes.find(route=>route.id===train.routeId)!.stops.map(id=>context.station(id)!)));
+          if(running.length&&!running.some(train=>hasRun(state,train.id,wayM)))continue;
+          const engine=cheapestEngine(state),own:Consist|null=host||!engine?null:{locomotiveId:engine.id,vehicleIds:[rawWagon.id,rawWagon.id]};if(!host&&!own)continue;
+          const need=(industryDefinition(source.industry.definitionId)!.inputs[raw]??0)*ECONOMY_INTERVAL_TICKS/industryDefinition(source.industry.definitionId)!.cycleTicks,forecast=freightBetween(context,raw,supply.perDay,need,wayM,limit,rawWagon.id,host?1:2,own),cost=host?rawWagon.purchaseCost:consistFigures(own!).purchaseCost,profit=forecast.profit>0?forecast.profit:null;
+          result.push({...base,monthlyProfit:profit,cost,estimated:false,paybackMonths:profit?paybackMonths(cost,profit):null,reason:{key:host?'advisor.supply-town.feed':'advisor.supply-town.feed.train',params:{...params,raw,supplier:supply.industry.definitionId},money:{cost,profit:profit??0}},
+            action:host?{type:'extend-train',trainId:host.id,vehicleId:rawWagon.id}:{type:'buy-train',stationIds:[start.id,end.id],wagonId:rawWagon.id},funding:profit?funding(context,summary(cost,profit,forecast.cost)):'unknown'});continue;
+        }
+      } else if(state.trains.some(train=>onLine(source.station!.id,target.id,train)&&trainCarries(train,kind)))continue;
       const lengthM=path.reduce((sum,leg)=>sum+network.geometry.get(leg.edgeId)!.lengthM,0),speed=Math.min(...path.map(leg=>state.railway.edges.find(edge=>edge.id===leg.edgeId)!.speedLimitMps));
       // A train that already calls at both stations only needs the wagon; the real coupling rules decide whether it fits.
       const train=[...state.trains].sort((x,y)=>x.id.localeCompare(y.id)).find(item=>{const route=state.routes.find(candidate=>candidate.id===item.routeId);return route!==undefined&&route.stops.includes(source.station!.id)&&route.stops.includes(target.id)&&consistFigures(item).lengthM+wagon.lengthM<=shortestPlatformM(route.stops.map(id=>context.station(id)!));});
@@ -283,9 +317,9 @@ function losingLines(context:Context):Opportunity[] {
     const trains=state.trains.filter(train=>train.routeId===route.id),services=trains.map(train=>state.operations.trainServices[train.id]).filter(service=>service!==undefined);
     if(trains.length===0||services.some(service=>service.ageDays<FORECAST_DAYS))continue;
     const loss=services.reduce((sum,service)=>sum+service.operatingCosts-service.revenue,0);if(loss<=0)continue;
-    const days=Math.max(...services.map(service=>service.ageDays)),names=route.stops.map(id=>{const station=context.station(id);return station?.townId?context.townName(station.townId):id.replace(':',' ');});
+    const days=Math.max(...services.map(service=>service.ageDays)),works=(id:Id<'station'>|undefined)=>{const layout=context.station(id)?.layout;return layout?.kind==='works-siding'?state.industries.find(item=>item.id===layout.industryId)?.definitionId:undefined;},fromWorks=works(route.stops[0]),toWorks=works(route.stops.at(-1)),names=route.stops.map(id=>{const station=context.station(id);return station?.townId?context.townName(station.townId):id.replace(':',' ');});
     result.push({id:`losing-line:${route.id}`,kind:'losing-line',warning:true,monthlyProfit:-Math.round(loss*FORECAST_DAYS/days),cost:0,estimated:false,paybackMonths:null,
-      reason:{key:'advisor.losing-line',params:{from:names[0]!,to:names.at(-1)!,days},money:{loss:Math.round(loss*FORECAST_DAYS/days)}},action:{type:'open-office'},funding:'unknown',score:5});
+      reason:{key:'advisor.losing-line',params:{from:names[0]!,to:names.at(-1)!,days,...(fromWorks?{fromWorks}:{}),...(toWorks?{toWorks}:{})},money:{loss:Math.round(loss*FORECAST_DAYS/days)}},action:{type:'open-office'},funding:'unknown',score:5});
   }
   return result;
 }
@@ -371,7 +405,7 @@ function placeOf(item:Opportunity,context:Context):string|null {
 export function advise(state:Readonly<GameState>,terrain:Pick<Terrain,'sample'>,limit=5):Opportunity[] {
   const coverage=townCoverage(state),context:Context={state,terrain,network:new RailNetwork(state.railway),needs:townNeeds(state),coverage,applicant:bankApplicant(state),
     townName:id=>state.towns.find(town=>town.id===id)?.name??id,station:id=>state.stations.find(station=>station.id===id)};
-  const all=[...losingLines(context),...runLines(context),...strengthenLines(context),...connectTowns(context),...supplyTowns(context),...connectIndustries(context),...buildLoops(context),...expandStations(context),...connectSidings(context)];
+  const all=[...idleTrains(context),...losingLines(context),...runLines(context),...strengthenLines(context),...connectTowns(context),...supplyTowns(context),...connectIndustries(context),...buildLoops(context),...expandStations(context),...connectSidings(context)];
   const places=new Set<string>();
   return all.sort((a,b)=>Number(b.warning)-Number(a.warning)||b.score-a.score||a.id.localeCompare(b.id)).filter(item=>{const place=placeOf(item,context);if(place===null)return true;if(places.has(place))return false;places.add(place);return true;}).slice(0,limit);
 }

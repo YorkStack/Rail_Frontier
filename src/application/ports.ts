@@ -40,9 +40,12 @@ export interface GameApplication {
   snapshot():Readonly<GameState>;
   previewTrack(curve:CubicCurve):EngineeringQuote;
 }
+/** What a save holds, for the list: which region, when in the game, and the cash. */
+export interface SaveSummary {campaignId:string;tick:number;startingYear:number;daysPerYear:360|60;cash:number}
 export interface SaveStore {
-  list():Promise<{id:string;name:string;modifiedAt:string}[]>;
-  write(id:string,name:string,json:string):Promise<void>;
+  /** `summary` is missing on slots written before it existed. */
+  list():Promise<{id:string;name:string;modifiedAt:string;summary?:SaveSummary|undefined}[]>;
+  write(id:string,name:string,json:string,summary?:SaveSummary):Promise<void>;
   read(id:string):Promise<string>;
   remove(id:string):Promise<void>;
   estimate?():Promise<{usageBytes:number|null;quotaBytes:number|null}>;

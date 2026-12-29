@@ -7,11 +7,10 @@ async function startCompany(page:import('@playwright/test').Page,scale='1'){
  await page.locator('#choose-new-game').click();await page.locator('#new-game').click();await expect(page.locator('#main-menu')).toBeHidden();
 }
 
-test('physical station expansion is explained before an unavailable upgrade can be purchased',async({page})=>{
+test('upgrades that cannot be built are not offered; the station card holds what can be built',async({page})=>{
  await startCompany(page);await page.locator('#place-station').click();await page.locator('#commit-station').click();
  const before=await page.evaluate(()=>window.__railProbe.snapshot());await page.locator('#company-office').click();
- await page.locator('#upgrade-station-valid').scrollIntoViewIfNeeded();await expect(page.locator('#upgrade-station-valid')).toContainText('Umbau');await expect(page.locator('#upgrade-station-action')).toBeDisabled();
- await page.locator('#upgrade-class-id').selectOption('major-terminal');await expect(page.locator('#upgrade-station-action')).toBeDisabled();
+ await expect(page.locator('#station-roster .office-row')).toHaveCount(1);await expect(page.locator('#upgrade-station')).toBeHidden();
  const after=await page.evaluate(()=>window.__railProbe.snapshot());expect(after.stations).toEqual(before.stations);expect(after.company).toEqual(before.company);
 });
 

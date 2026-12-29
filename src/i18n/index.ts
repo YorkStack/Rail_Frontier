@@ -21,8 +21,12 @@ export function translate(key:string,parameters:Record<string,string|number>={},
 }
 export const number=(value:number,options:Intl.NumberFormatOptions={})=>new Intl.NumberFormat(languages[active].locale,options).format(value);
 let moneyUnit='NOK';
-export const setMoneyRegion=(campaignId:string,year:number)=>{moneyUnit=campaignId==='middle-rhine'?(year<1948?'Mark':year<2002?'DEM':'EUR'):campaignId==='tyne-wear-coast'?'GBP':'NOK';};
-export const currency=(minor:number)=>moneyUnit==='Mark'?number(minor/100,{maximumFractionDigits:0})+' Mark':number(minor/100,{style:'currency',currency:moneyUnit,maximumFractionDigits:0});
+const unitOf=(campaignId:string,year:number)=>campaignId==='middle-rhine'?(year<1948?'Mark':year<2002?'DEM':'EUR'):campaignId==='tyne-wear-coast'?'GBP':'NOK';
+export const setMoneyRegion=(campaignId:string,year:number)=>{moneyUnit=unitOf(campaignId,year);};
+const inUnit=(minor:number,unit:string)=>unit==='Mark'?number(minor/100,{maximumFractionDigits:0})+' Mark':number(minor/100,{style:'currency',currency:unit,maximumFractionDigits:0});
+export const currency=(minor:number)=>inUnit(minor,moneyUnit);
+/** An amount in the money of another company than the one being played. */
+export const currencyOf=(campaignId:string,year:number,minor:number)=>inUnit(minor,unitOf(campaignId,year));
 export const date=(value:Date|number,options:Intl.DateTimeFormatOptions={dateStyle:'medium',timeStyle:'short'})=>new Intl.DateTimeFormat(languages[active].locale,options).format(value);
 
 // Source-message adapter for the existing vanilla DOM shell. New messages can use

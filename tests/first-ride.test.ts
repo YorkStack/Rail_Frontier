@@ -53,7 +53,7 @@ test('every stage of the ride has a title, a text and a button in both languages
   const stages=['station-one','station-two','track-planned','track-built','train-bought','service-started','first-revenue'] as const;
   for(const [index,stage] of stages.entries()) {
     state.learning.completedStages=stages.slice(0,index) as never;
-    const prompt=tutorialPrompt(state)!;assert.equal(prompt.stage,stage);assert.equal(prompt.step,index+1);
+    const prompt=tutorialPrompt(state)!;assert.equal(prompt.stage,stage);assert.equal(prompt.step,[1,2,3,4,5,5,6][index],'buying the train and sending it off is one click, so it is one step');assert.equal(prompt.total,6);
     for(const tool of [null,'station','track','office'] as const)for(const speed of [0,2]) {
       const card=firstRideCard(state,prompt,context({tool,speed}));
       for(const key of [card.titleKey,card.textKey,card.actionKey].filter((key):key is string=>key!==null))for(const pack of Object.values(languages))assert.ok(Object.hasOwn(pack.messages,key),`${pack.code}: ${key}`);
