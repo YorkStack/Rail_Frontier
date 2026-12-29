@@ -38,3 +38,12 @@ Higgsfield balance: 559 credits.
 - `studio/integration` now also contains street traffic by era (merged from `studio/traffic`, 4b77ef0) and the track-sketch fixes (edge chips to off-screen stations, connected sketch lines, Escape discards). 513/513 Node tests, tsc and validate:assets pass; sketch browser specs 11/11.
 - Traffic open points: tram rails hard to see, trams fade at line ends, vehicles may overlap in narrow pinches, bus/tram doors wrong side on Tyne, crossing queue seen once with one vehicle. See `TRAFFIC_NOTES.md`.
 - Owner feedback 2026-12-28: building track is hard; destination not findable on the map; remnants of sketch attempts. First fixes are in; a broader pass on track-building ease is still owed.
+
+## Pause 2026-12-29
+
+- Two rounds of naive playtests (notes in ~/RailFrontierStudio/playtest/, not in the repo). Verdict: passengers nearly self-explanatory, freight not yet. One player reached year 5 with profit (Norway, free play).
+- `studio/plan-fixes` (12ad50f, main clone): buildable suggestions in all regions and both building orders, suggestions avoid own track, station site search, station tool follows the player's focus, euro display setting, adviser estimates refitted, menu and label fixes. 523 Node tests; building/bank/region/menu browser specs pass on a quiet machine.
+- `studio/ops-fixes` (cd09cd0, worktree `rf-ops`): contains plan-fixes plus operations fixes: ordered wagons survive saving (schema 18), departure from the right platform track, reasons at "Linie zuweisen", truthful coverage text, adviser hints, translated texts, tutorial counter. 536/536 Node tests on its merge commit; full `npm test` on HEAD still owed.
+- Next: run `npm test`, validate:assets and the full browser suite on `studio/ops-fixes` (quiet machine, functional specs with at most 2-4 workers, timing specs alone), then make it `studio/integration` and move `main`. Then a third playtest round, one player at a time, focused on freight.
+- Call tools directly (node_modules/.bin/...), not through npx: npx stalled for minutes on this machine.
+- No servers or agents are running.
