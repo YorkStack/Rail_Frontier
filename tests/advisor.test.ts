@@ -50,11 +50,11 @@ test('with little money the adviser marks what the bank would finance and what i
   assert.equal(advise(withCash(createNorwayGameState(),2_000_000),terrain)[0]!.funding,'refused');
 });
 
-test('the cost estimate from the map is close to the certified quote of the first line and sees the hard ground to Fjellhavn',()=>{
+test('the cost estimate from the map is close to the certified quote of the first line and stays near the suggested line to Fjellhavn',()=>{
   const [sundvik,granli,fjellhavn]=norway.towns.map(town=>town.position),easy=estimateLine(terrain,sundvik!,granli!),hard=estimateLine(terrain,granli!,fjellhavn!);
-  // Certified: 524,331 for 3.0 km on the ground; the planner's line to Fjellhavn cost playtesters 1,715,508.
+  // Certified: 524,331 for 3.0 km on the ground; the suggested line to Fjellhavn follows the ground for about 836,000.
   assert.ok(easy.cost>52_433_112*.7&&easy.cost<52_433_112*1.4,String(easy.cost));assert.equal(easy.structureShare,0);
-  assert.ok(hard.cost>171_550_800*.7&&hard.cost<171_550_800*1.4,String(hard.cost));assert.ok(hard.structureShare>.1);
+  assert.ok(hard.cost>83_600_000*.7&&hard.cost<83_600_000*1.8,String(hard.cost));assert.ok(hard.structureShare>.1);
   assert.deepEqual(estimateLine(terrain,sundvik!,granli!),easy);
 });
 

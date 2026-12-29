@@ -20,13 +20,20 @@ export function translate(key:string,parameters:Record<string,string|number>={},
   return template.replace(/\{([a-zA-Z0-9_]+)\}/g,(whole,name:string)=>parameters[name]===undefined?whole:typeof parameters[name]==='number'?new Intl.NumberFormat(pack.locale).format(parameters[name] as number):String(parameters[name]));
 }
 export const number=(value:number,options:Intl.NumberFormatOptions={})=>new Intl.NumberFormat(languages[active].locale,options).format(value);
-let moneyUnit='NOK';
+/** Show money in the currency of the region, or everything in euros. Display only: saves and prices keep their own unit. */
+export type CurrencyDisplay='regional'|'euro';
+/** Fixed, rounded game rates (units per euro), not market or historical rates. */
+export const UNITS_PER_EURO:Readonly<Record<string,number>>={NOK:10,Mark:2,DEM:2,GBP:.8,EUR:1};
+let moneyUnit='NOK',currencyDisplay:CurrencyDisplay='regional';
+export const setCurrencyDisplay=(display:CurrencyDisplay)=>{currencyDisplay=display;};
 const unitOf=(campaignId:string,year:number)=>campaignId==='middle-rhine'?(year<1948?'Mark':year<2002?'DEM':'EUR'):campaignId==='tyne-wear-coast'?'GBP':'NOK';
 export const setMoneyRegion=(campaignId:string,year:number)=>{moneyUnit=unitOf(campaignId,year);};
-const inUnit=(minor:number,unit:string)=>unit==='Mark'?number(minor/100,{maximumFractionDigits:0})+' Mark':number(minor/100,{style:'currency',currency:unit,maximumFractionDigits:0});
-export const currency=(minor:number)=>inUnit(minor,moneyUnit);
+export const currency=(minor:number,unit=moneyUnit)=>{
+  const euro=currencyDisplay==='euro',amount=euro?minor/100/(UNITS_PER_EURO[unit]??1):minor/100,shown=euro?'EUR':unit;
+  return shown==='Mark'?number(amount,{maximumFractionDigits:0})+' Mark':number(amount,{style:'currency',currency:shown,maximumFractionDigits:0});
+};
 /** An amount in the money of another company than the one being played. */
-export const currencyOf=(campaignId:string,year:number,minor:number)=>inUnit(minor,unitOf(campaignId,year));
+export const currencyOf=(campaignId:string,year:number,minor:number)=>currency(minor,unitOf(campaignId,year));
 export const date=(value:Date|number,options:Intl.DateTimeFormatOptions={dateStyle:'medium',timeStyle:'short'})=>new Intl.DateTimeFormat(languages[active].locale,options).format(value);
 
 // Source-message adapter for the existing vanilla DOM shell. New messages can use

@@ -504,6 +504,12 @@
     "ui.overlays": "Kartenebenen",
     "ui.interfaceSize": "Bedienoberfläche",
     "ui.interfaceSizeHelp": "Vergrößert Text und Bedienelemente, ohne die Landschaft zu zoomen.",
+    "ui.currency": "Währung",
+    "ui.currencyHelp": "Ändert nur die Anzeige der Beträge, mit festen Umrechnungskursen im Spiel.",
+    "ui.currencyRegional": "Landeswährung der Region",
+    "ui.currencyEuro": "Alles in Euro",
+    "practice.capital": "Neue Übungsfirma · {amount} vor Bahnhofsbau",
+    "practice.ready": "Übungsfirma bereit: {amount} Startkapital, vorbereitete Bahnhöfe bereits bezahlt.",
     "ui.language": "Sprache",
     "ui.languageHelp": "Gilt für Bedienelemente und die Einführung.",
     "ui.graphicsQuality": "Grafikqualität",
@@ -1436,6 +1442,7 @@
     "Archive exceeds 20 MB save limit": "Der Spielstand ist größer als 20 MB.",
     "Close another Rail Frontier tab to upgrade save storage.": "Schließe das andere Fenster mit Rail Frontier, damit der Speicher erneuert werden kann.",
     "Prussian G 3": "Preußische G 3",
-    "Prussian P 8": "Preußische P 8"
+    "Prussian P 8": "Preußische P 8",
+    "office.ready.line": "Zug bereit. Die Linie ist schon ausgewählt, weise sie ihm jetzt zu."
   }
 }

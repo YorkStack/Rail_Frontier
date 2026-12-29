@@ -14,7 +14,7 @@ const copy=(node:Element|null,key:string)=>{if(node instanceof HTMLElement)node.
  * Puts the way into the game first and the region pictures second.
  * Existing buttons are moved, not rebuilt, so their handlers and IDs remain in force.
  */
-export function installMenuHero(menu:HTMLElement,localize:(root:ParentNode)=>void):void {
+export function installMenuHero(menu:HTMLElement,localize:(root:ParentNode)=>void):()=>void {
   const campaign=menu.querySelector<HTMLElement>('#menu-campaign')!,picker=campaign.querySelector<HTMLElement>('.region-picker')!;
   const actions=campaign.querySelector<HTMLElement>('.menu-primary-actions')!,choose=menu.querySelector<HTMLElement>('#choose-new-game')!;
   const backdrop=document.createElement('div');backdrop.className='menu-art';backdrop.setAttribute('aria-hidden','true');
@@ -49,4 +49,5 @@ export function installMenuHero(menu:HTMLElement,localize:(root:ParentNode)=>voi
   new MutationObserver(live).observe(close,{attributes:true,attributeFilter:['hidden']});
   new MutationObserver(()=>menu.classList.remove('region-touched')).observe(menu,{attributes:true,attributeFilter:['hidden']});
   live();sync();
+  return sync;
 }

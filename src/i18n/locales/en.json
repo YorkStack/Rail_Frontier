@@ -504,6 +504,12 @@
     "ui.overlays": "Overlays",
     "ui.interfaceSize": "Interface size",
     "ui.interfaceSizeHelp": "Enlarges controls and text without changing the landscape zoom.",
+    "ui.currency": "Currency",
+    "ui.currencyHelp": "Only changes how amounts are shown, at fixed game rates.",
+    "ui.currencyRegional": "Currency of the region",
+    "ui.currencyEuro": "Everything in euros",
+    "practice.capital": "New practice company · {amount} before stations",
+    "practice.ready": "Practice ready: {amount} opening capital, prepared stations already paid.",
     "ui.language": "Language",
     "ui.languageHelp": "Used for controls and first-service guidance.",
     "ui.graphicsQuality": "Graphics quality",
@@ -1436,6 +1442,7 @@
     "Archive exceeds 20 MB save limit": "Archive exceeds 20 MB save limit",
     "Close another Rail Frontier tab to upgrade save storage.": "Close another Rail Frontier tab to upgrade save storage.",
     "Prussian G 3": "Prussian G 3",
-    "Prussian P 8": "Prussian P 8"
+    "Prussian P 8": "Prussian P 8",
+    "office.ready.line": "Train ready. Its line is chosen already, now assign it."
   }
 }
