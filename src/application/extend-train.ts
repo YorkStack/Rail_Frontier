@@ -1,7 +1,7 @@
 import {stationStopNodes} from '../rail/station-layout.js';
 import {stationDefinition} from '../content/stations.js';
 import {vehicleDefinition,vehicleInCampaign} from '../content/vehicles.js';
-import type {GameState,Id,Money} from '../domain/model.js';
+import type {GameState,Id,Money,Train} from '../domain/model.js';
 import {SAVE_LIMITS} from '../persistence/save.js';
 import {currentYear} from '../simulation/calendar.js';
 import {postExpense} from '../simulation/finance.js';
@@ -27,12 +27,37 @@ export function extendTrainStatus(state:Readonly<GameState>,trainId:Id<'train'>,
   return {ok:true,...result,blocked:null};
 }
 
+function couple(state:GameState,train:Train,vehicleIds:readonly string[],cost:Money):void {train.vehicleIds.push(...vehicleIds);postExpense(state,'vehicle',cost,train.id,'Train extension');}
+
 type ExtendTrain=Extract<GameCommand,{type:'extendTrain'}>;
 /** Coupled wagons load at once when the train is still boarding, because dwell service runs again at departure. */
 export const extendTrainHandler:CommandHandler<ExtendTrain>=(state,command)=>{
   const status=extendTrainStatus(state,command.trainId,command.vehicleIds);if(status.blocked)throw new Error(reasons[status.blocked]);
-  state.trains.find(item=>item.id===command.trainId)!.vehicleIds.push(...command.vehicleIds);
-  postExpense(state,'vehicle',status.cost,command.trainId,'Train extension');
+  couple(state,state.trains.find(item=>item.id===command.trainId)!,command.vehicleIds,status.cost);
   return {createdIds:[]};
 };
-export const extendTrainCommandHandlers:CommandHandlers={extendTrain:extendTrainHandler};
+
+/** Wagons on order for a train, oldest first. */
+export const orderedWagons=(state:Pick<GameState,'operations'>,trainId:Id<'train'>):readonly string[]=>state.operations.trainServices[trainId]?.orderedVehicleIds??[];
+
+type OrderWagon=Extract<GameCommand,{type:'orderWagon'}>;
+/** An order is part of the company, so it survives saving and loading. Money is taken only when the wagon is coupled. */
+export const orderWagonHandler:CommandHandler<OrderWagon>=(state,command)=>{
+  const service=state.operations.trainServices[command.trainId];if(!service)throw new Error('Train service state is missing');
+  const ordered=service.orderedVehicleIds??[];if(ordered.includes(command.vehicleId))throw new Error('This wagon is already on order');
+  const status=extendTrainStatus(state,command.trainId,[...ordered,command.vehicleId]);
+  if(status.blocked&&status.blocked!=='moving')throw new Error(reasons[status.blocked]);
+  if(ordered.length>=SAVE_LIMITS.orderedVehiclesPerTrain)throw new Error(reasons['unknown-vehicle']);
+  service.orderedVehicleIds=[...ordered,command.vehicleId];return {createdIds:[]};
+};
+/** Called when a train has come to a stop. What cannot be coupled here for good (no room, no money) is dropped, never charged. */
+export function coupleOrderedWagons(state:GameState,train:Train):void {
+  const service=state.operations.trainServices[train.id];if(!service?.orderedVehicleIds)return;
+  const waiting:string[]=[];
+  for(const vehicleId of service.orderedVehicleIds) {
+    const status=extendTrainStatus(state,train.id,[vehicleId]);
+    if(status.ok)couple(state,train,[vehicleId],status.cost);else if(status.blocked==='moving')waiting.push(vehicleId);
+  }
+  if(waiting.length)service.orderedVehicleIds=waiting;else delete service.orderedVehicleIds;
+}
+export const extendTrainCommandHandlers:CommandHandlers={extendTrain:extendTrainHandler,orderWagon:orderWagonHandler};

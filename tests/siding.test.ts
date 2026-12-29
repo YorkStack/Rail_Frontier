@@ -184,9 +184,9 @@ test('freight limit: 240 units per stop and cargo at the loading point, 80 at th
 });
 
 test('schema 17: a save of schema 16 loads unchanged, a siding survives the round trip, a broken loading point is refused',()=>{
-  const world=opening('norway'),old=world.snapshot() as GameState,document=JSON.parse(serialize(old));assert.equal(document.schemaVersion,17);assert.equal(document.gameVersion,'0.17.0');
+  const world=opening('norway'),old=world.snapshot() as GameState,document=JSON.parse(serialize(old));assert.equal(document.schemaVersion,18);assert.equal(document.gameVersion,'0.18.0');
   const sixteen=JSON.stringify({...document,schemaVersion:16,gameVersion:'0.16.0'});assert.deepEqual(deserialize(sixteen),old);assert.equal(JSON.parse(sixteen).schemaVersion,16,'the old document is not rewritten');
-  assert.throws(()=>deserialize(JSON.stringify({...document,schemaVersion:18})),/newer game/);
+  assert.throws(()=>deserialize(JSON.stringify({...document,schemaVersion:19})),/newer game/);
   const service=sawmillService(),state=service.snapshot() as GameState,loaded=deserialize(serialize(state));assert.deepEqual(loaded,state);assert.equal(sidingStation(loaded,industryOf(loaded,'sawmill').id)!.id,service.sidingId);
   // A schema-16 reader could not hold this layout: the kind is new in 17.
   assert.throws(()=>deserialize(JSON.stringify({...JSON.parse(serialize(state)),schemaVersion:16,gameVersion:'0.16.0'})));

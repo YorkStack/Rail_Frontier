@@ -16,7 +16,7 @@ import {RAIL_TO_FORMATION_M,STATION_MAX_RELIEF_M} from '../rail/station-layout.j
 
 export const SAVE_LIMITS=Object.freeze({
   bytes:20_000_000,nodes:25_000,edges:25_000,stations:5_000,trains:2_000,routes:5_000,towns:5_000,industries:5_000,ledger:160_000,loans:16,
-  demand:50_000,reservations:25_000,monthlyAccounts:10_000,objectives:1_000,vehicleIdsPerTrain:128,pathEdgesPerTrain:25_000,cargoLotsPerEntity:2_048,stopsPerRoute:512,spansPerEdge:2_048,terrainOperations:50_000,earthworkSections:2_048,buildingsPerTown:1_000
+  demand:50_000,reservations:25_000,monthlyAccounts:10_000,objectives:1_000,vehicleIdsPerTrain:128,orderedVehiclesPerTrain:8,pathEdgesPerTrain:25_000,cargoLotsPerEntity:2_048,stopsPerRoute:512,spansPerEdge:2_048,terrainOperations:50_000,earthworkSections:2_048,buildingsPerTown:1_000
 });
 const record=(value:unknown):Record<string,unknown>|null=>typeof value==='object'&&value!==null&&!Array.isArray(value)?value as Record<string,unknown>:null;
 const limitedArray=(owner:Record<string,unknown>|null,key:string,limit:number,label:string):unknown[]=>{
@@ -183,6 +183,10 @@ const sidingLayoutSchema=z.strictObject({kind:z.literal('works-siding'),version:
 const stationV16=stationedStateSchema.shape.stations.element;
 const sidingStateSchema=stationedStateSchema.extend({stations:z.array(stationV16.extend({layout:z.discriminatedUnion('kind',[...stationV16.shape.layout.options,sidingLayoutSchema])}))}) satisfies z.ZodType<GameState>;
 const sidingEnvelope=stationedEnvelope.extend({schemaVersion:z.literal(17),gameVersion:z.literal('0.17.0'),state:sidingStateSchema});
+// Schema 18: wagons ordered for a moving train, coupled and paid at its next stop.
+const serviceV17=sidingStateSchema.shape.operations.shape.trainServices.valueType;
+const orderedStateSchema=sidingStateSchema.extend({operations:sidingStateSchema.shape.operations.extend({trainServices:z.record(id('train'),serviceV17.extend({orderedVehicleIds:z.array(z.string().min(1).max(120)).min(1).max(SAVE_LIMITS.orderedVehiclesPerTrain).optional()}))})}) satisfies z.ZodType<GameState>;
+const orderedEnvelope=sidingEnvelope.extend({schemaVersion:z.literal(18),gameVersion:z.literal('0.18.0'),state:orderedStateSchema});
 export interface SaveDocument {state:GameState;planning:PlanningDraft|null}
 function validatePlanning(value:unknown,state:GameState):PlanningDraft|null {
  const planning=planningSchema.parse(value);if(!planning)return null;
@@ -198,7 +202,7 @@ const versionThreeEnvelope=z.strictObject({schemaVersion:z.literal(3),gameVersio
 const versionTwoEnvelope=z.strictObject({schemaVersion:z.literal(2),gameVersion:z.literal('0.2.0'),state:stateV2Schema});
 const legacyEnvelope=z.strictObject({schemaVersion:z.literal(1),gameVersion:z.literal('0.1.0'),state:stateV3Schema.omit({operations:true})});
 export function validateState(value: unknown): GameState {
-  const state=sidingStateSchema.parse(value), geometry=compileGraph(state.railway);
+  const state=orderedStateSchema.parse(value), geometry=compileGraph(state.railway);
   const entities=[...state.railway.nodes,...state.railway.edges,...state.stations,...state.trains,...state.routes,...state.towns,...state.industries,state.company,...state.company.ledger,...state.company.bank.loans];
   const ids=new Set<string>(entities.map(e=>e.id));
   if(ids.size!==entities.length || entities.some(e=>Number(e.id.split(':')[1])>=state.nextEntityId)) throw new Error('Duplicate ID or stale ID counter');
@@ -257,7 +261,7 @@ export function validateState(value: unknown): GameState {
   for(const demand of state.operations.demand){requireRef(demand.originTownId);requireRef(demand.destinationTownId);if(demand.originTownId===demand.destinationTownId||demand.generatedTick>state.tick)throw new Error('Invalid demand');}
   const reserved=new Set<string>();
   for(const reservation of state.operations.reservations){requireRef(reservation.edgeId);requireRef(reservation.trainId);if(reserved.has(reservation.edgeId))throw new Error('Conflicting edge reservations');reserved.add(reservation.edgeId);}
-  for(const [trainId,service] of Object.entries(state.operations.trainServices)){requireRef(trainId);const train=state.trains.find(t=>t.id===trainId)!;const route=state.routes.find(r=>r.id===train.routeId);if(route&&service.nextStopIndex>=route.stops.length)throw new Error('Invalid service stop');}
+  for(const [trainId,service] of Object.entries(state.operations.trainServices)){requireRef(trainId);const train=state.trains.find(t=>t.id===trainId)!;const route=state.routes.find(r=>r.id===train.routeId);if(route&&service.nextStopIndex>=route.stops.length)throw new Error('Invalid service stop');if(service.orderedVehicleIds?.some(vehicleId=>vehicleDefinition(vehicleId)?.kind!=='wagon'||!vehicleInCampaign(vehicleId,state.campaignId)))throw new Error('Ordered wagon is not available');}
   for(const [edgeId,infrastructure] of Object.entries(state.operations.infrastructure)){requireRef(edgeId);let end=0;for(const span of infrastructure.spans){if(Math.abs(span.startM-end)>.001||span.endM<=span.startM)throw new Error('Invalid engineering span');end=span.endM;}const edge=state.railway.edges.find(e=>e.id===edgeId)!;if(Math.abs(end-geometry.get(edge.id)!.lengthM)>.01)throw new Error('Engineering spans must cover entire edge');if(infrastructure.electrified?(infrastructure.electrificationCost<=0||infrastructure.electrificationMaintenancePerDay<=0):(infrastructure.electrificationCost!==0||infrastructure.electrificationMaintenancePerDay!==0))throw new Error('Invalid electrification record');}
   const terrainOperationIds=new Set<string>();let lastTerrainSequence=0;
   for(const operation of state.operations.terrain.operations){if(terrainOperationIds.has(operation.id))throw new Error('Duplicate terrain operation');terrainOperationIds.add(operation.id);if(operation.sequence<lastTerrainSequence||operation.sequence>state.operations.terrain.revision)throw new Error('Invalid terrain operation sequence');lastTerrainSequence=operation.sequence;if(operation.bounds.minX>operation.bounds.maxX||operation.bounds.minZ>operation.bounds.maxZ)throw new Error('Invalid terrain operation bounds');if(operation.kind==='station-pad'){requireRef(operation.stationId);const station=state.stations.find(item=>item.id===operation.stationId);if(!station||station.layout.kind!=='single-platform'||Math.abs(station.layout.pad.center.x-operation.center.x)>.001||Math.abs(station.layout.pad.center.z-operation.center.z)>.001||Math.abs(station.layout.pad.center.y-RAIL_TO_FORMATION_M-operation.targetElevationM)>.001)throw new Error('Invalid station terrain operation');}else if(operation.kind==='works-bench'){if(!state.industries.some(industry=>industry.id===operation.industryId)||Math.abs(operation.center.y-operation.targetElevationM)>.001)throw new Error('Invalid works bench operation');}else{const length=compileCurve(operation.curve).lengthM;let end=0;for(const section of operation.sections){if(section.startM<end-1e-6||section.endM<=section.startM||section.endM>length+.01)throw new Error('Invalid earthwork section');end=section.endM;}}}
@@ -330,9 +334,11 @@ export const migrations=new Map<number,(value:unknown)=>unknown>([
   // Station growth and level crossings: empty counters, no dismissed advice, no crossings. Stations keep their single track.
   [15,(value)=>{const previous=networkedEnvelope.parse(value);return {...previous,schemaVersion:16,gameVersion:'0.16.0',state:{...previous.state,operations:{...previous.state.operations,stationStats:{},advice:{dismissedUntilDay:{}},network:{...previous.state.operations.network,crossings:[]}}}};}],
   // Private sidings: nothing to add. No works of an older company has a loading point; every station keeps its layout.
-  [16,(value)=>({...stationedEnvelope.parse(value),schemaVersion:17,gameVersion:'0.17.0'})]
+  [16,(value)=>({...stationedEnvelope.parse(value),schemaVersion:17,gameVersion:'0.17.0'})],
+  // Ordered wagons: nothing to add. Until now an order lived only in the interface and was gone after loading.
+  [17,(value)=>({...sidingEnvelope.parse(value),schemaVersion:18,gameVersion:'0.18.0'})]
 ]);
-export function serialize(state:GameState,planning:PlanningDraft|null=null):string { return JSON.stringify({schemaVersion:17,gameVersion:'0.17.0',state:validateState(state),planning:validatePlanning(planning,state)}); }
+export function serialize(state:GameState,planning:PlanningDraft|null=null):string { return JSON.stringify({schemaVersion:18,gameVersion:'0.18.0',state:validateState(state),planning:validatePlanning(planning,state)}); }
 export function deserialize(json:string):GameState {return deserializeDocument(json).state;}
 export function deserializeDocument(json:string):SaveDocument {
   if(json.length>SAVE_LIMITS.bytes||new TextEncoder().encode(json).byteLength>SAVE_LIMITS.bytes) throw new Error('Save exceeds 20 MB limit');
@@ -340,7 +346,7 @@ export function deserializeDocument(json:string):SaveDocument {
   preflightEnvelope(value);
   const header=z.object({schemaVersion:integer.positive()});
   let version=header.parse(value).schemaVersion;
-  if(version>17) throw new Error('Save was created by a newer game');
-  while(version<17) {const migrate=migrations.get(version);if(!migrate)throw new Error('Missing migration');value=migrate(value);const next=header.parse(value).schemaVersion;if(next!==version+1)throw new Error('Migration must advance exactly one schema version');version=next;}
-  const parsed=sidingEnvelope.parse(value),state=validateState(parsed.state);return {state,planning:validatePlanning(parsed.planning,state)};
+  if(version>18) throw new Error('Save was created by a newer game');
+  while(version<18) {const migrate=migrations.get(version);if(!migrate)throw new Error('Missing migration');value=migrate(value);const next=header.parse(value).schemaVersion;if(next!==version+1)throw new Error('Migration must advance exactly one schema version');version=next;}
+  const parsed=orderedEnvelope.parse(value),state=validateState(parsed.state);return {state,planning:validatePlanning(parsed.planning,state)};
 }

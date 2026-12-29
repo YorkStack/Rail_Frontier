@@ -1,7 +1,9 @@
 import type {GameState,Id,Money} from '../domain/model.js';
 import type {Terrain} from '../world/terrain.js';
 import {quoteStationExpansion} from '../application/stations.js';
-import {FREIGHT_PER_STOP,GOODS_SHED,freightPerStop} from '../content/station-modules.js';
+import {unitFare} from '../content/tariffs.js';
+import {FORECAST_DAYS,paybackMonths} from './forecast.js';
+import {FREIGHT_PER_STOP,GOODS_SHED,STATION_TRACK,freightPerStop} from '../content/station-modules.js';
 import type {StationTrackRefusal} from '../rail/station-tracks.js';
 import {ECONOMY_INTERVAL_TICKS} from './clock.js';
 import {townCoverage} from './coverage.js';
@@ -34,11 +36,33 @@ export function freightLeftBehind(state:Readonly<GameState>,stationId:Id<'statio
   return {stationId,units10d:recent(state,stationId,'freightLeftBehind'),handled30d:recent(state,stationId,'freightHandled'),limitPerStop:freightPerStop(facility),nextModule:canGrow?'goods-shed':null,nextLimitPerStop:canGrow?FREIGHT_PER_STOP['goods-shed']:freightPerStop(facility),cost:canGrow?GOODS_SHED.price:0};
 }
 
+export const TICKS_PER_MONTH=FORECAST_DAYS*ECONOMY_INTERVAL_TICKS;
+/** What a route's trains take in per day, from their own records. */
+export const routeIncomePerDay=(state:Readonly<GameState>,routeIds:ReadonlySet<Id<'route'>>):number=>state.trains.filter(train=>train.routeId!==null&&routeIds.has(train.routeId)).reduce((sum,train)=>{const service=state.operations.trainServices[train.id];return sum+(service?service.revenue/Math.max(1,service.ageDays):0);},0);
+export const platformWait=(state:Pick<GameState,'tick'|'operations'>,stationId:Id<'station'>):number=>recent(state,stationId,'platformWaitTicks');
+/** What an expansion brings in 30 days after its upkeep, or null when no gain can be shown. */
+export interface ExpansionGain {profit:Money|null;paybackMonths:number|null;upkeep:Money}
+const gainAfter=(income:Money,upkeep:Money,cost:Money):ExpansionGain=>{const profit=income-upkeep>0?income-upkeep:null;return {profit,paybackMonths:profit?paybackMonths(cost,profit):null,upkeep};};
+/** Time the trains stood before the platform is time they did not earn. */
+export function stationTrackGain(state:Readonly<GameState>,fact:StationTrackBenefit):ExpansionGain {
+  const routes=new Set(state.routes.filter(route=>route.stops.includes(fact.stationId)).map(route=>route.id)),share=Math.min(.5,fact.platformWaitTicks10d*3/(TICKS_PER_MONTH*Math.max(1,fact.trainsCalling)));
+  return gainAfter(Math.round(.9*routeIncomePerDay(state,routes)*FORECAST_DAYS*share),STATION_TRACK.maintenancePerDay*FORECAST_DAYS,fact.cost);
+}
+/** The shed doubles what a stop loads: at most as much again as the station handles now, and no more than was left behind. */
+export function goodsShedGain(freight:FreightLeftBehind):ExpansionGain {
+  const extra=Math.min(freight.units10d*3,Math.max(freight.handled30d,freight.units10d*3/2));
+  return gainAfter(Math.round(.9*extra*unitFare('timber',3_000)),GOODS_SHED.maintenancePerDay*FORECAST_DAYS,freight.cost);
+}
+/** A card asks for money unasked, so it stays away when the adviser's own figures say it takes longer than this to pay back. */
+export const CARD_MAX_PAYBACK_MONTHS=48;
+
 export interface StationSuggestion {
   /** Stable key: a dismissed card with this key stays away for 30 days. */
   key:string;kind:'track'|'goods-shed';stationId:Id<'station'>;townId:Id<'town'>|null;cost:Money;
   /** What triggered it, for the card's sentence. */
   cause:'platform-wait'|'town'|'freight-left';value:number;
+  /** The adviser's figure for the same expansion, so both always say the same. */
+  monthlyProfit:Money|null;
 }
 /** The suggestions that apply today, most pressing first. The interface shows one at a time and
  * never while the guided first ride runs; nothing is ever built without the player's click. */
@@ -51,10 +75,10 @@ export function stationSuggestions(state:Readonly<GameState>,terrain:Terrain):St
     if(!silent(trackKey)&&!(station.layout.tracks?.length)) {
       const calling=state.trains.filter(train=>train.routeId!==null&&state.routes.find(route=>route.id===train.routeId)?.stops.includes(station.id)).length;
       const cause=waited>=ADVICE_THRESHOLDS.platformWaitTicks?'platform-wait' as const:phase>=ADVICE_THRESHOLDS.townPhaseForTrack&&calling>=2?'town' as const:null;
-      if(cause){const fact=stationTrackBenefit(state,terrain,station.id);if(fact.option)result.push({key:trackKey,kind:'track',stationId:station.id,townId,cost:fact.cost,cause,value:waited,weight:waited+1});}
+      if(cause){const fact=stationTrackBenefit(state,terrain,station.id);const gain=stationTrackGain(state,fact);if(fact.option&&!(cause==='platform-wait'&&(gain.paybackMonths??0)>CARD_MAX_PAYBACK_MONTHS))result.push({key:trackKey,monthlyProfit:cause==='platform-wait'?gain.profit:null,kind:'track',stationId:station.id,townId,cost:fact.cost,cause,value:waited,weight:waited+1});}
     }
     const shedKey=`goods-shed:${station.id}`,left=recent(state,station.id,'freightLeftBehind');
-    if(!silent(shedKey)&&!station.layout.freight&&left>=ADVICE_THRESHOLDS.freightLeftBehind)result.push({key:shedKey,kind:'goods-shed',stationId:station.id,townId,cost:GOODS_SHED.price,cause:'freight-left',value:left,weight:left*3});
+    if(!silent(shedKey)&&!station.layout.freight&&left>=ADVICE_THRESHOLDS.freightLeftBehind){const gain=goodsShedGain(freightLeftBehind(state,station.id));if((gain.paybackMonths??0)<=CARD_MAX_PAYBACK_MONTHS)result.push({key:shedKey,monthlyProfit:gain.profit,kind:'goods-shed',stationId:station.id,townId,cost:GOODS_SHED.price,cause:'freight-left',value:left,weight:left*3});}
   }
   return result.sort((a,b)=>b.weight-a.weight||a.key.localeCompare(b.key)).map(({weight:_,...item})=>item);
 }

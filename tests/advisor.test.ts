@@ -9,7 +9,7 @@ import type {GameState} from '../src/domain/model.js';
 import {languages,setLanguage,translate} from '../src/i18n/index.js';
 import {RailNetwork} from '../src/rail/graph.js';
 import {adviceForStations,advise,estimateLine,type Opportunity} from '../src/simulation/advisor.js';
-import {townCoverage} from '../src/simulation/coverage.js';
+import {industryCoverage,stationWithoutTrack,townCoverage} from '../src/simulation/coverage.js';
 import {consistFigures,recommendedConsist,shortestPlatformM} from '../src/simulation/forecast.js';
 import {opportunityText} from '../src/ui/bank-advisor-text.js';
 import {quickServicePlan,runQuickService,type QuickServiceOffer} from '../src/ui/quick-service.js';
@@ -59,7 +59,8 @@ test('the cost estimate from the map is close to the certified quote of the firs
 });
 
 test('the Norway preview company: its one train is full, so a coach is the tip, and the rules allow it',t=>{
-  const state=createNorwayPreviewState(terrain),list=advise(state,terrain);for(const item of list)t.diagnostic(say(item));
+  const state=createNorwayPreviewState(terrain);assert.ok(!advise(state,terrain).some(item=>item.action.type==='extend-train'),'no wagon is advised before the first trip');
+  state.operations.trainServices[state.trains[0]!.id]!.revenue=1;const list=advise(state,terrain);for(const item of list)t.diagnostic(say(item));
   assertAllowed(state,list);const top=list[0]!;
   assert.deepEqual([top.kind,top.action.type,top.cost,top.estimated],['strengthen-line','extend-train',3_000_000,false]);assert.ok(top.monthlyProfit!>0&&top.paybackMonths!<=12);
   assert.match(say(top),/^Wagen anhängen Sundvik–Fjellhavn: der Zug ist zu 100 % voll, \d+ Fahrgäste bleiben täglich zurück · \+[\d.]+ NOK im Monat$/);
@@ -84,4 +85,25 @@ test('after the first line: its forecast matched the simulation, the next line i
 test('a line that has cost more than it earned for a month is a warning and leads the list',()=>{
   const state=createNorwayPreviewState(terrain),service=state.operations.trainServices[state.trains[0]!.id]!;service.ageDays=60;service.revenue=1_000_000;service.operatingCosts=3_000_000;
   const top=advise(state,terrain)[0]!;assert.deepEqual([top.kind,top.warning,top.monthlyProfit,top.cost],['losing-line',true,-1_000_000,0]);assert.match(say(top),/^Linie Sundvik–Fjellhavn fährt Verlust: etwa 10\.000 NOK im Monat in den letzten 60 Tagen\./);
+});
+
+test('a finished line without a train is the first tip, once, and it is gone when a train runs there',()=>{
+  const world=plannedOpening('norway');assert.equal(world.dispatch(world.plan(world.choice).build!).ok,true);
+  const state=world.game.snapshot(),list=advise(state,world.game.terrain);assertAllowed(state,list);
+  assert.equal(list[0]!.kind,'run-line');assert.equal(list.filter(item=>item.kind==='run-line').length,1);assert.deepEqual(list[0]!.action,{type:'buy-train',stationIds:state.stations.map(station=>station.id),wagonId:null});
+  assert.match(say(list[0]!),/^Sundvik–Granli hat Gleise, aber noch keinen Zug\. Ein Zug kostet 180\.000 NOK · \+[\d.]+ NOK im Monat$/);
+  assert.equal(runQuickService(quickServicePlan(state) as QuickServiceOffer,world.dispatch).ok,true);const running=world.game.snapshot();
+  assert.ok(!advise(running,world.game.terrain).some(item=>item.kind==='run-line'));assert.ok(!advise(running,world.game.terrain).some(item=>item.action.type==='extend-train'));
+});
+
+test('one place is offered once: Fjellhavn is not named from Granli and from Sundvik with two prices',()=>{
+  const world=plannedOpening('norway');assert.equal(world.dispatch(world.plan(world.choice).build!).ok,true);assert.equal(runQuickService(quickServicePlan(world.game.snapshot()) as QuickServiceOffer,world.dispatch).ok,true);
+  const state=structuredClone(world.game.snapshot()) as GameState;for(const town of ['town:2','town:3'] as const)state.operations.townEconomy[town]!.connectedDays=5;
+  const lines=advise(runDays(state,10),world.game.terrain,20).filter(item=>item.kind==='connect-towns');assert.deepEqual(lines.map(item=>item.id),['connect-towns:town:3:town:4']);
+});
+
+test('a works inside the reach of a station without track: the station is named, and only the missing line is priced',()=>{
+  const world=plannedOpening('norway'),state=world.game.snapshot(),forest=state.industries.find(industry=>industry.definitionId==='forest')!;
+  const granli=state.stations.find(station=>station.townId==='town:3')!;assert.equal(stationWithoutTrack(state,forest.position),granli.id);
+  assert.equal(world.dispatch(world.plan(world.choice).build!).ok,true);const built=world.game.snapshot();assert.equal(stationWithoutTrack(built,forest.position),null);assert.equal(industryCoverage(built).get(forest.id),granli.id);
 });

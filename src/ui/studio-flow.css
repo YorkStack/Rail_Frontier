@@ -76,12 +76,12 @@
 }
 
 /* --- money help: starter aid, overdraft, busy line --- */
-.money-help[hidden],#line-busy-note[hidden],.money-help button[hidden]{display:none!important}
+.money-help[hidden],#line-busy-note[hidden],#assign-reason[hidden],.money-help button[hidden]{display:none!important}
 .money-help{margin:10px 0 4px;padding:11px 13px;border:1px solid #e0c58d80;border-radius:4px;background:#1d342b}
 .money-help p{margin:0!important;color:#f1e7c8!important;font-size:calc(.875rem * var(--ui-scale))!important;line-height:1.45!important}
 .money-help-action{width:100%;min-height:44px;margin-top:9px;padding:0 12px;border:1px solid #e0c58d;border-radius:4px;color:#f0dfae;font-size:calc(.9375rem * var(--ui-scale));font-weight:700}
 .money-help-action:hover{background:#dce4ce1a;color:#fff0c4}
-#line-busy-note{grid-column:1/-1;margin:0!important;padding:10px 12px;border:1px solid #e0c58d80;border-radius:4px;color:#f1e7c8!important;font-size:calc(.875rem * var(--ui-scale))!important;line-height:1.45!important}
+#line-busy-note,#assign-reason{grid-column:1/-1;margin:0!important;padding:10px 12px;border:1px solid #e0c58d80;border-radius:4px;color:#f1e7c8!important;font-size:calc(.875rem * var(--ui-scale))!important;line-height:1.45!important}
 #cash.overdrawn{color:#ffc1a8!important}
 
 /* --- active tool: dark label on gold, also while the pointer rests on it --- */

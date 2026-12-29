@@ -7,6 +7,7 @@ import { accrueRunningCost } from './finance.js';
 import { advanceDwell } from './station-service.js';
 import { anticipatorySpeedLimit, consistPhysics, SERVICE_BRAKE_MPS2, tractionAcceleration } from './traction.js';
 import { serviceStop } from './transfer.js';
+import { coupleOrderedWagons } from '../application/extend-train.js';
 import { updateReservations } from './occupancy.js';
 
 function remainingDistance(train:Train,network:RailNetwork):number {
@@ -39,7 +40,7 @@ function stepTrain(state:GameState,train:Train,network:RailNetwork,authority:{di
   accrueRunningCost(state,train.id,distanceM,physics.runningCostPerKm);
   advanceMotion(train.motion,distanceM,network.geometry);train.speedMps=nextSpeed;
   for(const lot of train.cargo)lot.distanceM+=distanceM;
-  if(train.motion.arrived){train.speedMps=0;train.phase='dwelling';train.dwellTicks=0;const service=state.operations.trainServices[train.id],route=train.routeId===null?null:state.routes.find(candidate=>candidate.id===train.routeId);if(service&&route)serviceStop(state,train,route.stops[service.nextStopIndex]!);}
+  if(train.motion.arrived){train.speedMps=0;train.phase='dwelling';train.dwellTicks=0;const service=state.operations.trainServices[train.id],route=train.routeId===null?null:state.routes.find(candidate=>candidate.id===train.routeId);if(service&&route)serviceStop(state,train,route.stops[service.nextStopIndex]!);coupleOrderedWagons(state,train);}
 }
 
 /** Cache graph geometry exactly once per revision and step trains in stable ID order. */

@@ -1,4 +1,4 @@
-import {extendTrainStatus,type ExtendTrainStatus} from '../application/extend-train.js';
+import {extendTrainStatus,orderedWagons,type ExtendTrainStatus} from '../application/extend-train.js';
 import type {CommandResult,GameCommand} from '../application/ports.js';
 import {availableVehicles,vehicleDefinition} from '../content/vehicles.js';
 import type {CargoKind,GameState,Id,Train} from '../domain/model.js';
@@ -6,7 +6,7 @@ import {currentYear} from '../simulation/calendar.js';
 import {townCoverage} from '../simulation/coverage.js';
 import {townNeeds,type TownNeeds} from '../simulation/town-needs.js';
 
-export interface CouplerHost {state():Readonly<GameState>;dispatch(command:GameCommand):CommandResult}
+export interface CouplerHost {/** Changes identity whenever another company is shown. */session?():object;state():Readonly<GameState>;dispatch(command:GameCommand):CommandResult}
 export type CoupleOutcome={kind:'done';cost:number}|{kind:'pending'}|{kind:'blocked';reason:'platform'|'cash'|'other';status:ExtendTrainStatus}|{kind:'failed';reason:string};
 
 const freightKinds=(id:string):CargoKind[]=>Object.entries(vehicleDefinition(id)?.capacity??{}).filter(([kind,units])=>kind!=='passengers'&&kind!=='mail'&&(units??0)>0).map(([kind])=>kind as CargoKind);
@@ -28,27 +28,38 @@ export function wagonChoices(state:Readonly<GameState>,train:Pick<Train,'vehicle
 }
 
 /**
- * Couples wagons to trains. A train must stand at a station for that, so a request for a moving train
- * is kept and carried out at its next stop; a platform that is too short or missing money is said at once.
+ * Couples wagons to trains. A train must stand at a station for that; for a moving train the wagon is ordered,
+ * and the simulation couples it at the next stop. The order is part of the company and is saved with it.
  */
 export function createCoupler(host:CouplerHost) {
-  const pending=new Map<string,{trainId:Id<'train'>;vehicleId:string}>(),key=(trainId:string,vehicleId:string)=>`${trainId}|${vehicleId}`;
+  type Item={trainId:Id<'train'>;vehicleId:string};
+  /** Orders seen at the last look, with the number of such wagons the train had then. */
+  let seen:(Item&{had:number})[]=[],session=host.session?.();
+  const wagons=(trainId:string,vehicleId:string)=>host.state().trains.find(train=>train.id===trainId)?.vehicleIds.filter(id=>id===vehicleId).length??0;
+  const look=()=>{seen=host.state().trains.flatMap(train=>orderedWagons(host.state(),train.id).map(vehicleId=>({trainId:train.id,vehicleId,had:wagons(train.id,vehicleId)})));};
+  const waiting=(trainId:string,vehicleId:string)=>orderedWagons(host.state(),trainId as Id<'train'>).includes(vehicleId);
   function request(trainId:Id<'train'>,vehicleId:string):CoupleOutcome {
-    const status=extendTrainStatus(host.state(),trainId,[vehicleId]);
-    if(status.ok){pending.delete(key(trainId,vehicleId));const result=host.dispatch({type:'extendTrain',trainId,vehicleIds:[vehicleId]});return result.ok?{kind:'done',cost:status.cost}:{kind:'failed',reason:result.reason};}
-    if(status.blocked==='moving'){pending.set(key(trainId,vehicleId),{trainId,vehicleId});return {kind:'pending'};}
-    pending.delete(key(trainId,vehicleId));return {kind:'blocked',reason:status.blocked==='platform'?'platform':status.blocked==='cash'?'cash':'other',status};
+    if(waiting(trainId,vehicleId))return {kind:'pending'};
+    const status=extendTrainStatus(host.state(),trainId,[...orderedWagons(host.state(),trainId),vehicleId]);
+    if(status.blocked&&status.blocked!=='moving')return {kind:'blocked',reason:status.blocked==='platform'?'platform':status.blocked==='cash'?'cash':'other',status};
+    const cost=extendTrainStatus(host.state(),trainId,[vehicleId]).cost,result=host.dispatch(status.ok?{type:'extendTrain',trainId,vehicleIds:[vehicleId]}:{type:'orderWagon',trainId,vehicleId});
+    if(!result.ok)return {kind:'failed',reason:result.reason};
+    if(status.ok)return {kind:'done',cost};
+    look();return {kind:'pending'};
   }
-  /** Try the waiting requests again; returns what happened to each that is no longer waiting. */
-  function retry():{trainId:Id<'train'>;vehicleId:string;outcome:CoupleOutcome}[] {
-    const settled:{trainId:Id<'train'>;vehicleId:string;outcome:CoupleOutcome}[]=[];
-    for(const item of [...pending.values()]) {
-      if(!host.state().trains.some(train=>train.id===item.trainId)){pending.delete(key(item.trainId,item.vehicleId));continue;}
-      const outcome=request(item.trainId,item.vehicleId);if(outcome.kind!=='pending')settled.push({...item,outcome});
+  /** What became of the orders since the last look: coupled at a stop, or dropped because the train has no room or the money is gone. */
+  function retry():(Item&{outcome:CoupleOutcome})[] {
+    // Another company is shown: its orders are taken as they are, without a message.
+    if(session!==host.session?.()){session=host.session?.();look();return [];}
+    const settled:(Item&{outcome:CoupleOutcome})[]=[];
+    for(const {had,...item} of seen) {
+      if(waiting(item.trainId,item.vehicleId)||!host.state().trains.some(train=>train.id===item.trainId))continue;
+      const status=extendTrainStatus(host.state(),item.trainId,[item.vehicleId]);
+      settled.push({...item,outcome:wagons(item.trainId,item.vehicleId)>had?{kind:'done',cost:vehicleDefinition(item.vehicleId)!.purchaseCost}:{kind:'blocked',reason:status.blocked==='platform'?'platform':status.blocked==='cash'?'cash':'other',status}});
     }
-    return settled;
+    look();return settled;
   }
-  return {request,retry,waiting:(trainId:string,vehicleId:string)=>pending.has(key(trainId,vehicleId)),clear:()=>pending.clear()};
+  return {request,retry,waiting};
 }
 export type Coupler=ReturnType<typeof createCoupler>;
 

@@ -49,7 +49,7 @@ export function createStationGrowthUi(host:StationGrowthHost) {
     if(autoLeft<=0&&roads.revision===state.railway.revision)for(const candidate of roads.candidates){const key=`crossing:${candidate.townId}`,cut=roads.blocked[candidate.townId]??0;if(cut>0&&!silent(key))return {key,kind:'crossing',candidate,cost:LEVEL_CROSSING_PRICE,text:translate('net.crossing.card',{town:townName(candidate.townId),count:cut})};}
     const first=suggestions(state)[0];if(!first)return null;
     const text=first.kind==='goods-shed'?translate('net.station.card.shed',{town:placeName(first),units:first.value,limit:FREIGHT_PER_STOP['goods-shed'],base:FREIGHT_PER_STOP.base}):first.cause==='platform-wait'?translate('net.station.card.track',{town:placeName(first),hours:Math.round(first.value/50)}):translate('net.station.card.track.town',{town:placeName(first)});
-    return {key:first.key,kind:first.kind,stationId:first.stationId,cost:first.cost,text};
+    return {key:first.key,kind:first.kind,stationId:first.stationId,cost:first.cost,text:first.monthlyProfit?`${text} ${translate('net.station.card.gain',{amount:host.money(first.monthlyProfit)})}`:text};
   }
   const stationCentre=(stationId:Id<'station'>):Vec3|null=>{const state=host.state(),station=state.stations.find(item=>item.id===stationId);return state.railway.nodes.find(node=>node.id===station?.nodeId)?.position??null;};
   function reveal(item:Card):void {

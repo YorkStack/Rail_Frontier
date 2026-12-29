@@ -26,6 +26,8 @@ export type GameCommand =
   | { type:'electrifyRoute'; routeId:Id<'route'> }
   | { type:'assignRoute'; trainId:Id<'train'>; routeId:Id<'route'> }
   | { type:'extendTrain'; trainId:Id<'train'>; vehicleIds:string[] }
+  /** Orders a wagon for a moving train; the simulation couples and charges it at the next stop. */
+  | { type:'orderWagon'; trainId:Id<'train'>; vehicleId:string }
   | { type:'claimStarterAid' }
   /** Signs the bank's offer and makes the planned purchase in the same step; see application/bank.ts. */
   | { type:'acceptLoan'; plan:import('./bank-plan.js').PurchasePlan; amount:number; termMonths:number; expectedInstalment:number }

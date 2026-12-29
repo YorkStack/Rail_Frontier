@@ -16,6 +16,14 @@ export interface WaitingSlot {key:string;kind:'platform'|'loop';edges:Id<'edge'>
   stopNodeId?:Id<'node'>}
 export interface BlockMap {slotOf:ReadonlyMap<Id<'edge'>,WaitingSlot>;slots:readonly WaitingSlot[]}
 
+/** Whether a train that calls at this stop could go on to its next one. A bay track leads out on one side only. */
+function leadsOn(state:GameState,network:RailNetwork,train:Train,stopNodeId:Id<'node'>):boolean {
+  const route=state.routes.find(item=>item.id===train.routeId),service=state.operations.trainServices[train.id];if(!route||!service)return true;
+  const at=service.nextStopIndex,last=route.stops.length-1,step=route.mode==='loop'?1:at===last?-1:at===0?1:service.direction;
+  const next=state.stations.find(item=>item.id===route.stops[(at+step+route.stops.length)%route.stops.length]);
+  return !next||network.findPath(stopNodeId,next.nodeId)!==null;
+}
+
 const EPSILON=1e-6;
 /** A held train asks again this far before the end of its authority, on top of its braking distance. */
 const LOOKAHEAD_M=150;
@@ -114,7 +122,7 @@ export function updateReservations(state:GameState,network:RailNetwork=new RailN
       else {
         blocker=owner.get(taken)!;const slot=map.slotOf.get(taken);
         // The platform track the train was heading for is taken: another free one at the same station will do.
-        const goal=map.slotOf.get(path[last]!.edgeId),other=slot?.kind==='platform'&&goal===slot&&slot.stationId?map.slots.find(item=>item.stationId===slot.stationId&&item!==slot&&item.stopNodeId!==undefined&&item.edges.every(edgeId=>{const holder=owner.get(edgeId);return holder===undefined||holder===train.id;})):undefined;
+        const goal=map.slotOf.get(path[last]!.edgeId),other=slot?.kind==='platform'&&goal===slot&&slot.stationId?map.slots.find(item=>item.stationId===slot.stationId&&item!==slot&&item.stopNodeId!==undefined&&leadsOn(state,network,train,item.stopNodeId)&&item.edges.every(edgeId=>{const holder=owner.get(edgeId);return holder===undefined||holder===train.id;})):undefined;
         const from=Math.max(k,leg),detour=other?.stopNodeId?network.findPathVia(path[from]!,other.stopNodeId):null;
         if(detour){train.motion.path=[...path.slice(0,from),...detour];if(service?.passUntilLeg!=null)service.passUntilLeg=null;continue;}
         hold={reason:slot?.kind==='platform'?'platform':slot?.kind==='loop'?'loop':'line',stationId:here?.stationId??null,loopKey:here?.loopKey??null,otherTrainId:blocker};
