@@ -53,3 +53,9 @@ test('timber for a sawmill that stands still: the adviser names the forest, and 
   assert.equal(offer.kind,'ready');assert.equal(offer.wagonCount,2);assert.equal(offer.routeId,world.snapshot().routes[0]!.id,'the existing line is used');
   const result=runQuickService(offer,world.dispatch);assert.equal(result.ok,true,JSON.stringify(result));
 });
+
+test('the adviser\'s second train is a ready offer although the line is served; one wagon is advised once',()=>{
+  const world=builtOpening();world.startTrain();const state=world.snapshot(),pair=state.stations.map(station=>station.id);
+  assert.equal(quickServicePlan(state,pair).kind,'served');const offer=quickServicePlan(state,pair,null,pair) as QuickServiceOffer;assert.equal(offer.kind,'ready');assert.equal(offer.routeId,state.routes[0]!.id);assert.equal(offer.trainId,null);
+  const wagons=advise(runDays(structuredClone(state) as GameState,60),world.game.terrain,20).flatMap(item=>item.action.type==='extend-train'?[`${item.action.trainId}|${item.action.vehicleId}`]:[]);assert.equal(new Set(wagons).size,wagons.length);
+});

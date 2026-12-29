@@ -129,7 +129,7 @@ export function createStudioFlow(host:StudioFlowHost) {
     if(!open){officeWasOpen=false;wantedPair=[];freight=null;return;}
     if(network?.revision!==state.railway.revision||networkFor!==host.session()){network=new RailNetwork(state.railway);networkFor=host.session();}
     const freightOffer=freight&&freightServicePlan(state,freight.from,freight.to,freight.wagonId,network);if(freight&&!freightOffer)freight=null;
-    plan=freightOffer??quickServicePlan(state,state.learning?.status==='active'?state.learning.bound.stationIds:wantedPair,network);
+    plan=freightOffer??quickServicePlan(state,state.learning?.status==='active'?state.learning.bound.stationIds:wantedPair,network,wantedPair);
     const offer=offerOf(plan),visible=plan.kind!=='served'&&!host.practiceScope();show(quick,visible);quick.dataset.kind=plan.kind;
     put(customize.querySelector('summary')!,translate(visible?'flow.customize':'flow.customize.all'));
     if(!officeWasOpen){officeWasOpen=true;if(!customizeChosen)customize.open=!visible;put(quickStatus,'');quickStatus.classList.remove('invalid');if(visible){quickAction.focus({preventScroll:true});office.scrollTop=0;}else host.focusOffice();}
@@ -155,7 +155,7 @@ export function createStudioFlow(host:StudioFlowHost) {
     if(!result.ok){
       put(quickStatus,translate(`flow.quick.failed.${result.failed}`,{reason:friendlyReason(result.reason)}));quickStatus.classList.add('invalid');sync();quickStatus.focus();quickStatus.scrollIntoView({block:'nearest'});return false;
     }
-    freight=null;host.serviceStarted(result.trainId,result.routeId);quickStatus.classList.remove('invalid');put(quickStatus,translate('flow.quick.started',{from,to}));
+    freight=null;wantedPair=[];host.serviceStarted(result.trainId,result.routeId);quickStatus.classList.remove('invalid');put(quickStatus,translate('flow.quick.started',{from,to}));
     if(guided){host.closeOffice();host.followTrain(result.trainId);}else host.toast(translate(host.speed()===0?'flow.quick.started.paused':'flow.quick.started',{from,to}));
     sync();return true;
   }

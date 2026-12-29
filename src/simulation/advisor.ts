@@ -395,6 +395,9 @@ function connectSidings(context:Context):Opportunity[] {
  * figures, read as a contradiction: only the better one is told. */
 function placeOf(item:Opportunity,context:Context):string|null {
   const {action}=item;
+  // One wagon for one train, or one freight train between two stations, is one offer even when two towns would gain from it.
+  if(action.type==='extend-train')return `wagon:${action.trainId}:${action.vehicleId}`;
+  if(action.type==='buy-train'&&action.wagonId)return `freight:${action.stationIds.join(':')}`;
   if(action.type!=='plan-line')return null;
   if(action.stationAt)return `at:${Math.round(action.stationAt.x)}:${Math.round(action.stationAt.z)}`;
   if(item.kind!=='connect-towns')return null;

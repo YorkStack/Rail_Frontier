@@ -41,14 +41,15 @@ const passengerSeats=(train:Pick<Train,'vehicleIds'>)=>train.vehicleIds.reduce((
  * Recommends the next passenger shuttle for a beginner: a connected pair of stations without a running
  * service, and the best standard consist that fits both platforms and the cash at hand.
  * Read-only; `runQuickService` performs it through the normal commands.
+ * `another` names a pair that shall get one more train although one runs there already.
  * Callers that ask repeatedly may pass a network compiled for the current railway revision.
  */
-export function quickServicePlan(state:Readonly<GameState>,preferred:readonly Id<'station'>[]=[],network:Pick<RailNetwork,'findPath'>|null=null):QuickServicePlan {
+export function quickServicePlan(state:Readonly<GameState>,preferred:readonly Id<'station'>[]=[],network:Pick<RailNetwork,'findPath'>|null=null,another:readonly Id<'station'>[]=[]):QuickServicePlan {
   if(state.stations.length<2)return {kind:'need-stations',stations:state.stations.length};
   network??=new RailNetwork(state.railway);const pairs:{a:Station;b:Station;rank:number;through:number}[]=[],calls=new Set(state.stations.map(station=>station.nodeId)),edges=new Map(state.railway.edges.map(edge=>[edge.id,edge]));let connected=0;
   for(let i=0;i<state.stations.length;i++)for(let j=i+1;j<state.stations.length;j++) {
     const a=state.stations[i]!,b=state.stations[j]!;const path=network.findPath(a.nodeId,b.nodeId);if(!path)continue;connected++;
-    const served=state.routes.some(route=>route.stops.includes(a.id)&&route.stops.includes(b.id)&&state.trains.some(train=>train.routeId===route.id));if(served)continue;
+    const served=state.routes.some(route=>route.stops.includes(a.id)&&route.stops.includes(b.id)&&state.trains.some(train=>train.routeId===route.id));if(served&&!(another.includes(a.id)&&another.includes(b.id)))continue;
     const rank=preferred.includes(a.id)&&preferred.includes(b.id)?0:a.townId&&b.townId&&a.townId!==b.townId?1:2;
     // Neighbours come before pairs with another station between them.
     const through=path.slice(0,-1).filter(leg=>{const edge=edges.get(leg.edgeId);return edge&&calls.has(leg.reverse?edge.from:edge.to);}).length;pairs.push({a,b,rank,through});
