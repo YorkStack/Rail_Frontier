@@ -24,7 +24,8 @@ export function installStudioShell(app:HTMLElement):void {
   const deck=find('.control-deck');new ResizeObserver(()=>document.documentElement.style.setProperty('--control-deck-width',`${deck.getBoundingClientRect().width}px`)).observe(deck);
   localizeTree(app);
 }
-export function installMenu(menu:HTMLElement):void {installMenuHero(menu,localizeTree);}
+/** Returns the function that writes heading and buttons for the chosen region again. */
+export function installMenu(menu:HTMLElement):()=>void {return installMenuHero(menu,localizeTree);}
 
 const tunnelViewKey='rail-frontier:tunnel-view:v1';
 export interface TunnelViewTarget {setTunnelViewMode(mode:TunnelViewMode):void;tunnelStatus():{remainingM:number}|null}

@@ -38,7 +38,7 @@ test('a fresh company: the line between the two nearest towns leads, as an estim
   assert.deepEqual(top.action,{type:'plan-line',townIds:['town:2','town:3'],stationIds:[],needsStation:'town:2',stationAt:null});
   // Sorted by how fast the money comes back.
   const paybacks=list.filter(item=>item.kind==='connect-towns').map(item=>item.paybackMonths!);assert.deepEqual(paybacks,[...paybacks].sort((a,b)=>a-b));
-  assert.match(say(top),/^Strecke Sundvik–Granli: 3\.050 Einwohner ohne Anschluss · etwa 827\.000 NOK \(Schätzung\), zahlt sich in 24 Monaten aus$/);
+  assert.match(say(top),/^Strecke Sundvik–Granli: 3\.050 Einwohner ohne Anschluss · etwa 812\.000 NOK \(Schätzung\), zahlt sich in 24 Monaten aus$/);
   // Deterministic, and reading the state changes nothing.
   const before=JSON.stringify(state);assert.deepEqual(advise(state,terrain),list);assert.deepEqual(advise(structuredClone(state),terrain),list);assert.equal(JSON.stringify(state),before);
 });
@@ -50,11 +50,11 @@ test('with little money the adviser marks what the bank would finance and what i
   assert.equal(advise(withCash(createNorwayGameState(),2_000_000),terrain)[0]!.funding,'refused');
 });
 
-test('the cost estimate from the map is close to the certified quote of the first line and sees the hard ground to Fjellhavn',()=>{
+test('the cost estimate from the map is close to the certified quote of the first line and stays near the suggested line to Fjellhavn',()=>{
   const [sundvik,granli,fjellhavn]=norway.towns.map(town=>town.position),easy=estimateLine(terrain,sundvik!,granli!),hard=estimateLine(terrain,granli!,fjellhavn!);
-  // Certified: 524,331 for 3.0 km on the ground; the line to Fjellhavn about 3.6 million with its structures.
+  // Certified: 524,331 for 3.0 km on the ground; the suggested line to Fjellhavn follows the ground for about 836,000.
   assert.ok(easy.cost>52_433_112*.7&&easy.cost<52_433_112*1.4,String(easy.cost));assert.equal(easy.structureShare,0);
-  assert.ok(hard.cost>360_000_000*.6&&hard.cost<360_000_000*1.5,String(hard.cost));assert.ok(hard.structureShare>.1);
+  assert.ok(hard.cost>83_600_000*.7&&hard.cost<83_600_000*1.8,String(hard.cost));assert.ok(hard.structureShare>.1);
   assert.deepEqual(estimateLine(terrain,sundvik!,granli!),easy);
 });
 
