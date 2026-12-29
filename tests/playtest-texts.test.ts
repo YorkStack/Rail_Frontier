@@ -27,7 +27,7 @@ test('ledger entries and refusals a player can meet are translated',()=>german((
 
 test('a works that waits for everything does not list its goods twice; a mixed train names both kinds of cars',()=>german(()=>{
   const mill={id:'industry:1' as const,definitionId:'sawmill',position:{x:0,y:0,z:0},inventory:{}};
-  assert.equal(industryStatus(mill,0).short,'Wartet auf Lieferung');assert.equal(industryStatus({...mill,inventory:{timber:4}},0).short,'Wartet auf 6 t Holz');
+  assert.equal(industryStatus(mill,0).line,'Wartet auf 10 t Holz → 7 t Bretter');assert.equal(industryStatus({...mill,inventory:{timber:4}},0).line,'Wartet auf 6 t Holz · 10 t Holz → 7 t Bretter');
   assert.equal(carSummary([...Array<string>(5).fill('fjord-passenger-coach'),'fjord-freight-wagon']),'5 Reisewagen · 1 Güterwagen');assert.equal(carSummary(['fjord-freight-wagon']),'1 Güterwagen');
 }));
 

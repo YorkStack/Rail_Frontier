@@ -55,7 +55,7 @@ test(`first ride plays from the menu to the first fare through the real interfac
   await shot(page,`${tag}-5-office`);
   const cashBeforeTrain=await page.evaluate(()=>window.__railProbe.snapshot().company.cash);
   await page.locator('#quick-service-action').click();
-  await expect(step).toHaveText(stepText(7));await expect(page.locator('#operations-panel')).toBeHidden();
+  await expect(step).toHaveText(stepText(6));await expect(page.locator('#operations-panel')).toBeHidden();
   const started=await page.evaluate(()=>{const state=window.__railProbe.snapshot(),train=state.trains[0]!,route=state.routes[0]!;return {trains:state.trains.length,routes:state.routes.length,assigned:train.routeId===route.id,mode:route.mode,stops:route.stops,stations:state.stations.map(station=>station.id),cash:state.company.cash,speed:document.querySelector('[data-speed="0"]')!.getAttribute('aria-pressed')};});
   expect(started).toMatchObject({trains:1,routes:1,assigned:true,mode:'shuttle',speed:'true'});expect(started.stops).toEqual(started.stations);expect(started.cash).toBeLessThan(cashBeforeTrain);
 
