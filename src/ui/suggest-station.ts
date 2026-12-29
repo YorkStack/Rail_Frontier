@@ -1,4 +1,4 @@
-import type {Vec3} from '../domain/model.js';
+import type {GameState,Vec3} from '../domain/model.js';
 import {suggestedStationSite,type SuggestedStationSite} from '../rail/station-layout.js';
 import {terrainFollowingSketch} from '../rail/terrain-sketch.js';
 import {surveyStationForecourt} from '../world/station-forecourt.js';
@@ -51,4 +51,10 @@ export function suggestStation(terrain:Terrain,towns:readonly {position:Vec3}[],
     if(!best||score<best.score)best={site,score};
   }
   return best?.site??search(null,[]);
+}
+
+/** A place near a works, or beside the station a town already has: level ground that keeps clear of both. */
+export function suggestStationNear(terrain:Terrain,centre:Vec3,state:Pick<GameState,'stations'|'railway'|'industries'>,lengthM:number):SuggestedStationSite|null {
+  const taken=[...state.stations.flatMap(station=>{const node=state.railway.nodes.find(item=>item.id===station.nodeId);return node?[{...node.position,clearM:260}]:[];}),...state.industries.map(item=>({...item.position,clearM:190}))];
+  return suggestedStationSite(terrain,centre,lengthM,[],(place,yaw)=>taken.every(item=>far(item,place)>=item.clearM)&&surveyStationForecourt(terrain,'survey',place,yaw).valid);
 }

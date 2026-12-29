@@ -166,3 +166,5 @@ body.construction-practice :is(.field-notes,.chapter,.objective-card){display:no
 .route-away-chip i{display:inline-block;font-style:normal;color:var(--gold)}
 .route-away-chip:hover,.route-away-chip:focus-visible{background:var(--gold);color:oklch(27% .035 155)}
 .route-away-chip:hover i,.route-away-chip:focus-visible i{color:inherit}
+
+.route-need-stations{margin:0 0 10px;line-height:1.45}

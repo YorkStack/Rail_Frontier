@@ -1,4 +1,5 @@
-import {quoteAlignment} from '../application/construction.js';
+import {quoteAlignment,requireLineClear} from '../application/construction.js';
+import {compileGraph} from '../rail/graph.js';
 import type {CubicCurve,GameState,Id,Vec3} from '../domain/model.js';
 import {translate} from '../i18n/index.js';
 import type {AlignmentTangents} from '../rail/alignment-solver.js';
@@ -61,11 +62,17 @@ export function resolveBranchEnds(state:View,geometry:Geometry,points:readonly V
 const sameStart=(a:CubicCurve,b:CubicCurve)=>Math.hypot(a.p0.x-b.p0.x,a.p0.y-b.p0.y,a.p0.z-b.p0.z)<=.001;
 const reverseCurve=(curve:CubicCurve):CubicCurve=>({p0:curve.p3,p1:curve.p2,p2:curve.p1,p3:curve.p0});
 /** The planned route with its turnouts in front and behind, priced as the build command will. */
+/** Only options the build command would accept: a price for a line that is then refused helps nobody. */
+export function clearOptions(alternatives:readonly CorridorAlternative[],state:GameState):CorridorAlternative[] {
+  const geometry=compileGraph(state.railway);
+  return alternatives.filter(item=>{try{requireLineClear(state,geometry,item.curves,null,null);return true;}catch{return false;}});
+}
 export function withJunctions(alternative:CorridorAlternative,ends:BranchEnds,state:GameState,terrain:Terrain,trackClassId:string):CorridorAlternative {
   const prefix=ends.start&&!sameStart(alternative.curves[0]!,ends.start.curves[0]!)?ends.start.curves:[],tail=ends.end?[...ends.end.curves].reverse().map(reverseCurve):[];
   const suffix=tail.length&&!sameStart(alternative.curves.at(-1)!,tail.at(-1)!)?tail:[],curves=[...prefix,...alternative.curves,...suffix];
   const quoted=quoteAlignment(state,terrain,curves,{position:curves[0]!.p0},{position:curves.at(-1)!.p3},trackClassId);
   if(quoted.quotes.some(quote=>!quote.valid))throw new Error(quoted.quotes.flatMap(quote=>quote.reasons).join(' · '));
+  requireLineClear(state,compileGraph(state.railway),curves,quoted.start,quoted.end);
   const geometries=curves.map(curve=>compileCurve(curve));
   return {...alternative,curves,geometries,quotes:quoted.quotes,lengthM:geometries.reduce((sum,geometry)=>sum+geometry.lengthM,0),cost:quoted.cost,turnouts:quoted.turnouts,turnoutCost:quoted.turnoutCost};
 }

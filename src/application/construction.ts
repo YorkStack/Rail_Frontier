@@ -168,6 +168,11 @@ export function requireClearOfTrack(state:GameState,geometry:Geometry,curves:rea
     }
   }
 }
+/** The same rule for a whole line with its joints; the planner asks it before a price is shown, the build command again. */
+export function requireLineClear(state:GameState,geometry:Geometry,curves:readonly CubicCurve[],start:BranchPlan|null,end:BranchPlan|null):void {
+  const joinRadius=(branch:BranchPlan|null)=>branch?branch.clearM+25:25;
+  requireClearOfTrack(state,geometry,curves,[{point:curves[0]!.p0,radiusM:joinRadius(start)},{point:curves.at(-1)!.p3,radiusM:joinRadius(end)}]);
+}
 function parameterAtDistance(track:TrackGeometry,distanceM:number):number {
   let lo=0,hi=track.samples.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(track.samples[m]!.distanceM<distanceM)lo=m;else hi=m;}
   const a=track.samples[lo]!,b=track.samples[hi]!;return b.distanceM===a.distanceM?a.t:a.t+(b.t-a.t)*Math.max(0,Math.min(1,(distanceM-a.distanceM)/(b.distanceM-a.distanceM)));
@@ -240,8 +245,7 @@ export function buildAlignment(state:GameState,terrain:Terrain,command:{curves:r
   if(fromPlan.kind==='node'&&!start)requireTerminalTangent(state,fromPlan.nodeId,curves[0]!,true);
   if(toPlan.kind==='node'&&!end)requireTerminalTangent(state,toPlan.nodeId,curves.at(-1)!,false);
   if(fromPlan.kind==='split'&&toPlan.kind==='split'&&fromPlan.edgeId===toPlan.edgeId)throw new Error('A line cannot leave and rejoin the same piece of track. Build a passing loop instead.');
-  const geometry=compileGraph(state.railway),joinRadius=(branch:BranchPlan|null)=>branch?branch.clearM+25:25;
-  requireClearOfTrack(state,geometry,curves,[{point:curves[0]!.p0,radiusM:joinRadius(start)},{point:curves.at(-1)!.p3,radiusM:joinRadius(end)}]);
+  const geometry=compileGraph(state.railway);requireLineClear(state,geometry,curves,start,end);
   const allocations=curves.length*2+10+(fromPlan.kind==='split'?2:0)+(toPlan.kind==='split'?2:0);
   if(state.nextEntityId+allocations>Number.MAX_SAFE_INTEGER)throw new Error('Invalid ID counter');
   const createdIds:string[]=[],from=commitAnchor(state,fromPlan,createdIds),to=commitAnchor(state,toPlan,createdIds),nodes:[Id<'node'>,...Id<'node'>[]]=[from];

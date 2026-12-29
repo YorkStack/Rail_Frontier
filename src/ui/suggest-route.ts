@@ -43,6 +43,12 @@ export function suggestRoute(state:Readonly<GameState>,preferred:readonly Id<'st
   return ordered?{from:best.to,to:best.from,distanceM:best.distanceM}:{from:best.from,to:best.to,distanceM:best.distanceM};
 }
 
+/** Points along every built track, close enough together to be a wall for a new sketch. */
+export function trackPoints(state:Readonly<GameState>):{x:number;z:number}[] {
+  const at=(a:number,b:number,c:number,d:number,t:number)=>{const u=1-t;return u*u*u*a+3*u*u*t*b+3*u*t*t*c+t*t*t*d;};
+  return state.railway.edges.flatMap(({curve:{p0,p1,p2,p3}})=>{const n=Math.max(2,Math.ceil((Math.hypot(p1.x-p0.x,p1.z-p0.z)+Math.hypot(p2.x-p1.x,p2.z-p1.z)+Math.hypot(p3.x-p2.x,p3.z-p2.z))/18));return Array.from({length:n+1},(_,i)=>({x:at(p0.x,p1.x,p2.x,p3.x,i/n),z:at(p0.z,p1.z,p2.z,p3.z,i/n)}));});
+}
+
 export interface SuggestedSketch {
   /** Wish path from one free rail end to the other; two points when the straight line is the suggestion. */
   points:Vec3[];
@@ -64,10 +70,12 @@ export const TERRAIN_SKETCH_ADVANTAGE=.9;
  */
 export function suggestSketch(state:Readonly<GameState>,terrain:Terrain,suggestion:RouteSuggestion,limits:Pick<RailConstraints,'maxGrade'|'minRadiusM'>):SuggestedSketch {
   const straight:SuggestedSketch={points:[{...suggestion.from.point},{...suggestion.to.point}],followsTerrain:false};
-  if(!straightLineNeedsStructure(suggestion.from.point,suggestion.to.point,terrain))return straight;
+  const track=trackPoints(state),{from,to}={from:suggestion.from.point,to:suggestion.to.point},length=Math.hypot(to.x-from.x,to.z-from.z)||1;
+  const meetsTrack=track.some(p=>{const t=((p.x-from.x)*(to.x-from.x)+(p.z-from.z)*(to.z-from.z))/length;return t>110&&t<length-110&&Math.abs((p.x-from.x)*(to.z-from.z)-(p.z-from.z)*(to.x-from.x))/length<20;});
+  if(!meetsTrack&&!straightLineNeedsStructure(from,to,terrain))return straight;
   const stations=[suggestion.from,suggestion.to].map(end=>state.stations.find(station=>station.id===end.stationId)),centres=stations.map(station=>station?stationCentre(state,station):null);
   if(!stations[0]||!stations[1]||!centres[0]||!centres[1])return straight;
-  const survey=terrainFollowingSketch({from:centres[0],to:centres[1],terrain,...limits});if(!survey)return straight;
+  const survey=terrainFollowingSketch({from:centres[0],to:centres[1],terrain,track,...limits});if(!survey)return straight;
   // Which way does the valley route leave each station? Look a few hundred metres along the walk.
   const along=(points:readonly Vec3[],origin:Vec3)=>points.find(point=>Math.hypot(point.x-origin.x,point.z-origin.z)>=400)??points.at(-1)!;
   const free=new Set(railConnectionNodes(state).map(node=>node.id)),ends=stations.map((station,index)=>{
@@ -78,7 +86,7 @@ export function suggestSketch(state:Readonly<GameState>,terrain:Terrain,suggesti
     return point&&port?{point,outward:port.outward}:{point:fallback,outward:null};
   });
   const [start,end]=ends as [typeof ends[number],typeof ends[number]];
-  const sketch=terrainFollowingSketch({from:start.point,to:end.point,...(start.outward?{startDirection:start.outward}:{}),...(end.outward?{endDirection:{x:-end.outward.x,z:-end.outward.z}}:{}),terrain,...limits});
-  if(!sketch||sketch.weightedM>=straightLineWeightedM(suggestion.from.point,suggestion.to.point,terrain)*TERRAIN_SKETCH_ADVANTAGE)return straight;
+  const sketch=terrainFollowingSketch({from:start.point,to:end.point,...(start.outward?{startDirection:start.outward}:{}),...(end.outward?{endDirection:{x:-end.outward.x,z:-end.outward.z}}:{}),terrain,track,...limits});
+  if(!sketch||!meetsTrack&&sketch.weightedM>=straightLineWeightedM(suggestion.from.point,suggestion.to.point,terrain)*TERRAIN_SKETCH_ADVANTAGE)return straight;
   return {points:sketch.points,followsTerrain:true,fallback:sketch.drivable};
 }
