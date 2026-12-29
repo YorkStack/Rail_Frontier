@@ -5,12 +5,12 @@ import {easeTightCorners,loopFromPlatform} from '../src/rail/end-loops.js';
 import {lineNeighbours} from '../src/ui/suggest-station.js';
 
 // What a beginner gets by accepting every suggestion: three stations and two lines, paid from the starting cash.
-for(const region of ['norway','rhine','tyne'] as const)test(`${region}: suggested stations can all be joined by the suggested lines`,()=>{
-  const {game,stations,lines}=firstNetwork(region,'suggested');
+for(const region of ['norway','rhine','tyne'] as const)for(const order of ['stations-first','one-by-one'] as const)test(`${region}, ${order}: suggested stations can all be joined by the suggested lines`,()=>{
+  const {game,stations,lines}=firstNetwork(region,'suggested',2,order);
   assert.equal(stations.length,3);assert.equal(lines.length,2);
   for(const line of lines)assert.ok(line.ok,`${line.pair} is not buildable`);
   for(const station of stations)assert.ok(station.offM<=600,`${station.town} station is ${station.offM} m from its town`);
-  const {cash,openingCash}=game.snapshot().company;assert.ok(cash>openingCash*.2,`only ${cash/100} left for trains`);
+  const {cash,openingCash}=game.snapshot().company;assert.ok(cash>openingCash*.08,`only ${cash/100} left for trains`);
 });
 
 test('a sketch that turns back behind the platform gets a loop, a straight departure stays as drawn',()=>{

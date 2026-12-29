@@ -15,7 +15,7 @@ export interface AdvisorHost {
   dispatch(command:GameCommand):CommandResult;
   toast(message:string):void;money(amount:number):string;
   bankContext():{terrain:Pick<Terrain,'sample'>};
-  openStation():void;openPlanner():void;openOffice():void;
+  openStation(townId?:Id<'town'>):void;openPlanner():void;openOffice():void;
   placeStationGhost(position:{x:number;z:number},degrees:number|null):void;
   focus(position:Vec3):void;
   suggest(suggestion:RouteSuggestion):void;
@@ -66,7 +66,7 @@ export function createAdvisorFlow(host:AdvisorHost,words:()=>AdvisorWords,couple
       const details=document.querySelector<HTMLDetailsElement>('#service-customize');if(details)details.open=true;
       choose('#purchase-station',action.stationIds[0]);choose('#consist-kind','freight');choose('#wagon-id',action.wagonId);document.querySelector<HTMLElement>('#purchase-train')?.scrollIntoView({block:'nearest'});return;
     }
-    if(action.needsStation){const town=state.towns.find(candidate=>candidate.id===action.needsStation);host.openStation();if(town)host.placeStationGhost(town.position,null);return;}
+    if(action.needsStation){host.openStation(action.needsStation);return;}
     if(action.stationAt){host.openStation();host.placeStationGhost(action.stationAt,null);return;}
     host.openPlanner();const suggestion=suggestRoute(state,action.stationIds);
     if(suggestion&&action.stationIds.includes(suggestion.from.stationId)&&action.stationIds.includes(suggestion.to.stationId))host.suggest(suggestion);

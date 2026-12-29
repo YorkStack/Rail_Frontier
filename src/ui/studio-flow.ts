@@ -31,7 +31,7 @@ export interface StudioFlowHost extends Pick<BankFlowHost,'bankContext'|'trackPl
   trackDraftReady():boolean;trackDraftComplete():boolean;
   stationGhost():{x:number;z:number}|null;stationClassId():string;
   placeStationGhost(position:{x:number;z:number},degrees:number|null):void;
-  openStation():void;openPlanner():void;openOffice():void;closeOffice():void;
+  openStation(townId?:Id<'town'>):void;openPlanner():void;openOffice():void;closeOffice():void;
   /** Moves keyboard focus to the current step of the detailed service forms. */
   focusOffice():void;
   focus(position:Vec3):void;followTrain(trainId:Id<'train'>):void;

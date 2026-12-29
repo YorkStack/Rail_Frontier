@@ -11,6 +11,8 @@ export interface TerrainSketchRequest {
   terrain:Terrain;
   /** Steepest grade and tightest radius of the track class the sketch is meant for. */
   maxGrade:number;minRadiusM:number;
+  /** Points along existing track, at most about 20 m apart. */
+  track?:readonly {x:number;z:number}[];
 }
 export interface TerrainSketch {
   points:Vec3[];lengthM:number;
@@ -27,6 +29,8 @@ const COARSE_CELLS=36_000,FINE_CELL_M=25,FINE_GRID_CELLS=400_000,MAX_GRID_CELLS=
 const SKETCH_POINT_SPACING_M=300;
 /** Per-metre cost of a bridge and a tunnel against plain ground track, as in the quote (120,000 and 180,000 against 12,000). */
 const BRIDGE_WEIGHT=10,TUNNEL_WEIGHT=15;
+/** Existing track: marked in cells of this size, free within this distance of a rail end, and this dear per metre. */
+const TRACK_CELL_M=25,TRACK_FREE_M=110,TRACK_WEIGHT=80;
 
 /** True when a straight rail on one even grade between the two points would leave the ground:
  * over water, deeper than a cutting or higher than an embankment. A trigger, not a certificate. */
@@ -66,7 +70,11 @@ export function terrainFollowingSketch(request:TerrainSketchRequest):TerrainSket
   let a={x:from.x,z:from.z},b={x:to.x,z:to.z};
   if(startDir){const p={x:from.x+startDir.x*stub,z:from.z+startDir.z*stub};if(inside(p))a=p;}
   if(endDir){const p={x:to.x-endDir.x*stub,z:to.z-endDir.z*stub};if(inside(p))b=p;}
-  const weightAt=evenGradeWeight(from,to,terrain);
+  const ground=evenGradeWeight(from,to,terrain);
+  // Existing track is a wall for the walk, except right at the two ends: a new line may not cross it at the same height.
+  const blocked=new Set<string>(),cellOf=(v:number)=>Math.floor(v/TRACK_CELL_M);
+  for(const p of request.track??[])if(Math.min(horizontalDistance({...p,y:0},from),horizontalDistance({...p,y:0},to))>TRACK_FREE_M)for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)blocked.add(`${cellOf(p.x)+dx}:${cellOf(p.z)+dz}`);
+  const weightAt=(x:number,z:number)=>ground(x,z)+(blocked.size&&blocked.has(`${cellOf(x)}:${cellOf(z)}`)?TRACK_WEIGHT:0);
   const margin=Math.max(1500,direct*.45),box={minX:Math.max(0,Math.min(a.x,b.x)-margin),minZ:Math.max(0,Math.min(a.z,b.z)-margin),maxX:Math.min(terrain.widthM,Math.max(a.x,b.x)+margin),maxZ:Math.min(terrain.depthM,Math.max(a.z,b.z)+margin)};
   const coarseCell=Math.max(FINE_CELL_M,Math.sqrt((box.maxX-box.minX)*(box.maxZ-box.minZ)/COARSE_CELLS)),sub=coarseCell>FINE_CELL_M*1.5?3:1;
   const coarse=walkGrid(box,coarseCell,a,b,(x,z)=>{let best=Infinity;for(let j=0;j<sub;j++)for(let i=0;i<sub;i++)best=Math.min(best,weightAt(x+((i+.5)/sub-.5)*coarseCell,z+((j+.5)/sub-.5)*coarseCell));return best;},null);

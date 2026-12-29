@@ -65,8 +65,9 @@ export interface Opportunity {
 
 /** What an estimated line costs per metre on easy ground, in minor units, before the track class multiplier. */
 export const ESTIMATE_GROUND_PER_M=17_500;
-/** Extra cost per metre where the straight line would need a bridge or tunnel. */
-export const ESTIMATE_STRUCTURE_PER_M=160_000;
+/** Extra cost per metre when the whole straight line would need a bridge or tunnel. A few such places are driven
+ * round, so the surcharge grows with the square of their share. Fitted to the suggested lines of all three regions. */
+export const ESTIMATE_STRUCTURE_PER_M=100_000;
 /** A real line is longer than the straight line between its ends. */
 export const ESTIMATE_DETOUR=1.08;
 const SAMPLE_M=100;
@@ -86,7 +87,7 @@ export function estimateLine(terrain:Pick<Terrain,'sample'>,from:{x:number;z:num
     climb+=rise;if(wet||rise/stepM>definition.constraints.maxGrade*2)structures++;previous=sample;
   }
   const roughness=distance>0?climb/distance:0,structureShare=structures/steps,lengthM=distance*ESTIMATE_DETOUR;
-  const perM=ESTIMATE_GROUND_PER_M*(1+10*Math.max(0,roughness-.01))+ESTIMATE_STRUCTURE_PER_M*structureShare;
+  const perM=ESTIMATE_GROUND_PER_M*(1+4*Math.max(0,roughness-.01))+ESTIMATE_STRUCTURE_PER_M*structureShare**2;
   return {lengthM,cost:Math.round(lengthM*perM*definition.costMultiplier/100_000)*100_000,structureShare,roughness};
 }
 

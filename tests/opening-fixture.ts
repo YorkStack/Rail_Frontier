@@ -8,7 +8,8 @@ import {createInitialState,norway} from '../src/content/norway.js';
 import {campaignContentRegistry} from '../src/content/registry.js';
 import {stationDefinition} from '../src/content/stations.js';
 import {trackClasses} from '../src/content/track-classes.js';
-import type {Vec3} from '../src/domain/model.js';
+import type {GameState,Vec3} from '../src/domain/model.js';
+import {clearOptions} from '../src/ui/branch-planning.js';
 import {evaluateCorridorAlternatives,type CorridorAlternative} from '../src/rail/corridor-alternatives.js';
 import {deriveEarthworkSections} from '../src/rail/earthworks.js';
 import {suggestedStationOrientation,surveyStationSite} from '../src/rail/station-layout.js';
@@ -40,7 +41,7 @@ export function planLikeInterface(world:ReturnType<typeof openingWorld>,anchors:
   for(const wide of [false,true]){
     const window=hydrateTerrainWindow(captureTerrainWindow(terrain,anchors,wide?1400:850));
     const candidates=generateWishCandidates({anchors,tangents,terrain:window,trackClass,candidateBudget:wide?15:9,maxOffsetM:wide?300:60,searchExpansionBudget:wide?12_000:6_000});
-    const alternatives=evaluateCorridorAlternatives(candidates,terrain,trackClass,true);
+    const alternatives=clearOptions(evaluateCorridorAlternatives(candidates,terrain,trackClass,true),world.game.snapshot() as GameState);
     if(alternatives.length){const cheapest=alternatives.reduce((best,item)=>item.cost<best.cost?item:best),chosen=cheapest.cost<alternatives[0]!.cost*.9?cheapest:alternatives[0]!;return {wide,candidates:candidates.length,alternatives,chosen};}
   }
   return {wide:true,candidates:0,alternatives:[] as CorridorAlternative[],chosen:null};
