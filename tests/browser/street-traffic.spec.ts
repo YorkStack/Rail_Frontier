@@ -108,7 +108,9 @@ test('graphics tiers: parked vehicles only at low, half the traffic at medium; a
   const low=await diagnostics(page);expect(low.density).toBe(0);expect(low.vehicles).toBe(0);expect(low.active).toBe(0);expect(low.moving).toBe(0);expect(low.tramLines).toBe(0);expect(low.parked).toBeGreaterThanOrEqual(1);expect(low.parked).toBeLessThanOrEqual(5);expect(low.calls).toBeLessThanOrEqual(6);
   expect((await page.evaluate(()=>(window.__railProbe as unknown as Probe).traffic.setYear(1960))).tramLines).toBe(0);await page.evaluate(()=>(window.__railProbe as unknown as Probe).traffic.setYear(null));
   await page.evaluate(()=>{window.__railProbe.setGraphics('high');});await page.waitForFunction(()=>(window.__railProbe as unknown as Probe).traffic.diagnostics().vehicles>0,null,{timeout:20_000});const high=await diagnostics(page);
-  await page.evaluate(()=>{window.__railProbe.setGraphics('medium');});await page.waitForFunction(()=>(window.__railProbe as unknown as Probe).traffic.diagnostics().density===.5,null,{timeout:20_000});const medium=await diagnostics(page);
+  await page.evaluate(()=>{window.__railProbe.setGraphics('medium');});await page.waitForFunction(()=>(window.__railProbe as unknown as Probe).traffic.diagnostics().density===.5,null,{timeout:20_000});
+  // The plan is rebuilt a moment after the tier changes: wait for the smaller fleet instead of reading at once.
+  await expect.poll(async()=>(await diagnostics(page)).vehicles,{timeout:15_000}).toBeLessThan(high.vehicles);const medium=await diagnostics(page);
   expect(high.density).toBe(1);expect(medium.vehicles).toBeLessThan(high.vehicles);expect(medium.vehicles).toBeGreaterThanOrEqual(2);
   // Session switch: the old renderer's traffic is disposed with it, the new one starts afresh.
   await page.evaluate(()=>{window.__railProbe.setGraphics('high');});await page.waitForTimeout(1_500);
