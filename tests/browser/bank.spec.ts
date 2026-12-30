@@ -124,6 +124,10 @@ test('a train the cash does not cover is bought with a loan from the train card'
   await page.locator('#operations').click();await expect(page.locator('#quick-service-action')).toBeDisabled();const ask=page.locator('#ask-bank-train');await expect(ask).toHaveText('Mit Kredit kaufen');
   await ask.click();const card=page.locator('#bank-card');await expect(card).toBeVisible();await expect(card.locator('#bank-card-title')).toHaveText('Kredit für einen Zug Sundvik ↔ Granli');
   await expect(card.locator('#bank-verdict')).toContainText('Die Bank ist dabei');await expect(card.locator('#bank-accept')).toHaveText('Annehmen und Zug starten');await shoot(page,'bank-train-loan');
+  // The level crossing of the new line is built by itself a moment later and changes the railway under the open card:
+  // the card stays, and the page keeps drawing frames while it is open.
+  const frames=await page.evaluate(()=>new Promise<number>(resolve=>{let count=0;const started=performance.now(),tick=()=>{count++;if(performance.now()-started<2000)requestAnimationFrame(tick);else resolve(count);};requestAnimationFrame(tick);}));
+  expect(frames,'frames in two seconds with the loan card open').toBeGreaterThan(30);await expect(card).toBeVisible();await expect(card.locator('#bank-accept')).toBeVisible();
   await card.locator('#bank-accept').click();await expect(card).toBeHidden();await expect(page.locator('#toast')).toContainText('Kredit unterschrieben');
   const state=await page.evaluate(()=>window.__railProbe.snapshot());
   expect(state.trains).toHaveLength(1);expect(state.trains[0]!.routeId).toBe(state.routes[0]!.id);expect(state.company.bank.loans).toHaveLength(1);expect(state.company.bank.loans[0]!.kind).toBe('project');

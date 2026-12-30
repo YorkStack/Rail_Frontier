@@ -150,7 +150,10 @@ export function createBankFlow(host:BankFlowHost) {
     if(!card.open||!application)return;
     // The plan must still be the one in the open tool; otherwise the answer would be about something else.
     const current=application.kind==='track'?trackApplication():trainApplication();
-    if(!current||current.key!==application.key||!open()){closeCard();return;}
+    if(!current||!open()){closeCard();return;}
+    // The same train between the same stations is still the same question when the railway changed underneath it:
+    // a level crossing is built by itself a moment after a line. The card stays and takes the new figures.
+    if(current.key!==application.key){if(application.kind!=='train'||JSON.stringify(current.plan)!==JSON.stringify(application.plan)){closeCard();return;}application={...current,request:application.request};}
     const state=host.state(),terms=bankTerms(state.campaignId),decision=decide(application),figures=application.figures,rating=creditRating(state);shown=decision;
     card.dataset.kind=decision.kind;
     put(card.querySelector('.bank-eyebrow')!,t('bank.card.eyebrow',{grade:t(`bank.grade.${rating.grade}`)}));
