@@ -254,9 +254,10 @@ function runFreight(context:Context):Opportunity[] {
       // A train that already carries this cargo from here is strengthened with wagons, not doubled on the same track.
       if(state.trains.some(train=>trainCarries(train,kind)&&state.routes.find(route=>route.id===train.routeId)?.stops.includes(from.id)))continue;
       const best=state.stations.filter(to=>to.id!==from.id&&network.findPath(from.nodeId,to.nodeId)).flatMap(to=>{
-        // Where a train already calls at both, its wagons carry the freight (`freightWagons`): a second train on the
-        // same single track would cost the first one more than the freight earns.
-        if(state.trains.some(train=>{const route=state.routes.find(item=>item.id===train.routeId);return route!==undefined&&route.stops.includes(from.id)&&route.stops.includes(to.id);}))return [];
+        // Where a train already calls at both ends of a long line, its wagons carry the freight (`freightWagons`): a
+        // second train on the same single track would cost the first one more than the freight earns.
+        const path=network.findPath(from.nodeId,to.nodeId)!,lengthM=path.reduce((sum,leg)=>sum+network.geometry.get(leg.edgeId)!.lengthM,0);
+        if(lengthM>SECOND_TRAIN_LINE_M&&state.trains.some(train=>{const route=state.routes.find(item=>item.id===train.routeId);return route!==undefined&&route.stops.includes(from.id)&&route.stops.includes(to.id);}))return [];
         // As many wagons as pay: the train is as long as what the works sells per round trip, a stop loads and the platforms hold.
         const platform=shortestPlatformM([from,to]),sized=Array.from({length:MAX_FREIGHT_WAGONS},(_,index)=>index+1).filter(wagons=>engine.lengthM+wagons*wagon.lengthM<=platform).flatMap(wagons=>{
           const consist:Consist={locomotiveId:engine.id,vehicleIds:Array<string>(wagons).fill(wagon.id)},forecast=freightTrain(context,[from.id,to.id],consist),flow=forecast?.flows.find(item=>item.kind===kind&&item.sourceId===industry.id&&item.unitsPerDay>0);
@@ -275,6 +276,10 @@ function runFreight(context:Context):Opportunity[] {
   return result;
 }
 
+/** On a single line longer than this a second train waits so long for the first that both lose more trips than the
+ * freight earns: measured on the 12 to 14 km lines of Rhine and Tyne, where a freight train cut the passenger
+ * trains' result by more than half. On Norway's first lines of 3 to 5 km the freight train of its own pays. */
+export const SECOND_TRAIN_LINE_M=8_000;
 /** A freight train is offered with at most this many wagons. */
 export const MAX_FREIGHT_WAGONS=10;
 /** Freight wagons on a train that already runs: it calls at a works and at the buyer anyway, so a wagon costs its
@@ -497,6 +502,9 @@ export function advise(state:Readonly<GameState>,terrain:Pick<Terrain,'sample'>,
   // A town's own tip for a freight wagon on a train says more than the general one for the same train.
   const townWagons=new Set(all.flatMap(item=>item.kind==='supply-town'&&item.action.type==='extend-train'?[item.action.trainId]:[]));
   for(let index=all.length-1;index>=0;index--){const item=all[index]!;if(item.id.startsWith('freight-wagon:')&&item.action.type==='extend-train'&&townWagons.has(item.action.trainId))all.splice(index,1);}
+  // Nor is a wagon offered for a pair of stations the adviser offers a freight train of its own for.
+  const freightTrains=all.flatMap(item=>item.action.type==='buy-train'&&item.action.wagonId?[item.action.stationIds]:[]);
+  for(let index=all.length-1;index>=0;index--){const item=all[index]!;if(!item.id.startsWith('freight-wagon:')||item.action.type!=='extend-train')continue;const trainId=item.action.trainId,stops=state.routes.find(route=>route.id===state.trains.find(train=>train.id===trainId)?.routeId)?.stops??[];if(freightTrains.some(pair=>pair.every(id=>stops.includes(id))))all.splice(index,1);}
   const places=new Set<string>();
   return all.sort((a,b)=>Number(b.warning)-Number(a.warning)||b.score-a.score||a.id.localeCompare(b.id)).filter(item=>{const place=placeOf(item,context);if(place===null)return true;if(places.has(place))return false;places.add(place);return true;}).slice(0,limit);
 }

@@ -1,7 +1,8 @@
 /** Headless freight probe for one region: builds the beginner's suggested network (tests/first-network-fixture.ts),
  * prints where the works stand, which stations reach them and which sidings can be built, then runs each named
  * freight scenario with the real simulation for some game years and prints income, cost, tonnage and why trains idle.
- * Usage: tsx tools/freight-probe.ts <rhine|tyne|norway> [years=2] [scenario,scenario,...|layout]
+ * Usage: tsx tools/freight-probe.ts <rhine|tyne|norway> [years=2] [layout|follow|none@p|flow:...|mix:...,...]
+ * `follow` is the beginner who takes every freight wagon the adviser offers; `@p` adds the passenger trains first.
  * One region per process; a scenario starts from a fresh copy of the network. */
 import {RailFrontierGame} from '../src/application/game.js';
 import type {GameCommand} from '../src/application/ports.js';
