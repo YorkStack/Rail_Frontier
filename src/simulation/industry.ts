@@ -26,7 +26,10 @@ export function advanceIndustries(state:GameState):void {
     const recipe=industryDefinition(industry.definitionId);if(!recipe)throw new Error(`Unknown industry: ${industry.definitionId}`);
     const current=state.operations.industryCycleTicks[industry.id]??0,progress=Math.min(recipe.cycleTicks,current+1);
     if(progress<recipe.cycleTicks){state.operations.industryCycleTicks[industry.id]=progress;continue;}
-    if(industryBlocker(industry,withFreightBuffer(state,industry,recipe))){state.operations.industryCycleTicks[industry.id]=recipe.cycleTicks;continue;}
+    // Missing inputs do not depend on the store; only a full store asks which station serves the works, and that
+    // question is dear: a works that waits asks it every tick.
+    const plain=industryBlocker(industry,recipe);
+    if(plain==='inputs'||plain==='storage'&&industryBlocker(industry,withFreightBuffer(state,industry,recipe))){state.operations.industryCycleTicks[industry.id]=recipe.cycleTicks;continue;}
     for(const kind of kinds) {
       const next=(industry.inventory[kind]??0)-(recipe.inputs[kind]??0)+(recipe.outputs[kind]??0);
       if(next>0)industry.inventory[kind]=next;else delete industry.inventory[kind];
