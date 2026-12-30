@@ -202,8 +202,10 @@ test('schema 17: a save of schema 16 loads unchanged, a siding survives the roun
 });
 
 test('Tyne: colliery and brickworks on the opening line; steelworks and export harbour on the steel line',()=>{
-  const tyne=opening('tyne'),first=tyne.snapshot(),colliery=proposalFor(tyne,'coal-mine'),brickworks=proposalFor(tyne,'brickworks');
-  for(const proposal of [colliery,brickworks]){assert.equal(proposal.turnouts,1);assert.ok(proposal.cost>5_000_000&&proposal.cost<25_000_000,String(proposal.cost));assert.equal(proposal.reaches.length,1);}
+  const tyne=opening('tyne'),first=tyne.snapshot(),brickworks=proposalFor(tyne,'brickworks');
+  // The colliery stands at North Shields now, beside the ore and above the line: too high for a short branch. Its coal loads at the halt.
+  assert.deepEqual(sidingProposal(first,tyne.game.terrain,industryOf(first,'coal-mine').id),{ok:false,reason:'steep'});
+  for(const proposal of [brickworks]){assert.equal(proposal.turnouts,1);assert.ok(proposal.cost>5_000_000&&proposal.cost<25_000_000,String(proposal.cost));assert.equal(proposal.reaches.length,1);}
   // The brickworks stands in the second town; its bricks go to the first.
   assert.equal(first.stations.find(station=>station.id===brickworks.reaches[0])!.townId,first.towns[0]!.id);
   assert.deepEqual(sidingProposal(first,tyne.game.terrain,industryOf(first,'steelworks').id),{ok:false,reason:'no-track'});

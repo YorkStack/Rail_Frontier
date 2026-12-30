@@ -494,6 +494,9 @@ export function advise(state:Readonly<GameState>,terrain:Pick<Terrain,'sample'>,
   const coverage=townCoverage(state),context:Context={state,terrain,network:new RailNetwork(state.railway),needs:townNeeds(state),coverage,applicant:bankApplicant(state),
     townName:id=>state.towns.find(town=>town.id===id)?.name??id,station:id=>state.stations.find(station=>station.id===id)};
   const all=[...idleTrains(context),...losingLines(context),...runLines(context),...strengthenLines(context),...connectTowns(context),...supplyTowns(context),...runFreight(context),...freightWagons(context),...connectIndustries(context),...buildLoops(context),...expandStations(context),...connectSidings(context)];
+  // A town's own tip for a freight wagon on a train says more than the general one for the same train.
+  const townWagons=new Set(all.flatMap(item=>item.kind==='supply-town'&&item.action.type==='extend-train'?[item.action.trainId]:[]));
+  for(let index=all.length-1;index>=0;index--){const item=all[index]!;if(item.id.startsWith('freight-wagon:')&&item.action.type==='extend-train'&&townWagons.has(item.action.trainId))all.splice(index,1);}
   const places=new Set<string>();
   return all.sort((a,b)=>Number(b.warning)-Number(a.warning)||b.score-a.score||a.id.localeCompare(b.id)).filter(item=>{const place=placeOf(item,context);if(place===null)return true;if(places.has(place))return false;places.add(place);return true;}).slice(0,limit);
 }

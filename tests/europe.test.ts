@@ -54,7 +54,8 @@ test('regional mixed freight respects compatible wagon space, converts coal and 
  t.cargo[0]!.distanceM=3000;serviceFreight(s,t,'station:9');assert.equal(s.industries[1]!.inventory.coal,25);assert.equal(s.operations.delivered.coal,25);
  for(let i=0;i<900;i++)advanceIndustries(s);assert.equal(s.industries[1]!.inventory.steel,12);serviceFreight(s,t,'station:9');assert.equal(t.cargo[0]!.kind,'steel');
  const restored=deserialize(serialize(s)),train=restored.trains[0]!;train.cargo[0]!.distanceM=3000;serviceFreight(restored,train,'station:8');assert.equal(restored.operations.delivered.steel,12);const cash=restored.company.cash;serviceFreight(restored,train,'station:8');assert.equal(restored.company.cash,cash);
- for(let i=0;i<600;i++)advanceIndustries(restored);assert.equal(restored.industries[2]!.inventory.steel,4);assert.equal(restored.industries[2]!.inventory.oil,8);
+ for(let i=0;i<600;i++)advanceIndustries(restored);// The harbour ships each cargo on its own: the oil went out while it had no steel yet (one cycle above), and again with the steel.
+ assert.equal(restored.industries[2]!.inventory.steel,4);assert.equal(restored.industries[2]!.inventory.oil,4);
  const bad=structuredClone(restored);bad.trains[0]!.locomotiveId='nord-2-6-0';assert.throws(()=>serialize(bad),/another region/);bad.trains[0]!.locomotiveId='tyne-class91';assert.throws(()=>serialize(bad),/future year/);
 });
 test('Tyne freight charter progresses from delivered industrial cargo',()=>{

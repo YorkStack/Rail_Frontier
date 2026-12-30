@@ -70,7 +70,7 @@ test('a new Rhine or Tyne company gets its works grounds graded with the world: 
     // The same world twice gives the same benches; grading again changes nothing.
     assert.deepEqual(addRegionalIndustries(createInitialState(campaign),base).operations.terrain,state.operations.terrain);const again=structuredClone(state);gradeWorksGrounds(again,base);assert.deepEqual(again,state);
     const kinds=benches.map(bench=>`${state.industries.find(industry=>industry.id===bench.industryId)!.definitionId}:${bench.part}`).sort();
-    assert.deepEqual(kinds,region==='rhine'?['brickworks:0','steelworks:0','steelworks:1']:['steelworks:0','steelworks:1'],region);
+    assert.deepEqual(kinds,region==='rhine'?['brickworks:0','steelworks:0','steelworks:1']:['coal-mine:0','steelworks:0','steelworks:1'],region);
     // Free: no ledger line, no cash moved. Valid as a save.
     assert.equal(state.company.cash,cash);assert.deepEqual(state.company.ledger,[]);assert.equal(state.operations.terrain.revision,1);assert.ok(benches.every(bench=>bench.sequence===1));validateState(structuredClone(state));
     const terrain=new EngineeredTerrain(base,state.operations.terrain),plan=townPlotPlan(base,state),plots=[...plan.towns.flatMap(town=>town.slots),...plan.fixtures.filter(fixture=>!isLegacyIndustryPlot({...fixture,composition:fixture.composition},state))];
