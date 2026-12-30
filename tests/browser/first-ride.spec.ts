@@ -14,7 +14,7 @@ test(`first ride plays from the menu to the first fare through the real interfac
   await page.setViewportSize(viewport);await page.goto(german?'/?lang=de':'/');await page.waitForFunction(()=>window.__railProbe?.ready);
   await page.locator('#choose-new-game').click();await expect(page.locator('#new-game span')).toHaveText(german?'Erste Fahrt':'First ride');await page.locator('#new-game').click();
   await expect(page.getByRole('region',{name:german?'Hauptmenü':'Main menu'})).toBeHidden();
-  const card=page.locator('#tutorial-card'),step=page.locator('#tutorial-step'),stepText=(n:number)=>german?`SCHRITT ${n} VON 7`:`STEP ${n} OF 7`;
+  const card=page.locator('#tutorial-card'),step=page.locator('#tutorial-step'),stepText=(n:number)=>german?`SCHRITT ${n} VON 6`:`STEP ${n} OF 6`;
 
   // 1 + 2: two stations, each one click on the card and one on "Build station".
   for(const [index,town] of ['Sundvik','Granli'].entries()) {
@@ -55,7 +55,7 @@ test(`first ride plays from the menu to the first fare through the real interfac
   await shot(page,`${tag}-5-office`);
   const cashBeforeTrain=await page.evaluate(()=>window.__railProbe.snapshot().company.cash);
   await page.locator('#quick-service-action').click();
-  await expect(step).toHaveText(stepText(7));await expect(page.locator('#operations-panel')).toBeHidden();
+  await expect(step).toHaveText(stepText(6));await expect(page.locator('#operations-panel')).toBeHidden();
   const started=await page.evaluate(()=>{const state=window.__railProbe.snapshot(),train=state.trains[0]!,route=state.routes[0]!;return {trains:state.trains.length,routes:state.routes.length,assigned:train.routeId===route.id,mode:route.mode,stops:route.stops,stations:state.stations.map(station=>station.id),cash:state.company.cash,speed:document.querySelector('[data-speed="0"]')!.getAttribute('aria-pressed')};});
   expect(started).toMatchObject({trains:1,routes:1,assigned:true,mode:'shuttle',speed:'true'});expect(started.stops).toEqual(started.stations);expect(started.cash).toBeLessThan(cashBeforeTrain);
 
@@ -96,17 +96,17 @@ test('a station built in the wrong place never strands the first ride',async({pa
   await expect(page.locator('#commit-station')).toBeEnabled({timeout:30000});await page.locator('#commit-station').click();
   await expect(page.locator('#station-planner')).toBeHidden();
   expect(await page.evaluate(()=>{const state=window.__railProbe.snapshot();return {stations:state.stations.length,bound:state.learning?.bound.stationIds.length,town:state.stations[0]?.townId};})).toEqual({stations:1,bound:0,town:null});
-  await expect(page.locator('#tutorial-step')).toHaveText('STEP 1 OF 7');await expect(page.locator('#tutorial-instruction')).toContainText('No harm done');
+  await expect(page.locator('#tutorial-step')).toHaveText('STEP 1 OF 6');await expect(page.locator('#tutorial-instruction')).toContainText('No harm done');
   await page.locator('#tutorial-action').click();await expect(page.locator('#station-selection')).toContainText('Sundvik');await expect(page.locator('#station-orientation')).toHaveValue('55');
   await expect(page.locator('#tutorial-recover')).toBeHidden();await expect(page.locator('#commit-station')).toBeEnabled({timeout:30000});await page.locator('#commit-station').click();
-  await expect(page.locator('#tutorial-step')).toHaveText('STEP 2 OF 7');
+  await expect(page.locator('#tutorial-step')).toHaveText('STEP 2 OF 6');
   // The reset button repairs a misplaced preview without building anything.
   await page.locator('#tutorial-action').click();await expect(page.locator('#station-selection')).toContainText('Granli');
   await page.getByRole('button',{name:'Overview'}).click();await page.waitForTimeout(1200);
   const again=await page.evaluate(()=>{const [a,b]=window.__railProbe.snapshot().towns;return window.__railProbe.project({x:a!.position.x*.4+b!.position.x*.6,y:0,z:a!.position.z*.4+b!.position.z*.6});});
   await page.mouse.click(again.x,again.y);await expect(page.locator('#tutorial-recover')).toHaveText('Put it back in Granli');
   await page.locator('#tutorial-recover').click();await expect(page.locator('#tutorial-recover')).toBeHidden();await expect(page.locator('#station-selection')).toContainText('Granli');
-  await expect(page.locator('#commit-station')).toBeEnabled({timeout:30000});await page.locator('#commit-station').click();await expect(page.locator('#tutorial-step')).toHaveText('STEP 3 OF 7');
+  await expect(page.locator('#commit-station')).toBeEnabled({timeout:30000});await page.locator('#commit-station').click();await expect(page.locator('#tutorial-step')).toHaveText('STEP 3 OF 6');
   // The suggested route joins the two lesson stations, not the stray one.
   await page.locator('#tutorial-action').click();await expect(page.locator('#suggest-route')).toContainText('Sundvik ↔ Granli');
   expect(errors).toEqual([]);

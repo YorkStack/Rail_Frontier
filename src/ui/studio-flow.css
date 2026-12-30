@@ -76,12 +76,12 @@
 }
 
 /* --- money help: starter aid, overdraft, busy line --- */
-.money-help[hidden],#line-busy-note[hidden],.money-help button[hidden]{display:none!important}
+.money-help[hidden],#line-busy-note[hidden],#assign-reason[hidden],.money-help button[hidden]{display:none!important}
 .money-help{margin:10px 0 4px;padding:11px 13px;border:1px solid #e0c58d80;border-radius:4px;background:#1d342b}
 .money-help p{margin:0!important;color:#f1e7c8!important;font-size:calc(.875rem * var(--ui-scale))!important;line-height:1.45!important}
 .money-help-action{width:100%;min-height:44px;margin-top:9px;padding:0 12px;border:1px solid #e0c58d;border-radius:4px;color:#f0dfae;font-size:calc(.9375rem * var(--ui-scale));font-weight:700}
 .money-help-action:hover{background:#dce4ce1a;color:#fff0c4}
-#line-busy-note{grid-column:1/-1;margin:0!important;padding:10px 12px;border:1px solid #e0c58d80;border-radius:4px;color:#f1e7c8!important;font-size:calc(.875rem * var(--ui-scale))!important;line-height:1.45!important}
+#line-busy-note,#assign-reason{grid-column:1/-1;margin:0!important;padding:10px 12px;border:1px solid #e0c58d80;border-radius:4px;color:#f1e7c8!important;font-size:calc(.875rem * var(--ui-scale))!important;line-height:1.45!important}
 #cash.overdrawn{color:#ffc1a8!important}
 
 /* --- active tool: dark label on gold, also while the pointer rests on it --- */
@@ -113,3 +113,11 @@
 #planner #route-ground-hint button{flex:none;min-height:44px;padding:6px 10px;font-size:.8125rem;font-weight:600;border:1px solid var(--gold);border-radius:3px;color:#f0dfae;background:none}
 #planner #route-ground-hint button:hover{background:#dce4ce1a}
 #planner #route-ground-hint button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+/* --- a finished line without a train --- */
+#line-needs-train{position:fixed;z-index:7;left:50%;bottom:calc(var(--control-deck-height,84px) + 80px);transform:translateX(-50%);display:grid;gap:10px;width:min(440px,calc(100vw - 32px));padding:14px 16px;border:1px solid #e0c58d;border-radius:6px;background:oklch(26% .03 155 / .97);box-shadow:0 6px 18px oklch(18% .025 155 / .35)}
+#line-needs-train[hidden]{display:none!important}
+#line-needs-train p{margin:0;color:#f1e7c8;font-size:calc(.9375rem * var(--ui-scale));line-height:1.45}
+#line-needs-train div{display:flex;gap:10px}
+#line-needs-train button{min-height:44px;padding:0 16px;border:1px solid #e0c58d80;border-radius:4px;color:#f0dfae;font-size:calc(.9375rem * var(--ui-scale));font-weight:700}
+#line-needs-train button.gold{flex:1;border-color:var(--gold);background:var(--gold);color:#294238}

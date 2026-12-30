@@ -1,6 +1,7 @@
 import type { GameState, Id, Train } from '../domain/model.js';
 import { RailNetwork } from '../rail/graph.js';
 import { serviceStop } from './transfer.js';
+import { departurePath } from './departure.js';
 import { vehicleDefinition } from '../content/vehicles.js';
 import { pathIsElectrified } from './electrification.js';
 
@@ -22,7 +23,7 @@ export function advanceDwell(state:GameState,train:Train,network:RailNetwork):vo
   const stationNode=(index:number):Id<'node'>=>state.stations.find(station=>station.id===route.stops[index])!.nodeId;
   // The train leaves from the platform track it stands on, which need not be the first.
   const last=train.motion.path.at(-1),lastEdge=last&&state.railway.edges.find(edge=>edge.id===last.edgeId),here=train.motion.arrived&&lastEdge?(last.reverse?lastEdge.from:lastEdge.to):stationNode(current);
-  const path=network.findPath(here,stationNode(next));
+  const path=departurePath(state,network,here,stationNode(next));
   if(!path){train.phase='blocked';train.speedMps=0;return;}
   const locomotive=vehicleDefinition(train.locomotiveId);
   if(locomotive?.traction==='electric'&&!pathIsElectrified(state,path)){train.phase='blocked';train.speedMps=0;return;}

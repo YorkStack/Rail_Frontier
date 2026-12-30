@@ -31,3 +31,12 @@ export function industryCoverage(state:Pick<GameState,'industries'|'stations'|'r
   }
   return result;
 }
+
+/** The nearest station that would cover this place but has no track to the outside yet. It serves nothing until it has. */
+export function stationWithoutTrack(state:Pick<GameState,'stations'|'railway'>,position:{x:number;y:number;z:number}):Id<'station'>|null {
+  const nodes=new Map(state.railway.nodes.map(node=>[node.id,node]));
+  return state.stations.flatMap(station=>{
+    const definition=stationDefinition(station.classId),node=nodes.get(station.nodeId);if(!definition||!node||station.layout.kind==='works-siding'||stationHasExternalConnection(state,station))return [];
+    const separation=distance(position,node.position);return separation<=definition.coverageRadiusM?[{id:station.id,separation}]:[];
+  }).sort((a,b)=>a.separation-b.separation||a.id.localeCompare(b.id))[0]?.id??null;
+}

@@ -7,11 +7,10 @@ async function startCompany(page:import('@playwright/test').Page,scale='1'){
  await page.locator('#choose-new-game').click();await page.locator('#new-game').click();await expect(page.locator('#main-menu')).toBeHidden();
 }
 
-test('physical station expansion is explained before an unavailable upgrade can be purchased',async({page})=>{
+test('upgrades that cannot be built are not offered; the station card holds what can be built',async({page})=>{
  await startCompany(page);await page.locator('#place-station').click();await page.locator('#commit-station').click();
  const before=await page.evaluate(()=>window.__railProbe.snapshot());await page.locator('#company-office').click();
- await page.locator('#upgrade-station-valid').scrollIntoViewIfNeeded();await expect(page.locator('#upgrade-station-valid')).toContainText('Umbau');await expect(page.locator('#upgrade-station-action')).toBeDisabled();
- await page.locator('#upgrade-class-id').selectOption('major-terminal');await expect(page.locator('#upgrade-station-action')).toBeDisabled();
+ await expect(page.locator('#station-roster .office-row')).toHaveCount(1);await expect(page.locator('#upgrade-station')).toBeHidden();
  const after=await page.evaluate(()=>window.__railProbe.snapshot());expect(after.stations).toEqual(before.stations);expect(after.company).toEqual(before.company);
 });
 
@@ -51,7 +50,7 @@ test('saved railway survives leaving, a practice company and its quick save',asy
  // Reload reproduces the inactive-company path, not just an in-game practice switch.
  await page.reload();await page.waitForFunction(()=>window.__railProbe?.ready);await page.locator('#choose-practice').click();await page.locator('#try-drawing').click();await expect(page.locator('#planner')).toBeVisible();
  await page.locator('#close-planner').click();await page.locator('#game-menu-button').click();await page.locator('#leave-game').click();await page.locator('#save-and-leave').click();await expect(page.locator('#main-menu')).toBeVisible();
- await page.locator('[data-menu-view=saves]').click();const originalSlot=page.locator('.save-slot').filter({hasText:'Norwegian Fjords company'});await expect(originalSlot).toHaveCount(1);await originalSlot.getByRole('button',{name:'Fortsetzen',exact:true}).click();await expect(page.locator('#main-menu')).toBeHidden();
+ await page.locator('[data-menu-view=saves]').click();const originalSlot=page.locator('.save-slot').filter({hasText:'Gesellschaft Norwegische Fjorde'});await expect(originalSlot).toHaveCount(1);await originalSlot.getByRole('button',{name:'Fortsetzen',exact:true}).click();await expect(page.locator('#main-menu')).toBeHidden();
  const restored=await page.evaluate(()=>window.__railProbe.snapshot());expect(restored.company).toEqual(original.company);expect(restored.stations).toEqual(JSON.parse(JSON.stringify(original.stations)));expect(restored.railway).toEqual(JSON.parse(JSON.stringify(original.railway)));
 });
 

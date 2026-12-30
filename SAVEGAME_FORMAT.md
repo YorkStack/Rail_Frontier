@@ -110,3 +110,11 @@ New in 17 is a third station layout, the loading point of a private siding:
 Validation: class and layout kind agree; the industry, the three nodes and the edges exist; a works has at most one loading point; the edges form one chain from the throat to the stop node, and nothing else meets the stop node.
 
 The works railway (works track, shunter and works wagons) is scenery and is not saved.
+
+### Schema 17 → 18: wagons on order
+
+Format `{ "schemaVersion": 18, "gameVersion": "0.18.0", ... }`. The migration changes nothing but the two version fields. Until now an order for a moving train lived only in the interface and was gone after loading.
+
+New optional field, absent when nothing is on order: `operations.trainServices[trainId].orderedVehicleIds`, 1 to 8 vehicle IDs in the order they were placed. The command `orderWagon {trainId, vehicleId}` writes it; no money is taken. When the train stops at a station, the simulation couples the wagons and posts one `vehicle` expense each. A wagon that no longer fits the platforms of the line, or that the company cannot pay at that moment, is dropped from the list without a charge.
+
+Validation: every ordered ID is a wagon on sale in the campaign's region.

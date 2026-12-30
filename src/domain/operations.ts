@@ -57,7 +57,9 @@ export function stationStatsFor(operations:Pick<OperationsState,'stationStats'>,
 export const LINE_STATS_DAYS=30;
 export interface OperationsState {
   demand:{originTownId:Id<'town'>;destinationTownId:Id<'town'>;quantity:number;generatedTick:number}[];
-  trainServices:Record<Id<'train'>,{nextStopIndex:number;direction:1|-1;ageDays:number;condition:number;distanceM:number;revenue:Money;operatingCosts:Money;costRemainder:number;hold?:TrainHold|null|undefined;waitingSinceTick?:number|null|undefined;passUntilLeg?:number|null|undefined}>;
+  trainServices:Record<Id<'train'>,{nextStopIndex:number;direction:1|-1;ageDays:number;condition:number;distanceM:number;revenue:Money;operatingCosts:Money;costRemainder:number;hold?:TrainHold|null|undefined;waitingSinceTick?:number|null|undefined;passUntilLeg?:number|null|undefined;
+    /** Wagons ordered while the train was moving, in order. They are coupled and paid at its next stop. */
+    orderedVehicleIds?:string[]|undefined}>;
   reservations:{edgeId:Id<'edge'>;trainId:Id<'train'>}[];
   infrastructure:Record<Id<'edge'>,{spans:{startM:number;endM:number;kind:'ground'|'bridge'|'tunnel'|'station'}[];constructionCost:Money;maintenancePerDay:Money;electrified:boolean;electrificationCost:Money;electrificationMaintenancePerDay:Money}>;
   terrain:TerrainEngineeringState;

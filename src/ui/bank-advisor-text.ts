@@ -17,10 +17,12 @@ export function disclosure(id:string,...content:Node[]):HTMLDivElement {
 
 /** The adviser's sentence for one opportunity, in the active language. The bank quotes the same sentence. */
 export function opportunityText(opportunity:Opportunity,money:(amount:number)=>string,words:AdvisorWords):string {
-  const {key,params}=opportunity.reason,values:Record<string,string|number>={...params,per:words.per,term:words.term(opportunity.paybackMonths??0)};
+  const {key,params}=opportunity.reason,values:Record<string,string|number>={...params,...(typeof params.sites==='number'?{count:params.sites}:{}),per:words.per,term:words.term(opportunity.paybackMonths??0)};
   for(const [name,amount] of Object.entries(opportunity.reason.money))values[name]=money(amount);
   if(typeof params.cargo==='string')values.cargo=translate(`advisor.cargo.${params.cargo}`);
-  for(const name of ['industry','source'])if(typeof params[name]==='string')values[name]=translateSource(industryName(params[name] as string));
+  if(typeof params.raw==='string')values.raw=translate(`advisor.cargo.${params.raw}`);
+  for(const [name,works] of [['from',params.fromWorks],['to',params.toWorks]] as const)if(typeof works==='string')values[name]=translate('siding.stop',{works:translateSource(industryName(works))});
+  for(const name of ['industry','source','supplier'])if(typeof params[name]==='string')values[name]=translateSource(industryName(params[name] as string));
   return translate(key,values);
 }
 

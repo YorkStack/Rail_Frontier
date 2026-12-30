@@ -1,8 +1,9 @@
 import {lineDelay,passingLoopProposal} from './dispatch-stats.js';
-import {ADVICE_THRESHOLDS,freightLeftBehind,stationTrackBenefit} from './station-advice.js';
-import {FREIGHT_PER_STOP,GOODS_SHED,STATION_TRACK} from '../content/station-modules.js';
+import {ADVICE_THRESHOLDS,freightLeftBehind,goodsShedGain,platformWait,routeIncomePerDay,stationTrackBenefit,stationTrackGain,TICKS_PER_MONTH} from './station-advice.js';
+import {FREIGHT_PER_STOP} from '../content/station-modules.js';
 import {SIDING_RULES} from '../content/sidings.js';
 import {sidingEligible,sidingProposal} from '../application/siding.js';
+import {trainStation} from '../application/routes.js';
 import {sidingStation} from '../rail/station-layout.js';
 import {bankTerms} from '../content/bank.js';
 import {industryDefinition} from '../content/industries.js';
@@ -16,7 +17,7 @@ import type {Terrain} from '../world/terrain.js';
 import {bankApplicant,defaultLoanRequest,evaluateLoan,loanLimits,type BankApplicant,type PlanSummary} from './bank.js';
 import {currentYear} from './calendar.js';
 import {ECONOMY_INTERVAL_TICKS} from './clock.js';
-import {industryCoverage,townCoverage} from './coverage.js';
+import {industryCoverage,stationWithoutTrack,townCoverage} from './coverage.js';
 import {consistFigures,FORECAST_DAYS,forecastFreight,forecastRun,industryOutputPerDay,paybackMonths,recommendedConsist,runSeconds,shortestPlatformM,type Consist} from './forecast.js';
 import {townNeeds,type TownNeeds} from './town-needs.js';
 
@@ -29,7 +30,7 @@ import {townNeeds,type TownNeeds} from './town-needs.js';
  * (build-loop, expand-station-track, add-freight-module, connect-siding, grow-industry,
  * export-via-harbour, import-for-town) by adding a finder below.
  */
-export type OpportunityKind='connect-towns'|'strengthen-line'|'supply-town'|'connect-industry'|'losing-line'
+export type OpportunityKind='connect-towns'|'run-line'|'idle-train'|'strengthen-line'|'supply-town'|'connect-industry'|'losing-line'
   |'build-loop'|'expand-station-track'|'add-freight-module'|'connect-siding'|'grow-industry'|'export-via-harbour'|'import-for-town';
 /** What the interface should open, already filled in. */
 export type OpportunityAction=
@@ -37,6 +38,8 @@ export type OpportunityAction=
   | {type:'buy-train';stationIds:[Id<'station'>,Id<'station'>];/** The freight wagon the train is for; null for the recommended passenger train. */wagonId:string|null}
   | {type:'extend-train';trainId:Id<'train'>;vehicleId:string}
   | {type:'open-office'}
+  /** Opens the form that gives a waiting train its line. */
+  | {type:'assign-train';trainId:Id<'train'>}
   /** Shows the proposed passing loop on the map with its price. */
   | {type:'build-loop';routeId:Id<'route'>}
   /** Shows the second platform track or the goods shed with its price. */
@@ -125,6 +128,51 @@ function connectTowns(context:Context):Opportunity[] {
   return result;
 }
 
+/** The first trip is over once the train has earned something or has run the length of its line. */
+const hasRun=(state:Readonly<GameState>,trainId:Id<'train'>,lengthM:number):boolean=>{const service=state.operations.trainServices[trainId];return service!==undefined&&(service.revenue>0||service.distanceM>=lengthM);};
+
+/** Trains bought and never sent off: they cost upkeep every day and earn nothing. */
+function idleTrains(context:Context):Opportunity[] {
+  const {state}=context;
+  return state.trains.filter(train=>train.routeId===null).sort((a,b)=>a.id.localeCompare(b.id)).map(train=>{
+    const at=trainStation(state,train),town=context.station(at)?.townId,loss=FORECAST_DAYS*consistFigures(train).maintenancePerDay;
+    return {id:`idle-train:${train.id}`,kind:'idle-train',warning:true,monthlyProfit:-loss,cost:0,estimated:false,paybackMonths:null,
+      reason:{key:town?'advisor.idle-train':'advisor.idle-train.plain',params:{number:train.id.split(':')[1]!,town:town?context.townName(town):''},money:{loss}},action:{type:'assign-train',trainId:train.id},funding:'unknown',score:6} satisfies Opportunity;
+  });
+}
+const trainCarries=(train:Consist,kind:CargoKind)=>train.vehicleIds.some(id=>(vehicleDefinition(id)?.capacity[kind]??0)>0);
+
+/** Track is laid between two towns and no train runs there: the line costs upkeep and earns nothing until it has one. */
+function runLines(context:Context):Opportunity[] {
+  const {state,network,coverage}=context,stops=new Set(state.stations.map(station=>station.nodeId)),result:Opportunity[]=[];
+  const called=new Set(state.routes.filter(route=>state.trains.some(train=>train.routeId===route.id)).flatMap(route=>route.stops));
+  const served=[...coverage].map(([townId,stationId])=>({town:state.towns.find(town=>town.id===townId)!,station:context.station(stationId)!}));
+  for(const end of served) {
+    if(called.has(end.station.id))continue;
+    // Its neighbours along the track, not towns behind them. Two stations without a train are one line, told once.
+    const best=served.flatMap(other=>{
+      if(other.station.id===end.station.id||!called.has(other.station.id)&&other.station.id.localeCompare(end.station.id)<0)return [];
+      const path=network.findPath(end.station.nodeId,other.station.nodeId);if(!path)return [];
+      const edges=path.map(leg=>state.railway.edges.find(edge=>edge.id===leg.edgeId)!),ends=path.map((leg,index)=>leg.reverse?edges[index]!.from:edges[index]!.to);
+      if(ends.slice(0,-1).some(node=>stops.has(node)))return [];
+      const consist=recommendedConsist(state,shortestPlatformM([end.station,other.station]));if(!consist)return [];
+      const sections=edges.map(edge=>({lengthM:network.geometry.get(edge.id)!.lengthM,speedLimitMps:edge.speedLimitMps})),lengthM=sections.reduce((sum,section)=>sum+section.lengthM,0),train=consistFigures(consist);
+      const forecast=forecastRun(state,{origins:[end.town],destinations:[other.town],lengthM,seconds:runSeconds(sections,consist),consist,upkeepPerDay:train.maintenancePerDay});
+      return [{other,cost:train.purchaseCost,forecast}];
+    }).sort((a,b)=>b.forecast.profit-a.forecast.profit||a.other.station.id.localeCompare(b.other.station.id))[0];
+    if(!best)continue;
+    // A passenger train that waits at one of the ends is what the line needs; the adviser speaks of that train instead.
+    if(state.trains.some(train=>train.routeId===null&&consistFigures(train).seats>0&&[end.station.id,best.other.station.id].includes(trainStation(state,train)!)))continue;
+    const profit=best.forecast.profit>0?best.forecast.profit:null,payback=profit?paybackMonths(best.cost,profit):null;
+    result.push({id:`run-line:${best.other.station.id}:${end.station.id}`,kind:'run-line',warning:false,monthlyProfit:profit,cost:best.cost,estimated:false,paybackMonths:payback,
+      reason:{key:profit?'advisor.run-line':'advisor.run-line.plain',params:{from:best.other.town.name,to:end.town.name},money:{cost:best.cost,...(profit?{profit}:{})}},
+      action:{type:'buy-train',stationIds:[best.other.station.id,end.station.id],wagonId:null},funding:profit?funding(context,summary(best.cost,profit,best.forecast.cost)):state.company.cash>=best.cost?'cash':'unknown',
+      // What is already paid for comes before anything new.
+      score:2_000_000+scoreOf(profit,payback)});
+  }
+  return result;
+}
+
 const DAY_SECONDS=60;
 /** How full a route's trains are on its busiest section, from the daily demand between all its stops. */
 function routeLoad(context:Context,stops:readonly Station[],trains:readonly Consist[]):{lengthM:number;seconds:number;seatsPerDay:number;busiest:number;left:number;fare:Money}|null {
@@ -151,6 +199,8 @@ function strengthenLines(context:Context):Opportunity[] {
     const trains=state.trains.filter(train=>train.routeId===route.id&&consistFigures(train).seats>0).sort((x,y)=>x.id.localeCompare(y.id)),stops=route.stops.map(id=>context.station(id));
     if(!coach||trains.length===0||route.mode!=='shuttle'||stops.some(station=>!station))continue;
     const load=routeLoad(context,stops as Station[],trains);if(!load||load.left<1)continue;
+    // Before the first arrival nothing is known about how full the trains are.
+    if(!trains.some(train=>hasRun(state,train.id,load.lengthM)))continue;
     const percent=Math.min(100,Math.round(100*load.busiest/load.seatsPerDay)),names={from:context.townName((stops[0]!.townId??'town:0') as Id<'town'>),to:context.townName((stops.at(-1)!.townId??'town:0') as Id<'town'>)},tripsPerMonth=FORECAST_DAYS*DAY_SECONDS/load.seconds;
     // Money from the passengers who stay behind today, as far as the added seats reach, counted cautiously.
     const gainOf=(seats:number,consist:Consist,share:number)=>{const figures=consistFigures(consist),carried=Math.min(load.left,2*seats*DAY_SECONDS/(2*load.seconds));
@@ -175,7 +225,7 @@ function strengthenLines(context:Context):Opportunity[] {
 const producersOf=(state:Readonly<GameState>,kind:CargoKind):Industry[]=>state.industries.filter(industry=>(industryDefinition(industry.definitionId)?.outputs[kind]??0)>0);
 const cheapestWagon=(state:Readonly<GameState>,kind:CargoKind)=>[...availableVehicles(currentYear(state),'wagon',state.campaignId)].filter(item=>(item.capacity[kind]??0)>0).sort((x,y)=>x.purchaseCost-y.purchaseCost||x.id.localeCompare(y.id))[0];
 
-const nearestStation=(state:Readonly<GameState>,position:{x:number;z:number})=>state.stations.map(station=>({station,point:stationPoint(state,station)})).map(item=>({...item,distance:Math.hypot(item.point.x-position.x,item.point.z-position.z)})).sort((x,y)=>x.distance-y.distance||x.station.id.localeCompare(y.station.id))[0];
+const nearestStation=(state:Readonly<GameState>,position:{x:number;z:number},except:Id<'station'>|null=null)=>state.stations.filter(station=>station.id!==except).map(station=>({station,point:stationPoint(state,station)})).map(item=>({...item,distance:Math.hypot(item.point.x-position.x,item.point.z-position.z)})).sort((x,y)=>x.distance-y.distance||x.station.id.localeCompare(y.station.id))[0];
 const cheapestEngine=(state:Readonly<GameState>)=>[...availableVehicles(currentYear(state),'locomotive',state.campaignId)].filter(item=>item.traction!=='electric').sort((x,y)=>x.purchaseCost-y.purchaseCost||x.id.localeCompare(y.id))[0];
 /** What a freight service between a source and a buyer earns, with the wagons given and the costs they add. */
 function freightBetween(context:Context,kind:CargoKind,sourcePerDay:number,sinkPerDay:number,lengthM:number,speedLimitMps:number,wagonId:string,wagons:number,wholeTrain:Consist|null) {
@@ -196,9 +246,28 @@ function supplyTowns(context:Context):Opportunity[] {
     const base={id:`supply-town:${town.id}`,kind:'supply-town' as const,warning:false,score:2+need.material.waitingSites},params={town:town.name,sites:need.material.waitingSites,cargo:kind,source:source.industry.definitionId};
     const path=source.station&&source.station.id!==target.id?network.findPath(source.station.nodeId,target.nodeId):null;
     if(source.station&&path) {
+      const onLine=(a:Id<'station'>,b:Id<'station'>,train:GameState['trains'][number])=>{const route=state.routes.find(item=>item.id===train.routeId);return route!==undefined&&route.stops.includes(a)&&route.stops.includes(b);};
+      if(source.perDay<=0) {
+        // The producer stands still for want of its own material: the tip is the train that brings it.
+        const raw=(Object.keys(industryDefinition(source.industry.definitionId)?.inputs??{}) as CargoKind[])[0],rawWagon=raw&&cheapestWagon(state,raw);
+        const supply=raw?producersOf(state,raw).map(industry=>({industry,station:context.station(industries.get(industry.id)),perDay:industryOutputPerDay(industry,raw)})).filter(item=>item.station&&item.station.id!==source.station!.id&&item.perDay>0&&network.findPath(item.station.nodeId,source.station!.nodeId)).sort((x,y)=>x.industry.id.localeCompare(y.industry.id))[0]:undefined;
+        if(raw&&rawWagon&&supply?.station) {
+          const start=supply.station,end=source.station,running=state.trains.filter(train=>onLine(start.id,end.id,train)).sort((x,y)=>x.id.localeCompare(y.id));
+          // It is on its way already.
+          if(running.some(train=>trainCarries(train,raw)))continue;
+          const way=network.findPath(start.nodeId,end.nodeId)!,wayM=way.reduce((sum,leg)=>sum+network.geometry.get(leg.edgeId)!.lengthM,0),limit=Math.min(...way.map(leg=>state.railway.edges.find(edge=>edge.id===leg.edgeId)!.speedLimitMps));
+          const host=running.find(train=>hasRun(state,train.id,wayM)&&consistFigures(train).lengthM+rawWagon.lengthM<=shortestPlatformM(state.routes.find(route=>route.id===train.routeId)!.stops.map(id=>context.station(id)!)));
+          if(running.length&&!running.some(train=>hasRun(state,train.id,wayM)))continue;
+          const engine=cheapestEngine(state),own:Consist|null=host||!engine?null:{locomotiveId:engine.id,vehicleIds:[rawWagon.id,rawWagon.id]};if(!host&&!own)continue;
+          const need=(industryDefinition(source.industry.definitionId)!.inputs[raw]??0)*ECONOMY_INTERVAL_TICKS/industryDefinition(source.industry.definitionId)!.cycleTicks,forecast=freightBetween(context,raw,supply.perDay,need,wayM,limit,rawWagon.id,host?1:2,own),cost=host?rawWagon.purchaseCost:consistFigures(own!).purchaseCost,profit=forecast.profit>0?forecast.profit:null;
+          result.push({...base,monthlyProfit:profit,cost,estimated:false,paybackMonths:profit?paybackMonths(cost,profit):null,reason:{key:host?'advisor.supply-town.feed':'advisor.supply-town.feed.train',params:{...params,raw,supplier:supply.industry.definitionId},money:{cost,profit:profit??0}},
+            action:host?{type:'extend-train',trainId:host.id,vehicleId:rawWagon.id}:{type:'buy-train',stationIds:[start.id,end.id],wagonId:rawWagon.id},funding:profit?funding(context,summary(cost,profit,forecast.cost)):'unknown'});continue;
+        }
+      } else if(state.trains.some(train=>onLine(source.station!.id,target.id,train)&&trainCarries(train,kind)))continue;
       const lengthM=path.reduce((sum,leg)=>sum+network.geometry.get(leg.edgeId)!.lengthM,0),speed=Math.min(...path.map(leg=>state.railway.edges.find(edge=>edge.id===leg.edgeId)!.speedLimitMps));
       // A train that already calls at both stations only needs the wagon; the real coupling rules decide whether it fits.
       const train=[...state.trains].sort((x,y)=>x.id.localeCompare(y.id)).find(item=>{const route=state.routes.find(candidate=>candidate.id===item.routeId);return route!==undefined&&route.stops.includes(source.station!.id)&&route.stops.includes(target.id)&&consistFigures(item).lengthM+wagon.lengthM<=shortestPlatformM(route.stops.map(id=>context.station(id)!));});
+      if(train&&!hasRun(state,train.id,lengthM))continue;
       const engine=cheapestEngine(state),own:Consist|null=train||!engine?null:{locomotiveId:engine.id,vehicleIds:[wagon.id,wagon.id]};if(!train&&!own)continue;
       const forecast=freightBetween(context,kind,source.perDay,sinkPerDay,lengthM,speed,wagon.id,train?1:2,own),cost=train?wagon.purchaseCost:consistFigures(own!).purchaseCost,profit=forecast.profit>0?forecast.profit:null;
       result.push({...base,monthlyProfit:profit,cost:source.perDay>0?cost:0,estimated:false,paybackMonths:profit?paybackMonths(cost,profit):null,
@@ -207,11 +276,11 @@ function supplyTowns(context:Context):Opportunity[] {
         funding:profit?funding(context,summary(cost,profit,forecast.cost)):'unknown'});continue;
     }
     // No track from the producer to the town yet: the tip is the line, with a station at the producer where one is missing.
-    const from=source.station?stationPoint(state,source.station):source.industry.position,line=estimateLine(terrain,from,stationPoint(state,target)),engine=cheapestEngine(state);if(!engine)continue;
-    const consist:Consist={locomotiveId:engine.id,vehicleIds:[wagon.id,wagon.id]},halt=stationDefinitions['rural-halt'],cost=line.cost+(source.station?0:halt.purchaseCost)+consistFigures(consist).purchaseCost;
-    const forecast=freightBetween(context,kind,recipeOutput,sinkPerDay,line.lengthM,trackClasses.local.speedLimitMps,wagon.id,2,consist),upkeep=FORECAST_DAYS*(Math.round(line.cost*TRACK_UPKEEP_SHARE)+(source.station?0:halt.maintenancePerDay)),profit=forecast.profit-upkeep>0?forecast.profit-upkeep:null;
+    const bare=source.station??context.station(stationWithoutTrack(state,source.industry.position)),from=bare?stationPoint(state,bare):source.industry.position,line=estimateLine(terrain,from,stationPoint(state,target)),engine=cheapestEngine(state);if(!engine)continue;
+    const consist:Consist={locomotiveId:engine.id,vehicleIds:[wagon.id,wagon.id]},halt=stationDefinitions['rural-halt'],cost=line.cost+(bare?0:halt.purchaseCost)+consistFigures(consist).purchaseCost;
+    const forecast=freightBetween(context,kind,recipeOutput,sinkPerDay,line.lengthM,trackClasses.local.speedLimitMps,wagon.id,2,consist),upkeep=FORECAST_DAYS*(Math.round(line.cost*TRACK_UPKEEP_SHARE)+(bare?0:halt.maintenancePerDay)),profit=forecast.profit-upkeep>0?forecast.profit-upkeep:null;
     result.push({...base,monthlyProfit:profit,cost,estimated:true,paybackMonths:profit?paybackMonths(cost,profit):null,reason:{key:'advisor.supply-town.unconnected',params,money:{cost,profit:profit??0}},
-      action:{type:'plan-line',townIds:[town.id],stationIds:source.station?[source.station.id,target.id]:[target.id],needsStation:null,stationAt:source.station?null:{x:source.industry.position.x,z:source.industry.position.z}},
+      action:{type:'plan-line',townIds:[town.id],stationIds:bare?[bare.id,target.id]:[target.id],needsStation:null,stationAt:bare?null:{x:source.industry.position.x,z:source.industry.position.z}},
       funding:profit?funding(context,summary(cost,profit,forecast.cost+upkeep)):'unknown'});
   }
   return result;
@@ -228,14 +297,15 @@ function connectIndustries(context:Context):Opportunity[] {
     const buyers=[...state.industries.filter(other=>other.id!==industry.id&&(industryDefinition(other.definitionId)?.inputs[kind]??0)>0).map(other=>({position:other.position,perDay:(industryDefinition(other.definitionId)!.inputs[kind]??0)*ECONOMY_INTERVAL_TICKS/industryDefinition(other.definitionId)!.cycleTicks})),
       ...context.needs.filter(need=>need.material.kind===kind).map(need=>({position:state.towns.find(town=>town.id===need.townId)!.position,perDay:(need.material.accepts+need.material.neededBySites)/FORECAST_DAYS}))];
     const buyer=buyers.map(item=>({...item,distance:Math.hypot(item.position.x-industry.position.x,item.position.z-industry.position.z)})).sort((x,y)=>x.distance-y.distance)[0];if(!buyer)continue;
-    const nearest=nearestStation(state,industry.position)!,wagon=cheapestWagon(state,kind),engine=cheapestEngine(state);if(!wagon||!engine)continue;
-    const halt=stationDefinitions['rural-halt'],line=estimateLine(terrain,nearest.point,industry.position),consist:Consist={locomotiveId:engine.id,vehicleIds:[wagon.id,wagon.id]},perDay=units*ECONOMY_INTERVAL_TICKS/recipe.cycleTicks;
+    // A station that covers the works but has no track yet needs only the line.
+    const bare=context.station(stationWithoutTrack(state,industry.position)),nearest=nearestStation(state,industry.position,bare?.id),wagon=cheapestWagon(state,kind),engine=cheapestEngine(state);if(!nearest||!wagon||!engine)continue;
+    const halt=stationDefinitions['rural-halt'],line=estimateLine(terrain,nearest.point,bare?stationPoint(state,bare):industry.position),consist:Consist={locomotiveId:engine.id,vehicleIds:[wagon.id,wagon.id]},perDay=units*ECONOMY_INTERVAL_TICKS/recipe.cycleTicks;
     const forecast=freightBetween(context,kind,perDay,buyer.perDay,buyer.distance*ESTIMATE_DETOUR,trackClasses.local.speedLimitMps,wagon.id,2,consist);
-    const cost=line.cost+halt.purchaseCost+consistFigures(consist).purchaseCost,upkeep=FORECAST_DAYS*(Math.round(line.cost*TRACK_UPKEEP_SHARE)+halt.maintenancePerDay),profit=forecast.profit-upkeep;
+    const cost=line.cost+(bare?0:halt.purchaseCost)+consistFigures(consist).purchaseCost,upkeep=FORECAST_DAYS*(Math.round(line.cost*TRACK_UPKEEP_SHARE)+(bare?0:halt.maintenancePerDay)),profit=forecast.profit-upkeep;
     if(profit<=0)continue;const payback=paybackMonths(cost,profit);
     result.push({id:`connect-industry:${industry.id}`,kind:'connect-industry',warning:false,monthlyProfit:profit,cost,estimated:true,paybackMonths:payback,
-      reason:{key:'advisor.connect-industry',params:{industry:industry.definitionId,units:Math.round(forecast.unitsPerDay),cargo:kind,months:payback??0},money:{cost,profit}},
-      action:{type:'plan-line',townIds:[],stationIds:[nearest.station.id],needsStation:null,stationAt:{x:industry.position.x,z:industry.position.z}},funding:funding(context,summary(cost,profit,forecast.cost+upkeep)),score:scoreOf(profit,payback)*.8});
+      reason:{key:bare?'advisor.connect-industry.track':'advisor.connect-industry',params:{industry:industry.definitionId,units:Math.round(forecast.unitsPerDay),cargo:kind,months:payback??0},money:{cost,profit}},
+      action:{type:'plan-line',townIds:[],stationIds:bare?[nearest.station.id,bare.id]:[nearest.station.id],needsStation:null,stationAt:bare?null:{x:industry.position.x,z:industry.position.z}},funding:funding(context,summary(cost,profit,forecast.cost+upkeep)),score:scoreOf(profit,payback)*.8});
   }
   return result;
 }
@@ -247,18 +317,15 @@ function losingLines(context:Context):Opportunity[] {
     const trains=state.trains.filter(train=>train.routeId===route.id),services=trains.map(train=>state.operations.trainServices[train.id]).filter(service=>service!==undefined);
     if(trains.length===0||services.some(service=>service.ageDays<FORECAST_DAYS))continue;
     const loss=services.reduce((sum,service)=>sum+service.operatingCosts-service.revenue,0);if(loss<=0)continue;
-    const days=Math.max(...services.map(service=>service.ageDays)),names=route.stops.map(id=>{const station=context.station(id);return station?.townId?context.townName(station.townId):id.replace(':',' ');});
+    const days=Math.max(...services.map(service=>service.ageDays)),works=(id:Id<'station'>|undefined)=>{const layout=context.station(id)?.layout;return layout?.kind==='works-siding'?state.industries.find(item=>item.id===layout.industryId)?.definitionId:undefined;},fromWorks=works(route.stops[0]),toWorks=works(route.stops.at(-1)),names=route.stops.map(id=>{const station=context.station(id);return station?.townId?context.townName(station.townId):id.replace(':',' ');});
     result.push({id:`losing-line:${route.id}`,kind:'losing-line',warning:true,monthlyProfit:-Math.round(loss*FORECAST_DAYS/days),cost:0,estimated:false,paybackMonths:null,
-      reason:{key:'advisor.losing-line',params:{from:names[0]!,to:names.at(-1)!,days},money:{loss:Math.round(loss*FORECAST_DAYS/days)}},action:{type:'open-office'},funding:'unknown',score:5});
+      reason:{key:'advisor.losing-line',params:{from:names[0]!,to:names.at(-1)!,days,...(fromWorks?{fromWorks}:{}),...(toWorks?{toWorks}:{})},money:{loss:Math.round(loss*FORECAST_DAYS/days)}},action:{type:'open-office'},funding:'unknown',score:5});
   }
   return result;
 }
 
-/** What a route's trains take in per day, from their own records. */
-const routeIncomePerDay=(state:Readonly<GameState>,routeIds:ReadonlySet<Id<'route'>>):number=>state.trains.filter(train=>train.routeId!==null&&routeIds.has(train.routeId)).reduce((sum,train)=>{const service=state.operations.trainServices[train.id];return sum+(service?service.revenue/Math.max(1,service.ageDays):0);},0);
 /** The quoting planners need the real terrain; with a height sampler alone these finders stay silent. */
 const surveyed=<T>(work:()=>T):T|null=>{try{return work();}catch{return null;}};
-const TICKS_PER_MONTH=FORECAST_DAYS*1200;
 
 /** Routes whose trains wait for each other: a passing loop in the longest stretch without one. */
 function buildLoops(context:Context):Opportunity[] {
@@ -280,12 +347,11 @@ function expandStations(context:Context):Opportunity[] {
   const {state}=context,result:Opportunity[]=[],name=(station:Station)=>station.townId?context.townName(station.townId):station.id.replace(':',' ');
   for(const station of [...state.stations].sort((a,b)=>a.id.localeCompare(b.id))) {
     if(station.layout.kind!=='single-platform')continue;
-    const waited=state.operations.stationStats[station.id]?.platformWaitTicks.reduce((sum,value)=>sum+value,0)??0;
+    const waited=platformWait(state,station.id);
     if(waited>=ADVICE_THRESHOLDS.platformWaitTicks&&!station.layout.tracks?.length) {
       const fact=surveyed(()=>stationTrackBenefit(state,context.terrain as Terrain,station.id));
       if(fact?.option) {
-        const routes=new Set(state.routes.filter(route=>route.stops.includes(station.id)).map(route=>route.id)),upkeep=STATION_TRACK.maintenancePerDay*FORECAST_DAYS,share=Math.min(.5,waited*3/(TICKS_PER_MONTH*Math.max(1,fact.trainsCalling)));
-        const gain=Math.round(.9*routeIncomePerDay(state,routes)*FORECAST_DAYS*share)-upkeep,profit=gain>0?gain:null,payback=profit?paybackMonths(fact.cost,profit):null;
+        const {profit,paybackMonths:payback,upkeep}=stationTrackGain(state,fact);
         result.push({id:`expand-station-track:${station.id}`,kind:'expand-station-track',warning:false,monthlyProfit:profit,cost:fact.cost,estimated:false,paybackMonths:payback,
           reason:{key:profit?'advisor.expand-station-track':'advisor.expand-station-track.plain',params:{station:name(station),hours:Math.round(waited/50)},money:{...(profit?{profit}:{}),cost:fact.cost}},action:{type:'expand-station',stationId:station.id,option:'track'},
           funding:profit?funding(context,summary(fact.cost,profit,upkeep)):state.company.cash>=fact.cost?'cash':'unknown',score:profit?scoreOf(profit,payback):2});
@@ -293,8 +359,7 @@ function expandStations(context:Context):Opportunity[] {
     }
     const freight=freightLeftBehind(state,station.id);
     if(freight.nextModule&&freight.units10d>=ADVICE_THRESHOLDS.freightLeftBehind) {
-      // The shed doubles what a stop loads: at most as much again as the station handles now, and no more than was left behind.
-      const extra=Math.min(freight.units10d*3,Math.max(freight.handled30d,freight.units10d*3/2)),upkeep=GOODS_SHED.maintenancePerDay*FORECAST_DAYS,gain=Math.round(.9*extra*unitFare('timber',3_000))-upkeep,profit=gain>0?gain:null,payback=profit?paybackMonths(freight.cost,profit):null;
+      const {profit,paybackMonths:payback,upkeep}=goodsShedGain(freight);
       result.push({id:`add-freight-module:${station.id}`,kind:'add-freight-module',warning:false,monthlyProfit:profit,cost:freight.cost,estimated:false,paybackMonths:payback,
         reason:{key:profit?'advisor.add-freight-module':'advisor.add-freight-module.plain',params:{station:name(station),units:freight.units10d,limit:freight.nextLimitPerStop},money:{...(profit?{profit}:{}),cost:freight.cost}},action:{type:'expand-station',stationId:station.id,option:'goods-shed'},
         funding:profit?funding(context,summary(freight.cost,profit,upkeep)):state.company.cash>=freight.cost?'cash':'unknown',score:profit?scoreOf(profit,payback):2});
@@ -326,12 +391,26 @@ function connectSidings(context:Context):Opportunity[] {
   }
   return result;
 }
+/** The place an opportunity would open up. Two offers for one place, from different ends and with different
+ * figures, read as a contradiction: only the better one is told. */
+function placeOf(item:Opportunity,context:Context):string|null {
+  const {action}=item;
+  // One wagon for one train, or one freight train between two stations, is one offer even when two towns would gain from it.
+  if(action.type==='extend-train')return `wagon:${action.trainId}:${action.vehicleId}`;
+  if(action.type==='buy-train'&&action.wagonId)return `freight:${action.stationIds.join(':')}`;
+  if(action.type!=='plan-line')return null;
+  if(action.stationAt)return `at:${Math.round(action.stationAt.x)}:${Math.round(action.stationAt.z)}`;
+  if(item.kind!=='connect-towns')return null;
+  const open=action.townIds.filter(id=>!context.needs.find(need=>need.townId===id)?.served);
+  return open.length===1?`town:${open[0]}`:null;
+}
 /** At most `limit` opportunities, best first; warnings lead. Deterministic for a given state and terrain. */
 export function advise(state:Readonly<GameState>,terrain:Pick<Terrain,'sample'>,limit=5):Opportunity[] {
   const coverage=townCoverage(state),context:Context={state,terrain,network:new RailNetwork(state.railway),needs:townNeeds(state),coverage,applicant:bankApplicant(state),
     townName:id=>state.towns.find(town=>town.id===id)?.name??id,station:id=>state.stations.find(station=>station.id===id)};
-  const all=[...losingLines(context),...strengthenLines(context),...connectTowns(context),...supplyTowns(context),...connectIndustries(context),...buildLoops(context),...expandStations(context),...connectSidings(context)];
-  return all.sort((a,b)=>Number(b.warning)-Number(a.warning)||b.score-a.score||a.id.localeCompare(b.id)).slice(0,limit);
+  const all=[...idleTrains(context),...losingLines(context),...runLines(context),...strengthenLines(context),...connectTowns(context),...supplyTowns(context),...connectIndustries(context),...buildLoops(context),...expandStations(context),...connectSidings(context)];
+  const places=new Set<string>();
+  return all.sort((a,b)=>Number(b.warning)-Number(a.warning)||b.score-a.score||a.id.localeCompare(b.id)).filter(item=>{const place=placeOf(item,context);if(place===null)return true;if(places.has(place))return false;places.add(place);return true;}).slice(0,limit);
 }
 
 /** The adviser's view of the line a plan would join, for the bank's answer: the opportunity between those two stations' towns. */

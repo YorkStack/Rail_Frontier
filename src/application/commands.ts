@@ -79,6 +79,10 @@ export function validateCommand(state:GameState,command:GameCommand):void {
       if(!state.trains.some(train=>train.id===command.trainId))throw new Error(`Unknown train: ${command.trainId}`);
       if(command.vehicleIds.length===0||command.vehicleIds.some(id=>id.length===0))throw new Error('Vehicle IDs are required');
       return;
+    case 'orderWagon':
+      if(!state.trains.some(train=>train.id===command.trainId))throw new Error(`Unknown train: ${command.trainId}`);
+      if(command.vehicleId.length===0)throw new Error('Vehicle IDs are required');
+      return;
     case 'createRoute':
       if(command.stops.length<2)throw new Error('A route needs at least two stops');
       if(command.stops.length>512)throw new Error('A route cannot exceed 512 stops');

@@ -26,6 +26,8 @@ export type GameCommand =
   | { type:'electrifyRoute'; routeId:Id<'route'> }
   | { type:'assignRoute'; trainId:Id<'train'>; routeId:Id<'route'> }
   | { type:'extendTrain'; trainId:Id<'train'>; vehicleIds:string[] }
+  /** Orders a wagon for a moving train; the simulation couples and charges it at the next stop. */
+  | { type:'orderWagon'; trainId:Id<'train'>; vehicleId:string }
   | { type:'claimStarterAid' }
   /** Signs the bank's offer and makes the planned purchase in the same step; see application/bank.ts. */
   | { type:'acceptLoan'; plan:import('./bank-plan.js').PurchasePlan; amount:number; termMonths:number; expectedInstalment:number }
@@ -38,9 +40,12 @@ export interface GameApplication {
   snapshot():Readonly<GameState>;
   previewTrack(curve:CubicCurve):EngineeringQuote;
 }
+/** What a save holds, for the list: which region, when in the game, and the cash. */
+export interface SaveSummary {campaignId:string;tick:number;startingYear:number;daysPerYear:360|60;cash:number}
 export interface SaveStore {
-  list():Promise<{id:string;name:string;modifiedAt:string}[]>;
-  write(id:string,name:string,json:string):Promise<void>;
+  /** `summary` is missing on slots written before it existed. */
+  list():Promise<{id:string;name:string;modifiedAt:string;summary?:SaveSummary|undefined}[]>;
+  write(id:string,name:string,json:string,summary?:SaveSummary):Promise<void>;
   read(id:string):Promise<string>;
   remove(id:string):Promise<void>;
   estimate?():Promise<{usageBytes:number|null;quotaBytes:number|null}>;
