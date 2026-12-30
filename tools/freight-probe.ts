@@ -80,12 +80,13 @@ function flowScenario(spec:string):Scenario {
     let stops=places.map(stop);
     const siding=stops.length===2&&w.state().stations.find(item=>item.id===stops[0])!.layout.kind==='works-siding'?sidingServiceStops(w.state(),stops[0]!):null;if(siding&&siding.at(-1)===stops[1])stops=siding;
     const wagons=consist!.split('+').flatMap(part=>{const [kind,times]=part.split('x');return count(wagon(kind!),Number(times));});
-    const forecast=forecastFreightService(w.state(),new RailNetwork(w.state().railway),{stops,consist:{locomotiveId:region==='rhine'?'rhine-g3':'tyne-j21',vehicleIds:wagons}});
+    const hostTrain=mode==='mix'?w.state().trains.find(train=>{const route=w.state().routes.find(item=>item.id===train.routeId);return route!==undefined&&stops.every(id=>route.stops.includes(id));}):undefined;
+    const forecast=forecastFreightService(w.state(),new RailNetwork(w.state().railway),{stops,consist:{locomotiveId:region==='rhine'?'rhine-g3':'tyne-j21',vehicleIds:[...(hostTrain?.vehicleIds??[]),...wagons]}},hostTrain?.id??null);
     notes.push(`stops ${stops.map(w.name).join('>')} ${((forecast?.lengthM??0)/1000).toFixed(2)} km; forecast ${forecast?`${money(forecast.profit)}/month (income ${money(forecast.income)}, cost ${money(forecast.cost)}, shared ${forecast.sharedWith}, problem ${forecast.problem}) ${forecast.flows.map(flow=>`${flow.kind} ${flow.unitsPerDay.toFixed(1)}/d limit ${flow.limit} fare ${money(flow.farePerUnit)}${flow.buyerLacks?' buyer lacks '+flow.buyerLacks:''}`).join('; ')}`:'none'}`);
     if(mode==='mix') {
       // The wagons go on the passenger train that already calls at these stops.
       const host=w.state().trains.find(train=>{const route=w.state().routes.find(item=>item.id===train.routeId);return route!==undefined&&stops.every(id=>route.stops.includes(id));});if(!host)throw new Error('no passenger train on these stops');
-      for(const vehicleId of wagons)w.must({type:'orderWagon',trainId:host.id,vehicleId});invested+=wagons.reduce((sum,id)=>sum+vehicleDefinition(id)!.purchaseCost,0);
+      for(const vehicleId of wagons){const before=w.state().trains.find(train=>train.id===host.id)!.vehicleIds.length;w.must({type:'orderWagon',trainId:host.id,vehicleId});for(let waited=0;waited<60&&w.state().trains.find(train=>train.id===host.id)!.vehicleIds.length===before;waited+=2)w.settle(2);}invested+=wagons.reduce((sum,id)=>sum+vehicleDefinition(id)!.purchaseCost,0);
       return {trains:[host.id],invested,note:notes.join(' | ')+' | figures are the whole mixed train; compare with the passenger-only baseline'};
     }
     const id=w.train(stops,wagons);invested+=consistFigures({locomotiveId:w.state().trains.find(item=>item.id===id)!.locomotiveId,vehicleIds:wagons}).purchaseCost;
@@ -117,7 +118,9 @@ function run(label:string,scenario:Scenario,withPassengers:boolean) {
 
 for(const name of wanted) {
   if(name==='layout'){layout();continue;}
-  const passengersToo=name.endsWith('@p'),spec=passengersToo?name.slice(0,-2):name,scenario=spec.startsWith('flow:')||spec.startsWith('mix:')?flowScenario(spec):scenarios[spec];
+  // `a&b` does one after the other in the same company.
+  const passengersToo=name.endsWith('@p'),spec=passengersToo?name.slice(0,-2):name,parts=spec.split('&').map(part=>part.startsWith('flow:')||part.startsWith('mix:')?flowScenario(part):scenarios[part]);
+  const scenario:Scenario|undefined=parts.some(part=>!part)?undefined:w=>{const done=parts.map(part=>part!(w));return {trains:[...new Set(done.flatMap(item=>item.trains))],invested:done.reduce((sum,item)=>sum+item.invested,0),note:done.map(item=>item.note??'').join('\n   ')};};
   if(!scenario){console.log(`unknown scenario ${spec}`);continue;}
   run(spec,scenario,passengersToo);
 }

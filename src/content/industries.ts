@@ -53,8 +53,10 @@ export function addRegionalIndustries(state:GameState,terrain:import('../world/t
  if(!['middle-rhine','tyne-wear-coast'].includes(state.campaignId)||state.industries.length)return state;
  const kinds=[state.campaignId==='middle-rhine'?'coal-terminal':'coal-mine','iron-mine','steelworks','oil-terminal','freight-port','brickworks'] as const;
  for(const [i,definitionId] of kinds.entries()){
-  // The second town makes its own material; the railway carries it to the others.
-  const town=state.towns[definitionId==='brickworks'?1:i%state.towns.length]!;let point:{x:number;y:number;z:number}|null=null;
+  // The second town makes its own material; the railway carries it to the others. Coal comes ashore or to the pithead
+  // there as well, beside the ore: both go down one line to the steelworks at the third town, and its steel comes back
+  // to the harbour. With coal at the first town it had to cross two lines, which no train of a first network does.
+  const town=state.towns[definitionId==='brickworks'||i===0?1:i%state.towns.length]!;let point:{x:number;y:number;z:number}|null=null;
   const needsWater=definitionId.includes('terminal')||definitionId.includes('port');
   for(let a=0;a<720;a++){const angle=(a*.618+i)*Math.PI*2,r=350+Math.floor(a/24)*75,x=town.position.x+Math.cos(angle)*r,z=town.position.z+Math.sin(angle)*r;if(x<50||z<50||x>terrain.widthM-50||z>terrain.depthM-50)continue;const s=terrain.sample(x,z),p=terrain.planeAt(x,z);const shore=!needsWater||Array.from({length:16},(_,n)=>{const a=n*Math.PI/8,wx=x+Math.cos(a)*200,wz=z+Math.sin(a)*200;if(wx<0||wz<0||wx>terrain.widthM||wz>terrain.depthM)return false;const w=terrain.sample(wx,wz);return w.elevationM<(w.waterLevelM??-999)-.5;}).some(Boolean);if(shore&&s.elevationM>(s.waterLevelM??-999)+2&&Math.hypot(p.dx,p.dz)<.16&&!state.industries.some(n=>Math.hypot(x-n.position.x,z-n.position.z)<150)){point={x,y:s.elevationM,z};break;}}
   if(!point)throw new Error('Regional industry needs a buildable site');const id=allocateId(state,'industry');state.industries.push({id,definitionId,position:point,inventory:{}});state.operations.industryCycleTicks[id]=0;

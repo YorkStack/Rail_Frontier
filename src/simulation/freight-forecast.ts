@@ -9,7 +9,7 @@ import {sidingIndustryId} from '../rail/station-layout.js';
 import {ECONOMY_INTERVAL_TICKS,FIXED_DT} from './clock.js';
 import {industryCoverage,townCoverage} from './coverage.js';
 import {consistFigures,FORECAST_DAYS,runSeconds,type Consist} from './forecast.js';
-import {withFreightBuffer} from './industry.js';
+import {isSink,withFreightBuffer} from './industry.js';
 import {localProducers,nextSitePlot} from './town-development.js';
 import {freightDestination,freightKinds,industriesAtStation,stationFreightLimit,type FreightKind} from './transfer.js';
 
@@ -114,10 +114,16 @@ export function forecastFreightService(state:Readonly<GameState>,network:Pick<Ra
     return own+rest;
   };
   const offered=new Set<FreightKind>();let carriable=false,buyable=false;
+  /** True when this train itself loads the cargo at another stop for the works at this one. */
+  const bringsItself=(to:Id<'station'>,raw:CargoKind):boolean=>freightKinds.includes(raw as FreightKind)&&carries(input.consist,raw)>0&&stations.some(station=>station.id!==to&&industriesAtStation(state,station.id).some(industry=>(industryDefinition(industry.definitionId)?.outputs[raw]??0)>0)&&freightDestination(state,ids,station.id,raw as FreightKind,true)===to);
+  /** Units a day of one input a works is counted to take, where this train brings several of its inputs: no more than
+   * the others allow it to use up. Keyed by works and cargo. */
+  const caps=new Map<string,number>();
   const pass=(inbound:ReadonlyMap<string,number>):FreightFlow[]=>{
     const flows:FreightFlow[]=[];
     for(const station of stations) {
-      const local=industriesAtStation(state,station.id);let room=1;
+      // Wagon space is used up wagon by wagon, the wagons for fewer kinds of cargo first, as at the loading dock.
+      const local=industriesAtStation(state,station.id),wagons=input.consist.vehicleIds.map(id=>({capacity:vehicleDefinition(id)?.capacity??{},used:0})).sort((a,b)=>Object.keys(a.capacity).length-Object.keys(b.capacity).length);
       for(const kind of freightKinds) {
         const source=local.find(industry=>(industryDefinition(industry.definitionId)?.outputs[kind]??0)>0);if(!source)continue;offered.add(kind);
         const space=carries(input.consist,kind);if(space<=0)continue;carriable=true;
@@ -134,25 +140,35 @@ export function forecastFreightService(state:Readonly<GameState>,network:Pick<Ra
         if(receiver) {
           const wanted=industryDefinition(receiver.definitionId)!;
           buyer={industryId:receiver.id,definitionId:receiver.definitionId};buyerPerDay=perDay(wanted.inputs[kind]!,wanted.cycleTicks);
-          // A works that lacks another input fills its store and then takes no more.
-          for(const [raw,units] of Object.entries(wanted.inputs) as [CargoKind,number][])if(raw!==kind&&(receiver.inventory[raw]??0)<units&&supplied(receiver,raw,inbound)===0){buyerLacks=raw;buyerPerDay=0;break;}
+          // A works that lacks another input fills its store and then takes no more. A harbour ships each cargo on its own.
+          if(!isSink(wanted))for(const [raw,units] of Object.entries(wanted.inputs) as [CargoKind,number][])if(raw!==kind&&(receiver.inventory[raw]??0)<units&&supplied(receiver,raw,inbound)===0&&!bringsItself(to,raw)){buyerLacks=raw;buyerPerDay=0;break;}
+          buyerPerDay=Math.min(buyerPerDay,caps.get(`${receiver.id}|${kind}`)??Infinity);
         } else {
           const townId=target.townId!;buyer={townId};bonus=MATERIAL_BONUS_PER_UNIT;
           buyerPerDay=townMaterialPerDay(state,townId);
         }
         buyerPerDay=Math.max(0,buyerPerDay-broughtElsewhere(kind,buyer));
-        const perTrip=Math.min(space*room,stationFreightLimit(station)),trainPerDay=perTrip*roundTripsPerDay,unitsPerDay=Math.max(0,Math.min(sourcePerDay,buyerPerDay,trainPerDay));
-        room=Math.max(0,room-(roundTripsPerDay>0?unitsPerDay/roundTripsPerDay/space:0));
+        const free=wagons.reduce((sum,wagon)=>sum+Math.max(0,(wagon.capacity[kind]??0)-wagon.used),0),perTrip=Math.min(free,stationFreightLimit(station)),trainPerDay=perTrip*roundTripsPerDay,unitsPerDay=Math.max(0,Math.min(sourcePerDay,buyerPerDay,trainPerDay));
+        let load=roundTripsPerDay>0?unitsPerDay/roundTripsPerDay:0;for(const wagon of wagons){const part=Math.min(load,Math.max(0,(wagon.capacity[kind]??0)-wagon.used));wagon.used+=part;load-=part;}
         const distance=Math.abs(offsets[ids.indexOf(to)]!-offsets[ids.indexOf(station.id)]!),farePerUnit=unitFare(kind,distance,state.campaignId)+bonus;
         flows.push({kind,from:station.id,to,lengthM:distance,sourceId:source.id,sourceDefinitionId:source.definitionId,buyer,unitsPerDay,limit:unitsPerDay===trainPerDay?'train':unitsPerDay===sourcePerDay?'source':'buyer',sourcePerDay,buyerPerDay,trainPerDay,madePerDay:made,buyerLacks,farePerUnit,income:Math.round(unitsPerDay*FORECAST_DAYS*farePerUnit)});
       }
     }
     return flows;
   };
-  // The second pass knows what the first one brings to works that make something of it.
-  const first=pass(new Map()),inbound=new Map<string,number>();
-  for(const flow of first)if('industryId' in flow.buyer)inbound.set(`${flow.buyer.industryId}|${flow.kind}`,flow.unitsPerDay);
-  const flows=pass(inbound),income=flows.reduce((sum,flow)=>sum+flow.income,0);
+  // The second pass knows what the first one brings to works that make something of it. Where the train brings a
+  // works two of its inputs, each is counted only as far as the other lets the works use it; a few more passes settle that.
+  let flows=pass(new Map());
+  for(let round=0;round<(caps.size||round===0?8:0);round++) {
+    const inbound=new Map<string,number>(),byWorks=new Map<Id<'industry'>,FreightFlow[]>();
+    for(const flow of flows)if('industryId' in flow.buyer){inbound.set(`${flow.buyer.industryId}|${flow.kind}`,flow.unitsPerDay);byWorks.set(flow.buyer.industryId,[...(byWorks.get(flow.buyer.industryId)??[]),flow]);}
+    for(const [worksId,own] of byWorks) {
+      const recipe=industryDefinition(state.industries.find(industry=>industry.id===worksId)!.definitionId)!;if(own.length<2||isSink(recipe))continue;
+      for(const flow of own){const target=recipe.inputs[flow.kind]!*Math.min(...own.filter(other=>other!==flow).map(other=>other.unitsPerDay/recipe.inputs[other.kind]!)),key=`${worksId}|${flow.kind}`;caps.set(key,((caps.get(key)??flow.unitsPerDay)+target)/2);}
+    }
+    flows=pass(inbound);
+  }
+  const income=flows.reduce((sum,flow)=>sum+flow.income,0);
   const runsPerMonth=FORECAST_DAYS*DAY_SECONDS/seconds*pace,cost=Math.round(runsPerMonth*lengthM/1000*figures.runningCostPerKm)+FORECAST_DAYS*(figures.maintenancePerDay+(input.extraUpkeepPerDay??0));
   const problem:FreightProblem|null=offered.size===0?'no-works':!carriable?'wrong-wagon':!buyable?'no-buyer':flows.every(flow=>flow.sourcePerDay<=0)?flows.some(flow=>flow.madePerDay>0)?'source-taken':'source-idle':null;
   return {lengthM,runSeconds:seconds,sharedWith:sharing,flows,income,cost,profit:Math.round(forecastRules.incomeCaution*income)-cost,problem,offered:[...offered]};

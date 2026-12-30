@@ -14,3 +14,7 @@ export type StationClassId=keyof typeof stationDefinitions;
 /** The classes a player builds are in `stationDefinitions`; the loading point of a private siding is a class of its own. */
 export const stationDefinition=(id:string):StationDefinition|undefined=>id===WORKS_SIDING_CLASS?worksSidingDefinition:stationDefinitions[id as StationClassId];
 export const stationClassName=(id:string):string=>id.split('-').map(part=>part[0]!.toUpperCase()+part.slice(1)).join(' ');
+/** Works cart their goods further than passengers walk: a station serves the works within this distance, or within
+ * its own catchment where that is wider. The harbours of the Tyne lie more than a kilometre from the nearest halt. */
+export const WORKS_REACH_M=1_500;
+export const worksReachM=(definition:Pick<StationDefinition,'coverageRadiusM'>):number=>definition.coverageRadiusM>0?Math.max(definition.coverageRadiusM,WORKS_REACH_M):0;

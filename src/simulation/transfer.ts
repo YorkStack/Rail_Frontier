@@ -9,6 +9,7 @@ import { MATERIAL_BONUS_PER_UNIT,townPlan } from '../content/town-growth.js';
 import type { CargoKind, GameState, Id, Industry, Money, Station, Train } from '../domain/model.js';
 import { industryCoverage, townCoverage } from './coverage.js';
 import { postIncome } from './finance.js';
+import { inputRoom } from './industry.js';
 
 const passengerCapacity=(train:Train)=>train.vehicleIds.reduce((sum,id)=>sum+(vehicleDefinition(id)?.capacity.passengers??0),0);
 const mailCapacity=(train:Train)=>train.vehicleIds.reduce((sum,id)=>sum+(vehicleDefinition(id)?.capacity.mail??0),0);
@@ -24,7 +25,6 @@ export function freightRoom(train:Train,kind:FreightKind):number {
  }
  return wagons.reduce((sum,w)=>sum+Math.max(0,(w.capacity[kind]??0)-w.used),0);
 }
-const inventoryTotal=(industry:Industry)=>Object.values(industry.inventory).reduce((sum,quantity)=>sum+(quantity??0),0);
 
 /** Unload payable destinations once, then board oldest valid OD queues. */
 export function servicePassengers(state:GameState,train:Train,stationId:Id<'station'>):void {
@@ -123,6 +123,13 @@ function postFreightDelivery(state:GameState,train:Train,stationId:Id<'station'>
 export function stationFreightLimit(station:Station):number {
   return isWorksSiding(station)?FREIGHT_PER_STOP.siding:freightPerStop(station.layout.kind==='single-platform'?station.layout.freight?.kind??null:null);
 }
+/** Room the works at a station has for one cargo, less what this train already carries there. Unlimited for a town. */
+function buyerRoom(state:Readonly<GameState>,train:Train,stationId:Id<'station'>,kind:FreightKind):number {
+  const receiver=industriesAtStation(state,stationId).find(industry=>(industryDefinition(industry.definitionId)?.inputs[kind]??0)>0);if(!receiver)return Infinity;
+  const station=state.stations.find(item=>item.id===stationId),facility=station?.layout.kind==='single-platform'?station.layout.freight?.kind??null:null,recipe=industryDefinition(receiver.definitionId)!;
+  const aboard=train.cargo.reduce((sum,lot)=>sum+(lot.kind===kind&&lot.destinationId===stationId?lot.quantity:0),0);
+  return Math.max(0,inputRoom(receiver,{...recipe,storageCapacity:recipe.storageCapacity+(facility?FREIGHT_BUFFER[facility]:0)},kind)-aboard);
+}
 /** Deliver industrial inputs and town lumber, then load the next valid route shipment. */
 export function serviceFreight(state:GameState,train:Train,stationId:Id<'station'>):void {
   const route=train.routeId===null?null:state.routes.find(candidate=>candidate.id===train.routeId);if(!route)return;
@@ -137,7 +144,7 @@ export function serviceFreight(state:GameState,train:Train,stationId:Id<'station
     const receiver=local.find(i=>(industryDefinition(i.definitionId)?.inputs[lot.kind]??0)>0);
     if(receiver) {
       const recipe=industryDefinition(receiver.definitionId)!;
-      delivered=Math.min(lot.quantity,Math.max(0,recipe.storageCapacity+buffer-inventoryTotal(receiver)));
+      delivered=Math.min(lot.quantity,inputRoom(receiver,{...recipe,storageCapacity:recipe.storageCapacity+buffer},lot.kind));
       if(delivered>0)receiver.inventory[lot.kind]=(receiver.inventory[lot.kind]??0)+delivered;
     } else if(lot.kind===townPlan(state.world.biomeId).material&&station.townId!==null) {
       const economy=state.operations.townEconomy[station.townId];if(!economy)throw new Error('Town economy is missing');
@@ -156,7 +163,9 @@ export function serviceFreight(state:GameState,train:Train,stationId:Id<'station
     if(!source||!destination||available<=0)continue;
     // What was loaded on arrival counts toward the same stop when the train loads again before it leaves.
     const existing=train.cargo.find(lot=>lot.kind===kind&&lot.destinationId===destination&&lot.originId===stationId&&lot.distanceM===0),before=train.cargo.filter(lot=>lot.kind===kind&&lot.originId===stationId&&lot.distanceM===0).reduce((sum,lot)=>sum+lot.quantity,0);
-    const wanted=Math.min(free,available),loaded=Math.min(wanted,Math.max(0,limit-before));
+    // Nothing is loaded that the works at the other end has no room for: it would ride back and forth in the wagons
+    // and keep the cargo out that the works is waiting for.
+    const wanted=Math.min(free,available,buyerRoom(state,train,destination,kind)),loaded=Math.min(wanted,Math.max(0,limit-before));
     if(before===0&&wanted>loaded)stats().freightLeftBehind[0]!+=wanted-loaded;
     if(loaded<=0)continue;
     stats().freightHandled[0]!+=loaded;source.inventory[kind]=available-loaded;
