@@ -1,3 +1,4 @@
+import {MAX_FREIGHT_WAGONS} from '../simulation/advisor.js';
 import {forecastFreightService} from '../simulation/freight-forecast.js';
 import {flowLine,resultLine} from './freight-outlook.js';
 import {RailNetwork} from '../rail/graph.js';
@@ -26,7 +27,10 @@ export interface SidingHost {
 const make=<K extends keyof HTMLElementTagNameMap>(tag:K,attributes:Record<string,string>={},text=''):HTMLElementTagNameMap[K]=>{const node=document.createElement(tag);for(const [key,value] of Object.entries(attributes))node.setAttribute(key,value);if(text)node.textContent=text;return node;};
 const ownRefusals=new Set<string>(['no-track','no-route','steep','no-site']);
 /** One sentence for a refusal, in the player's language. */
-export const sidingRefusalMessage=(reason:SidingRefusal):string=>ownRefusals.has(reason)?translate(`siding.refusal.${reason}`):refusalMessage(reason as Parameters<typeof refusalMessage>[0]);
+/** What the line itself refuses, a bridge or a station for instance, the player cannot help by choosing another point:
+ * the game has already looked along the line, so the sentence says that and what would help. */
+const lineRefusals=new Set<string>(['bridge','tunnel','curve','grade','station','near-station','near-junction','line-end','loop','too-short','terrain','crossing']);
+export const sidingRefusalMessage=(reason:SidingRefusal):string=>ownRefusals.has(reason)?translate(`siding.refusal.${reason}`):lineRefusals.has(reason)?translate('siding.refusal.line'):refusalMessage(reason as Parameters<typeof refusalMessage>[0]);
 /** The name of a loading point in stop lists: the works, marked as a siding. */
 export const sidingStopName=(state:Readonly<GameState>,stationId:string):string|null=>{
   const station=state.stations.find(item=>item.id===stationId),industry=station?.layout.kind==='works-siding'?state.industries.find(item=>item.id===(station.layout as {industryId:string}).industryId):undefined;
@@ -34,9 +38,11 @@ export const sidingStopName=(state:Readonly<GameState>,stationId:string):string|
 };
 
 export interface SidingFreightPlan {stops:Id<'station'>[];locomotiveId:string;vehicleIds:string[];cost:number}
-/** The freight train the works card offers for a loading point: the cheapest engine, two wagons for what the works
- * sells and two for what it takes in, as many of them as the shortest platform of the stops holds. Null when the
- * rails lead to no station the works trades with, or no wagon for its cargo is on sale yet. */
+/** The freight train the works card offers for a loading point: the cheapest engine and wagons for what the works
+ * sells and takes in, as many as pay by the forecast every freight train is judged by. So the train fits what the
+ * works makes per round trip, what a stop at the siding loads and what the platforms hold; a siding that loads 240
+ * units a stop is not sold with a train for 50. Null when the rails lead to no station the works trades with, or no
+ * wagon for its cargo is on sale yet. */
 export function sidingFreightPlan(state:Readonly<GameState>,stationId:Id<'station'>):SidingFreightPlan|null {
   const station=state.stations.find(item=>item.id===stationId),industry=station?.layout.kind==='works-siding'?state.industries.find(item=>item.id===(station.layout as {industryId:string}).industryId):undefined,recipe=industry&&industryDefinition(industry.definitionId);
   const stops=sidingServiceStops(state,stationId);if(!recipe||!stops)return null;
@@ -45,9 +51,14 @@ export function sidingFreightPlan(state:Readonly<GameState>,stationId:Id<'statio
   const wanted=[...Object.keys(recipe.outputs),...Object.keys(recipe.inputs)] as CargoKind[],types:string[]=[];
   for(const kind of wanted){const wagon=wagonFor(kind);if(wagon&&!types.includes(wagon.id)&&!types.some(id=>(vehicleDefinition(id)?.capacity[kind]??0)>0))types.push(wagon.id);}
   if(!types.length)return null;
-  const platform=Math.min(...stops.map(id=>stationDefinition(state.stations.find(item=>item.id===id)?.classId??'')?.platformLengthM??0)),vehicleIds:string[]=[];let length=engine.lengthM;
-  // Two of each kind in turn while they fit, four wagons at most.
-  for(let round=0;round<2;round++)for(const id of types){const wagon=vehicleDefinition(id)!;if(vehicleIds.length<4&&length+wagon.lengthM<=platform){vehicleIds.push(id);length+=wagon.lengthM;}}
+  const platform=Math.min(...stops.map(id=>stationDefinition(state.stations.find(item=>item.id===id)?.classId??'')?.platformLengthM??0)),network=new RailNetwork(state.railway);
+  const lengthOf=(ids:readonly string[])=>engine.lengthM+ids.reduce((sum,id)=>sum+vehicleDefinition(id)!.lengthM,0),profitOf=(ids:string[])=>forecastFreightService(state,network,{stops,consist:{locomotiveId:engine.id,vehicleIds:ids}})?.profit??-Infinity;
+  // One wagon at a time, the kind that adds most, while another one still adds to the result.
+  let vehicleIds:string[]=[],profit=-Infinity;
+  while(vehicleIds.length<MAX_FREIGHT_WAGONS) {
+    const next=types.filter(id=>lengthOf([...vehicleIds,id])<=platform).map(id=>({ids:[...vehicleIds,id],profit:profitOf([...vehicleIds,id])})).sort((a,b)=>b.profit-a.profit)[0];
+    if(!next||vehicleIds.length>0&&next.profit<=profit)break;vehicleIds=next.ids;profit=next.profit;
+  }
   if(!vehicleIds.length)return null;
   return {stops,locomotiveId:engine.id,vehicleIds:vehicleIds.sort(),cost:engine.purchaseCost+vehicleIds.reduce((sum,id)=>sum+vehicleDefinition(id)!.purchaseCost,0)};
 }

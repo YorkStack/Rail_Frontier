@@ -1492,6 +1492,14 @@
     "town.material.demand": "Bestellt · {cargo}",
     "town.material.supplied": "Geliefert · {cargo}",
     "town.material.needed": "{units} {cargo} bestellt",
-    "name.station.near": "Bahnhof bei {town}"
+    "name.station.near": "Bahnhof bei {town}",
+    "advisor.freight-wagon": "Güterwagen an Zug {number} ({from}–{to}): etwa {units} t {cargo} im Monat von {source} nach {buyer}. Der Zug hält ohnehin an beiden · ein Wagen kostet {cost} · +{profit} {per}",
+    "advisor.freight-wagon.two": "Güterwagen an Zug {number} ({from}–{to}): etwa {units} t {cargo} im Monat von {source} nach {buyer}, dazu {units2} t {cargo2}. Der Zug hält dort ohnehin · ein Wagen kostet {cost} · +{profit} {per}",
+    "siding.refusal.line": "In Reichweite des Werks lässt die Strecke keine Weiche zu: Brücke, Tunnel, enger Bogen oder Bahnhof liegen im Weg. Ein Gleis, das näher am Werk endet, hilft.",
+    "freight.needs.label": "Braucht",
+    "freight.needs.carried": "{cargo} von {source}: kommt mit dem Zug",
+    "freight.needs.missing": "{cargo} von {source}: bringt noch kein Zug",
+    "freight.needs.none": "{cargo}: stellt hier niemand her",
+    "Ships {cargo} per cycle, each on its own": "Verschifft je Arbeitsgang {cargo}, jedes für sich"
   }
 }

@@ -3,7 +3,7 @@ import type {WorldSelection} from '../application/ports.js';
 import type {GameState,Id} from '../domain/model.js';
 import {translate,translateSource} from '../i18n/index.js';
 import {townNeeds} from '../simulation/town-needs.js';
-import {freightOutlets,townMaterialPerDay,type FreightOutlet} from '../simulation/freight-forecast.js';
+import {freightOutlets,freightSupply,townMaterialPerDay,type FreightOutlet} from '../simulation/freight-forecast.js';
 import {localProducers} from '../simulation/town-development.js';
 import {industryDefinition,industryName} from '../content/industries.js';
 import {tariffTable} from '../content/tariffs.js';
@@ -54,6 +54,9 @@ export function createContextCards(host:ContextHost,coupler:Coupler) {
       if(lines.hint)put(hint,t(lines.hint,{cargo}));
     }
     if(selection?.kind==='industry') {
+      // What the works itself still lacks: every input, who makes it, and whether a train brings it.
+      const supply=freightSupply(state,selection.id);
+      if(supply.length)metrics.append(metric(t('freight.needs.label'),supply.map(item=>t(item.sourceDefinitionId===null?'freight.needs.none':item.carried?'freight.needs.carried':'freight.needs.missing',{cargo:t(`advisor.cargo.${item.kind}`),source:translateSource(industryName(item.sourceDefinitionId??''))})).join(' · ')));
       // Who buys what this works makes, and what a unit earns on the track that is there.
       const outlets=outletsOf(state,selection.id),name=(outlet:FreightOutlet)=>'townId' in outlet.buyer?state.towns.find(item=>item.id===(outlet.buyer as {townId:string}).townId)?.name??'':translateSource(industryName(outlet.buyer.definitionId));
       if(outlets.length) {

@@ -234,3 +234,16 @@ export function freightOutlets(state:Readonly<GameState>,network:Pick<RailNetwor
   }
   return result.sort((a,b)=>freightKinds.indexOf(a.kind)-freightKinds.indexOf(b.kind)||(a.lengthM??Infinity)-(b.lengthM??Infinity));
 }
+
+/** One input of a works: who makes it and whether a train brings it today. */
+export interface FreightSupply {kind:CargoKind;/** The nearest works that makes it; null when nobody on the map does. */sourceDefinitionId:string|null;/** A train with a wagon for it calls at the maker and at this works. */carried:boolean;/** Units in the store and units one cycle uses. */inStore:number;perCycle:number}
+/** What a works needs to run, input by input, so its card can say what is still missing and where it comes from. */
+export function freightSupply(state:Readonly<GameState>,industryId:Id<'industry'>):FreightSupply[] {
+  const industry=state.industries.find(item=>item.id===industryId),recipe=industry&&industryDefinition(industry.definitionId);if(!industry||!recipe)return [];
+  const coverage=industryCoverage(state),at=stationsOf(state,industry,coverage);
+  return (Object.entries(recipe.inputs) as [CargoKind,number][]).map(([kind,perCycle])=>{
+    const makers=state.industries.filter(other=>other.id!==industry.id&&(industryDefinition(other.definitionId)?.outputs[kind]??0)>0).sort((a,b)=>Math.hypot(a.position.x-industry.position.x,a.position.z-industry.position.z)-Math.hypot(b.position.x-industry.position.x,b.position.z-industry.position.z)||a.id.localeCompare(b.id));
+    const from=makers.flatMap(maker=>stationsOf(state,maker,coverage)),carried=state.trains.some(train=>{const route=routeOf(state,train);return route!==undefined&&carries(train,kind)>0&&route.stops.some(id=>at.includes(id))&&route.stops.some(id=>from.includes(id)&&!at.includes(id));});
+    return {kind,sourceDefinitionId:makers[0]?.definitionId??null,carried,inStore:industry.inventory[kind]??0,perCycle};
+  });
+}

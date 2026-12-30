@@ -1492,6 +1492,14 @@
     "town.material.demand": "Ordered · {cargo}",
     "town.material.supplied": "Supplied · {cargo}",
     "town.material.needed": "{units} {cargo} ordered",
-    "name.station.near": "Halt near {town}"
+    "name.station.near": "Halt near {town}",
+    "advisor.freight-wagon": "Freight wagon on train {number} ({from}–{to}): about {units} t of {cargo} a month from {source} to {buyer}. The train calls at both anyway · a wagon costs {cost} · +{profit} {per}",
+    "advisor.freight-wagon.two": "Freight wagon on train {number} ({from}–{to}): about {units} t of {cargo} a month from {source} to {buyer}, and {units2} t of {cargo2} as well. The train calls there anyway · a wagon costs {cost} · +{profit} {per}",
+    "siding.refusal.line": "Within reach of the works the line has no place for a turnout: a bridge, a tunnel, a tight curve or a station is in the way. Track that ends nearer the works would help.",
+    "freight.needs.label": "Needs",
+    "freight.needs.carried": "{cargo} from {source}: a train brings it",
+    "freight.needs.missing": "{cargo} from {source}: no train brings it yet",
+    "freight.needs.none": "{cargo}: nobody on the map makes it",
+    "Ships {cargo} per cycle, each on its own": "Ships {cargo} per cycle, each on its own"
   }
 }

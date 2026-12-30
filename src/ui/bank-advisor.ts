@@ -20,7 +20,7 @@ export interface AdvisorHost {
   focus(position:Vec3):void;
   suggest(suggestion:RouteSuggestion):void;
   /** Opens the office with this train as the one-click offer; with a wagon it is a freight train. */
-  offerTrain(stationIds:readonly [Id<'station'>,Id<'station'>],wagonId:string|null,monthlyProfit:number|null):void;
+  offerTrain(stationIds:readonly [Id<'station'>,Id<'station'>],wagonId:string|null,monthlyProfit:number|null,/** Freight wagons, where not the usual two. */wagons?:number):void;
   /** Opens the form that gives a waiting train its line. */
   assignTrain(trainId:Id<'train'>):void;
   refreshCash():void;
@@ -46,7 +46,7 @@ export function createAdvisorFlow(host:AdvisorHost,words:()=>AdvisorWords,couple
     if(next===key)return;key=next;list=open()?advise(state,host.bankContext().terrain):[];
   }
   const actionLabel=(item:Opportunity):string=>{const action=item.action;
-    return action.type==='plan-line'?action.needsStation?t('advisor.action.station',{town:host.state().towns.find(town=>town.id===action.needsStation)?.name??''}):action.stationAt?t('advisor.action.station-at'):t('advisor.action.plan-line'):action.type==='extend-train'?coupler.waiting(action.trainId,action.vehicleId)?t('train.extend.ordered',{cost:host.money(item.cost)}):t(item.kind==='supply-town'?'train.extend.freight':'train.extend.coach',{cost:host.money(item.cost)}):action.type==='buy-train'&&action.wagonId?t('advisor.action.buy-freight'):action.type==='expand-station'?t(`advisor.action.expand-station.${action.option}`):t(`advisor.action.${action.type}`);};
+    return action.type==='plan-line'?action.needsStation?t('advisor.action.station',{town:host.state().towns.find(town=>town.id===action.needsStation)?.name??''}):action.stationAt?t('advisor.action.station-at'):t('advisor.action.plan-line'):action.type==='extend-train'?coupler.waiting(action.trainId,action.vehicleId)?t('train.extend.ordered',{cost:host.money(item.cost)}):t(item.kind==='supply-town'||item.kind==='run-freight'?'train.extend.freight':'train.extend.coach',{cost:host.money(item.cost)}):action.type==='buy-train'&&action.wagonId?t('advisor.action.buy-freight'):action.type==='expand-station'?t(`advisor.action.expand-station.${action.option}`):t(`advisor.action.${action.type}`);};
   function extend(trainId:Id<'train'>,vehicleId:string):void {
     const outcome=coupler.request(trainId,vehicleId);
     if(outcome.kind==='done'){host.toast(t('train.extend.done',{cost:host.money(outcome.cost)}));host.refreshCash();key='';}
@@ -63,7 +63,7 @@ export function createAdvisorFlow(host:AdvisorHost,words:()=>AdvisorWords,couple
     if(action.type==='build-loop'){advisorActions.buildLoop?.(action.routeId);return;}
     if(action.type==='expand-station'){advisorActions.expandStation?.(action.stationId,action.option);return;}
     if(action.type==='connect-siding'){advisorActions.connectSiding?.(action.industryId);return;}
-    if(action.type==='buy-train'){host.offerTrain(action.stationIds,action.wagonId,item.monthlyProfit);return;}
+    if(action.type==='buy-train'){host.offerTrain(action.stationIds,action.wagonId,item.monthlyProfit,action.wagons);return;}
     if(action.type==='assign-train'){host.assignTrain(action.trainId);return;}
     if(action.needsStation){host.openStation(action.needsStation);return;}
     if(action.stationAt){host.openStation();host.placeStationGhost(action.stationAt,null);return;}

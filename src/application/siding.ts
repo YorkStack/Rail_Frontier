@@ -215,9 +215,11 @@ function planSiding(state:GameState,terrain:Terrain,industryId:Id<'industry'>):S
     return guide.lengthM*(1+.35*guide.turnRad);
   };
   const near=nearestLinePoint(state,geometry,centre,SIDING_RULES.searchM),chain=near&&lineChain(state,geometry,near.edgeId);
-  if(near&&chain) {
+  /** Branch points on the open line, so many steps of 90 m to either side of the point nearest the works. */
+  const fromLine=(steps:readonly number[])=>{if(!near||!chain)return;
+
     const s0=chainDistance(chain,near.edgeId,near.edgeDistanceM);
-    for(let step=-7;step<=7;step++) {
+    for(const step of steps) {
       const s=s0+step*90;if(s<=5||s>=chain.lengthM-5)continue;const host=chainPoint(chain,geometry,s);
       for(const [entry,exit,track] of ends) {
         // The turnout leaves in the direction of the end it is meant for.
@@ -226,7 +228,9 @@ function planSiding(state:GameState,terrain:Terrain,industryId:Id<'industry'>):S
         starts.push({start:null,anchor:{edgeId:host.edgeId,edgeDistanceM:host.edgeDistanceM},entry,exit,score:score+track*BACK_PENALTY_M});
       }
     }
-  }
+  };
+  const NEAR_STEPS=Array.from({length:15},(_,index)=>index-7),FAR_STEPS=Array.from({length:8},(_,index)=>index+8).flatMap(step=>[step,-step]);
+  fromLine(NEAR_STEPS);
   // Free rail ends: the end of a line, or the unused end of a station.
   const degree=new Map<Id<'node'>,number>();for(const edge of state.railway.edges)for(const id of [edge.from,edge.to])degree.set(id,(degree.get(id)??0)+1);
   const stops=new Set(state.stations.map(station=>station.nodeId));
@@ -236,8 +240,12 @@ function planSiding(state:GameState,terrain:Terrain,industryId:Id<'industry'>):S
     for(const [entry,exit,track] of ends){const score=rate(node.position,direction,entry,exit);if(score!==null)starts.push({start:{from:{nodeId:node.id},branch:null,position:node.position,direction,grade:d.y/h*sign},anchor:null,entry,exit,score:score+track*BACK_PENALTY_M});}
   }
   if(!near&&!starts.length)return {ok:false,reason:'no-track'};
-  starts.sort((x,y)=>x.score-y.score);
-  const found:SidingProposal[]=[];let tried=0;
+  const found:SidingProposal[]=[];let triedAll=0;
+  // Where a bridge, a tunnel or a curve of the line takes every branch point near the works, the game looks further
+  // along the line by itself: the player has no way to name another point.
+  for(const round of [0,1]) {
+  if(round===1){if(found.length||!near)break;starts.length=0;fromLine(FAR_STEPS);}
+  starts.sort((x,y)=>x.score-y.score);let tried=0;
   for(const item of starts) {
     if(tried>=SIDING_RULES.maxAttempts||found.length>=2)break;
     let start:Start;
@@ -248,14 +256,17 @@ function planSiding(state:GameState,terrain:Terrain,industryId:Id<'industry'>):S
       if(found.some(other=>'position' in other.from&&Math.hypot(other.from.position.x-branch.toe.x,other.from.position.z-branch.toe.z)<1))continue;
       start={from:{position:branch.toe},branch,position:branch.end.position,direction:branch.end.direction,grade:branch.end.grade};
     } else start=item.start;
-    tried++;
+    tried++;triedAll++;
     const route=connect(state,terrain,start,item.entry,item.exit);if(!route)continue;
     const lengthM=route.curves.reduce((sum,curve)=>sum+compileCurve(curve).lengthM,0);
-    found.push({ok:true,industryId,seat:site.seat,curves:route.curves,from:start.from,lengthM,loadingLengthM:SIDING_RULES.loadingLengthM,turnouts:route.turnouts,turnoutCost:route.turnoutCost,trackCost:route.cost-route.turnoutCost,cost:route.cost,limitPerStop:FREIGHT_PER_STOP.siding,reaches:[]});
+    const proposal:SidingProposal={ok:true,industryId,seat:site.seat,curves:route.curves,from:start.from,lengthM,loadingLengthM:SIDING_RULES.loadingLengthM,turnouts:route.turnouts,turnoutCost:route.turnoutCost,trackCost:route.cost-route.turnoutCost,cost:route.cost,limitPerStop:FREIGHT_PER_STOP.siding,reaches:[]};
+    // Which stations the loading point reaches is read from the network as it would be. A branch the build command
+    // would refuse, because it runs too close beside other track, is no offer.
+    const reaches=reachedStations(state,terrain,proposal);if(reaches===null)continue;
+    proposal.reaches=reaches;found.push(proposal);
   }
-  if(!found.length)return {ok:false,reason:tried===0&&steep?'steep':refusal??'no-route'};
-  // Which stations the loading point reaches is read from the network as it would be.
-  for(const proposal of found)proposal.reaches=reachedStations(state,terrain,proposal);
+  }
+  if(!found.length)return {ok:false,reason:triedAll===0&&steep?'steep':refusal??'no-route'};
   const partners=tradePartners(state,industry),useful=(proposal:SidingProposal)=>proposal.reaches.some(id=>partners.has(id))?0:proposal.reaches.length?1:2;
   return found.sort((x,y)=>useful(x)-useful(y)||x.cost-y.cost)[0]!;
 }
@@ -274,13 +285,13 @@ function tradePartners(state:GameState,industry:Industry):Set<Id<'station'>> {
   return result;
 }
 
-function reachedStations(state:GameState,terrain:Terrain,proposal:SidingProposal):Id<'station'>[] {
+function reachedStations(state:GameState,terrain:Terrain,proposal:SidingProposal):Id<'station'>[]|null {
   const trial=structuredClone(state) as GameState;
   try {
     const built=connectSiding(trial,terrain,{type:'connectSiding',industryId:proposal.industryId,curves:proposal.curves,from:proposal.from,quotedCost:proposal.cost,expectedRevision:trial.railway.revision,rulesVersion:ENGINEERING_RULES_VERSION},true);
     const network=new RailNetwork(trial.railway),stop=trial.stations.find(station=>station.id===built.stationId)!.nodeId;
     return trial.stations.filter(station=>station.id!==built.stationId).flatMap(station=>{const out=network.findPath(stop,station.nodeId),back=out&&network.findPath(station.nodeId,stop);if(!out||!back)return [];return [{id:station.id,lengthM:out.reduce((sum,leg)=>sum+network.geometry.get(leg.edgeId)!.lengthM,0)}];}).sort((x,y)=>x.lengthM-y.lengthM||x.id.localeCompare(y.id)).map(item=>item.id);
-  } catch {return [];}
+  } catch {return null;}
 }
 
 type ConnectSiding=Extract<GameCommand,{type:'connectSiding'}>;

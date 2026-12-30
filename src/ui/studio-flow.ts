@@ -123,7 +123,7 @@ export function createStudioFlow(host:StudioFlowHost) {
   let network:RailNetwork|null=null,networkFor:object|null=null;
   let plan:QuickServicePlan={kind:'served'},officeWasOpen=false,customizeChosen=false,quickBusy=false,statusFor='';
   /** What the adviser or the note about a finished line asked for: the pair to offer first, or a freight train. */
-  let wantedPair:readonly Id<'station'>[]=[],freight:{from:Id<'station'>;to:Id<'station'>;wagonId:string;profit:number|null}|null=null;
+  let wantedPair:readonly Id<'station'>[]=[],freight:{from:Id<'station'>;to:Id<'station'>;wagonId:string;profit:number|null;wagons:number}|null=null;
   /** The adviser's own figure for the passenger train it sent the player to buy, so the card does not quote another one. */
   let advised:{pair:readonly Id<'station'>[];profit:number}|null=null;
   // The freight forecast is the simulation's own model; it is worked out once per game day and offer.
@@ -148,7 +148,7 @@ export function createStudioFlow(host:StudioFlowHost) {
     const open=!office.hidden&&office.dataset.mode!=='office',state=host.state();
     if(!open){officeWasOpen=false;wantedPair=[];freight=null;advised=null;return;}
     if(network?.revision!==state.railway.revision||networkFor!==host.session()){network=new RailNetwork(state.railway);networkFor=host.session();}
-    const freightOffer=freight&&freightServicePlan(state,freight.from,freight.to,freight.wagonId,network);if(freight&&!freightOffer)freight=null;
+    const freightOffer=freight&&freightServicePlan(state,freight.from,freight.to,freight.wagonId,network,freight.wagons);if(freight&&!freightOffer)freight=null;
     plan=freightOffer??quickServicePlan(state,state.learning?.status==='active'?state.learning.bound.stationIds:wantedPair,network,wantedPair);
     const offer=offerOf(plan),visible=plan.kind!=='served'&&!host.practiceScope();show(quick,visible);quick.dataset.kind=plan.kind;
     put(customize.querySelector('summary')!,translate(visible?'flow.customize':'flow.customize.all'));
@@ -188,8 +188,8 @@ export function createStudioFlow(host:StudioFlowHost) {
   const coupler=createCoupler(host),cards=createContextCards(host,coupler);
   /** Opens the office at its forms instead of the recommended train. */
   const openForms=()=>{host.openOffice();renderQuick();customize.open=true;};
-  const offerTrain=(stationIds:readonly Id<'station'>[],wagonId:string|null=null,profit:number|null=null)=>{
-    if(!office.hidden)host.closeOffice();renderQuick();wantedPair=stationIds;freight=wagonId?{from:stationIds[0]!,to:stationIds[1]!,wagonId,profit}:null;
+  const offerTrain=(stationIds:readonly Id<'station'>[],wagonId:string|null=null,profit:number|null=null,wagons=2)=>{
+    if(!office.hidden)host.closeOffice();renderQuick();wantedPair=stationIds;freight=wagonId?{from:stationIds[0]!,to:stationIds[1]!,wagonId,profit,wagons}:null;
     // Opening runs through the panel observer as well; the wish is set again in case it was cleared on the way.
     const wished=freight,told=!wagonId&&profit!==null?{pair:stationIds,profit}:null;host.openOffice();wantedPair=stationIds;freight=wished;advised=told;renderQuick();sync();
   };

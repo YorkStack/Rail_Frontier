@@ -79,10 +79,10 @@ export function quickServicePlan(state:Readonly<GameState>,preferred:readonly Id
 
 /**
  * The freight train for a cargo from one station to another, ready to buy and send off with one click:
- * the cheapest engine with two of the wagons, or one where the platform or the money allows no more. An
+ * the cheapest engine with two of the wagons (or the count the adviser sized), fewer where the platform or the money allows no more. An
  * unassigned train of that kind at one of the stations is used first. Null when no track joins the two.
  */
-export function freightServicePlan(state:Readonly<GameState>,from:Id<'station'>,to:Id<'station'>,wagonId:string,network:Pick<RailNetwork,'findPath'>|null=null):QuickServiceOffer|null {
+export function freightServicePlan(state:Readonly<GameState>,from:Id<'station'>,to:Id<'station'>,wagonId:string,network:Pick<RailNetwork,'findPath'>|null=null,/** The adviser's count, where its forecast found that more or fewer than two wagons pay best. */wagons=2):QuickServiceOffer|null {
   const a=state.stations.find(station=>station.id===from),b=state.stations.find(station=>station.id===to),wagon=vehicleDefinition(wagonId);
   if(!a||!b||wagon?.kind!=='wagon'||!(network??new RailNetwork(state.railway)).findPath(a.nodeId,b.nodeId))return null;
   const routeId=state.routes.find(route=>route.mode==='shuttle'&&route.stops.length===2&&route.stops.includes(from)&&route.stops.includes(to))?.id??null,base={from,to,routeId,wagonId,seats:0,mail:0};
@@ -90,7 +90,7 @@ export function freightServicePlan(state:Readonly<GameState>,from:Id<'station'>,
   if(idle)return {...base,kind:'ready',trainId:idle.id,locomotiveId:idle.locomotiveId,wagonCount:idle.vehicleIds.length,cost:0,blocked:null};
   const year=currentYear(state),locomotive=[...availableVehicles(year,'locomotive',state.campaignId)].filter(item=>item.traction!=='electric').sort((x,y)=>x.purchaseCost-y.purchaseCost||x.id.localeCompare(y.id))[0],shortest=Math.min(stationDefinition(a.classId)?.platformLengthM??0,stationDefinition(b.classId)?.platformLengthM??0);
   let first:QuickServiceOffer|null=null;
-  for(const wagonCount of [2,1]) {
+  for(let wagonCount=Math.max(1,wagons);wagonCount>=1;wagonCount--) {
     const preview=previewConsist(state,{stationId:from,locomotiveId:locomotive?.id??'',wagonId,wagonCount,year}),tooLong=preview.lengthM>shortest;
     const blocked:QuickServiceOffer['blocked']=preview.valid&&!tooLong?null:tooLong?{reason:'platform'}:preview.purchaseCost>0&&state.company.cash<preview.purchaseCost?{reason:'cash',missing:preview.purchaseCost-state.company.cash}:{reason:'other',detail:preview.reason};
     const offer:QuickServiceOffer={...base,kind:blocked?'blocked':'ready',trainId:null,locomotiveId:locomotive?.id??'',wagonCount,cost:preview.purchaseCost,blocked};
