@@ -20,9 +20,10 @@ export function opportunityText(opportunity:Opportunity,money:(amount:number)=>s
   const {key,params}=opportunity.reason,values:Record<string,string|number>={...params,...(typeof params.sites==='number'?{count:params.sites}:{}),per:words.per,term:words.term(opportunity.paybackMonths??0)};
   for(const [name,amount] of Object.entries(opportunity.reason.money))values[name]=money(amount);
   if(typeof params.cargo==='string')values.cargo=translate(`advisor.cargo.${params.cargo}`);
-  if(typeof params.raw==='string')values.raw=translate(`advisor.cargo.${params.raw}`);
+  for(const name of ['raw','lacks'])if(typeof params[name]==='string')values[name]=translate(`advisor.cargo.${params[name]}`);
   for(const [name,works] of [['from',params.fromWorks],['to',params.toWorks]] as const)if(typeof works==='string')values[name]=translate('siding.stop',{works:translateSource(industryName(works))});
-  for(const name of ['industry','source','supplier'])if(typeof params[name]==='string')values[name]=translateSource(industryName(params[name] as string));
+  for(const name of ['industry','source','supplier','works'])if(typeof params[name]==='string')values[name]=translateSource(industryName(params[name] as string));
+  if(typeof params.buyerWorks==='string')values.buyer=translateSource(industryName(params.buyerWorks));
   return translate(key,values);
 }
 

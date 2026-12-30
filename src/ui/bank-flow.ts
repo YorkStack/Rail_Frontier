@@ -33,6 +33,8 @@ export interface BankFlowHost {
   refreshCash():void;refreshTools():void;
   /** The train the office card offers right now, and a way to start it with another purchase step. */
   trainOffer():QuickServiceOffer|null;
+  /** The adviser's own monthly figure for the offered train, when the offer came from its advice. */
+  advisedProfit?():number|null;
   startService(offer:QuickServiceOffer,dispatch:(command:GameCommand)=>CommandResult):boolean;
   /** The adviser's current list; the bank quotes its view of the planned line. */
   advice():readonly Opportunity[];
@@ -112,7 +114,12 @@ export function createBankFlow(host:BankFlowHost) {
     show(askTrack,track!==null&&open());
     if(track&&open()){put(askTrack,t(trackShort?'bank.ask.build':'bank.ask'));askTrack.classList.toggle('gold',trackShort);}
     const officeOpen=!el('#operations-panel').hidden,offer=officeOpen?host.trainOffer():null,train=offer?trainApplication():null;
-    show(quickForecast,train!==null&&quickForecast.isConnected);if(train){put(quickForecast,forecastText(train.figures));quickForecast.classList.toggle('weak',train.figures.monthlyProfit<=0);}
+    show(quickForecast,train!==null&&quickForecast.isConnected);
+    if(train) {
+      // A second train on a single track: the adviser's cautious figure is the one to count on, and the card says what the larger one means.
+      const told=host.advisedProfit?.()??null,cautious=told!==null&&told<train.figures.monthlyProfit;
+      put(quickForecast,cautious?t('bank.forecast.shared',{amount:money(told),alone:money(train.figures.monthlyProfit),per:per()}):forecastText(train.figures));quickForecast.classList.toggle('weak',train.figures.monthlyProfit<=0);
+    }
     const trainShort=train!==null&&offer?.blocked?.reason==='cash',trainDecision=train&&open()&&trainShort?decide(train):null;
     lends.set('office',trainDecision!==null&&trainDecision.kind!=='rejected');
     show(askTrain,trainShort&&open());if(trainShort&&open()){put(askTrain,t('bank.ask.train'));askTrain.classList.add('gold');}

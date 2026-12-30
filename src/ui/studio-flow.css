@@ -121,3 +121,8 @@
 #line-needs-train div{display:flex;gap:10px}
 #line-needs-train button{min-height:44px;padding:0 16px;border:1px solid #e0c58d80;border-radius:4px;color:#f0dfae;font-size:calc(.9375rem * var(--ui-scale));font-weight:700}
 #line-needs-train button.gold{flex:1;border-color:var(--gold);background:var(--gold);color:#294238}
+/* What a freight train carries, and what the simulation's own model says it earns. */
+.quick-service #quick-service-freight{margin:6px 0 0;padding:0 0 0 16px;color:#e6ecd9;font-size:.86rem;line-height:1.35}
+.quick-service #quick-service-freight[hidden],.quick-service #quick-service-freight-result[hidden]{display:none!important}
+.quick-service #quick-service-freight-result{margin:6px 0 0!important;padding-left:9px;border-left:2px solid #e0c58d;color:#e6ecd9!important;font-variant-numeric:tabular-nums}
+.quick-service #quick-service-freight-result.weak{border-left-color:var(--bad);color:#ffd2c0!important}

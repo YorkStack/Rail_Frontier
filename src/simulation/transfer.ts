@@ -6,15 +6,15 @@ import { vehicleDefinition } from '../content/vehicles.js';
 import { industryDefinition } from '../content/industries.js';
 import { unitFare } from '../content/tariffs.js';
 import { MATERIAL_BONUS_PER_UNIT,townPlan } from '../content/town-growth.js';
-import type { CargoKind, GameState, Id, Industry, Money, Train } from '../domain/model.js';
+import type { CargoKind, GameState, Id, Industry, Money, Station, Train } from '../domain/model.js';
 import { industryCoverage, townCoverage } from './coverage.js';
 import { postIncome } from './finance.js';
 
 const passengerCapacity=(train:Train)=>train.vehicleIds.reduce((sum,id)=>sum+(vehicleDefinition(id)?.capacity.passengers??0),0);
 const mailCapacity=(train:Train)=>train.vehicleIds.reduce((sum,id)=>sum+(vehicleDefinition(id)?.capacity.mail??0),0);
-const freightKinds=['timber','lumber','coal','ore','steel','oil','materials'] as const;
-type FreightKind=typeof freightKinds[number];
-const isFreight=(kind:CargoKind):kind is FreightKind=>freightKinds.includes(kind as FreightKind);
+export const freightKinds=['timber','lumber','coal','ore','steel','oil','materials'] as const;
+export type FreightKind=typeof freightKinds[number];
+export const isFreight=(kind:CargoKind):kind is FreightKind=>freightKinds.includes(kind as FreightKind);
 /** Reserve occupied wagon space before finding room for a compatible new shipment. */
 export function freightRoom(train:Train,kind:FreightKind):number {
  const wagons=train.vehicleIds.map(id=>({capacity:vehicleDefinition(id)?.capacity??{},used:0}));
@@ -93,7 +93,7 @@ export function serviceMail(state:GameState,train:Train,stationId:Id<'station'>)
   }
 }
 
-function industriesAtStation(state:GameState,stationId:Id<'station'>):Industry[] {
+export function industriesAtStation(state:Readonly<GameState>,stationId:Id<'station'>):Industry[] {
   // The loading point of a private siding serves its works and nothing else.
   const own=sidingIndustryId(state.stations.find(station=>station.id===stationId)??{layout:{kind:'legacy-node',version:1}});
   if(own)return state.industries.filter(industry=>industry.id===own);
@@ -101,12 +101,12 @@ function industriesAtStation(state:GameState,stationId:Id<'station'>):Industry[]
   return state.industries.filter(industry=>coverage.get(industry.id)===stationId).sort((a,b)=>a.id.localeCompare(b.id));
 }
 
-function freightDestination(state:GameState,routeStops:Id<'station'>[],current:Id<'station'>,kind:FreightKind):Id<'station'>|undefined {
+export function freightDestination(state:Readonly<GameState>,routeStops:readonly Id<'station'>[],current:Id<'station'>,kind:FreightKind,/** For a forecast: a town counts as a buyer even while its store is full today. */anyDay=false):Id<'station'>|undefined {
   const coverage=industryCoverage(state);
   for(const stationId of routeStops) {
     if(stationId===current)continue;
     const station=state.stations.find(candidate=>candidate.id===stationId),own=station?sidingIndustryId(station):null;
-    if(state.industries.some(industry=>(industryDefinition(industry.definitionId)?.inputs[kind]??0)>0&&(own?industry.id===own:coverage.get(industry.id)===stationId)))return stationId;if(kind===townPlan(state.world.biomeId).material&&station?.townId!=null&&(state.operations.townEconomy[station.townId]?.lumberDemand??0)>0)return stationId;
+    if(state.industries.some(industry=>(industryDefinition(industry.definitionId)?.inputs[kind]??0)>0&&(own?industry.id===own:coverage.get(industry.id)===stationId)))return stationId;if(kind===townPlan(state.world.biomeId).material&&station?.townId!=null&&(anyDay||(state.operations.townEconomy[station.townId]?.lumberDemand??0)>0))return stationId;
   }
   return undefined;
 }
@@ -119,13 +119,17 @@ function postFreightDelivery(state:GameState,train:Train,stationId:Id<'station'>
   service.revenue+=fare;state.operations.delivered[kind]=(state.operations.delivered[kind]??0)+quantity;
 }
 
+/** Units of one cargo a stop at this station loads: more with a goods shed, a freight yard or at a works siding. */
+export function stationFreightLimit(station:Station):number {
+  return isWorksSiding(station)?FREIGHT_PER_STOP.siding:freightPerStop(station.layout.kind==='single-platform'?station.layout.freight?.kind??null:null);
+}
 /** Deliver industrial inputs and town lumber, then load the next valid route shipment. */
 export function serviceFreight(state:GameState,train:Train,stationId:Id<'station'>):void {
   const route=train.routeId===null?null:state.routes.find(candidate=>candidate.id===train.routeId);if(!route)return;
   const station=state.stations.find(candidate=>candidate.id===stationId);if(!station)return;
   const local=industriesAtStation(state,stationId),sawmill=local.find(industry=>industry.definitionId==='sawmill');
   // A stop moves a limited amount of each cargo; a goods shed doubles it and lets served industries store more.
-  const facility=station.layout.kind==='single-platform'?station.layout.freight?.kind??null:null,limit=isWorksSiding(station)?FREIGHT_PER_STOP.siding:freightPerStop(facility),buffer=facility?FREIGHT_BUFFER[facility]:0,stats=()=>stationStatsFor(state.operations,stationId,Math.floor(state.tick/ECONOMY_INTERVAL_TICKS));
+  const facility=station.layout.kind==='single-platform'?station.layout.freight?.kind??null:null,limit=stationFreightLimit(station),buffer=facility?FREIGHT_BUFFER[facility]:0,stats=()=>stationStatsFor(state.operations,stationId,Math.floor(state.tick/ECONOMY_INTERVAL_TICKS));
   const retained=[] as Train['cargo'];
   for(const lot of train.cargo) {
     if(lot.destinationId!==stationId||!isFreight(lot.kind)){retained.push(lot);continue;}

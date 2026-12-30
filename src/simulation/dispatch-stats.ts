@@ -13,6 +13,10 @@ export interface LineDelay {
   capacity:number;
   /** Game hours (a day has 24) that this route's trains stood waiting for track in the last 30 days. */
   heldTrainHours30d:number;
+  /** The same for the last 10 days and for the 10 days before them: whether the waiting grows or falls. */
+  recentHours10d:number;earlierHours10d:number;
+  /** Passing loops the route already runs through. */
+  loops:number;
   /** The longest stretch without a waiting place, where a passing loop helps most. */
   worstSection:{from:Id<'node'>;to:Id<'node'>;lengthM:number;edgeId:Id<'edge'>;edgeDistanceM:number}|null;
 }
@@ -20,7 +24,7 @@ const TICKS_PER_GAME_HOUR=ECONOMY_INTERVAL_TICKS/24;
 
 function routeSections(state:Readonly<GameState>,network:RailNetwork,routeId:Id<'route'>) {
   const route=state.routes.find(item=>item.id===routeId);if(!route)return null;
-  const map=buildBlockMap(state),edges=new Map(state.railway.edges.map(edge=>[edge.id,edge])),slots=new Set<string>(),sections:{from:Id<'node'>;to:Id<'node'>;lengthM:number;edgeId:Id<'edge'>;edgeDistanceM:number}[]=[];
+  const map=buildBlockMap(state),edges=new Map(state.railway.edges.map(edge=>[edge.id,edge])),slots=new Set<string>(),loops=new Set<string>(),sections:{from:Id<'node'>;to:Id<'node'>;lengthM:number;edgeId:Id<'edge'>;edgeDistanceM:number}[]=[];
   const stops=route.stops.map(id=>state.stations.find(station=>station.id===id)).filter(station=>station!==undefined),legs=route.mode==='loop'?stops.length:stops.length-1;
   // A station without platform track of its own holds any number of trains; count it as two places.
   for(const station of stops){slots.add(`station:${station.id}`);if(station.layout.kind==='legacy-node')slots.add(`station:${station.id}:b`);}
@@ -32,10 +36,10 @@ function routeSections(state:Readonly<GameState>,network:RailNetwork,routeId:Id<
       let remaining=lengthM/2,middle=run[0]!,middleDistance=0;for(const item of run){const length=network.geometry.get(item.edgeId)!.lengthM;if(remaining<=length){middle=item;middleDistance=item.reverse?length-remaining:remaining;break;}remaining-=length;}
       sections.push({from:run[0]!.reverse?first.to:first.from,to:run.at(-1)!.reverse?last.from:last.to,lengthM,edgeId:middle.edgeId,edgeDistanceM:middleDistance});run=[];
     };
-    for(const item of path){const slot=map.slotOf.get(item.edgeId);if(slot){if(slot.kind==='loop'&&slot.loopKey){slots.add(`${slot.loopKey}:0`);slots.add(`${slot.loopKey}:1`);}close();}else run.push(item);}
+    for(const item of path){const slot=map.slotOf.get(item.edgeId);if(slot){if(slot.kind==='loop'&&slot.loopKey){loops.add(slot.loopKey);slots.add(`${slot.loopKey}:0`);slots.add(`${slot.loopKey}:1`);}close();}else run.push(item);}
     close();
   }
-  return {route,slots:slots.size,sections};
+  return {route,slots:slots.size,sections,loops:loops.size};
 }
 
 /** Trains a route carries without locking each other: its waiting places minus one, at least one. */
@@ -52,8 +56,10 @@ export function lineDelay(state:Readonly<GameState>):LineDelay[] {
   const network=new RailNetwork(state.railway);
   return state.routes.flatMap(route=>{
     const trains=state.trains.filter(train=>train.routeId===route.id).length,facts=routeSections(state,network,route.id);if(!trains||!facts)return [];
-    const held=state.operations.lineStats[route.id]?.heldTicks.reduce((sum,value)=>sum+value,0)??0,worst=[...facts.sections].sort((a,b)=>b.lengthM-a.lengthM||a.edgeId.localeCompare(b.edgeId))[0]??null;
-    return [{routeId:route.id,trains,capacity:Math.max(1,facts.slots-1),heldTrainHours30d:Math.round(held/TICKS_PER_GAME_HOUR),worstSection:worst}];
+    // Index 0 is the day of the last entry; days without waiting since then count as zero.
+    const stats=state.operations.lineStats[route.id],shift=stats?Math.max(0,Math.floor(state.tick/ECONOMY_INTERVAL_TICKS)-stats.day):0,days=stats?[...Array.from({length:Math.min(shift,stats.heldTicks.length)},()=>0),...stats.heldTicks].slice(0,stats.heldTicks.length):[];
+    const span=(from:number,to:number)=>Math.round(days.slice(from,to).reduce((sum,value)=>sum+value,0)/TICKS_PER_GAME_HOUR),held=days.reduce((sum,value)=>sum+value,0),worst=[...facts.sections].sort((a,b)=>b.lengthM-a.lengthM||a.edgeId.localeCompare(b.edgeId))[0]??null;
+    return [{routeId:route.id,trains,capacity:Math.max(1,facts.slots-1),heldTrainHours30d:Math.round(held/TICKS_PER_GAME_HOUR),recentHours10d:span(0,10),earlierHours10d:span(10,20),loops:facts.loops,worstSection:worst}];
   }).sort((a,b)=>a.routeId.localeCompare(b.routeId));
 }
 

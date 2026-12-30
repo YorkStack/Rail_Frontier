@@ -64,7 +64,7 @@ test('freight is forecast from what the source makes, the buyer takes and the wa
   const base={kind:'lumber' as const,lengthM:5_000,seconds:300,sourcePerDay:14,sinkPerDay:10,wagonSpace:40,runningCostPerKm:750,upkeepPerDay:3_200},state={campaignId:'norwegian-fjords'};
   const forecast=forecastFreight(state,base);assert.equal(forecast.unitsPerDay,4,'40 units on a tenth of a loaded run a day');
   assert.equal(forecastFreight(state,{...base,seconds:30}).unitsPerDay,10,'the buyer limits');assert.equal(forecastFreight(state,{...base,seconds:30,sinkPerDay:99}).unitsPerDay,14,'the source limits');
-  assert.equal(forecast.income,4*30*5_000);assert.equal(forecast.profit,Math.round(.9*forecast.income)-forecast.cost);assert.equal(forecastFreight(state,{...base,sourcePerDay:0}).income,0);
+  assert.equal(forecast.income,4*30*6_500);assert.equal(forecast.profit,Math.round(.9*forecast.income)-forecast.cost);assert.equal(forecastFreight(state,{...base,sourcePerDay:0}).income,0);
   // A sawmill without timber sells nothing; a forest always does.
   assert.equal(industryOutputPerDay({definitionId:'sawmill',inventory:{}},'lumber'),0);assert.equal(industryOutputPerDay({definitionId:'sawmill',inventory:{timber:10}},'lumber'),14);assert.equal(industryOutputPerDay({definitionId:'forest',inventory:{}},'timber'),20);
 });

@@ -6,6 +6,7 @@ import {currentYear} from '../simulation/calendar.js';
 import {industryCoverage,townCoverage} from '../simulation/coverage.js';
 import {townNeeds} from '../simulation/town-needs.js';
 import {availableVehicles,vehicleDefinition} from '../content/vehicles.js';
+import {townMaterialPerDay} from '../simulation/freight-forecast.js';
 import {forecastFreight,industryOutputPerDay,consistFigures,FORECAST_DAYS,forecastShuttle,paybackMonths,recommendedConsist,shortestPlatformM,type Consist,type ShuttleForecast} from '../simulation/forecast.js';
 import {validateCommand,type CommandContext} from './commands.js';
 import {constructionCommandHandlers} from './construction.js';
@@ -93,7 +94,7 @@ export function planFigures(state:Readonly<GameState>,plan:PurchasePlan,context:
       const kind=need.material.kind,wagon=[...availableVehicles(currentYear(trial),'wagon',trial.campaignId)].filter(item=>(item.capacity[kind]??0)>0).sort((a,b)=>a.purchaseCost-b.purchaseCost||a.id.localeCompare(b.id))[0];
       const perDay=trial.industries.filter(industry=>industries.get(industry.id)===source.id).reduce((sum,industry)=>sum+industryOutputPerDay(industry,kind),0);
       if(!wagon||perDay<=0||train.lengthM+wagon.lengthM>shortestPlatformM(stops))continue;
-      const result=forecastFreight(trial,{kind,lengthM:forecast.lengthM,seconds:forecast.runSeconds,sourcePerDay:perDay,sinkPerDay:(need.material.accepts+need.material.neededBySites)/FORECAST_DAYS,wagonSpace:wagon.capacity[kind]??0,runningCostPerKm:wagon.runningCostPerKm,upkeepPerDay:wagon.maintenancePerDay});
+      const result=forecastFreight(trial,{kind,lengthM:forecast.lengthM,seconds:forecast.runSeconds,sourcePerDay:perDay,sinkPerDay:townMaterialPerDay(trial,need.townId),wagonSpace:wagon.capacity[kind]??0,runningCostPerKm:wagon.runningCostPerKm,upkeepPerDay:wagon.maintenancePerDay});
       if(result.profit>0&&(!freight||result.profit>freight.profit)){freight={kind,wagonId:wagon.id,unitsPerDay:result.unitsPerDay,profit:result.profit};}
     }
     if(freight){const wagon=vehicleDefinition(freight.wagonId)!;trainCost+=wagon.purchaseCost;upkeepPerDay+=wagon.maintenancePerDay;}

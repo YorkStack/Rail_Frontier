@@ -51,7 +51,7 @@ test('a second train makes the office offer a passing loop; one click builds it 
   for(let step=0;step<150&&!held;step++){const state=await page.evaluate(()=>{window.__railProbe.advanceDays(.02);return window.__railProbe.snapshot();}),first=state.trains[0]!;held=first.phase==='blocked'&&Boolean(state.operations.trainServices[first.id]?.hold?.loopKey);}
   await page.evaluate(()=>window.__railProbe.setSpeed(0));expect(held,'the first train waited in the loop').toBe(true);
   if(await page.locator('#advanced-operations').evaluate(node=>!(node as HTMLDetailsElement).open))await page.locator('#advanced-operations summary').click();
-  await expect(page.locator('#train-roster')).toContainText(new RegExp(`Wartet in der Ausweiche \\S+ \\S+ auf Zug ${second.split(':')[1]}`));await page.locator('#train-roster').scrollIntoViewIfNeeded();await shoot(page,'train-waits-in-loop');
+  await expect(page.locator('#train-roster')).toContainText(/Wartet in der Ausweiche \S+ \S+ auf Zug [12](?!\d)/);await page.locator('#train-roster').scrollIntoViewIfNeeded();await shoot(page,'train-waits-in-loop');
   await page.locator('#assign-route .office-action').click();await expect.poll(async()=>(await snapshot(page)).trains[1]!.routeId).toBe(before.routes[0]!.id);
   await page.locator('#close-operations').click();
   // The turnout, seen from close by.

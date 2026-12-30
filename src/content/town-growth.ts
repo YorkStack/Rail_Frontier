@@ -26,6 +26,12 @@ export const LOCAL_SUPPLY_PER_DAY=4;
 /** Carts leave this much at the producer, so the paying railway is served first. */
 export const LOCAL_SUPPLY_RESERVE=14;
 export const MATERIAL_BONUS_PER_UNIT:Money=2_000;
+/** A town uses building material every day for repairs, fences and firewood, whether it builds or not: one unit per this many inhabitants. */
+export const MATERIAL_USE_PER_INHABITANTS=400;
+/** Daily use leaves a whole building's worth in the store, so open building sites are served first. */
+export const MATERIAL_USE_RESERVE=40;
+/** Units of building material a town of this size uses per economic day, as long as its store holds more than the reserve. */
+export const dailyMaterialUse=(population:number):number=>Math.max(1,Math.floor(population/MATERIAL_USE_PER_INHABITANTS));
 
 export const REPLACEMENT_MIN_AGE_YEARS=40;
 export const REPLACEMENT_SHARE_PER_YEAR=.05;

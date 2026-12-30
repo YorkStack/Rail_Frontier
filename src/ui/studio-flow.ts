@@ -18,6 +18,8 @@ import {createContextCards} from './bank-context.js';
 import {createCoupler} from './bank-coupler.js';
 import {cargoSummary} from './cargo-summary.js';
 import {sidingStopName} from './siding.js';
+import {flowLine,resultLine} from './freight-outlook.js';
+import {forecastFreightService,type FreightServiceForecast} from '../simulation/freight-forecast.js';
 import type {CargoKind} from '../domain/model.js';
 import './studio-flow.css';
 
@@ -113,7 +115,7 @@ export function createStudioFlow(host:StudioFlowHost) {
   // ---- one-click train ---------------------------------------------------------------------------
   const office=el('#operations-panel'),workflow=el('.service-workflow');
   const quick=make('section',{id:'quick-service',class:'quick-service','data-no-translate':'','aria-labelledby':'quick-service-title',hidden:''},
-    make('p',{class:'quick-eyebrow'}),make('h3',{id:'quick-service-title'}),make('p',{id:'quick-service-copy'}),make('p',{id:'quick-service-price'}),
+    make('p',{class:'quick-eyebrow'}),make('h3',{id:'quick-service-title'}),make('p',{id:'quick-service-copy'}),make('ul',{id:'quick-service-freight',hidden:''}),make('p',{id:'quick-service-price'}),make('p',{id:'quick-service-freight-result',hidden:''}),
     make('div',{class:'money-help','data-tool':'office',hidden:''}),make('button',{id:'quick-service-action',type:'button'}),make('p',{id:'quick-service-status',role:'status',tabindex:'-1'}));
   const customize=make('details',{id:'service-customize',class:'flow-customize',open:''},make('summary',{'data-no-translate':''}));
   workflow.before(quick,customize);customize.append(workflow,...office.querySelectorAll<HTMLElement>(':scope > .service-stage'));
@@ -122,17 +124,36 @@ export function createStudioFlow(host:StudioFlowHost) {
   let plan:QuickServicePlan={kind:'served'},officeWasOpen=false,customizeChosen=false,quickBusy=false,statusFor='';
   /** What the adviser or the note about a finished line asked for: the pair to offer first, or a freight train. */
   let wantedPair:readonly Id<'station'>[]=[],freight:{from:Id<'station'>;to:Id<'station'>;wagonId:string;profit:number|null}|null=null;
+  /** The adviser's own figure for the passenger train it sent the player to buy, so the card does not quote another one. */
+  let advised:{pair:readonly Id<'station'>[];profit:number}|null=null;
+  // The freight forecast is the simulation's own model; it is worked out once per game day and offer.
+  let freightKey='',freightForecast:FreightServiceForecast|null=null;
+  const freightView=(state:Readonly<GameState>,offer:QuickServiceOffer):FreightServiceForecast|null=>{
+    const key=`${host.session()===networkFor}|${Math.floor(state.tick/1200)}|${state.railway.revision}|${state.trains.map(train=>train.id+(train.routeId??'')).join()}|${offer.from}|${offer.to}|${offer.locomotiveId}|${offer.wagonId}|${offer.wagonCount}`;
+    if(key!==freightKey){freightKey=key;freightForecast=forecastFreightService(state,network!,{stops:[offer.from,offer.to],consist:{locomotiveId:offer.locomotiveId,vehicleIds:Array<string>(offer.wagonCount).fill(offer.wagonId)}},offer.trainId);}
+    return freightForecast;
+  };
+  function renderFreight(state:Readonly<GameState>,offer:QuickServiceOffer|null):void {
+    const list=el('#quick-service-freight'),result=el('#quick-service-freight-result'),forecast=freight&&offer&&offer.locomotiveId?freightView(state,offer):null;
+    show(list,Boolean(forecast?.flows.length));show(result,forecast!==null);if(!forecast)return;
+    // What it carries from where to where, then the monthly result on the same model the trains run on.
+    const lines=forecast.flows.map(flow=>flowLine(state,flow));
+    if(list.dataset.lines!==lines.join('|')){list.dataset.lines=lines.join('|');list.replaceChildren(...lines.map(line=>make('li',{},line)));}
+    put(result,resultLine(forecast,host.money));
+    result.classList.toggle('weak',forecast.problem!==null||forecast.profit<=0);
+  }
   customize.querySelector('summary')!.addEventListener('click',()=>{customizeChosen=true;});
   const offerOf=(value:QuickServicePlan):QuickServiceOffer|null=>value.kind==='ready'||value.kind==='blocked'?value:null;
   function renderQuick():void {
     const open=!office.hidden&&office.dataset.mode!=='office',state=host.state();
-    if(!open){officeWasOpen=false;wantedPair=[];freight=null;return;}
+    if(!open){officeWasOpen=false;wantedPair=[];freight=null;advised=null;return;}
     if(network?.revision!==state.railway.revision||networkFor!==host.session()){network=new RailNetwork(state.railway);networkFor=host.session();}
     const freightOffer=freight&&freightServicePlan(state,freight.from,freight.to,freight.wagonId,network);if(freight&&!freightOffer)freight=null;
     plan=freightOffer??quickServicePlan(state,state.learning?.status==='active'?state.learning.bound.stationIds:wantedPair,network,wantedPair);
     const offer=offerOf(plan),visible=plan.kind!=='served'&&!host.practiceScope();show(quick,visible);quick.dataset.kind=plan.kind;
     put(customize.querySelector('summary')!,translate(visible?'flow.customize':'flow.customize.all'));
     if(!officeWasOpen){officeWasOpen=true;if(!customizeChosen)customize.open=!visible;put(quickStatus,'');quickStatus.classList.remove('invalid');if(visible){quickAction.focus({preventScroll:true});office.scrollTop=0;}else host.focusOffice();}
+    renderFreight(state,visible?offer:null);
     if(!visible)return;
     const planKey=offer?`${offer.from}|${offer.to}`:plan.kind;if(statusFor&&statusFor!==planKey){statusFor='';put(quickStatus,'');quickStatus.classList.remove('invalid');}
     if(!offer){
@@ -143,7 +164,7 @@ export function createStudioFlow(host:StudioFlowHost) {
     const locomotive=translateSource(vehicleDefinition(offer.locomotiveId)?.name??''),from=stationLabel(offer.from),to=stationLabel(offer.to);
     put(el('.quick-eyebrow'),translate(offer.trainId?'flow.quick.eyebrow.waiting':'flow.quick.eyebrow'));put(el('#quick-service-title'),`${from} ↔ ${to}`);
     put(el('#quick-service-copy'),freight?translate('flow.quick.consist.freight',{locomotive,count:offer.wagonCount,cargo:cargoSummary(Object.entries(vehicleDefinition(offer.wagonId)?.capacity??{}).map(([kind,units])=>({kind:kind as CargoKind,quantity:(units??0)*offer.wagonCount}))).replaceAll(' · ',` ${translate('flow.or')} `)}):translate('flow.quick.consist',{locomotive,count:offer.wagonCount,seats:offer.seats}));
-    put(el('#quick-service-price'),offer.blocked?.reason==='cash'?translate('flow.quick.blocked.cash',{missing:host.money(offer.blocked.missing),cost:host.money(offer.cost)}):offer.blocked?.reason==='platform'?translate('flow.quick.blocked.platform'):offer.blocked?friendlyReason(offer.blocked.detail):offer.trainId?translate('flow.quick.owned'):translate('flow.quick.price',{cost:host.money(offer.cost),rest:host.money(state.company.cash-offer.cost)})+(freight?.profit?` ${translate('flow.quick.freight.profit',{amount:host.money(freight.profit)})}`:''));
+    put(el('#quick-service-price'),offer.blocked?.reason==='cash'?translate('flow.quick.blocked.cash',{missing:host.money(offer.blocked.missing),cost:host.money(offer.cost)}):offer.blocked?.reason==='platform'?translate('flow.quick.blocked.platform'):offer.blocked?friendlyReason(offer.blocked.detail):offer.trainId?translate('flow.quick.owned'):translate('flow.quick.price',{cost:host.money(offer.cost),rest:host.money(state.company.cash-offer.cost)}));
     el('#quick-service-price').classList.toggle('invalid',offer.blocked!==null);
     put(quickAction,translate('flow.quick.action'));quickAction.disabled=offer.blocked!==null||quickBusy;quickAction.classList.add('gold');
   }
@@ -155,7 +176,7 @@ export function createStudioFlow(host:StudioFlowHost) {
     if(!result.ok){
       put(quickStatus,translate(`flow.quick.failed.${result.failed}`,{reason:friendlyReason(result.reason)}));quickStatus.classList.add('invalid');sync();quickStatus.focus();quickStatus.scrollIntoView({block:'nearest'});return false;
     }
-    freight=null;wantedPair=[];host.serviceStarted(result.trainId,result.routeId);quickStatus.classList.remove('invalid');put(quickStatus,translate('flow.quick.started',{from,to}));
+    freight=null;advised=null;wantedPair=[];host.serviceStarted(result.trainId,result.routeId);quickStatus.classList.remove('invalid');put(quickStatus,translate('flow.quick.started',{from,to}));
     if(guided){host.closeOffice();host.followTrain(result.trainId);}else host.toast(translate(host.speed()===0?'flow.quick.started.paused':'flow.quick.started',{from,to}));
     sync();return true;
   }
@@ -170,11 +191,11 @@ export function createStudioFlow(host:StudioFlowHost) {
   const offerTrain=(stationIds:readonly Id<'station'>[],wagonId:string|null=null,profit:number|null=null)=>{
     if(!office.hidden)host.closeOffice();renderQuick();wantedPair=stationIds;freight=wagonId?{from:stationIds[0]!,to:stationIds[1]!,wagonId,profit}:null;
     // Opening runs through the panel observer as well; the wish is set again in case it was cleared on the way.
-    const wished=freight;host.openOffice();wantedPair=stationIds;freight=wished;renderQuick();sync();
+    const wished=freight,told=!wagonId&&profit!==null?{pair:stationIds,profit}:null;host.openOffice();wantedPair=stationIds;freight=wished;advised=told;renderQuick();sync();
   };
   const assignTrain=(trainId:Id<'train'>)=>{openForms();const select=el<HTMLSelectElement>('#assign-train');if([...select.options].some(option=>option.value===trainId)){select.value=trainId;select.dispatchEvent(new Event('change',{bubbles:true}));}host.focusOffice();};
   const advisor=createAdvisorFlow({...host,offerTrain,assignTrain},()=>bank.words(),coupler);
-  const bank=createBankFlow({...host,advice:()=>advisor.current(),trainOffer:()=>!office.hidden&&office.dataset.mode!=='office'&&!quick.hidden&&freight===null?offerOf(plan):null,startService:startOffer});
+  const bank=createBankFlow({...host,advice:()=>advisor.current(),trainOffer:()=>!office.hidden&&office.dataset.mode!=='office'&&!quick.hidden&&freight===null?offerOf(plan):null,advisedProfit:()=>{const offer=offerOf(plan);return advised&&offer&&advised.pair.includes(offer.from)&&advised.pair.includes(offer.to)?advised.profit:null;},startService:startOffer});
 
   // ---- a finished line without a train ------------------------------------------------------------
   const lineNote=make('aside',{id:'line-needs-train',role:'status','data-no-translate':'',hidden:''},make('p'),make('div',{},make('button',{type:'button',class:'gold'}),make('button',{type:'button'})));

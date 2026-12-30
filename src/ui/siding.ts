@@ -1,3 +1,6 @@
+import {forecastFreightService} from '../simulation/freight-forecast.js';
+import {flowLine,resultLine} from './freight-outlook.js';
+import {RailNetwork} from '../rail/graph.js';
 import type {CommandResult,GameCommand} from '../application/ports.js';
 import {sidingEligible,sidingProposal,sidingServiceStops,type SidingProposal,type SidingRefusal} from '../application/siding.js';
 import {ENGINEERING_RULES_VERSION} from '../content/engineering-rules.js';
@@ -95,6 +98,9 @@ export function createSidingUi(host:SidingHost) {
           else {
             const names=plan.stops.map(stop=>sidingStopName(state,stop)??host.stationName(stop)).join(' – '),button=make('button',{type:'button',class:'siding-freight'},translate('siding.freight',{cost:host.money(plan.cost)}));
             box.append(make('p',{},translate('siding.freight.plan',{count:String(plan.vehicleIds.length),stops:names})));
+            // The same forecast as every other freight train: what it carries and what it earns, before the purchase.
+            const forecast=forecastFreightService(state,new RailNetwork(state.railway),{stops:plan.stops,consist:{locomotiveId:plan.locomotiveId,vehicleIds:plan.vehicleIds}});
+            if(forecast){for(const flow of forecast.flows)box.append(make('p',{class:'siding-flow'},flowLine(state,flow)));box.append(make('p',{class:forecast.problem||forecast.profit<=0?'siding-forecast station-growth-reason':'siding-forecast'},resultLine(forecast,host.money)));}
             button.onclick=()=>{if(host.state().company.cash<plan.cost){host.toast(translate('siding.freight.cash',{cost:host.money(plan.cost)}));return;}const result=runSidingFreight(plan,host.dispatch);host.toast(result.ok?translate('siding.freight.done',{stops:names}):translateSource(result.reason));refresh();};
             box.append(button);
           }

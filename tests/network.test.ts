@@ -1,3 +1,4 @@
+import {trainNumber} from '../src/domain/names.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {quoteAlignment,quotePassingLoop} from '../src/application/construction.js';
@@ -211,7 +212,7 @@ test('turnout drawing data: timbers, frog, check rails, sleeper gaps, a lower br
   // The waiting sentence names the loop and the other train.
   world.startTrain();addTrain(world,1);const named=structuredClone(world.snapshot()) as GameState,[first,second]=named.trains;
   named.operations.trainServices[first!.id]!.hold={reason:'line',stationId:null,loopKey:loop.key,otherTrainId:second!.id};
-  try{setLanguage('de');assert.equal(holdText(named,first!,id=>id),`Wartet in der Ausweiche ${loopName(named,loop)} auf Zug ${second!.id.split(':')[1]}`);assert.match(loopName(named,loop),/^(Sundvik|Granli) (Nord|Süd|Ost|West|Nordost|Nordwest|Südost|Südwest)$/);
-    named.operations.trainServices[first!.id]!.hold={reason:'platform',stationId:named.stations[0]!.id,loopKey:null,otherTrainId:second!.id};assert.equal(holdText(named,first!,()=>'Sundvik'),`Wartet in Sundvik: Zug ${second!.id.split(':')[1]} steht am nächsten Bahnsteig`);}
+  try{setLanguage('de');assert.equal(holdText(named,first!,id=>id),`Wartet in der Ausweiche ${loopName(named,loop)} auf Zug ${trainNumber(named,second!.id)}`);assert.match(loopName(named,loop),/^(Sundvik|Granli) (Nord|Süd|Ost|West|Nordost|Nordwest|Südost|Südwest)$/);
+    named.operations.trainServices[first!.id]!.hold={reason:'platform',stationId:named.stations[0]!.id,loopKey:null,otherTrainId:second!.id};assert.equal(holdText(named,first!,()=>'Sundvik'),`Wartet in Sundvik: Zug ${trainNumber(named,second!.id)} steht am nächsten Bahnsteig`);}
   finally{setLanguage('en');}
 });

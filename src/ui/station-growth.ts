@@ -100,7 +100,7 @@ export function createStationGrowthUi(host:StationGrowthHost) {
     open(stationId:Id<'station'>,option:'track'|'goods-shed'):void {const quote=quoteStationExpansion(host.state() as GameState,host.terrain(),stationId,option);host.preview(quote.ok&&quote.track?quote.track.curves.map(curve=>compileCurve(curve)):null,stationCentre(stationId));},
     /** Buttons for the station card: second track and goods shed with their prices, or why not. */
     stationOptions(container:HTMLElement,stationId:Id<'station'>|null):void {
-      const state=host.state(),station=stationId?state.stations.find(item=>item.id===stationId):undefined,old=container.querySelector<HTMLElement>('.station-growth-options');
+      const state=host.state(),station=stationId?state.stations.find(item=>item.id===stationId):undefined,old=container.querySelector<HTMLElement>('.station-growth-options:not(.siding-options)');
       // The card is refreshed often; the offers are worked out again only when something they depend on has changed.
       const key=!station||!stationId||host.guided()||station.layout.kind!=='single-platform'?'':`${stationId}:${state.railway.revision}:${station.layout.tracks?.length??0}:${station.layout.freight?1:0}:${Math.floor(state.company.cash/1_000_000)}`;
       if(old?.dataset.key===key)return;old?.remove();if(!key||!station||!stationId||station.layout.kind!=='single-platform')return;

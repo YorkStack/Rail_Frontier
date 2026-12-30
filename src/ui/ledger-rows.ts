@@ -1,4 +1,5 @@
-import type {Transaction} from '../domain/model.js';
+import type {GameState,Transaction} from '../domain/model.js';
+import {calendarOf} from '../simulation/calendar.js';
 
 export interface LedgerRow {day:number;category:Transaction['category'];title:string;amount:number}
 const ticksPerDay=1200;
@@ -20,3 +21,9 @@ export function ledgerRows(ledger:readonly Transaction[],limit=5):LedgerRow[] {
 }
 /** Amounts are minor units; anything below half a major unit is displayed as 0. */
 const visible=(row:LedgerRow)=>Math.abs(row.amount)>=50;
+
+/** A ledger day as the clock shows it: the day of its year and the year, never the count of days since the company was founded. */
+export function ledgerDate(state:Pick<GameState,'startingYear'|'daysPerYear'>,day:number):{day:number;year:number} {
+  const {daysPerYear}=calendarOf(state),elapsed=Math.max(0,day-1);
+  return {day:elapsed%daysPerYear+1,year:state.startingYear+Math.floor(elapsed/daysPerYear)};
+}

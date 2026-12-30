@@ -1,3 +1,4 @@
+import {trainNumber} from '../domain/names.js';
 import {quotePassingLoop} from '../application/construction.js';
 import type {CommandResult,GameCommand} from '../application/ports.js';
 import {ENGINEERING_RULES_VERSION} from '../content/engineering-rules.js';
@@ -15,12 +16,12 @@ const compassOf=(dx:number,dz:number)=>(['e','se','s','sw','w','nw','n','ne'] as
 export function loopName(state:Pick<GameState,'towns'>,loop:Pick<PassingLoop,'townId'|'direction'>):string {
   const town=state.towns.find(item=>item.id===loop.townId);return town?`${town.name} ${translate(`net.compass.${loop.direction}`)}`:translate(`net.compass.${loop.direction}`);
 }
-/** Trains are called by their number everywhere in the office: "Train 44". */
-export const trainName=(trainId:Id<'train'>):string=>translate('net.train',{number:trainId.split(':')[1]??''});
+/** Trains are called by their running number everywhere: "Train 2", never by the internal id. */
+export const trainName=(state:Pick<GameState,'trains'>,trainId:Id<'train'>):string=>translate('net.train',{number:trainNumber(state,trainId)});
 /** Where a held train waits and for whom, in one sentence. */
-export function holdText(state:Pick<GameState,'towns'|'operations'>,train:Pick<Train,'id'>,stationName:(id:string)=>string):string {
+export function holdText(state:Pick<GameState,'towns'|'operations'|'trains'>,train:Pick<Train,'id'>,stationName:(id:string)=>string):string {
   const hold=state.operations.trainServices[train.id]?.hold;if(!hold)return translateSource('Waiting for clear track');
-  const other=hold.otherTrainId?trainName(hold.otherTrainId):translate('net.hold.someone'),loop=hold.loopKey?state.operations.network.loops.find(item=>item.key===hold.loopKey):undefined;
+  const other=hold.otherTrainId?trainName(state,hold.otherTrainId):translate('net.hold.someone'),loop=hold.loopKey?state.operations.network.loops.find(item=>item.key===hold.loopKey):undefined;
   if(loop)return translate('net.hold.loop',{loop:loopName(state,loop),train:other});
   if(hold.stationId)return translate(hold.reason==='platform'?'net.hold.station.platform':'net.hold.station.line',{station:stationName(hold.stationId),train:other});
   return translate('net.hold.line',{train:other});
@@ -34,6 +35,7 @@ export interface PassingLoopHost {
   guided():boolean;
   /** The route chosen in the railway office, if its form is open. */
   officeRoute():Id<'route'>|null;
+  stationName(id:Id<'station'>):string;
 }
 const make=<K extends keyof HTMLElementTagNameMap>(tag:K,attributes:Record<string,string>={},text=''):HTMLElementTagNameMap[K]=>{const node=document.createElement(tag);for(const [key,value] of Object.entries(attributes))node.setAttribute(key,value);if(text)node.textContent=text;return node;};
 
@@ -48,6 +50,7 @@ export function createPassingLoopUi(host:PassingLoopHost) {
   });
   let cache:{key:string;routeId:Id<'route'>;proposal:Proposal;at:number}|null=null,confirming:{routeId:Id<'route'>;command:Extract<GameCommand,{type:'buildPassingLoop'}>;name:string;lengthM:number}|null=null,lastSync=0;
   let asked:Id<'route'>|null=null;
+  const stationName=(id:Id<'station'>)=>host.stationName(id);
   const routeFor=(state:Readonly<GameState>):Id<'route'>|null=>{
     if(asked&&state.routes.some(route=>route.id===asked))return asked;
     const office=host.officeRoute();if(office&&state.routes.some(route=>route.id===office))return office;
@@ -69,13 +72,15 @@ export function createPassingLoopUi(host:PassingLoopHost) {
     for(const item of boxes) {
       const facts=routeId?lineDelay(state).find(entry=>entry.routeId===routeId):undefined,planning=document.querySelector<HTMLElement>('#planner')?.dataset.phase,wanted=routeId!==null&&(item.office?Boolean(facts&&facts.trains>=facts.capacity):confirming!==null||planning===undefined||planning==='start');
       item.box.hidden=!wanted;if(!wanted||!routeId)continue;
-      const proposal=proposalFor(state,routeId),capacity=facts?translate('net.loop.capacity',{count:facts.capacity})+' ':'';
+      const proposal=proposalFor(state,routeId),route=state.routes.find(entry=>entry.id===routeId),line=route?`${stationName(route.stops[0]!)}–${stationName(route.stops.at(-1)!)}`:'';
+      // Which line, how many trains it holds and runs, and whether the waiting has grown or fallen since the last loop.
+      const capacity=facts?translate('net.loop.state',{line,count:facts.capacity,trains:facts.trains})+' '+(facts.loops>0?translate('net.loop.trend',{recent:facts.recentHours10d,earlier:facts.earlierHours10d})+' ':''):'',offer=translate(!facts||facts.loops===0?'net.loop.offer':facts.trains>=facts.capacity||facts.recentHours10d>=12?'net.loop.offer.more':'net.loop.offer.room');
       if(confirming){
         item.copy.textContent=translate('net.loop.confirm',{name:confirming.name,length:String(Math.round(confirming.lengthM)),cost:host.money(confirming.command.quotedCost)});
         item.build.textContent=translate('net.loop.buildNow',{cost:host.money(confirming.command.quotedCost)});item.build.hidden=false;item.build.disabled=state.company.cash<confirming.command.quotedCost;
         item.cancel.textContent=translate('net.loop.cancel');item.cancel.hidden=false;
       } else if('cost' in proposal){
-        item.copy.textContent=capacity+translate('net.loop.offer');item.build.textContent=translate('net.loop.build',{cost:host.money(proposal.cost)});item.build.hidden=false;item.build.disabled=false;item.cancel.hidden=true;
+        item.copy.textContent=capacity+offer;item.build.textContent=translate('net.loop.build',{cost:host.money(proposal.cost)});item.build.hidden=false;item.build.disabled=false;item.cancel.hidden=true;
       } else {item.copy.textContent=capacity+translate('net.loop.none',{reason:refusalMessage(proposal.reason)});item.build.hidden=true;item.cancel.hidden=true;}
     }
   };

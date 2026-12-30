@@ -1,5 +1,5 @@
 import {
-  activityPoints,DEMOLITION_QUARTER_DAYS,FIRST_SERVICE_POINTS,GROWTH_POINTS_PER_SITE,LOCAL_CART_QUARTER_DAYS,LOCAL_SUPPLY_PER_DAY,LOCAL_SUPPLY_RESERVE,MAIL_WAITING_DAYS,MATERIAL_STORE,MAX_ACTIVE_SITES,
+  activityPoints,dailyMaterialUse,DEMOLITION_QUARTER_DAYS,FIRST_SERVICE_POINTS,GROWTH_POINTS_PER_SITE,LOCAL_CART_QUARTER_DAYS,LOCAL_SUPPLY_PER_DAY,LOCAL_SUPPLY_RESERVE,MAIL_WAITING_DAYS,MATERIAL_STORE,MATERIAL_USE_RESERVE,MAX_ACTIVE_SITES,
   NATURAL_GROWTH_PER_100K,PROTECTED_ONE_IN,REPLACEMENT_EVERY_NTH_SITE,REPLACEMENT_MIN_AGE_YEARS,REPLACEMENT_SHARE_PER_YEAR,RESIDENTS_PER_BUILDING,RESIDENTS_PER_REPLACEMENT,
   SATISFACTION_DAYS,STAGE_MATERIALS,STAGE_QUARTER_DAYS,STARTING_AGE_YEARS,SUPPLIED_QUARTER_DAYS,townPlan
 } from '../content/town-growth.js';
@@ -110,7 +110,11 @@ export function advanceTownDevelopment(state:GameState,served:ReadonlySet<Id<'to
   for(const town of [...state.towns].sort((a,b)=>a.id.localeCompare(b.id))) {
     const economy=state.operations.townEconomy[town.id],development=state.operations.townDevelopment[town.id];if(!economy||!development)throw new Error(`Town economy is missing: ${town.id}`);
     supplyLocally(state,town,development);
-    const hasService=served.has(town.id),movedIn=advanceSites(development),generated=state.towns.length>1?Math.floor(town.population*.025):0;
+    const hasService=served.has(town.id),movedIn=advanceSites(development);
+    // What the sites did not need goes into repairs and trade, so a town that has finished building still buys from the railway.
+    // A town with a works of its own gets that by cart, as before.
+    if(localProducers(state,town.id).length===0)development.materialStock-=Math.min(dailyMaterialUse(town.population),Math.max(0,development.materialStock-MATERIAL_USE_RESERVE));
+    const generated=state.towns.length>1?Math.floor(town.population*.025):0;
     if(generated>0)development.satisfaction=Math.max(0,Math.min(1000,development.satisfaction+Math.trunc((Math.min(1000,Math.floor(1000*development.boardedToday/generated))-development.satisfaction)/SATISFACTION_DAYS)));
     development.boardedToday=0;
     const points=activityPoints,mailServed=economy.mailWaiting<=dailyMailDemand(town.population)*MAIL_WAITING_DAYS,materialServed=development.materialReceived>0&&waitingSites(development)===0;

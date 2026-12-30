@@ -46,7 +46,7 @@ test('freight chain conserves stock, pays each delivery once, and survives reloa
   forest.inventory.timber=40;serviceFreight(state,train,'station:8');
   assert.deepEqual(forest.inventory,{});assert.deepEqual(train.cargo.map(lot=>[lot.kind,lot.quantity,lot.destinationId]),[['timber',40,'station:9']]);
   train.cargo[0]!.distanceM=2000;serviceFreight(state,train,'station:9');
-  assert.equal(sawmill.inventory.timber,40);assert.equal(state.operations.delivered.timber,40);assert.equal(state.company.ledger[0]!.amount,152_000);
+  assert.equal(sawmill.inventory.timber,40);assert.equal(state.operations.delivered.timber,40);assert.equal(state.company.ledger[0]!.amount,176_000);
   for(let tick=0;tick<600;tick++)advanceIndustries(state);
   assert.deepEqual(sawmill.inventory,{timber:30,lumber:7});serviceFreight(state,train,'station:9');
   assert.deepEqual(train.cargo.map(lot=>[lot.kind,lot.quantity,lot.destinationId]),[['lumber',7,'station:8']]);
@@ -54,7 +54,7 @@ test('freight chain conserves stock, pays each delivery once, and survives reloa
   loadedTrain.cargo[0]!.distanceM=2000;serviceFreight(loaded,loadedTrain,'station:8');
   assert.equal(loaded.operations.delivered.lumber,7);assert.equal(loaded.company.ledger.filter(entry=>entry.category==='freight').length,2);
   assert.equal(loaded.operations.townEconomy['town:2']!.lumberDelivered,7);assert.equal(loaded.operations.townEconomy['town:2']!.lumberDemand,113);assert.equal(loaded.operations.townDevelopment['town:2']!.materialStock,7);
-  assert.equal(loaded.company.ledger[1]!.amount,40_600);assert.equal(loaded.company.cash,loaded.company.openingCash+192_600);
+  assert.equal(loaded.company.ledger[1]!.amount,44_800);assert.equal(loaded.company.cash,loaded.company.openingCash+220_800);
   const cash=loaded.company.cash;serviceFreight(loaded,loadedTrain,'station:8');assert.equal(loaded.company.cash,cash);
 });
 

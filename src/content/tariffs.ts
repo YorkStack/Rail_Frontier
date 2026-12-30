@@ -6,7 +6,8 @@ export type TariffTable=Readonly<Record<'passengers'|'mail'|'freight',Tariff>>;
 export const tariffs:TariffTable=Object.freeze({
   passengers:Object.freeze({basePerUnit:2_000,perUnitKm:800}),
   mail:Object.freeze({basePerUnit:1_000,perUnitKm:400}),
-  freight:Object.freeze({basePerUnit:3_000,perUnitKm:400})
+  /** A freight train loads one way and its wagons hold less than coaches; below this rate per kilometre it does not cover its own upkeep on a first line. */
+  freight:Object.freeze({basePerUnit:3_000,perUnitKm:700})
 });
 /** Rhine and Tyne lines are four to five times as long as the first Norwegian one and far dearer to build,
  * while a train completes only two or three trips a month. Their fares carry that difference. */

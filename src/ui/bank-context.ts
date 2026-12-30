@@ -3,6 +3,12 @@ import type {WorldSelection} from '../application/ports.js';
 import type {GameState,Id} from '../domain/model.js';
 import {translate,translateSource} from '../i18n/index.js';
 import {townNeeds} from '../simulation/town-needs.js';
+import {freightOutlets,townMaterialPerDay,type FreightOutlet} from '../simulation/freight-forecast.js';
+import {localProducers} from '../simulation/town-development.js';
+import {industryDefinition,industryName} from '../content/industries.js';
+import {tariffTable} from '../content/tariffs.js';
+import {MATERIAL_BONUS_PER_UNIT} from '../content/town-growth.js';
+import {RailNetwork} from '../rail/graph.js';
 import {townCardLines,wagonChoices,type Coupler} from './bank-coupler.js';
 import './bank.css';
 
@@ -32,14 +38,30 @@ export function createContextCards(host:ContextHost,coupler:Coupler) {
     else if(outcome.kind==='blocked')announce(trainId,outcome.reason==='platform'?t('train.extend.platform'):outcome.reason==='cash'?t('train.extend.cash',{missing:host.money(Math.max(0,outcome.status.cost-host.state().company.cash))}):t('train.extend.unavailable'));
     else announce(trainId,translateSource(outcome.reason));
   }
+  // The card is refreshed several times a second; the outlets change only with the railway and the stations.
+  let outletKey='',outletList:FreightOutlet[]=[];
+  const outletsOf=(state:Readonly<GameState>,industryId:Id<'industry'>):FreightOutlet[]=>{const key=`${industryId}|${state.railway.revision}|${state.stations.length}|${state.railway.edges.length}`;if(key!==outletKey){outletKey=key;outletList=freightOutlets(state,new RailNetwork(state.railway),industryId);}return outletList;};
   /** Called after the shell has filled the card for the current selection. */
   function render(selection:WorldSelection|null):void {
     const state=host.state(),town=selection?.kind==='town'?townNeeds(state).find(need=>need.townId===selection.id):undefined,train=selection?.kind==='train'?state.trains.find(item=>item.id===selection.id):undefined;
     show(hint,Boolean(town?.growth.limit));show(actions,Boolean(train)&&state.learning?.status!=='active');
     if(town) {
       const lines=townCardLines(town);
-      metrics.append(metric(t('town.phase.label'),t(lines.phase)),metric(t('town.store.label'),t('town.store.value',lines.store)),metric(t('town.sites.label'),t(lines.sites.key,{count:lines.sites.count})));
-      if(lines.hint)put(hint,t(lines.hint));
+      const cargo=t(`advisor.cargo.${town.material.kind}`),works=localProducers(state,town.townId)[0];
+      metrics.append(metric(t('town.phase.label'),t(lines.phase)),metric(t('town.store.label',{cargo}),t('town.store.value',lines.store)),metric(t('town.sites.label'),t(lines.sites.key,{count:lines.sites.count,cargo})),
+        // What the railway can sell here, so freight needs no guessing.
+        metric(t('freight.town.buys.label'),works?t('freight.town.local'):t('freight.town.buys',{units:Math.round(townMaterialPerDay(state,town.townId)),cargo,bonus:host.money(MATERIAL_BONUS_PER_UNIT)})));
+      if(lines.hint)put(hint,t(lines.hint,{cargo}));
+    }
+    if(selection?.kind==='industry') {
+      // Who buys what this works makes, and what a unit earns on the track that is there.
+      const outlets=outletsOf(state,selection.id),name=(outlet:FreightOutlet)=>'townId' in outlet.buyer?state.towns.find(item=>item.id===(outlet.buyer as {townId:string}).townId)?.name??'':translateSource(industryName(outlet.buyer.definitionId));
+      if(outlets.length) {
+        const kinds=[...new Set(outlets.map(outlet=>outlet.kind))],tariff=tariffTable(state.campaignId).freight;
+        metrics.append(metric(t('freight.buyers.label'),kinds.map(kind=>[...new Set(outlets.filter(outlet=>outlet.kind===kind).map(name))].join(', ')).join(' · ')),
+          metric(t('freight.earns.label'),kinds.map(kind=>{const best=outlets.find(outlet=>outlet.kind===kind&&outlet.farePerUnit!==null);
+            return best?t('freight.earns.line',{fare:host.money(best.farePerUnit!),cargo:t(`advisor.cargo.${kind}`),buyer:name(best),km:(Math.round(best.lengthM!/100)/10).toLocaleString(document.documentElement.lang||'en')}):t('freight.earns.tariff',{base:host.money(tariff.basePerUnit),perKm:host.money(tariff.perUnitKm)});}).join(' · ')));
+      } else if(Object.keys(industryDefinition(state.industries.find(item=>item.id===selection.id)?.definitionId??'')?.outputs??{}).length)metrics.append(metric(t('freight.buyers.label'),t('freight.buyers.none')));
     }
     if(!train||actions.hidden)return;
     const choices=wagonChoices(state,train);
