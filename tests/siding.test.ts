@@ -219,7 +219,8 @@ test('Tyne: colliery and brickworks on the opening line; steelworks and export h
   // The front looks into a gully; the track lies behind the works, reached from the line south of it.
   const loading=proposal.curves.at(-1)!,back=site.tracks[1]!;assert.ok([back.a,back.b].some(point=>Math.hypot(point.x-loading.p0.x,point.z-loading.p0.z)<.01));
   assert.deepEqual(proposal.reaches,[steel.east]);
-  const harbour=steel.propose(industryOf(state,'freight-port').id);assert.equal(harbour.ok,true);
+  // Every branch the planner finds to the harbour runs too close beside the line: the build command would refuse it, so none is offered.
+  assert.deepEqual(steel.propose(industryOf(state,'freight-port').id),{ok:false,reason:'no-route'});
   const built=steel.connect(),after=steel.snapshot();assert.equal(after.stations.find(station=>station.id===built.stationId)!.classId,WORKS_SIDING_CLASS);
   // Steel goes to the export harbour: the train runs out to the east halt, turns there and runs to the harbour halt.
   assert.deepEqual(sidingServiceStops(after,built.stationId),[built.stationId,steel.east,steel.harbour]);

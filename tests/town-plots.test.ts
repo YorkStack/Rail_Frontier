@@ -20,9 +20,10 @@ test('a new company sees the towns it always saw: day-one plots are unchanged in
   // Tyne: the colliery moved from Newcastle to North Shields (coal beside the ore, one line from the steelworks), and the plots round both sites with it.
   const tyne=townWorld('tyne');assert.equal(legacyDigest(generateRegionalPlots(tyne.terrain,tyne.state)),'9cdec882c071b41b');
   const arizona=townWorld('arizona');assert.equal(legacyDigest(generateArizonaSettlements(arizona.terrain,arizona.state)),'7e33ac86469be28f');assert.equal(legacyDigest(generateRegionalPlots(arizona.terrain,arizona.state)),'5cdf876e74b39025');
+  // Rhine: the coal wharf moved from Boppard to St. Goar in the same way.
   // Bacharach used to find room for 48 houses only. The simulation counts 54 from day one, so six stand on the next plots.
   const rhine=townWorld('rhine'),plots=generateRegionalPlots(rhine.terrain,rhine.state),added=plots.filter(plot=>/^building:town:4:(4[89]|5[0-3])$/.test(plot.id));
-  assert.equal(added.length,6);assert.equal(legacyDigest(plots.filter(plot=>!added.includes(plot))),'c7df82ecb16f5c5e');
+  assert.equal(added.length,6);assert.equal(legacyDigest(plots.filter(plot=>!added.includes(plot))),'60195679685711ad');
 });
 
 for(const region of townRegions)test(`${region}: the plan is fixed, roomy and free of overlaps`,()=>{
