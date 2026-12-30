@@ -19,6 +19,7 @@ import {consistFigures} from '../src/simulation/forecast.js';
 import {forecastFreightService} from '../src/simulation/freight-forecast.js';
 import {quickServicePlan,runQuickService,type QuickServiceOffer} from '../src/ui/quick-service.js';
 import {firstNetwork,type Region} from '../tests/first-network-fixture.js';
+import {beginner} from '../tests/freight-regions-fixture.js';
 
 const region=(process.argv[2]??'tyne') as Region,years=Number(process.argv[3]??2),wanted=(process.argv[4]??'layout').split(',');
 const money=(minor:number)=>Math.round(minor/100).toLocaleString('en');
@@ -116,8 +117,26 @@ function run(label:string,scenario:Scenario,withPassengers:boolean) {
   for(const item of freight)console.log(`   adviser: ${item.kind} ${item.reason.key} profit ${item.monthlyProfit===null?'-':money(item.monthlyProfit)} cost ${money(item.cost)} ${JSON.stringify(item.reason.params)}`);
 }
 
+/** The beginner who follows the adviser: passenger trains, then every freight wagon it offers, month by month. */
+function follow() {
+  const b=beginner(region),begun=performance.now(),text=(item:{reason:{key:string;params:Record<string,string|number>};monthlyProfit:number|null;cost:number;action:unknown})=>`${item.reason.key} ${JSON.stringify(item.reason.params)} +${money(item.monthlyProfit??0)}/month cost ${money(item.cost)} ${JSON.stringify(item.action)}`;
+  b.passengerTrains();
+  for(let month=1;month<=12*years;month++) {
+    b.days(30);
+    if(month<=FOLLOW_MONTHS)for(const item of b.follow())console.log(`   day ${b.day()}: takes ${text(item)}`);
+    if(month===1)for(const item of b.freightOffers())console.log(`   day ${b.day()} offer: ${text(item)}`);
+    if(month===FOLLOW_MONTHS){mark={income:b.freightIncome(),km:b.distances(),day:b.day()};}
+  }
+  const state=b.state(),span=b.day()-mark.day,km=new Map([...b.distances()].map(([id,value])=>[id,value-(mark.km.get(id)??0)])),income=b.freightIncome()-mark.income,cost=b.wagonCost(span,km),forecast=b.followed.reduce((sum,entry)=>sum+(entry.item.monthlyProfit??0),0),invested=b.followed.reduce((sum,entry)=>sum+entry.item.cost,0);
+  console.log(`## follow: ${b.followed.length} wagons for ${money(invested)}: ${b.freightWagons().join(',')}; after month ${FOLLOW_MONTHS}, per month: freight income ${money(income/span*30)}, wagon cost ${money(cost/span*30)}, net ${money((income-cost)/span*30)}; adviser promised ${money(forecast)}; payback ${(invested/((income-cost)/span*360)).toFixed(1)} years (${Math.round((performance.now()-begun)/1000)} s)`);
+  console.log(`   delivered ${JSON.stringify(state.operations.delivered)}; stores ${state.industries.map(industry=>`${industry.definitionId} ${JSON.stringify(industry.inventory)}`).join(' ')}`);
+  console.log(`   trains ${state.trains.map(train=>{const service=state.operations.trainServices[train.id]!;return `${train.vehicleIds.join('+')} net ${money(service.revenue-service.operatingCosts)}`;}).join(' | ')}; cash ${money(state.company.cash)}`);
+  for(const item of b.freightOffers())console.log(`   still offered: ${text(item)}`);
+}
+const FOLLOW_MONTHS=8;let mark={income:0,km:new Map<Id<'train'>,number>(),day:0};
 for(const name of wanted) {
   if(name==='layout'){layout();continue;}
+  if(name==='follow'){follow();continue;}
   // `a&b` does one after the other in the same company.
   const passengersToo=name.endsWith('@p'),spec=passengersToo?name.slice(0,-2):name,parts=spec.split('&').map(part=>part.startsWith('flow:')||part.startsWith('mix:')?flowScenario(part):scenarios[part]);
   const scenario:Scenario|undefined=parts.some(part=>!part)?undefined:w=>{const done=parts.map(part=>part!(w));return {trains:[...new Set(done.flatMap(item=>item.trains))],invested:done.reduce((sum,item)=>sum+item.invested,0),note:done.map(item=>item.note??'').join('\n   ')};};
