@@ -36,7 +36,9 @@ export interface StudioFlowHost extends Pick<BankFlowHost,'bankContext'|'trackPl
   trackDraftReady():boolean;trackDraftComplete():boolean;
   stationGhost():{x:number;z:number}|null;stationClassId():string;
   placeStationGhost(position:{x:number;z:number},degrees:number|null):void;
-  openStation(townId?:Id<'town'>):void;openPlanner():void;openOffice():void;closeOffice():void;
+  openStation(townId?:Id<'town'>):void;
+  /** Turns the camera to a train without closing any panel. */
+  showTrain?(id:Id<'train'>):void;openPlanner():void;openOffice():void;closeOffice():void;
   /** Moves keyboard focus to the current step of the detailed service forms. */
   focusOffice():void;
   focus(position:Vec3):void;followTrain(trainId:Id<'train'>):void;
@@ -178,7 +180,7 @@ export function createStudioFlow(host:StudioFlowHost) {
     }
     freight=null;advised=null;wantedPair=[];host.serviceStarted(result.trainId,result.routeId);quickStatus.classList.remove('invalid');put(quickStatus,translate('flow.quick.started',{from,to}));
     // Also in free play the first thing to see after buying is the train itself.
-    host.closeOffice();host.followTrain(result.trainId);if(!guided)host.toast(translate(host.speed()===0?'flow.quick.started.paused':'flow.quick.started',{from,to}));
+    if(guided){host.closeOffice();host.followTrain(result.trainId);}else {host.showTrain?.(result.trainId);host.toast(translate(host.speed()===0?'flow.quick.started.paused':'flow.quick.started',{from,to}));}
     sync();return true;
   }
   quickAction.onclick=()=>{

@@ -28,9 +28,8 @@ async function opening(page:Page){
 test('a second train makes the office offer a passing loop; one click builds it and the trains cross there',async({page})=>{
   test.setTimeout(600000);const errors=watch(page);await opening(page);
   const before=await snapshot(page);
-  // The track tool offers the loop with its price before anything is drawn.
-  await page.locator('#plan').click();const inPlanner=page.locator('#planner .loop-offer');await expect(inPlanner).toBeVisible({timeout:20000});
-  await expect(inPlanner.locator('.loop-build')).toHaveText(/Ausweiche bauen · \d{2}\.\d{3}\sNOK/);await expect(inPlanner).toContainText('Platz für 1 Zug');await page.locator('#close-planner').click();
+  // With one train nobody waits: the track tool does not push a passing loop onto a beginner.
+  await page.locator('#plan').click();await expect(page.locator('#planner')).toBeVisible();await page.waitForTimeout(1500);await expect(page.locator('#planner .loop-offer')).toBeHidden();await page.locator('#close-planner').click();
   // Second train through the railway office: the line is full, and the offer stands beside that note.
   await page.locator('#operations').click();await expect(page.locator('#operations-panel')).toBeVisible();
   if(await page.locator('#manage-service').isVisible())await page.locator('#manage-service').click();

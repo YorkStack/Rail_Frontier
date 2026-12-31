@@ -32,5 +32,6 @@ export function installNextStep(host:NextStepHost):void {
     text.textContent=translate(step.key,{town:step.town?.name??''});button.textContent=translate(`${step.key}.action`,{town:step.town?.name??''});
     button.onclick=()=>{if(step.action==='station')host.buildStation(step.town?.id??null);else if(step.action==='track')host.buildTrack();else if(step.action==='watch'&&step.trainId)host.watchTrain(step.trainId);else host.buyTrain();};
   };
-  setInterval(sync,400);sync();
+  // Not at once: the host may still be setting itself up when this is installed.
+  setInterval(()=>{try{sync();}catch{box.hidden=true;}},400);
 }
