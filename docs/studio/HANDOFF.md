@@ -47,3 +47,10 @@ Higgsfield balance: 559 credits.
 - Next: run `npm test`, validate:assets and the full browser suite on `studio/ops-fixes` (quiet machine, functional specs with at most 2-4 workers, timing specs alone), then make it `studio/integration` and move `main`. Then a third playtest round, one player at a time, focused on freight.
 - Call tools directly (node_modules/.bin/...), not through npx: npx stalled for minutes on this machine.
 - No servers or agents are running.
+
+## State 2026-12-31
+
+- `main` = `studio/integration`: everything up to regional freight. 556 Node tests; full browser suite 127/127 (one teardown timeout passed alone); timing specs pass.
+- Three playtest rounds (~/RailFrontierStudio/playtest/, not in the repo). Passengers: a beginner reaches five profitable years unaided (Norway). Freight: Norway timber fixed (e00300f); Rhine/Tyne reworked (02c5ee4): adviser offers freight wagons on running trains, works take inputs by recipe share, stations reach works within 1,500 m, coal source moved for new companies.
+- Open: freight on Rhine/Tyne is too generous (wagons pay back in about 5 months; target 3-6 years); Tyne colliery siding refused as steep at its new site; a dedicated freight train on a single passenger line loses and the adviser does not say why; Tyne oil terminal out of reach; no naive playtest of Rhine/Tyne freight yet.
+- Machine notes: the owner's charger delivers 8 W; a full browser run costs about 45 % battery, and below ~20 % the Mac throttles and tests fail by timeout. Background work is throttled when the display sleeps: prefix long runs with `caffeinate -dimsu`. Call tools directly, never through npx.
