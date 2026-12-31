@@ -70,7 +70,7 @@ export function createPassingLoopUi(host:PassingLoopHost) {
     const state=host.state(),routeId=host.guided()?null:routeFor(state);
     if(confirming&&(confirming.command.expectedRevision!==state.railway.revision||confirming.routeId!==routeId))stopConfirming();
     for(const item of boxes) {
-      const facts=routeId?lineDelay(state).find(entry=>entry.routeId===routeId):undefined,planning=document.querySelector<HTMLElement>('#planner')?.dataset.phase,wanted=routeId!==null&&(item.office?Boolean(facts&&facts.trains>=facts.capacity):confirming!==null||planning===undefined||planning==='start');
+      const facts=routeId?lineDelay(state).find(entry=>entry.routeId===routeId):undefined,planning=document.querySelector<HTMLElement>('#planner')?.dataset.phase,wanted=routeId!==null&&(item.office?Boolean(facts&&facts.trains>=facts.capacity):confirming!==null||(planning===undefined||planning==='start')&&Boolean(facts&&(facts.trains>=2||facts.recentHours10d>0)));
       item.box.hidden=!wanted;if(!wanted||!routeId)continue;
       const proposal=proposalFor(state,routeId),route=state.routes.find(entry=>entry.id===routeId),line=route?`${stationName(route.stops[0]!)}–${stationName(route.stops.at(-1)!)}`:'';
       // Which line, how many trains it holds and runs, and whether the waiting has grown or fallen since the last loop.

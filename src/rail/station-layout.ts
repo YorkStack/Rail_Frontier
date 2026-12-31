@@ -129,7 +129,8 @@ export function suggestedStationSite(terrain:Terrain,town:{x:number;z:number},le
     for(let turn=0;turn<16;turn++){
       const orientationRad=turn*Math.PI/8;let site:StationSite;
       try{site=surveyStationSite(terrain,position,orientationRad,lengthM);}catch{continue;}
-      let approach=0,flooded=false;
+      // A platform across houses clears them away: stand beside the town, not on it.
+      let approach=0,flooded=false,built=0;for(const alongM of [-lengthM/2,-lengthM/4,0,lengthM/4,lengthM/2])built+=terrain.sample(position.x+site.direction.x*alongM,position.z+site.direction.z*alongM).urban;
       // How far each platform end points along each wanted direction; two directions want one end each.
       const facing=(sign:number,to:{x:number;z:number})=>sign*(site.direction.x*to.x+site.direction.z*to.z),[one,two]=directions;
       const forward=!one?1:two?(facing(1,one)+facing(-1,two)>=facing(-1,one)+facing(1,two)?1:-1):facing(1,one)>=0?1:-1;
@@ -145,7 +146,7 @@ export function suggestedStationSite(terrain:Terrain,town:{x:number;z:number},le
         }
       }
       if(flooded)continue;
-      ranked.push({position,site,score:site.earthworkCost/1_000_000+approach+away+Math.hypot(position.x-town.x,position.z-town.z)/50});
+      ranked.push({position,site,score:site.earthworkCost/1_000_000+approach+away+built*6+Math.hypot(position.x-town.x,position.z-town.z)/50});
     }
   }
   ranked.sort((a,b)=>a.score-b.score);
