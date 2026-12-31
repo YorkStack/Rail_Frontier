@@ -6,14 +6,15 @@ export interface NextStepHost {
   state():Readonly<GameState>;
   /** False while the menu, a tool panel or a dialog covers the map, or the guided first ride leads. */
   quiet():boolean;
-  buildStation(townId:Id<'town'>|null):void;buildTrack():void;buyTrain():void;
+  buildStation(townId:Id<'town'>|null):void;buildTrack():void;buyTrain():void;watchTrain(trainId:Id<'train'>):void;
 }
 
 /** What a beginner in free play should do next, until the first train earns money. Null when nothing is owed. */
-export function nextStep(state:Readonly<GameState>):{key:string;town:{id:Id<'town'>;name:string}|null;action:'station'|'track'|'train'}|null {
+export function nextStep(state:Readonly<GameState>):{key:string;town:{id:Id<'town'>;name:string}|null;action:'station'|'track'|'train'|'watch';trainId?:Id<'train'>}|null {
   if(state.learning?.status==='active')return null;
   const plan=quickServicePlan(state,[]);
-  if(plan.kind==='served')return null;
+  // The first train is under way but has not earned yet: show it, so that the player sees the railway work.
+  if(plan.kind==='served'){const train=state.trains.find(item=>item.routeId!==null),earned=state.company.ledger.some(entry=>entry.category==='passenger'||entry.category==='freight'||entry.category==='mail');return train&&!earned?{key:'next.watch',town:null,action:'watch',trainId:train.id}:null;}
   const open=state.towns.find(town=>!state.stations.some(station=>station.townId===town.id))??null;
   if(plan.kind==='need-stations')return {key:state.stations.length?'next.station.second':'next.station.first',town:open,action:'station'};
   if(plan.kind==='need-track')return {key:'next.track',town:null,action:'track'};
@@ -29,7 +30,7 @@ export function installNextStep(host:NextStepHost):void {
     const step=host.quiet()?null:nextStep(host.state());box.hidden=!step;if(!step)return;
     const key=`${step.key}:${step.town?.id??''}:${document.documentElement.lang}`;if(key===shown)return;shown=key;
     text.textContent=translate(step.key,{town:step.town?.name??''});button.textContent=translate(`${step.key}.action`,{town:step.town?.name??''});
-    button.onclick=()=>{if(step.action==='station')host.buildStation(step.town?.id??null);else if(step.action==='track')host.buildTrack();else host.buyTrain();};
+    button.onclick=()=>{if(step.action==='station')host.buildStation(step.town?.id??null);else if(step.action==='track')host.buildTrack();else if(step.action==='watch'&&step.trainId)host.watchTrain(step.trainId);else host.buyTrain();};
   };
   setInterval(sync,400);sync();
 }

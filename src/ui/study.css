@@ -176,6 +176,6 @@ body.construction-practice :is(.field-notes,.chapter,.objective-card){display:no
 .route-place:hover i,.route-place:focus-visible i{color:inherit}
 
 /* Free play: the step that is due, until the first train earns money. */
-#next-step{position:fixed;top:calc(84px * var(--ui-scale,1));left:50%;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:14px;max-width:min(720px,calc(100vw - 32px));padding:10px 12px 10px 18px;border:1px solid var(--gold);border-radius:28px;background:oklch(30% .035 155);color:oklch(94% .035 88);font-weight:600;box-shadow:0 6px 20px oklch(18% .025 155 / .35)}
+#next-step{position:fixed;top:calc(164px * var(--ui-scale,1));left:50%;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:14px;max-width:min(720px,calc(100vw - 32px));padding:10px 12px 10px 18px;border:1px solid var(--gold);border-radius:28px;background:oklch(30% .035 155);color:oklch(94% .035 88);font-weight:600;box-shadow:0 6px 20px oklch(18% .025 155 / .35)}
 #next-step button{flex:none;min-height:40px;padding:8px 18px;border:0;border-radius:20px;background:var(--gold);color:oklch(27% .035 155);font:inherit;font-weight:700;cursor:pointer}
 .objective-hint{display:block;margin-top:4px;font-style:normal;font-size:.82em;line-height:1.35;opacity:.85}

@@ -177,7 +177,8 @@ export function createStudioFlow(host:StudioFlowHost) {
       put(quickStatus,translate(`flow.quick.failed.${result.failed}`,{reason:friendlyReason(result.reason)}));quickStatus.classList.add('invalid');sync();quickStatus.focus();quickStatus.scrollIntoView({block:'nearest'});return false;
     }
     freight=null;advised=null;wantedPair=[];host.serviceStarted(result.trainId,result.routeId);quickStatus.classList.remove('invalid');put(quickStatus,translate('flow.quick.started',{from,to}));
-    if(guided){host.closeOffice();host.followTrain(result.trainId);}else host.toast(translate(host.speed()===0?'flow.quick.started.paused':'flow.quick.started',{from,to}));
+    // Also in free play the first thing to see after buying is the train itself.
+    host.closeOffice();host.followTrain(result.trainId);if(!guided)host.toast(translate(host.speed()===0?'flow.quick.started.paused':'flow.quick.started',{from,to}));
     sync();return true;
   }
   quickAction.onclick=()=>{
