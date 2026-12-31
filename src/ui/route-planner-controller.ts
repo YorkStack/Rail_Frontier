@@ -212,7 +212,12 @@ export class RoutePlannerController {
         else {const behind = screen.front === false;let dx = (screen.x - cx) * (behind ? -1 : 1),dy = (screen.y - cy) * (behind ? -1 : 1);if (!Number.isFinite(dx) || !Number.isFinite(dy) || Math.hypot(dx, dy) < 1) {dx = 0;dy = 1;}
           const scale = Math.min((dx > 0 ? box.right - cx : cx - box.left) / Math.max(1e-6, Math.abs(dx)), (dy > 0 ? box.bottom - cy : cy - box.top) / Math.max(1e-6, Math.abs(dy)));left = cx + dx * scale - width / 2;top = cy + dy * scale - height / 2;arrow.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;}
         left = Math.max(box.left, Math.min(left, box.right - width));top = Math.max(box.top, Math.min(top, box.bottom - height));
-        const down = top < cy ? 1 : -1;for (let tries = 0; tries < chips.length + 1; tries++) {const hit = chips.find((c) => left < c.left + c.width && c.left < left + width && top < c.top + height + 6 && c.top < top + height + 6);if (!hit) break;top = hit.top + down * (height + 6);}chips.push({ left, top, width });
+        // A sign for a place out of view stays on the edge it points across: signs that meet there line up along the edge, never into the picture.
+        const onRow = !inView && (top <= box.top + 1 || top >= box.bottom - height - 1),overlaps = (c: {left: number;top: number;width: number;}) => left < c.left + c.width + 8 && c.left < left + width + 8 && top < c.top + height + 6 && c.top < top + height + 6;
+        for (let tries = 0; tries < chips.length + 1; tries++) {const hit = chips.find(overlaps);if (!hit) break;
+          if (onRow) {const right = hit.left + hit.width + 8;left = right + width <= box.right ? right : Math.max(box.left, hit.left - width - 8);}
+          else top = hit.top + (top < cy ? 1 : -1) * (height + 6);}
+        chips.push({ left, top, width });button.classList.toggle('at-edge', !inView);
         button.style.transform = `translate(${left}px,${top}px)`;});
       const visibleLabels=visibleConnectionLabels(labelBoxes);labelButtons.forEach((button,index)=>button.classList.toggle('label-collapsed',!visibleLabels.has(index)));
       const grips = root.querySelector<HTMLElement>('.route-grips')!,count = Math.max(0, screens.length - 1 - (this.draft.complete ? 1 : 0));while (grips.children.length > count) grips.lastElementChild!.remove();while (grips.children.length < count) {const button = document.createElement('button');button.type = 'button';button.className = 'route-handle';grips.append(button);}

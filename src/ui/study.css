@@ -184,3 +184,7 @@ body.construction-practice :is(.field-notes,.chapter,.objective-card){display:no
 #planner #route-notes button:hover{background:var(--gold);color:oklch(27% .035 155)}
 /* With every goal listed the card is full: the explanation belongs to the single goal that is due. */
 .objective-card:has(#objective-toggle[aria-expanded="true"]) .objective-hint{display:none}
+
+/* Out of view: a flat tab on the window edge, so that it is not mistaken for a sign standing in the landscape. */
+.route-place.at-edge{border-style:solid;border-width:1px;border-radius:6px;background:oklch(24% .03 155);font-weight:500}
+.route-place.at-edge i{font-size:1.15em}
