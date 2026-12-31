@@ -13,6 +13,8 @@ interface Adapter {
   pick: (x: number, y: number) => Vec3 | null;surface: (x: number, z: number) => number;project: (p: Vec3) => {x: number;y: number;visible: boolean;front?: boolean;};
   /** Moves the camera so that these places are in view. */
   reveal?: (points: Vec3[]) => void;
+  /** Places the player should know about while planning, such as towns still without a station. A click runs `act`. */
+  places?: () => {point: Vec3;label: string;act: () => void;}[];
   ports: () => RouteConnection[];proposal: () => {points: Vec3[];kind: string;}[];pan: (active: boolean) => void;lock: (value: boolean) => void;
   connectionName: (point: Vec3) => string;
   /** A place on an open line near `point` where a branch may start or end, or why not. Null away from track. */
@@ -84,6 +86,8 @@ export class RoutePlannerController {
     if (!this.a.enabled() || e.button !== 0) return;
     const away = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-route-away]') : null;
     if (away) {const port = this.a.ports()[Number(away.dataset.routeAway)];this.stop(e);if (port) this.a.reveal?.([...this.draft.points.slice(0, 1), ...this.draft.points.slice(-1), port.point]);return;}
+    const place = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-route-place]') : null;
+    if (place) {this.stop(e);this.a.places?.()[Number(place.dataset.routePlace)]?.act();return;}
     if (!this.onMap(e.target)) return;
     if (e.altKey || this.space) {this.a.pan(this.space);return;}
     this.stop(e);if(this.keyboardGesture)this.finishKeyboard();if (this.gesture) {this.cancel();return;}
@@ -168,7 +172,7 @@ export class RoutePlannerController {
     const root = this.a.overlay;root.hidden = !this.a.enabled();
     if (!root.hidden) {
       const screens = this.draft.points.map((p) => this.a.project(p));let svg = root.querySelector<SVGSVGElement>('svg');
-      if (!svg) {setHtml(root, '<svg aria-hidden="true"><path /><g class="route-proposal"></g><g class="route-cursor"><path /></g></svg><div class="route-grips"></div><div class="route-connections"></div><div class="route-away"></div><div class="route-start-badge"></div><div class="route-end-badge"></div><div class="route-line-snap" hidden></div><div class="route-cursor-hint"></div>');svg = root.querySelector('svg')!;}
+      if (!svg) {setHtml(root, '<svg aria-hidden="true"><path /><g class="route-proposal"></g><g class="route-cursor"><path /></g></svg><div class="route-grips"></div><div class="route-connections"></div><div class="route-away"></div><div class="route-places"></div><div class="route-start-badge"></div><div class="route-end-badge"></div><div class="route-line-snap" hidden></div><div class="route-cursor-hint"></div>');svg = root.querySelector('svg')!;}
       const pathData = (ps: typeof screens) => ps.map((p, i) => `${i && (ps[i - 1]!.front ?? ps[i - 1]!.visible) && (p.front ?? p.visible) ? 'L' : 'M'}${p.x},${p.y}`).join(' ');
       svg.setAttribute('viewBox', `0 0 ${innerWidth} ${innerHeight}`);svg.querySelector('path')!.setAttribute('d', pathData(screens));
       const proposal = svg.querySelector('.route-proposal')!,lines = this.a.proposal();while (proposal.children.length > lines.length) proposal.lastElementChild!.remove();while (proposal.children.length < lines.length) proposal.append(document.createElementNS('http://www.w3.org/2000/svg', 'path'));[...proposal.children].forEach((path, i) => {const line = lines[i]!;path.setAttribute('d', pathData(line.points.map((p) => this.a.project(p))));path.setAttribute('class', line.kind);});
@@ -197,6 +201,19 @@ export class RoutePlannerController {
         const down = top < cy ? 1 : -1;for (let tries = 0; tries < chips.length + 1; tries++) {const hit = chips.find((c) => left < c.left + c.width && c.left < left + width && top < c.top + height + 6 && c.top < top + height + 6);if (!hit) break;top = hit.top + down * (height + 6);}chips.push({ left, top, width });
         button.style.transform = `translate(${left}px,${top}px)`;
         button.onclick = (e) => {if (e.detail === 0) this.a.reveal?.([...this.draft.points.slice(0, 1), ...this.draft.points.slice(-1), port.point]);};});
+      // Towns without a station: a sign at the town, or at the window edge with an arrow when it is out of view.
+      const placeRoot = root.querySelector<HTMLElement>('.route-places')!,places = this.a.places?.() ?? [];
+      while (placeRoot.children.length > places.length) placeRoot.lastElementChild!.remove();
+      while (placeRoot.children.length < places.length) {const button = document.createElement('button');button.type = 'button';button.className = 'route-place';setHtml(button, '<i aria-hidden="true">➜</i><span></span>');placeRoot.append(button);}
+      [...placeRoot.children].forEach((node, n) => {const button = node as HTMLButtonElement,item = places[n]!,screen = this.a.project(item.point),inView = screen.visible && screen.x >= box.left && screen.x <= box.right && screen.y >= box.top && screen.y <= box.bottom;
+        button.dataset.routePlace = String(n);setAttribute(button, 'aria-label', item.label);setText(button.querySelector('span')!, item.label);button.classList.toggle('in-view', inView);button.onclick = (e) => {if (e.detail === 0) item.act();};
+        const width = button.offsetWidth,height = button.offsetHeight,arrow = button.querySelector<HTMLElement>('i')!;let left: number,top: number;
+        if (inView) {left = screen.x - width / 2;top = screen.y - height - 14;arrow.style.transform = 'rotate(90deg)';}
+        else {const behind = screen.front === false;let dx = (screen.x - cx) * (behind ? -1 : 1),dy = (screen.y - cy) * (behind ? -1 : 1);if (!Number.isFinite(dx) || !Number.isFinite(dy) || Math.hypot(dx, dy) < 1) {dx = 0;dy = 1;}
+          const scale = Math.min((dx > 0 ? box.right - cx : cx - box.left) / Math.max(1e-6, Math.abs(dx)), (dy > 0 ? box.bottom - cy : cy - box.top) / Math.max(1e-6, Math.abs(dy)));left = cx + dx * scale - width / 2;top = cy + dy * scale - height / 2;arrow.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;}
+        left = Math.max(box.left, Math.min(left, box.right - width));top = Math.max(box.top, Math.min(top, box.bottom - height));
+        const down = top < cy ? 1 : -1;for (let tries = 0; tries < chips.length + 1; tries++) {const hit = chips.find((c) => left < c.left + c.width && c.left < left + width && top < c.top + height + 6 && c.top < top + height + 6);if (!hit) break;top = hit.top + down * (height + 6);}chips.push({ left, top, width });
+        button.style.transform = `translate(${left}px,${top}px)`;});
       const visibleLabels=visibleConnectionLabels(labelBoxes);labelButtons.forEach((button,index)=>button.classList.toggle('label-collapsed',!visibleLabels.has(index)));
       const grips = root.querySelector<HTMLElement>('.route-grips')!,count = Math.max(0, screens.length - 1 - (this.draft.complete ? 1 : 0));while (grips.children.length > count) grips.lastElementChild!.remove();while (grips.children.length < count) {const button = document.createElement('button');button.type = 'button';button.className = 'route-handle';grips.append(button);}
       [...grips.children].forEach((el, i) => {const button = el as HTMLButtonElement,p = screens[i + 1]!;button.dataset.routeHandle = String(i + 1);setAttribute(button, 'aria-label', `Route point ${i + 1}, drag or use arrow keys`);button.hidden = !p.visible;button.style.transform = `translate(${p.x - 22}px,${p.y - 22}px)`;});

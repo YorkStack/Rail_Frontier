@@ -168,3 +168,9 @@ body.construction-practice :is(.field-notes,.chapter,.objective-card){display:no
 .route-away-chip:hover i,.route-away-chip:focus-visible i{color:inherit}
 
 .route-need-stations{margin:0 0 10px;line-height:1.45}
+
+/* A town without a station while planning: sign above the town, or at the window edge with an arrow. */
+.route-place{position:absolute;top:0;left:0;display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px;pointer-events:auto;cursor:pointer;border:2px dashed var(--gold);border-radius:20px;background:oklch(30% .035 155);color:oklch(94% .035 88);font:600 14px inherit;font-family:inherit;white-space:nowrap;box-shadow:0 3px 12px oklch(18% .025 155 / .35)}
+.route-place i{display:inline-block;font-style:normal;color:var(--gold)}
+.route-place:hover,.route-place:focus-visible{background:var(--gold);color:oklch(27% .035 155);border-style:solid}
+.route-place:hover i,.route-place:focus-visible i{color:inherit}
