@@ -1,0 +1,72 @@
+# Critic's log — Rail Frontier (fun red team)
+
+- 001 Title. Handsome. Green loco on a curved viaduct, lit windows. Promise: "Zieh deine Linie durch den Fjord". First feeling: curiosity. Good.
+- 002 Guided start. 5.000.000 NOK, paused, Tag 1 1900. Goal panel "Erster Auftrag 0/5". Village looks nice.
+- 004 Pressed "Zeig mir den Platz": game put the station down FOR me, text says "steht schon am richtigen Platz. Klicke Bahnhof bauen". Zero decision. Station costs 25.000 of 5.000.000 = money is meaningless from minute one.
+- 006/007 Second station also pre-placed for me. Click. 2 clicks, 2 stations, 0 thought.
+- 008 Route planner overview is attractive. Tried drawing myself (click Sundvik, click Granli).
+- 010 Result: a ruler-straight line across a flat valley floor, 524.331 NOK, "zahlt sich in 22 Monaten aus". Useful payback number. But the terrain offered no problem: cliff is beside me, not in my way. No choice to make.
+- 011 Track appears INSTANTLY. No construction, no workers, no waiting. Missed a cheap moment of anticipation.
+- 012-017 Train: game recommends the exact train, says payback 5 months. I opened "Anpassen" to see choices: 5 dropdowns (native selects; I can't see the list in my view). Pressed ArrowDown+Enter and the train was bought - no idea which loco. Decisions exist in theory but there is no reason offered to deviate.
+- 017-019 Guide text says click "Zug losschicken" but that button was gone; I had to press "Linie anlegen" then "Linie zuweisen". Admin clicks, not play.
+- 021 FIRST FEELING (approx 12 actions in): the green loco pulling two red coaches out of Sundvik, headlamp on, horse carts at the station. That is lovely. Pride/delight. This is the hook and it is purely visual.
+- 022/024 Following the train: handsome, but NO SMOKE from the chimney, no steam, no wheel drama I can see. Passing two game days at 2x took ~35 real seconds of straight track and grass. Pretty, then dull within 20 seconds.
+- 026 "Deine Bahn fährt!" dialog: 21 passengers, 1.988 NOK. I spent ~755.000 to earn 1.988. The card is plain text. No fanfare visible, no confetti, no townsfolk cheering. Felt: mild "ok".
+- 028 Goals list 1/5: 200 passengers, 10.000 profit, 5 new houses, a town rises. ALL of them complete by waiting. None asks me to solve anything.
+- 029/031 Advisor: "Wagen anhängen +3.559/Monat [Button]", "Bahnhof in Fjellhavn bauen [Button]", "Güterzug zusammenstellen [Button]". The game writes my to-do list in order of profit and gives me the button. This is where it starts to play itself: action ~25, game day 5.
+- 032 Ledger: month 1 income 4.905, cost 2.422. Cash 4.248.151. At this rate the 4.2 million in the bank is ~140 years of profit. Money cannot run out and cannot be meaningfully earned. No tension.
+- 034 Fjellhavn town panel: 3.200 inhabitants (I count ~12 houses), 560 passengers waiting, wants "Bretter" (planks), town size "Kleinstadt", "Wirtschaftsaktivität 35/100". First sign of a system: towns order planks. Curiosity: small.
+- 040 While I was fiddling with a dropdown: "Ziel erreicht: Betriebsgewinn. Saubere Arbeit." A goal completed without me doing anything. A toast. Felt nothing.
+- 043-048 Route Granli-Fjellhavn. "Strecke vorschlagen" drew the valley-floor route: 4830 m, 824.951 NOK, payback 33 months. I dragged a node up the cliff to test: suddenly tunnels 1016 m, bridges 715 m, 7.114.821 NOK, "zahlt sich in 30 Jahren aus", "Mit Kredit bauen". SO THE DEPTH EXISTS: terrain, tunnels, bridges, credit. But the map never forces me to use it. The valley is a flat corridor. Best moment of "oh, that's a real system" and it's a system I have no reason to touch.
+- 051-053 "Zug losschicken" = one click buys the train, makes the line, starts it. Then the panel instantly offers the NEXT recommended train. I clicked twice, have 3 trains. No thought. Real decisions so far: 0-1 (draw own vs proposed).
+- 054-061 Advisor panel + pop-up cards: "Wagen anhängen 30.000 [btn]", "Güterwagen anhängen 24.000 [btn]", "Zweites Gleis 93.954 [btn]", "Granli braucht ein zweites Gleis 134.994 [btn]". Every one tells me the exact monthly gain. I pressed all of them. That is not management, that is approving invoices. No trade-off: I can afford all, all are positive.
+- 063 Second platform track appears at Granli, level crossing with posts, a grey building plot in the village. Small pleasure: the place is physically changing.
+- 065 Slept 90 days (Tag 121): +383.572 NOK, 2.931.694. Goals 4/5, three of them done while I was away. Granli has 4-5 new houses top-left. Toast "Ziel erreicht: Neue Häuser. Saubere Arbeit." Same sentence every time.
+- 066/067 "Erster Auftrag 5/5" at Tag 129. NOTHING HAPPENED that I could see. No campaign-complete screen left standing, no next assignment, no new region unlocked, no medal. The goal box just sits at 5/5. (If a dialog flashed during the helper's sleep I never saw it; nothing persistent remains.) Cash jumped ~300.000 in 8 days around then - possibly a reward, never explained on screen. This is the biggest hole so far: the game let me go and gave me nothing to want.
+- 071 Betrieb panel lists "Elektrifizierung: Oberleitung bauen" - available in 1900, on day 229. Nothing is locked, so nothing can be unlocked.
+- 072 Industry: exactly two - "Forst Granli" (500/500 full) and "Sägewerk Sundvik" (waiting for wood). Towns order planks. That's the whole economy I can see.
+- 074 Spielmenü: Weiterspielen / Einstellungen / Hauptmenü. No statistics, no company rating, no rivals, no achievements.
+- MOMENT I WOULD HAVE QUIT AT HOME #1: here, ~Tag 230, about 20 real minutes in. All five goals are ticked, three trains run, money only goes up, the advisor has only "add another wagon". 
+- 076 Train status "Wartet in Granli, bis Zug 2 die Strecke freigibt". Single-track blocking exists - a real capacity problem is possible. But the advisor already sold me the second platform track before I noticed any problem.
+- 083 Advisor again: wagon +14.514, second train +6.776. Bought. 4 trains now.
+- 086 Tag 326 (late November in Norway): same green summer meadow, same light. NO SEASONS, no weather, no night that I have seen.
+- 087 Year rolled over to 1901. Cash end of 1900: ~3.74 Mio (started 5.0, spent ~2.4 on building). NO YEAR-END SCREEN remained. No "your first year", no comparison, no headline, no bonus. The date label changed.
+- 089 "Geschäftsbericht" is a grey table inside the Betrieb scroll: Unternehmenswert 6.211.036, Einnahmen 1.711.216, Ergebnis +1.214.036. No chart, no trend, no ranking. Year 1 profit 1.2 Mio from pressing suggested buttons.
+- 091 MAP VIEW: the whole world is ONE valley with THREE towns in a row and TWO industries. I connected all of it in the first 15 minutes. Gorgeous fjord and snow peaks - all scenery, nothing in them. There is nowhere left to go. Long-term motivation dies on this screenshot.
+- 093 Tag 209/1901: 4.511.325. Did nothing for 180 days. Money up 730k. IT PLAYS ITSELF from here.
+- 094/095 Fjellhavn visibly bigger (about 20 houses vs 12, larger buildings). Panel: "Den Baustellen fehlen Bretter. Mit Lieferungen geht es viermal so schnell." Bretter geliefert 0. 658 passengers waiting. THIS is the first problem the game has shown me that I actually wanted to solve. But: 658 stranded passengers cost me nothing, nobody complains, no reputation. And the panel has no way to act, only "Auf der Karte zeigen".
+- 098 Train list: Zug 1 has earned 991.090, carries 21 t Bretter to Granli. Nice to see per-train profit. 
+- 099-102 Train builder: loco/Verkehrsart/Wagentyp/Wagen dropdowns + a little side-view of the consist (charming). GIVE UP ON THIS: my helper can't operate the native dropdowns (tried keys twice), so I could not build a freight train by hand. Not the game's fault, but note: the only creative act in operations is five <select> boxes in a scrolling side panel.
+- Loco choice: I only ever saw ONE loco name, "Nord 2-6-0". One coach type seen. 
+- 104 Fjellhavn, Tag 228/1901: clearly more houses to the east, a windmill-ish derrick bottom right. Watching a town thicken is the one long-term visual payoff.
+- 106 Tag 325/1901: 5.351.240 NOK - already above my starting 5.0 Mio, with the whole map built. Nothing to spend it on.
+- 109 Tag 247/1902: 6.500.516. 112: Tag 1/1903: 6.581.884. Year ends (approx): 1900 3.74 Mio, 1901 5.4 Mio, 1902 6.58 Mio. Two full years in which I pressed NOTHING. No event, no breakdown, no price change, no competitor, no new loco, no message from a mayor. The advisor has gone silent too. 
+- 112 Trains still wait for each other on the single line ("Wartet in Fjellhavn, bis Zug 3 die Strecke freigibt"). A bottleneck exists but I am never made to feel it - income only climbs.
+- 116 Close-up at Sundvik, 1x: mixed train with a timber wagon at the platform, lit station windows, horse cart on the lane, street lamp, fjord behind. Best screenshot of the session. Watching at this distance is pleasant for a minute. Missing in the picture: chimney smoke/steam, passengers walking on and off in numbers, anything happening on the fjord (no boat), any weather.
+- MOMENT I WOULD HAVE QUIT #2 (definitive): mid-1901. Nothing left to build, nothing asked of me.
+- Leaving game 1 for a second landscape, unguided.
+
+## Second game: Tyne- und Wear-Küste, "Freies Spiel", no guided start
+- 120 Main menu after finishing the first campaign: all three regions were open from the start and still are. Completing "Erster Auftrag" unlocked nothing.
+- 125 Menu footnote: "Mit dem kurzen Jahr kommen Epochen und neue Fahrzeuge sechsmal schneller." So eras and new vehicles EXIST - and in three game years I never saw one, was never told one was coming, saw no timeline. The best long-term carrot in the game is hidden in small print on a setup screen.
+- 127 Start: 10.000.000 £. Again exactly three towns. Goal box "Industrie-Charta 0/5" - last two goals identical to Norway (Neue Häuser 5, Ein Ort steigt auf). Even in free play a bar says "Erster Schritt: Baue einen Bahnhof. [Bahnhof in Newcastle bauen]".
+- 129 Map: a flat quilt of fields beside a flat blue sea slab. After the fjord this looks like a placeholder. But more industry labels: Eisenerzbergwerk, Kohlebergwerk, Exporthafen, Ziegelei, Ölumschlag, Stahlwerk.
+- 131 SURPRISE: I wanted a station AT THE COAL MINE (this region's whole promise). Opened Bahnhöfe, clicked near the mine label on the map: the tool flew me to Newcastle and made "Ein Bahnhof für Newcastle" in a field, 548.914 £ ("Teurer Bauplatz: Am Hang" on ground that looks dead flat).
+- 134/135 LOST then GIVE UP ON THIS: wheel and click on the Kohlebergwerk label do nothing in map view. I could not get to the mine to build there. A person presses the big offered button instead. I did.
+- 138-150 From here it is the Norway script again: button -> station, button -> station, "Strecke vorschlagen", build. Track 12 km = 2.015.844 £ "Mit Tunnel, Einschnitt bis 9 m" across what looks like a tabletop: the hills that cost me money are invisible. 
+- 150 "Ziel erreicht: Kohlerevier und Küste verbinden" - for joining two towns. I never touched coal. Three separate prompts on screen at once all saying buy a train.
+- 152 Different loco here: "NER J21". Regional stock - good touch.
+- 157-159 One REAL decision: Sunderland station. Game's spot: 33.770 £ but four fields away from town. Mine, between town and Stahlwerk: 287.864 £. I paid for closeness. The game never tells me what closeness is worth (no catchment shown, no passenger estimate for the spot), and with 7 Mio in the bank the price is irrelevant. A decision with no feelable consequence.
+- 165 Route to Sunderland needs a 277 m bridge. Curiosity: I want to see it.
+- 171 Advisor on day 1 in the coal-and-steel region: "Im Moment fällt nichts auf." Nothing about coal, ore, steel or the export harbour.
+- 176 Sunderland: brick terraces, English look - regional identity in the buildings is real and good. Pop-up on Tag 2 claims "Züge standen in 10 Tagen 13 Stunden vor dem Bahnhof" (BUG: 10 days of history on day 2).
+- 180 Tag 97: "Ziel erreicht: Betriebsgewinn der Industriebahn" - earned with passenger coaches only. Advisor list = add wagon x3, second track, "Güterwagen für Baustoffe ... Ziegelei". It is the Norway economy with the nouns swapped (Bretter->Baustoffe, Sägewerk->Ziegelei). Coal/ore/steel/harbour: the advisor never mentions them.
+- Second game felt like: the same 12 clicks in an uglier landscape. I would not have started a third.
+- 189 Tag 201: goals 4/5. "Kohle, Erz und Stahl befördern 100/100" is ticked - I never ran a coal, ore or steel train (one building-materials wagon was attached by an advisor button). The headline goal of the region completed itself. Cash 5.263.581 £.
+- 191 Tag 336: 5.449.318 £ (started 10.0, spent ~5.3 on day 1).
+- 194 Following a Tyne train: green British engine, crimson-and-cream coaches, clearly different stock from Norway. Beautiful model. No smoke, empty flat meadow around it.
+
+## Tally
+- Real decisions in ~195 actions: 3 (drag the Fjellhavn route up the cliff to test - reverted; pay 288k vs 34k for a closer Sunderland station; draw first route by hand - result identical to proposal). None had a consequence I could feel. Everything else was a button the game offered, with the profit printed on it.
+- Could I fail? Never came within 2 Mio of zero. Never saw a warning, an unhappy town, a rival, a deadline, a breakdown.
+- Feelings: delight at 021 (first train), small pleasure at 063/104 (town grows), curiosity at 046 (tunnels/bridges exist), pleasure at 116 and 194 (close-ups). Nothing from any goal toast, year end or campaign end.
