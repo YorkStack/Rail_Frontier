@@ -54,3 +54,10 @@ Higgsfield balance: 559 credits.
 - Three playtest rounds (~/RailFrontierStudio/playtest/, not in the repo). Passengers: a beginner reaches five profitable years unaided (Norway). Freight: Norway timber fixed (e00300f); Rhine/Tyne reworked (02c5ee4): adviser offers freight wagons on running trains, works take inputs by recipe share, stations reach works within 1,500 m, coal source moved for new companies.
 - Open: freight on Rhine/Tyne is too generous (wagons pay back in about 5 months; target 3-6 years); Tyne colliery siding refused as steep at its new site; a dedicated freight train on a single passenger line loses and the adviser does not say why; Tyne oil terminal out of reach; no naive playtest of Rhine/Tyne freight yet.
 - Machine notes: the owner's charger delivers 8 W; a full browser run costs about 45 % battery, and below ~20 % the Mac throttles and tests fail by timeout. Background work is throttled when the display sleeps: prefix long runs with `caffeinate -dimsu`. Call tools directly, never through npx.
+
+## State 2027-01-01
+
+- `main` = `studio/integration`: blind playtest tools (tools/playtest, docs/studio/PLAYTEST_PROTOCOL.md) and the dead ends they found. 556 Node tests; full browser suite 124/127 on the first pass, the three failures were consequences of the new next-step line and station heading, fixed and rerun green; timing specs pass.
+- Picture audits (playtest/audit1-3, not in the repo): unsure pictures Norway 6 -> 4 -> 4, Rhine 9 -> 9 -> 6 of 34.
+- Open from audit 3: Bacharach and St. Goar station sites are dear because level ground near these towns lies on the plateau or in the built-up centre with rail ends on the slope (measured); the game now says so instead of advising flatter ground. Goal "Neue Häuser" leaves the player unsure whether to wait; the trains panel opens mid-list after a longer game; the Rhine freight goal does not say where works and buyers are. Edge tabs for towns out of view were not re-judged.
+- Not done yet: a whole game played blind with tools/playtest/hands.mjs; freight on Rhine/Tyne is still too generous.

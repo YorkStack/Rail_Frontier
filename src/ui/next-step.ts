@@ -23,7 +23,7 @@ export function nextStep(state:Readonly<GameState>):{key:string;town:{id:Id<'tow
 
 /** One line and one button at the top of the map: the step that is due, in the order station, station, track, train. */
 export function installNextStep(host:NextStepHost):void {
-  const box=document.createElement('div');box.id='next-step';box.dataset.noTranslate='';box.hidden=true;box.setAttribute('role','status');
+  const box=document.createElement('div');box.id='next-step';box.dataset.noTranslate='';box.hidden=true;box.setAttribute('aria-live','polite');
   const text=document.createElement('span'),button=document.createElement('button');button.type='button';box.append(text,button);document.body.append(box);
   let shown='';
   const sync=()=>{
