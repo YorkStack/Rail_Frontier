@@ -101,3 +101,5 @@ Show one strip: three small bars, the current spell, the forecast line. The func
 - Works levels 2 and 3, the crane, and the electric shop.
 - `works-output` and `build-cost` modifiers. No wave-1 event needs them.
 - The "out" and "temporary" span states are stored and read (`edge-closed` with `state: 'out'`), and no wave-1 event sets them.
+- Snow fences and firebreaks have no upkeep yet; only the felled strip lapses (after 3,600 days). `SELECTION.md` 4.6 asks for upkeep or a lapse on every bought measure.
+- The grace distance of `machines.md` A5 is not built. A worn engine or a red stretch of track becomes a candidate with a hazard that grows with its condition, and the director's roll decides.

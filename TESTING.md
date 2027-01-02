@@ -23,3 +23,7 @@ Rendering performance tests report sampled measurements rather than asserting un
 QA-001, ECON-003, ECON-004, STATION-002, ART-001, FIN-002 and GFX-001 through GFX-008 are complete. The automatic commissioned preview remains the attractive landing state, while selecting “Start new company” creates the empty railway and empty-industry state used by the player-action gate.
 
 Later system tests: block signals, platform selection, priority scheduling, double track, demand expiry, objective rewards, historical accounting, released save fixtures and general renderer empty states. No architecture redesign is implied by these missing implementations.
+
+## Wear, works and events
+
+`tests/event-director.test.ts` runs the ten checks of `docs/studio/events/SELECTION.md` 5 on 240 seeded careers of the director alone (about 50 seconds). `tests/weather.test.ts`, `tests/wear.test.ts` and `tests/events.test.ts` cover the weather function and the hazard survey, wear with overhaul, renewal and the works, and each wave-1 event in the full simulation, including a save and reload in the middle of a warning. The release-size run is `node_modules/.bin/tsx tools/event-careers.ts 200 50 all --write` (about 35 minutes); its tables and the account of what was tuned are in `docs/studio/events/CAREER_RESULTS.md`. `tools/probe-five-years.ts <region> <lines> <years> <off|gentle|normal|harsh>` plays the beginner's network with a given difficulty.
