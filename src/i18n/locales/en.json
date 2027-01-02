@@ -1677,6 +1677,7 @@
     "station.rings.one": "Ring on the map: towns and works inside it ({town} m) board and load here.",
     "station.rings.own": "White on the map: your stations with their rings. A town and a works always belong to the nearest station that reaches them.",
     "station.own.idle": "serves nothing yet",
+    "station.own.no-track": "no track yet",
     "station.own.serves": "serves: {places}",
     "station.ready.pointless": "Can be built for {cost} ({earthworks} of it earthworks), but there would be nothing new to carry from here.",
     "station.build.anyway": "Build here anyway",

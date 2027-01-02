@@ -1677,6 +1677,7 @@
     "station.rings.one": "Ring auf der Karte: Orte und Werke darin ({town} m) steigen und laden hier.",
     "station.rings.own": "Weiß auf der Karte: deine Bahnhöfe mit ihren Ringen. Ein Ort und ein Werk gehören immer zum nächsten Bahnhof, der sie erreicht.",
     "station.own.idle": "bedient noch nichts",
+    "station.own.no-track": "noch ohne Gleis",
     "station.own.serves": "bedient: {places}",
     "station.ready.pointless": "Baubar für {cost} (davon {earthworks} Erdarbeiten), aber hier gäbe es nichts Neues zu befördern.",
     "station.build.anyway": "Trotzdem hier bauen",

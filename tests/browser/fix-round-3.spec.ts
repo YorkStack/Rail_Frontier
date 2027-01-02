@@ -1,4 +1,8 @@
 import {expect,test,type Page} from '@playwright/test';
+import {mkdirSync} from 'node:fs';
+
+const shots='artifacts/evidence/fix-round-3';
+const shoot=async(page:Page,name:string)=>{mkdirSync(shots,{recursive:true});await page.waitForTimeout(400);await page.screenshot({path:`${shots}/${name}.png`});};
 
 // What the third pair of blind players ran into (playtest/blind3), in the browser.
 const start=async(page:Page,region:'norway'|'tyne')=>{
@@ -28,12 +32,13 @@ test('Tyne: no card about another company at the start; a click on a works sign 
   // Item 3: with a station standing, the tool shows it with its name, what it serves, and says what the white rings are.
   await page.locator('#place-station').click();await ready(page);
   await look(page,3500,2500);
-  await expect(page.locator('.station-own-sign:visible')).toHaveCount(1);await expect(page.locator('.station-own-sign b').first()).not.toHaveText(/Bahnhof bei|station:/);
-  await expect(page.locator('.station-own-sign span').first()).toContainText(/bedient/);await expect(page.locator('#station-own-key')).toContainText('Weiß');
+  await expect(page.locator('.station-own-sign b:visible')).toHaveCount(1);await shoot(page,'own-station-while-siting');await expect(page.locator('.station-own-sign b').first()).not.toHaveText(/Bahnhof bei|station:/);
+  await expect(page.locator('.station-own-sign span').first()).toContainText(/bedient|ohne Gleis/);await expect(page.locator('#station-own-key')).toContainText('Weiß');
   // A site in the town beside the works: the warning names the distance and two ways out.
   const town=await sign('Sunderland');await page.mouse.click(town.x,town.y);await ready(page);
   const prospect=page.locator('#station-prospect');
   if(await prospect.getByText('übernimmt das Werk').count())await expect(prospect).toContainText(/Zwei Auswege: Lass deine Güterzüge künftig hier halten/);
+  await shoot(page,'site-beside-the-works');
   await page.locator('#close-station').click();await expect(page.locator('#station-own-signs')).toBeHidden();
   // Item 6: the train form offers as many cars as the office recommends.
   await page.locator('#operations').click();await page.locator('#service-customize > summary').click().catch(()=>undefined);

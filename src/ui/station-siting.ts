@@ -1,7 +1,7 @@
 import {stationDefinition,worksReachM} from '../content/stations.js';
 import {translate} from '../i18n/index.js';
 import {siteCostField,type SiteField} from '../rail/station-siting.js';
-import type {StationSite} from '../rail/station-layout.js';
+import {stationHasExternalConnection,type StationSite} from '../rail/station-layout.js';
 import type {Terrain} from '../world/terrain.js';
 import {industryName} from '../content/industries.js';
 import type {GameState} from '../domain/model.js';
@@ -16,7 +16,7 @@ export function ownStations(state:Readonly<GameState>,stationName:(id:string)=>s
   const towns=townCoverage(state),works=industryCoverage(state);ownKey=key;
   ownList=state.stations.flatMap(station=>{const node=state.railway.nodes.find(item=>item.id===station.nodeId);if(!node||station.layout.kind==='works-siding')return [];
     const served=[...state.towns.filter(town=>towns.get(town.id)===station.id).map(town=>town.name),...state.industries.filter(industry=>works.get(industry.id)===station.id).map(industry=>translateSource(industryName(industry.definitionId)))];
-    return [{id:station.id,center:node.position,classId:station.classId,name:stationName(station.id),serves:served.length?translate('station.own.serves',{places:served.join(', ')}):translate('station.own.idle')}];});
+    return [{id:station.id,center:node.position,classId:station.classId,name:stationName(station.id),serves:!stationHasExternalConnection(state,station)?translate('station.own.no-track'):served.length?translate('station.own.serves',{places:served.join(', ')}):translate('station.own.idle')}];});
   return ownList;
 }
 

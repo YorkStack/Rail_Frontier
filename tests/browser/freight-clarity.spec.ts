@@ -32,7 +32,7 @@ test('Norway freight: buyer and fare on the works card, carried goods and monthl
   await tip.locator('button').click();
   const card=page.locator('#quick-service');await expect(card).toBeVisible();await expect(card.locator('#quick-service-title')).toHaveText('Granli ↔ Sundvik');
   await expect(card.locator('#quick-service-freight li').first()).toHaveText(/^Holz: Forst Granli → Sägewerk Sundvik, etwa \d+ t im Monat \(.+\)$/);await expect(card.locator('#quick-service-freight')).toContainText('Bretter: Sägewerk Sundvik → Granli');
-  await expect(card.locator('#quick-service-freight-result')).toHaveText(/^Bringt etwa .+ im Monat nach allen Kosten\. Vorsichtig gerechnet: Er teilt sich das Gleis mit 1 anderen Zug\.$/);await shoot(page,'freight-card');
+  await expect(card.locator('#quick-service-freight-result')).toHaveText(/^Bringt etwa .+ im Monat nach den Kosten des Zugs\. Vorsichtig gerechnet: Er teilt sich das Gleis mit 1 anderen Zug\.$/);await shoot(page,'freight-card');
   expect(await autosaved(page),'nothing was built yet').toBeNull();
   await card.locator('#quick-service-action').click();await expect.poll(async()=>(await page.evaluate(()=>window.__railProbe.snapshot())).trains.length).toBe(2);
   // Bought with the clock stopped, and already in the autosave.
