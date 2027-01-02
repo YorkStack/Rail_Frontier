@@ -97,3 +97,5 @@ body.event-deciding #advisor-hint,body.event-deciding .growth-card,body.event-de
 #event-difficulty-choice small{color:var(--muted);font-size:var(--t-meta);line-height:1.4}
 @media(max-width:800px){#event-strip{left:12px;bottom:calc(var(--control-deck-height,84px) + var(--clock-deck-height,74px) + 36px)}#weather-line{max-width:260px}}
 @media(prefers-reduced-motion:no-preference){#event-card{animation:flow-pop .35s ease-out}}
+/* Five overlays in the room of four. */
+#overlay-panel .overlay-options{gap:5px}#overlay-panel .overlay-options button{min-height:50px;padding-top:6px;padding-bottom:6px}
