@@ -33,7 +33,7 @@ export function installStationSiting(host:StationSitingHost):void {
   function frame(now:number):void {
     requestAnimationFrame(frame);
     if(!host.enabled()){if(shown){host.show(null);shown=false;last='';}pin.hidden=true;key.hidden=true;return;}
-    if(!key.isConnected){const anchor=document.querySelector('#station-valid');if(anchor){anchor.before(key);for(const kind of ['cheap','dear','blocked']){const swatch=document.createElement('i');swatch.className=kind;key.append(swatch,document.createTextNode(translate(`station.tint.${kind}`)+' '));}}}
+    if(!key.isConnected){const anchor=document.querySelector('.station-planner-body')??document.querySelector('#station-valid');if(anchor){if(anchor.id==='station-valid')anchor.before(key);else anchor.append(key);for(const kind of ['cheap','dear','blocked']){const swatch=document.createElement('i');swatch.className=kind;key.append(swatch,document.createTextNode(translate(`station.tint.${kind}`)+' '));}}}
     key.hidden=false;
     const site=host.site(),definition=stationDefinition(host.classId()),terrain=host.terrain();
     if(definition&&now-lastAt>=TINT_EVERY_MS) {

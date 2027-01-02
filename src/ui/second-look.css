@@ -21,11 +21,14 @@
 #draw-aid-legend.warn{border-left:3px solid #62d6f5}
 #draw-aid-legend i{display:inline-block;width:18px;height:5px;margin-right:4px;border-radius:2px;vertical-align:middle}
 #draw-aid-legend i.ground{background:#f2cf6e}#draw-aid-legend i.bridge{background:#62d6f5}#draw-aid-legend i.tunnel{margin-right:10px;background:repeating-linear-gradient(90deg,#ff8f6b 0 4px,transparent 4px 8px)}
-#fit-to-ground-box{margin:0 0 10px;padding:10px 12px;border:1px solid #e0c58d;border-radius:4px;background:#1e342c}
-#fit-to-ground-box[hidden]{display:none}
-#fit-to-ground{width:100%;min-height:44px;border:1px solid #e0c58d;border-radius:4px;background:#e0c58d;color:#294238;font-size:calc(.9375rem * var(--ui-scale,1));font-weight:700;cursor:pointer}
+#fit-to-ground-box{position:fixed;z-index:6;top:calc(84px * var(--ui-scale,1));left:calc((100vw - var(--panel-width,400px) * var(--ui-scale,1) - 24px) / 2);transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100vw - var(--panel-width,400px) * var(--ui-scale,1) - 120px));padding:10px 14px 12px;border:1px solid #e0c58d;border-left-width:3px;border-radius:4px;background:#243e33f7;color:#f2e4c4;box-shadow:0 6px 20px #10251e80}
+#fit-to-ground-box[hidden],body:not(:has(#planner[data-phase=review]:not([hidden]))) #fit-to-ground-box{display:none}
+body:has(#fit-to-ground-box:not([hidden])):has(#planner[data-phase=review]:not([hidden])) #route-why{display:none}
+#fit-to-ground-why{margin:0 0 8px!important;font-size:.875rem;line-height:1.45}#fit-to-ground-why[hidden]{display:none}
+#fit-to-ground[hidden]{display:none}
+#fit-to-ground{min-height:40px;padding:0 18px;border:1px solid #e0c58d;border-radius:4px;background:#e0c58d;color:#294238;font-size:calc(.9375rem * var(--ui-scale,1));font-weight:700;cursor:pointer}
 #fit-to-ground:hover{background:#ebd79f}
-#fit-to-ground-note{margin:8px 0 0!important;color:#d4dfcf;font-size:calc(.8125rem * var(--ui-scale,1));line-height:1.4}
+#fit-to-ground-note{margin:8px 0 0!important;color:#d4dfcf;font-size:.8125rem;line-height:1.4}#fit-to-ground+#fit-to-ground-note{display:inline;margin-left:12px!important}#fit-to-ground[hidden]+#fit-to-ground-note{display:block;margin:0!important}
 #draw-aid-legend span{display:block;margin-top:3px;color:#cfe9ef}
 #station-site-pin{position:fixed;z-index:5;left:0;top:0;pointer-events:none}
 #station-site-pin[hidden]{display:none}

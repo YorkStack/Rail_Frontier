@@ -144,6 +144,8 @@ export function junctionAt(state:GameState,geometry:Geometry,plan:AnchorPlan,cur
   } else return null;
   const outward=atStart?[...curves]:reversed(curves),probe=outward[Math.min(outward.length-1,2)]!.p3,branch=planBranch(state,geometry,anchor,probe,trackClassId);
   if(!branch.ok)throw new Error(`A turnout cannot be built here (${branch.reason})`);
+  // A train on the spot makes the planner slide the turnout along: that is no change of the plan, it passes in a moment.
+  if(branch.movedM!==0&&branch.movedBecause==='train')throw new Error('A train is passing where the turnout goes');
   if(branch.movedM!==0||outward.length<branch.curves.length||!branch.curves.every((curve,index)=>sameCurve(curve,outward[index]!)))throw new Error('Turnout geometry has changed');
   return branch;
 }

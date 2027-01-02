@@ -43,9 +43,13 @@ let box:HTMLElement|null=null;
 /** Shows the lines above the build button; `null` clears them. */
 export function renderStationProspect(state:Readonly<GameState>|null,position:{x:number;z:number}|null,classId:string,words:ProspectWords):StationProspect|null {
   const anchor=document.querySelector('#station-valid');if(!anchor)return null;
-  if(!box){box=document.createElement('div');box.id='station-prospect';box.dataset.noTranslate='';box.setAttribute('role','status');anchor.before(box);}
-  if(!state||!position){box.hidden=true;box.replaceChildren();return null;}
+  // In the scrolling part of the panel: the foot with price and button keeps its room on a small screen.
+  if(!box){box=document.createElement('div');box.id='station-prospect';box.dataset.noTranslate='';box.setAttribute('role','status');const body=document.querySelector('.station-planner-body');if(body)body.append(box);else anchor.before(box);}
+  if(!state||!position){box.hidden=true;box.dataset.text='';box.replaceChildren();return null;}
   const prospect=stationProspect(state,position,classId),lines=prospectLines(prospect,words),title=document.createElement('strong');title.textContent=translate('station.prospect.title');
   const list=document.createElement('ul');list.append(...lines.map(line=>{const item=document.createElement('li');item.className=line.tone;item.textContent=line.text;return item;}));
-  box.hidden=false;box.dataset.new=String(!prospect.nothingNew);box.replaceChildren(title,list);return prospect;
+  const text=lines.map(line=>line.text).join('|'),changed=box.dataset.text!==text;
+  box.hidden=false;box.dataset.new=String(!prospect.nothingNew);box.dataset.text=text;box.replaceChildren(title,list);
+  // A new place has a new answer: it is brought into view, the controls above it can be scrolled back.
+  if(changed)box.scrollIntoView({block:'nearest'});return prospect;
 }

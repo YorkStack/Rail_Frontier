@@ -37,7 +37,7 @@ test('the card offers a second track where trains wait; two trains then stand si
   await page.evaluate(()=>window.__railProbe.setSpeed(1));
   for(let step=0;step<40&&await card.isHidden();step++){await page.evaluate(()=>window.__railProbe.advanceDays(.5));await page.waitForTimeout(700);}
   await page.evaluate(()=>window.__railProbe.setSpeed(0));
-  await expect(card).toBeVisible();await expect(card).toContainText(/Granli braucht ein zweites Gleis\. Züge standen in 10 Tagen \d+ Stunden vor dem Bahnhof\./);await expect(card.locator('.growth-build')).toHaveText(/Für \d{2,3}\.\d{3}\sNOK ausbauen/);
+  await expect(card).toBeVisible();await expect(card).toContainText(/Granli braucht ein zweites Gleis\. Züge standen (in 10 Tagen|seit Spielbeginn schon) \d+ Stunden vor dem Bahnhof\./);await expect(card.locator('.growth-build')).toHaveText(/Für \d{2,3}\.\d{3}\sNOK ausbauen/);
   const before=await snapshot(page);await shootBoth(page,'card');
   await card.locator('.growth-show').click();await shoot(page,'card-preview');expect((await snapshot(page)).company.cash).toBe(before.company.cash);
   await card.locator('.growth-build').click();await expect(page.locator('#toast')).toContainText('hat ein zweites Gleis');

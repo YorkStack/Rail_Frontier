@@ -205,7 +205,9 @@ export function createStudioFlow(host:StudioFlowHost) {
     const offer=offerOf(plan),visible=(plan.kind!=='served'||bought!==null)&&!host.practiceScope();show(quick,visible);quick.dataset.kind=bought?'bought':plan.kind;
     const more=el<HTMLButtonElement>('#quick-service-more');show(more,visible&&bought!==null&&offer!==null);
     put(customize.querySelector('summary')!,translate(visible?'flow.customize':'flow.customize.all'));
-    if(!officeWasOpen){officeWasOpen=true;if(!customizeChosen)customize.open=!visible;put(quickStatus,'');quickStatus.classList.remove('invalid');if(visible){quickAction.focus({preventScroll:true});office.scrollTop=0;}else host.focusOffice();}
+    if(!officeWasOpen){officeWasOpen=true;const extra=Boolean(freight?.pick)&&passenger.kind==='served';if(!customizeChosen)customize.open=!visible||extra;put(quickStatus,'');quickStatus.classList.remove('invalid');
+      // A freight train offered on top of a railway that runs is a suggestion, not the next step: the office opens where it always did.
+      if(visible&&!extra){quickAction.focus({preventScroll:true});office.scrollTop=0;}else host.focusOffice();}
     renderFreight(state,visible&&!bought?offer:null);
     if(!visible)return;
     if(bought){

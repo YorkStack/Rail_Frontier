@@ -1633,11 +1633,11 @@
     "draw.aid.key.tunnel": "Rot gestrichelt: wird ein Tunnel",
     "draw.aid.warn": "Blau wird Brücke, Rot wird Tunnel, beides ist teuer. Setz den nächsten Punkt dorthin, wo die Linie zum Zeiger golden bleibt.",
     "draw.fit.action": "An das Gelände anpassen",
-    "draw.fit.offer": "Legt deine Linie in ihrer Nähe auf baubaren Grund: grob {after} statt {before}. Danach folgt der genaue Preis.",
+    "draw.fit.offer": "grob {after} statt {before}; der genaue Preis folgt.",
     "draw.fit.done": "An das Gelände angepasst, höchstens {off} m neben deiner Zeichnung. „Rückgängig“ holt deine Zeichnung zurück.",
-    "route.why.more-points.fit": "Setze mehr Punkte, dicht nacheinander am Ufer oder im Tal, oder drück rechts „An das Gelände anpassen“: Dann folgt das Gleis dem Gelände.",
-    "route.why.move-points.fit": "Ziehe die Punkte neben den Tunnel- und Brückenstücken auf flaches Gelände, oder drück rechts „An das Gelände anpassen“.",
-    "route.why.again": "Wieder teuer, und du hast es schon anders versucht: Von hier oben ist der schmale flache Streifen kaum zu treffen. Drück rechts „An das Gelände anpassen“. Das legt deine Linie auf baubaren Grund und bleibt auf deiner Seite des Tals.",
+    "route.why.more-points.fit": "Setze mehr Punkte, dicht nacheinander am Ufer oder im Tal, oder drück „An das Gelände anpassen“: Dann folgt das Gleis dem Gelände.",
+    "route.why.move-points.fit": "Ziehe die Punkte neben den Tunnel- und Brückenstücken auf flaches Gelände, oder drück „An das Gelände anpassen“.",
+    "route.why.again": "Wieder teuer, und du hast es schon anders versucht: Von hier oben ist der schmale flache Streifen kaum zu treffen. Drück „An das Gelände anpassen“. Das legt deine Linie in ihrer Nähe auf baubaren Grund und bleibt auf deiner Seite des Tals.",
     "station.pin.here": "Bahnhof hier",
     "station.pin.blocked": "Hier geht es nicht",
     "station.tint.cheap": "günstiger Baugrund",
@@ -1654,6 +1654,7 @@
     "flow.quick.poor.why.empty": "Dieser Zug würde Geld verlieren: In {stop} steigt niemand ein, denn der Bahnhof bedient keinen Ort. Güter lädt dort auch kein Werk, das nicht schon einen näheren Bahnhof hat.",
     "flow.quick.poor.why": "Dieser Zug würde Geld verlieren: Zwischen den beiden Bahnhöfen wollen zu wenige Leute reisen, oder ein anderer Zug fährt sie schon.",
     "flow.quick.action.anyway": "Trotzdem kaufen und losschicken",
-    "net.station.card.track.young": "{town} braucht ein zweites Gleis. Züge standen seit Spielbeginn schon {hours} Stunden vor dem Bahnhof."
+    "net.station.card.track.young": "{town} braucht ein zweites Gleis. Züge standen seit Spielbeginn schon {hours} Stunden vor dem Bahnhof.",
+    "A train is passing where the turnout goes": "Dort, wo die Weiche hin soll, fährt gerade ein Zug. Es wurde nichts gebaut und nichts berechnet. Klicke gleich noch einmal auf Bauen."
   }
 }

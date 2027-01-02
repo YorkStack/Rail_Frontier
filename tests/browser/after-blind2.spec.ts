@@ -43,11 +43,11 @@ test('the station tool says what a place would serve, tints the ground and shows
   await page.mouse.click(at.x,at.y);
   await expect(prospect).toContainText(/Forst Granli lädt schon am Bahnhof Granli/);await expect(prospect).toHaveAttribute('data-new','false');await expect(prospect.locator('li.warn').first()).toContainText('nichts Neues');
   // Far away the gold platform is a speck: a sign stands on the place.
-  await expect(page.locator('#station-site-pin')).toBeHidden();
+  await expect(page.locator('#station-site-pin span')).toBeHidden();
   for(let step=0;step<14;step++){await page.mouse.wheel(0,400);await page.waitForTimeout(120);}await page.waitForTimeout(1200);
-  await expect(page.locator('#station-site-pin')).toBeVisible();await expect(page.locator('#station-site-pin')).toHaveText(/Bahnhof hier|Hier geht es nicht/);
+  await expect(page.locator('#station-site-pin span')).toBeVisible();await expect(page.locator('#station-site-pin span')).toHaveText(/Bahnhof hier|Hier geht es nicht/);
   // Leaving the tool takes sign and tint with it.
-  await page.locator('#close-station').click();await expect(page.locator('#station-site-pin')).toBeHidden();
+  await page.locator('#close-station').click();await expect(page.locator('#station-site-pin span')).toBeHidden();
 });
 
 test('a line drawn by hand down the Rhine valley shows its price while drawing and can be adapted to the ground',async({page})=>{
@@ -66,7 +66,9 @@ test('a line drawn by hand down the Rhine valley shows its price while drawing a
   await priced();await expect(page.locator('#draw-aid')).toBeHidden();
   const price=async()=>Number((await page.locator('#quote-cost').textContent())!.replace(/\D/g,''));const drawn=await price();
   const fit=page.locator('#fit-to-ground');await expect(fit).toBeVisible();await expect(page.locator('#fit-to-ground-note')).toContainText(/grob [\d.]+\sMark statt [\d.]+\sMark/);
-  await expect(page.locator('#route-why')).toContainText('An das Gelände anpassen');
+  // The sentence that calls the draft dear and the button that mends it stand together over the map.
+  await expect(page.locator('#fit-to-ground-why')).toContainText(/machen den Entwurf teuer|macht den Entwurf teuer/);await expect(page.locator('#fit-to-ground-why')).toContainText('An das Gelände anpassen');await expect(page.locator('#route-why')).toBeHidden();
+  await expect(page.locator('.route-choice').first().locator('.route-choice-price')).toBeInViewport();
   await fit.click();await page.waitForTimeout(600);await priced();
   const adapted=await price();expect(adapted).toBeLessThan(drawn*.5);
   await expect(page.locator('#fit-to-ground-note')).toContainText('An das Gelände angepasst');await expect(fit).toBeHidden();

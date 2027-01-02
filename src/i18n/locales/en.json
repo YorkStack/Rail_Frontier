@@ -1633,11 +1633,11 @@
     "draw.aid.key.tunnel": "Red dashes: becomes a tunnel",
     "draw.aid.warn": "Blue becomes a bridge, red a tunnel, and both are dear. Put the next point where the line to the pointer stays gold.",
     "draw.fit.action": "Adapt to the ground",
-    "draw.fit.offer": "Moves your line onto buildable ground close by: roughly {after} instead of {before}. The exact price follows.",
+    "draw.fit.offer": "roughly {after} instead of {before}; the exact price follows.",
     "draw.fit.done": "Adapted to the ground, at most {off} m beside your drawing. “Undo” brings your drawing back.",
-    "route.why.more-points.fit": "Set more points, close together along the bank or in the valley, or press “Adapt to the ground” on the right: then the track follows the land.",
-    "route.why.move-points.fit": "Drag the points beside the tunnels and bridges onto flat ground, or press “Adapt to the ground” on the right.",
-    "route.why.again": "Dear again, and you have tried it another way already: from up here the narrow flat strip is hard to hit. Press “Adapt to the ground” on the right. It moves your line onto buildable ground and stays on your side of the valley.",
+    "route.why.more-points.fit": "Set more points, close together along the bank or in the valley, or press “Adapt to the ground”: then the track follows the land.",
+    "route.why.move-points.fit": "Drag the points beside the tunnels and bridges onto flat ground, or press “Adapt to the ground”.",
+    "route.why.again": "Dear again, and you have tried it another way already: from up here the narrow flat strip is hard to hit. Press “Adapt to the ground”. It moves your line onto buildable ground close by and stays on your side of the valley.",
     "station.pin.here": "Station here",
     "station.pin.blocked": "Not possible here",
     "station.tint.cheap": "cheap ground",
@@ -1654,6 +1654,7 @@
     "flow.quick.poor.why.empty": "This train would lose money: nobody boards at {stop}, because the station serves no town. Nor does a works load there that has no nearer station already.",
     "flow.quick.poor.why": "This train would lose money: too few people want to travel between the two stations, or another train carries them already.",
     "flow.quick.action.anyway": "Buy and send it off anyway",
-    "net.station.card.track.young": "{town} needs a second track. Trains have already stood outside the station for {hours} hours since the game began."
+    "net.station.card.track.young": "{town} needs a second track. Trains have already stood outside the station for {hours} hours since the game began.",
+    "A train is passing where the turnout goes": "A train is just passing where the turnout goes. Nothing was built and nothing charged. Press build again in a moment."
   }
 }

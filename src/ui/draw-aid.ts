@@ -55,10 +55,9 @@ export function installDrawAid(host:DrawAidHost):DrawAid {
   const make=<K extends keyof HTMLElementTagNameMap>(tag:K,attributes:Record<string,string>={}):HTMLElementTagNameMap[K]=>{const node=document.createElement(tag);for(const [name,value] of Object.entries(attributes))node.setAttribute(name,value);return node;};
   const layer=make('div',{id:'draw-aid','data-no-translate':'',hidden:''}),svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),legend=make('p',{id:'draw-aid-legend',role:'status'});
   svg.setAttribute('aria-hidden','true');layer.append(svg,legend);document.querySelector('#app')!.append(layer);
-  const fitBox=make('div',{id:'fit-to-ground-box','data-no-translate':'',hidden:''}),fitButton=make('button',{id:'fit-to-ground',type:'button',class:'gold'}),fitNote=make('p',{id:'fit-to-ground-note',role:'status'});
-  fitBox.append(fitButton,fitNote);
-  // Beside the price, where the eye is when a draft turns out dear; the upper part of the panel scrolls away.
-  const bar=document.querySelector('#planner .route-purchase-bar');if(bar)bar.prepend(fitBox);else document.querySelector('#route-help')?.before(fitBox);
+  // The button stands under the sentence that calls the draft dear, over the map: the panel has no room to spare beside the prices.
+  const fitBox=make('div',{id:'fit-to-ground-box','data-no-translate':'',hidden:''}),fitWhy=make('p',{id:'fit-to-ground-why'}),fitButton=make('button',{id:'fit-to-ground',type:'button',class:'gold'}),fitNote=make('p',{id:'fit-to-ground-note',role:'status'});
+  fitBox.append(fitWhy,fitButton,fitNote);document.querySelector('#app')!.append(fitBox);
   let pointer:{x:number;y:number}|null=null;
   addEventListener('pointermove',event=>{pointer=event.target instanceof HTMLCanvasElement?{x:event.clientX,y:event.clientY}:null;},true);
   let key='',pieces:DraftPiece[]=[],estimate:DraftEstimate|null=null,underKey='',under:Vec3|null=null;
@@ -85,6 +84,8 @@ export function installDrawAid(host:DrawAidHost):DrawAid {
       if(estimate){const structures=estimate.bridgeM+estimate.tunnelM,total=structures+estimate.groundM,warn=structures>=Math.max(150,total*DRAW_AID_WARN_SHARE);
         const line=estimateLine(estimate,host.money),text=line+(warn?'|'+translate('draw.aid.warn'):'');if(legend.dataset.text!==text){legend.dataset.text=text;const hint=make('span');hint.textContent=warn?translate('draw.aid.warn'):'';legend.replaceChildren(...['ground','bridge','tunnel'].map(kind=>{const swatch=make('i',{class:kind});swatch.title=translate(`draw.aid.key.${kind}`);return swatch;}),document.createTextNode(line),...(warn?[hint]:[]));legend.classList.toggle('warn',warn);}}
     }
+    // The sentence about the dear draft moves into the box with the button, so that the two are read together.
+    if(!fitBox.hidden){const why=document.querySelector<HTMLElement>('#route-why'),text=why&&!why.hidden?why.textContent??'':'';if(fitWhy.textContent!==text)fitWhy.textContent=text;fitWhy.hidden=!text;}
     // The finished sketch: offer the adapted line when it is clearly cheaper than what was drawn.
     const complete=draft!==null&&draft.complete&&draft.points.length>=2?draft.points:null,pointsKey=complete?keyOf(complete):'';
     if(pointsKey!==fitKey){fitKey=pointsKey;fit=null;
