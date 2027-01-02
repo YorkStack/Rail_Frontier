@@ -22,6 +22,22 @@ const [folder,port='5301',url='http://127.0.0.1:5193/']=process.argv.slice(2);if
 mkdirSync(join(folder,'shots'),{recursive:true});
 const context=await chromium.launchPersistentContext(join(folder,'profile'),{channel:'chrome',headless:true,viewport:{width:1440,height:900}}),page=context.pages()[0]??await context.newPage();
 const errors=[];page.on('pageerror',error=>errors.push(error.message));page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
+// A person sees the list the operating system opens for a <select>; a screenshot does not. Draw that list in the page,
+// so that the player can read the choices and click one. Nothing else about the game changes.
+await page.addInitScript(()=>{
+  const close=()=>document.getElementById('hands-select-list')?.remove();
+  addEventListener('mousedown',event=>{
+    const open=document.getElementById('hands-select-list');if(open&&open.contains(event.target))return;close();
+    const select=event.target instanceof HTMLSelectElement?event.target:null;if(!select||select.disabled)return;
+    event.preventDefault();select.focus();
+    const box=select.getBoundingClientRect(),list=document.createElement('div');list.id='hands-select-list';
+    list.style.cssText=`position:fixed;z-index:2147483647;left:${box.left}px;min-width:${box.width}px;max-height:320px;overflow:auto;background:#fff;color:#111;border:1px solid #555;box-shadow:0 4px 14px rgba(0,0,0,.4);font:14px/1.2 system-ui,sans-serif`;
+    [...select.options].forEach((option,index)=>{const row=document.createElement('div');row.textContent=option.textContent;row.style.cssText=`padding:7px 12px;white-space:nowrap;cursor:default;${index===select.selectedIndex?'background:#2a62d8;color:#fff;':''}${option.disabled?'color:#999;':''}`;
+      if(!option.disabled)row.addEventListener('mousedown',pick=>{pick.preventDefault();pick.stopPropagation();select.selectedIndex=index;select.dispatchEvent(new Event('input',{bubbles:true}));select.dispatchEvent(new Event('change',{bubbles:true}));close();});list.append(row);});
+    document.body.append(list);const height=Math.min(320,list.scrollHeight);list.style.top=`${box.bottom+height>innerHeight?Math.max(4,box.top-height):box.bottom}px`;
+  },true);
+  addEventListener('keydown',event=>{if(event.key==='Escape')close();},true);
+});
 await page.goto(url,{timeout:120000});await page.waitForFunction(()=>window.__railProbe?.ready,null,{timeout:120000});
 const started=Date.now();let step=0;
 const log=line=>appendFileSync(join(folder,'actions.log'),`${String(Math.round((Date.now()-started)/1000)).padStart(5)}s ${line}\n`);
