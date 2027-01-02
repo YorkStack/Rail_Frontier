@@ -18,7 +18,10 @@ const autosaved=(page:Page)=>page.evaluate(()=>new Promise<{trains:number}|null>
 test('Norway freight: buyer and fare on the works card, carried goods and monthly result before buying, named trains, and an autosave after the purchase',async({page})=>{
   test.setTimeout(300_000);page.setDefaultTimeout(30_000);const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
   await page.goto('/?skip-menu=1&lang=de');await page.waitForFunction(()=>window.__railProbe?.ready===true,null,{timeout:120_000});
-  await page.evaluate(async state=>{await window.__railProbe.adopt(state);window.__railProbe.setSpeed(0);},fixture().state);
+  // Fix round 3: once the passenger train has been there and back, the adviser offers a wagon on it instead of a goods
+  // train of its own (it pays back sooner). This journey is about the goods train's card, so the train has not run yet.
+  const company=fixture().state;for(const service of Object.values(company.operations.trainServices)){service.revenue=0;service.distanceM=0;}
+  await page.evaluate(async state=>{await window.__railProbe.adopt(state);window.__railProbe.setSpeed(0);},company);
   // The works card: who buys, and what a tonne earns on the track that is there.
   await page.locator('#company-office').click();await page.locator('#industry-list .office-row').filter({hasText:'Forst'}).click();
   const metrics=page.locator('#context-metrics');await expect(metrics).toContainText('Abnehmer');await expect(metrics).toContainText('Sägewerk Sundvik');await expect(metrics).toContainText(/Erlös[\s\S]*je t Holz bis Sägewerk Sundvik \(\d(,\d)? km\)/);await shoot(page,'works-card');
