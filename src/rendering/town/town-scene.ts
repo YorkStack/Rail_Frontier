@@ -73,6 +73,11 @@ export class TownScene {
   }
   /** The renderer disposed the group that held the house batches. */
   reset():void {this.batches.clear();this.houses=[];this.group=null;this.first=true;}
+  /** Houses that would stand within `clearanceM` of a new piece of track from `a` to `b`: those make way when it is built. */
+  housesNearLine(a:{x:number;z:number},b:{x:number;z:number},clearanceM:number):number {
+    const dx=b.x-a.x,dz=b.z-a.z,length2=dx*dx+dz*dz||1;
+    return this.houses.filter(house=>{const t=Math.max(0,Math.min(1,((house.x-a.x)*dx+(house.z-a.z)*dz)/length2));return Math.hypot(house.x-a.x-dx*t,house.z-a.z-dz*t)<clearanceM;}).length;
+  }
 
   /** Fills `group` with the houses of `layout` and rebuilds the sites. Batches move over from the previous group. */
   populate(group:THREE.Group,layout:TownLayout,quality:GraphicsQuality):void {

@@ -54,7 +54,7 @@ import {TownScene} from './town/town-scene.js';
 import {TrafficRenderer} from './traffic/traffic-renderer.js';
 import {SiteLibrary} from './town/sites.js';
 import type {FastForwardOptions} from './town/town-state.js';
-import {townPlotPlan} from './town/plots.js';
+import {townPlotPlan,TRACK_CLEARANCE_M} from './town/plots.js';
 
 /** `calls` and `triangles` cover the view and its shadow maps, as they did before the reflection and post passes existed. Those passes, and the view without shadows, are listed under `realism`; `frameCalls` and `frameTriangles` are the sum of everything drawn. */
 export interface RenderStats { calls:number;triangles:number;frameCalls:number;frameTriangles:number;terrainTriangles:number;terrainPatchTriangles:number;geometries:number;textures:number;trees:number;detailedTrees:number;simplifiedTrees:number;buildings:number;trains:number;lod:number;terrainErrorM:number;terrainPatchCells:number;bridgeModules:number;bridgeAbutments:number;tunnelPortals:number;retainingWalls:number;contextLost:boolean;tunnelView:TunnelViewDiagnostics;realism:RealismDiagnostics;works:WorksDiagnostics }
@@ -671,6 +671,8 @@ export class FjordRenderer implements WorldRenderer {
   lookFrom(target:Vec3,offset:Vec3):void {this.follow=false;this.controls.target.set(target.x,target.y,target.z);this.camera.position.set(target.x+offset.x,target.y+offset.y,target.z+offset.z);this.controls.update();}
   /** Test probe: plots, sites and eras per town. */
   townReport():Record<string,unknown> {return this.town.report();}
+  /** How many houses a platform track from `a` to `b` would take: the town rebuilds without the plots beside new track. */
+  housesTakenBy(a:{x:number;z:number},b:{x:number;z:number}):number {return this.town.housesNearLine(a,b,TRACK_CLEARANCE_M);}
   /** Test probe: draw the towns as they would be `days` later (real rules, every town served). Nothing is saved. */
   townFastForward(options:Partial<FastForwardOptions>):Record<string,unknown> {this.town.setFastForward(options);if(this.buildings.userData.town&&this.town.changed(this.modelState))this.growTowns(this.modelState);return this.town.report();}
   dispose():void {window.removeEventListener('resize',this.onResize);window.removeEventListener('keydown',this.keyDown);window.removeEventListener('keyup',this.keyUp);window.removeEventListener('blur',this.clearKeys);this.controls.removeEventListener('start',this.controlStart);this.controls.dispose();if(this.terrainBlockoutMaterial){setTerrainMaterial(this.landscape,this.terrainSurfaceMaterial);this.terrainBlockoutMaterial.dispose();this.terrainBlockoutMaterial=null;}this.works.dispose();this.traffic.dispose();this.realism.dispose();this.tunnelView.dispose();this.town.dispose();disposeObject(this.scene);if(this.ownsRenderer){this.renderer.dispose();this.renderer.forceContextLoss();}}

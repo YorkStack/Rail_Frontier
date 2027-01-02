@@ -41,9 +41,12 @@ export function createAdvisorFlow(host:AdvisorHost,words:()=>AdvisorWords,couple
   el('#company-report').closest('.office-section')!.before(office);
   const bulb=make('button',{type:'button',id:'advisor-hint','data-no-translate':'',hidden:''},make('span',{'aria-hidden':'true'},'💡'),make('b'));el('.session-tools').prepend(bulb);
   let list:Opportunity[]=[],key='',shownKey='',session:object|null=null,seenTop:string|null=null;
+  const ordered=(item:Opportunity)=>item.action.type==='extend-train'&&coupler.waiting(item.action.trainId,item.action.vehicleId);
   function refresh():void {
     const state=host.state(),next=`${Math.floor(state.tick/ECONOMY_INTERVAL_TICKS)}|${state.railway.revision}|${state.stations.length}|${state.trains.map(train=>`${train.vehicleIds.length}${train.routeId?'r':''}${state.operations.trainServices[train.id]?.orderedVehicleIds?.join('+')??''}`).join(',')}|${state.routes.length}|${state.company.bank.loans.length}`;
-    if(next===key)return;key=next;list=open()?advise(state,host.bankContext().terrain):[];
+    if(next===key)return;key=next;const found=open()?advise(state,host.bankContext().terrain):[];
+    // What is ordered already is no news: it goes to the end of the list, and the lamp does not light for it.
+    list=[...found.filter(item=>!ordered(item)),...found.filter(ordered)];
   }
   const actionLabel=(item:Opportunity):string=>{const action=item.action;
     return action.type==='plan-line'?action.needsStation?t('advisor.action.station',{town:host.state().towns.find(town=>town.id===action.needsStation)?.name??''}):action.stationAt?t('advisor.action.station-at'):t('advisor.action.plan-line'):action.type==='extend-train'?coupler.waiting(action.trainId,action.vehicleId)?t('train.extend.ordered',{cost:host.money(item.cost)}):t(item.kind==='supply-town'||item.kind==='run-freight'?'train.extend.freight':'train.extend.coach',{cost:host.money(item.cost)}):action.type==='buy-train'&&action.wagonId?t('advisor.action.buy-freight'):action.type==='expand-station'?t(`advisor.action.expand-station.${action.option}`):t(`advisor.action.${action.type}`);};
@@ -77,7 +80,7 @@ export function createAdvisorFlow(host:AdvisorHost,words:()=>AdvisorWords,couple
     // The lamp in the top bar lights when a new best tip appears; opening the office puts it out.
     const officeOpen=!el('#operations-panel').hidden&&el('#operations-panel').dataset.mode==='office';
     if(officeOpen||seenTop===null)seenTop=top?.id??'';
-    show(bulb,visible&&top!==null&&top.id!==seenTop&&!officeOpen);if(!bulb.hidden){put(bulb.querySelector('b')!,t('advisor.hud'));bulb.title=opportunityText(top!,host.money,words());}
+    show(bulb,visible&&top!==null&&!ordered(top)&&top.id!==seenTop&&!officeOpen);if(!bulb.hidden){put(bulb.querySelector('b')!,t('advisor.hud'));bulb.title=opportunityText(top!,host.money,words());}
     show(office,visible);if(!visible||el('#operations-panel').hidden)return;
     const now=`${key}|${document.documentElement.lang}|${state.company.cash>=(top?.cost??0)}`;if(now===shownKey)return;shownKey=now;
     put(office.querySelector('.office-heading')!,t('advisor.heading'));put(el('#advisor-intro'),t(top?'advisor.intro':'advisor.empty'));
@@ -89,5 +92,7 @@ export function createAdvisorFlow(host:AdvisorHost,words:()=>AdvisorWords,couple
     el('#advisor-list').replaceChildren(...rest.map(item=>{const text=make('p'),funding=make('small'),button=make('button',{type:'button'}),row=make('li',{'data-kind':item.kind},text,funding,button);describe(item,text,funding,button);return row;}));
   }
   bulb.onclick=()=>{el<HTMLButtonElement>('#company-office').click();office.scrollIntoView({block:'start'});el<HTMLButtonElement>('#advisor-top-action').focus({preventScroll:true});};
-  return {sync:render,current:()=>{refresh();return list;}};
+  return {sync:render,current:()=>{refresh();return list;},
+    /** The best tip as the office shows it: its sentence, the words on its button, and the button's deed. */
+    best:():{text:string;label:string;act():void}|null=>{refresh();const top=list.find(item=>!(item.action.type==='extend-train'&&coupler.waiting(item.action.trainId,item.action.vehicleId)))??null;return top?{text:opportunityText(top,host.money,words()),label:actionLabel(top),act:()=>act(top)}:null;}};
 }
