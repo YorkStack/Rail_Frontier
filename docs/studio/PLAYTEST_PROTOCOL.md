@@ -11,6 +11,12 @@ end was reported and then "fixed" by rewording a message without checking that a
 a first game: nothing built, one station, two stations, a suggested line, a line without a train, a train,
 forty days later. Pictures get neutral numbers; the key stays in a folder the judges are told not to open.
 
+Since blind test 1 the script goes on to the situations those players met and the stages did not reach: a works
+sign clicked, a line drawn by hand with three clicks, the station tool once every town has a station, a fourth
+station beside the line (before building, built, track tool, suggestion taken, own line square onto the track),
+the first New Year, the company report, every goal reached. A situation the script cannot set up is listed in
+the key with `picture: null` and the reason, so a missing picture is never mistaken for a clean one.
+
 A judge is a fresh agent that gets only the pictures and `TASK.md` (see playtest/audit1): "You have never
 seen this game. What is going on, what is the one thing you do next and where do you click, what do you
 need to know that the picture does not tell you, how sure are you (1-5)?" No repository, no page text, no

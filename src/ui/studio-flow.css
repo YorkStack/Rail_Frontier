@@ -126,3 +126,49 @@
 .quick-service #quick-service-freight[hidden],.quick-service #quick-service-freight-result[hidden]{display:none!important}
 .quick-service #quick-service-freight-result{margin:6px 0 0!important;padding-left:9px;border-left:2px solid #e0c58d;color:#e6ecd9!important;font-variant-numeric:tabular-nums}
 .quick-service #quick-service-freight-result.weak{border-left-color:var(--bad);color:#ffd2c0!important}
+/* Blind test 1: the last goal and the turn of a year passed without a word. */
+#company-event[hidden],#year-note[hidden]{display:none!important}
+#company-event{position:fixed;z-index:9;left:50%;top:max(84px,12vh);transform:translateX(-50%);width:min(520px,calc(100vw - 32px));max-height:calc(100vh - 120px);overflow:auto;padding:24px 28px 20px;border:1px solid #e0c58d99;border-radius:8px;background:#243e33;color:var(--ink);box-shadow:0 28px 90px #10251ec0;animation:flow-pop .5s var(--ease,ease-out)}
+#company-event h2{margin:8px 0 10px;font-family:'Libre Caslon Display',Georgia,serif;font-size:calc(34px * var(--ui-scale));font-weight:400;line-height:1.05}
+#company-event #company-event-copy{margin:0;color:#d4dfcf;font-size:calc(1rem * var(--ui-scale));line-height:1.5}
+#company-event dl{display:grid;grid-template-columns:auto 1fr;gap:5px 16px;margin:14px 0 0;padding:12px 14px;border:1px solid #d6dfc92e;border-radius:4px;background:#1d342b;font-size:calc(.875rem * var(--ui-scale))}
+#company-event dt{color:#b9c8b5}#company-event dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+#company-event #company-event-next{margin:16px 0 0;color:#e0c58d;font-size:calc(.75rem * var(--ui-scale));font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+#company-event .success-actions{margin-top:8px;gap:8px}
+#company-event .success-actions button{display:grid;gap:3px;min-height:44px;padding:9px 14px;text-align:left}
+#company-event .success-actions button small{font-size:calc(.8125rem * var(--ui-scale));font-weight:400;line-height:1.35;opacity:.92}
+#company-event .success-actions button.gold{border-color:#e0c58d;background:#e0c58d;color:#294238}
+#company-event .success-actions button.gold:hover{background:#ebd79f}
+#company-event #company-event-region{margin:14px 0 0;color:#b9c8b5;font-size:calc(.8125rem * var(--ui-scale));line-height:1.45}
+#company-event button.link{padding:0;border:0;background:none;color:#e0c58d;font:inherit;text-decoration:underline;cursor:pointer}
+#year-note{position:fixed;z-index:7;left:50%;top:calc(84px * var(--ui-scale,1));transform:translateX(-50%);display:flex;align-items:center;gap:12px;width:max-content;max-width:min(760px,calc(100vw - 32px));padding:10px 10px 10px 18px;border:1px solid #e0c58d99;border-radius:6px;background:#243e33;color:var(--ink);box-shadow:0 14px 40px #10251e80}
+#year-note div{display:grid;gap:2px;min-width:0}#year-note strong{font-size:calc(.9375rem * var(--ui-scale));color:#e0c58d}
+#year-note span{font-size:calc(.8125rem * var(--ui-scale));line-height:1.4;color:#d4dfcf;font-variant-numeric:tabular-nums}
+#year-note #year-note-report{flex:none;min-height:40px;padding:0 14px;border:1px solid #e0c58d;border-radius:4px;background:#e0c58d;color:#294238;font-weight:700}
+#year-note #year-note-close{flex:none;width:40px;height:40px}
+#flow-cheer:not([hidden])~#year-note,body:has(#flow-cheer:not([hidden])) #year-note{top:calc(136px * var(--ui-scale,1))}
+#year-results{margin-top:14px}#year-results .year-row{display:grid;grid-template-columns:5.5em 1fr;gap:10px;margin:6px 0;font-size:.8125rem;line-height:1.4;font-variant-numeric:tabular-nums}
+#year-results .year-row span.expense{color:#ffd2c0}
+@media(min-width:801px){body:has(.floating-panel:not([hidden])) #year-note{left:calc((100vw - var(--panel-width,400px) * var(--ui-scale,1) - 24px) / 2);max-width:min(460px,calc(100vw - var(--panel-width,400px) * var(--ui-scale,1) - 96px));flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){#company-event{animation:none}}
+/* Blind test 1: after buying, the card looked the same and was pressed again. */
+#quick-service[data-kind=bought]{border-color:#9fd08a}#quick-service[data-kind=bought] .quick-eyebrow{color:#bfe6a6}
+#quick-service #quick-service-more{margin-top:8px;min-height:40px;width:100%;padding:0 14px;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--ink);font-size:calc(.875rem * var(--ui-scale));font-weight:600}
+#quick-service #quick-service-more[hidden]{display:none}
+.loop-offer:not(.pending) .loop-build{background:transparent;color:var(--gold)}
+.loop-offer.pending{border-color:var(--gold);box-shadow:0 0 0 2px #e0c58d55}
+#planner:has(#route-help[data-kind^=failure]:not([hidden])) #corridor-alternatives{display:none}
+.route-failure-marker{max-width:none;white-space:nowrap;margin:-54px 0 0 12px}
+/* Messages at the top never lie on each other: banner, then the year's note, then the passing message. */
+#year-note{top:calc(140px * var(--ui-scale,1))}
+@media(min-width:801px){body:has(.floating-panel:not([hidden])):has(#flow-cheer:not([hidden])) #toast{top:132px}body:has(.floating-panel:not([hidden])):has(#year-note:not([hidden])) #toast{top:calc(140px * var(--ui-scale,1) + 96px)}}
+#planner #route-glossary,#planner #branch-note{margin:8px 0;font-size:.8125rem;line-height:1.45;color:#cfdac8}
+#station-valid.takes-houses{color:#ffd9a8}
+/* A build button that waits (site being checked) stays readable: blind test 1 met a pale bar without words. */
+#station-planner #commit-station:disabled,#planner #commit-track:disabled{background:#2f4a3d!important;color:#d6dfc9!important;opacity:1!important;border:1px dashed #b9c8a966!important;box-shadow:none!important;animation:none!important}
+/* While the charter's card is up, the passing messages wait behind it unseen; the year's note returns when it closes. */
+body:has(#company-event:not([hidden])) :is(#flow-cheer,#year-note,#toast){visibility:hidden}
+/* The long way round, offered after a short branch was refused, is an option and not the advice. */
+#suggest-route[data-kind=fallback]{background:transparent;color:var(--ink);border:1px solid var(--line)}
+#suggest-route[data-kind=fallback]:hover{background:#dce4ce12;color:var(--ink)}
+#suggest-route:disabled{opacity:.75;cursor:progress}

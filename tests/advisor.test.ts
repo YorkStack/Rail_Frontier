@@ -38,7 +38,8 @@ test('a fresh company: the line between the two nearest towns leads, as an estim
   assert.deepEqual(top.action,{type:'plan-line',townIds:['town:2','town:3'],stationIds:[],needsStation:'town:2',stationAt:null});
   // Sorted by how fast the money comes back.
   const paybacks=list.filter(item=>item.kind==='connect-towns').map(item=>item.paybackMonths!);assert.deepEqual(paybacks,[...paybacks].sort((a,b)=>a-b));
-  assert.match(say(top),/^Strecke Sundvik–Granli: 3\.050 Einwohner ohne Anschluss · etwa 812\.000 NOK \(Schätzung\), zahlt sich in 24 Monaten aus$/);
+  // Blind test 1: the estimate was read as a price and was 3 million off. It is a span now (812,000 × 0.55 … 1.45, two figures).
+  assert.equal(top.cost,81_200_000);assert.match(say(top),/^Strecke Sundvik–Granli: 3\.050 Einwohner ohne Anschluss · etwa 450\.000 NOK bis 1\.200\.000 NOK \(grobe Schätzung; den Preis nennt erst der Streckenplan\), zahlt sich in 24 Monaten aus$/);
   // Deterministic, and reading the state changes nothing.
   const before=JSON.stringify(state);assert.deepEqual(advise(state,terrain),list);assert.deepEqual(advise(structuredClone(state),terrain),list);assert.equal(JSON.stringify(state),before);
 });
@@ -60,7 +61,9 @@ test('the cost estimate from the map is close to the certified quote of the firs
 
 test('the Norway preview company: its one train is full, so a coach is the tip, and the rules allow it',t=>{
   const state=createNorwayPreviewState(terrain);assert.ok(!advise(state,terrain).some(item=>item.action.type==='extend-train'),'no wagon is advised before the first trip');
-  state.operations.trainServices[state.trains[0]!.id]!.revenue=1;const list=advise(state,terrain);for(const item of list)t.diagnostic(say(item));
+  // Blind test 1: "100 % full" right after a first arrival with 21 of 96 seats taken. The tip waits until the train has been there, back and out again.
+  state.operations.trainServices[state.trains[0]!.id]!.revenue=1;assert.ok(!advise(state,terrain).some(item=>item.action.type==='extend-train'),'no wagon is advised right after the first arrival');
+  state.operations.trainServices[state.trains[0]!.id]!.distanceM=1_000_000;const list=advise(state,terrain);for(const item of list)t.diagnostic(say(item));
   assertAllowed(state,list);const top=list[0]!;
   assert.deepEqual([top.kind,top.action.type,top.cost,top.estimated],['strengthen-line','extend-train',3_000_000,false]);assert.ok(top.monthlyProfit!>0&&top.paybackMonths!<=12);
   assert.match(say(top),/^Wagen anhängen Sundvik–Fjellhavn: der Zug ist zu 100 % voll, \d+ Fahrgäste bleiben täglich zurück · \+[\d.]+ NOK im Monat$/);

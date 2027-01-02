@@ -29,7 +29,8 @@ export const setCurrencyDisplay=(display:CurrencyDisplay)=>{currencyDisplay=disp
 const unitOf=(campaignId:string,year:number)=>campaignId==='middle-rhine'?(year<1948?'Mark':year<2002?'DEM':'EUR'):campaignId==='tyne-wear-coast'?'GBP':'NOK';
 export const setMoneyRegion=(campaignId:string,year:number)=>{moneyUnit=unitOf(campaignId,year);};
 export const currency=(minor:number,unit=moneyUnit)=>{
-  const euro=currencyDisplay==='euro',amount=euro?minor/100/(UNITS_PER_EURO[unit]??1):minor/100,shown=euro?'EUR':unit;
+  // An amount that rounds to nothing is shown as 0, never as "-0".
+  const euro=currencyDisplay==='euro',exact=euro?minor/100/(UNITS_PER_EURO[unit]??1):minor/100,amount=Math.abs(exact)<.5?0:exact,shown=euro?'EUR':unit;
   return shown==='Mark'?number(amount,{maximumFractionDigits:0})+' Mark':number(amount,{style:'currency',currency:shown,maximumFractionDigits:0});
 };
 /** An amount in the money of another company than the one being played. */

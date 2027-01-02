@@ -1,6 +1,6 @@
 import {industryName} from '../content/industries.js';
 import {translate,translateSource} from '../i18n/index.js';
-import type {Opportunity} from '../simulation/advisor.js';
+import {estimateBand,type Opportunity} from '../simulation/advisor.js';
 
 /** How the active calendar names an instalment period and a payback time. The bank and the adviser share them. */
 export interface AdvisorWords {per:string;term:(months:number)=>string}
@@ -23,6 +23,10 @@ export function opportunityText(opportunity:Opportunity,money:(amount:number)=>s
   for(const name of ['raw','lacks','cargo2'])if(typeof params[name]==='string')values[name]=translate(`advisor.cargo.${params[name]}`);
   for(const [name,works] of [['from',params.fromWorks],['to',params.toWorks]] as const)if(typeof works==='string')values[name]=translate('siding.stop',{works:translateSource(industryName(works))});
   for(const name of ['industry','source','supplier','works'])if(typeof params[name]==='string')values[name]=translateSource(industryName(params[name] as string));
+  // A works is named with the station it loads at: on the map it may lie some way from the line.
+  if(typeof params.sourceStation==='string'&&typeof values.source==='string')values.source=translate('advisor.works.at',{works:values.source,station:params.sourceStation});
+  // A rough estimate is a span, not a figure to the last hundred.
+  if(opportunity.estimated&&typeof opportunity.reason.money.cost==='number'){const band=estimateBand(opportunity.reason.money.cost);values.cost=translate('advisor.cost.span',{low:money(band.low),high:money(band.high)});}
   if(typeof params.buyerWorks==='string')values.buyer=translateSource(industryName(params.buyerWorks));
   return translate(key,values);
 }

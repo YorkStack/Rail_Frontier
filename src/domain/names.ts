@@ -23,3 +23,9 @@ export function stationNearTown(state:Pick<GameState,'stations'|'towns'|'railway
   const town=nearest(stationId);if(!town)return null;
   return {townName:town.name,ordinal:ordinal(state.stations.filter(station=>station.layout.kind!=='works-siding'&&nearest(station.id)?.id===town.id),stationId)};
 }
+
+/** 1 for the first station of a town, 2 for the next one built in the same town: two stations must not carry one name. */
+export function stationTownOrdinal(state:Pick<GameState,'stations'>,stationId:Id<'station'>|string):number {
+  const station=state.stations.find(item=>item.id===stationId);if(!station?.townId)return 1;
+  return ordinal(state.stations.filter(item=>item.townId===station.townId&&item.layout.kind!=='works-siding'),stationId);
+}
