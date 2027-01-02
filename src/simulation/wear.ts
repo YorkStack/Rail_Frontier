@@ -169,12 +169,23 @@ export function trackDistances(state:Pick<GameState,'railway'>,from:Id<'node'>,l
     for(const next of at.get(node)??[]){const total=distance+next.lengthM;if(total<=limitM&&total<(distances.get(next.to)??Infinity)){if(!distances.has(next.to))open.push(next.to);distances.set(next.to,total);}}}
   return distances;
 }
+const reaches=new WeakMap<object,{works:string;nodes:Map<Id<'node'>,{stationId:Id<'station'>;distanceM:number}>}>();
+/** For every node within reach of a works: the nearest works and the distance along the track. Kept until track or works change. */
+function worksReach(state:Pick<GameState,'railway'|'operations'|'stations'>):Map<Id<'node'>,{stationId:Id<'station'>;distanceM:number}> {
+  const ids=(Object.keys(state.operations.wear.works) as Id<'station'>[]).sort(),works=ids.join(',');let cache=reaches.get(state.railway);
+  if(!cache||cache.works!==works) {
+    const nodes=new Map<Id<'node'>,{stationId:Id<'station'>;distanceM:number}>();
+    for(const stationId of ids){const station=state.stations.find(item=>item.id===stationId);if(!station)continue;for(const [nodeId,distanceM] of trackDistances(state,station.nodeId,WORKS.reachM)){const old=nodes.get(nodeId);if(!old||distanceM<old.distanceM)nodes.set(nodeId,{stationId,distanceM});}}
+    cache={works,nodes};reaches.set(state.railway,cache);
+  }
+  return cache.nodes;
+}
 /** The nearest works whose gang reaches this edge along the track, with the distance; null when none does. */
 export function worksInReach(state:Pick<GameState,'railway'|'operations'|'stations'>,edgeId:Id<'edge'>):{stationId:Id<'station'>;distanceM:number}|null {
+  if(Object.keys(state.operations.wear.works).length===0)return null;
   const edge=state.railway.edges.find(item=>item.id===edgeId);if(!edge)return null;
-  let best:{stationId:Id<'station'>;distanceM:number}|null=null;
-  for(const stationId of (Object.keys(state.operations.wear.works) as Id<'station'>[]).sort()){const station=state.stations.find(item=>item.id===stationId);if(!station)continue;const distances=trackDistances(state,station.nodeId,WORKS.reachM),distanceM=Math.min(distances.get(edge.from)??Infinity,distances.get(edge.to)??Infinity);if(distanceM<=WORKS.reachM&&(!best||distanceM<best.distanceM))best={stationId,distanceM};}
-  return best;
+  const nodes=worksReach(state),a=nodes.get(edge.from),b=nodes.get(edge.to);
+  return !a?b??null:!b||a.distanceM<=b.distanceM?a:b;
 }
 /** Days until a repair gang is at an edge: a day to turn out and a day per 3 km from the works, or the contractor's wait. */
 export function gangDays(state:Pick<GameState,'railway'|'operations'|'stations'>,edgeId:Id<'edge'>):{days:number;byWorks:boolean;costFactor:number} {

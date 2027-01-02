@@ -101,6 +101,8 @@ export interface EventRecord {
   costBooked:Money;revenueLost:Money;
   /** Figures fixed at commitment that cards and effects share (days closed, days slowed, prices). */
   data:Record<string,number>;
+  /** The player has seen the warning card and set it aside or acted on it. */
+  acknowledged?:true|undefined;
   /** The two largest risk factors, as text keys. */
   factors:string[];
   weather:string|null;
@@ -124,11 +126,15 @@ export interface DirectorState {
   /** Day the grace period ended; null while the company is in grace. */
   graceEndedDay:number|null;
   /** Onset days of struck and still pending negative events, newest last (the last 400 days are kept). */
-  onsets:{day:number;class:SeverityClass;type:EventTypeId;category:EventCategory;lineId:string|null;/** null while pending. */struck:boolean|null;id:string;/** Planned impact as a share of P30. */impact:number;siteId:string}[];
+  onsets:{day:number;class:SeverityClass;type:EventTypeId;category:EventCategory;lineId:string|null;/** null while pending. */struck:boolean|null;id:string;/** Planned impact as a share of P30. */impact:number;siteId:string;/** Every place of an event that has more than one. */sites?:string[]|undefined}[];
   /** Day each type last struck, each site was last hit, and each line was last hit. */
   typeDay:Partial<Record<EventTypeId,number>>;siteDay:Record<string,number>;lineDay:Record<string,number>;
   /** Category of the last two struck events, newest last. */
   lastCategories:EventCategory[];lastType:EventTypeId|null;
+  /** How many warnings running were of `lastType`, and the last day a roll had more than one type to choose from. */
+  typeRun?:number|undefined;otherTypeDay?:number|undefined;
+  /** The type of the last struck event and how many struck events running were of it. */
+  struckType?:EventTypeId|undefined;struckRun?:number|undefined;
   firstNegativeSeen:boolean;firstS1Day:number|null;
   /** Days a site's risk badge has stood at raised or high without a break. */
   badgeDays:Record<string,number>;
@@ -148,6 +154,12 @@ export interface EventsState {
   revision:number;
   records:EventRecord[];modifiers:TimedModifier[];contracts:ContractRecord[];calendar:CalendarEntry[];chronicle:ChronicleEntry[];
   director:DirectorState;
+  /** Decision cards stop the clock unless this is false. */
+  pauseOnCards?:boolean|undefined;
+  /** An older save has been opened with wear and events off, and the player has not yet been asked whether to switch them on. */
+  offer?:true|undefined;
+  /** The day wear and events were switched on in a company that ran without them: badges and the grace period count from it. */
+  enabledDay?:number|undefined;
   /** Passengers who gave up waiting, per town, while an event counts them. */
   gaveUp:Record<Id<'town'>,number>;
 }

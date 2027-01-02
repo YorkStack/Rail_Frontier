@@ -210,20 +210,20 @@ const siteIds=z.array(z.string().min(1).max(40)).max(64);
 const eventRecordSchema=z.strictObject({id:eventId,type:eventType,category:eventCategory,kind:eventKind,class:severity,state:z.enum(['pending','active']),siteKind,siteIds,lineId:id('route').nullable(),warnedDay:day,onsetDay:day,endDay:day.nullable(),
   band:z.enum(['certain','likely','possible']),strikeU:finite.min(0).lt(1),magnitudeU:finite.min(0).lt(1),riskU:finite.min(0).lt(1),p30:nonnegative,plannedImpact:finite.nonnegative(),
   prepared:z.array(textKey).max(8),choice:textKey.nullable(),decisions:z.record(z.string().min(1).max(40),textKey),defaultUsed:z.boolean(),needsDecision:z.boolean(),decideByDay:day.nullable(),costBooked:nonnegative,revenueLost:nonnegative,
-  data:z.record(z.string().min(1).max(40),finite),factors:z.array(textKey).max(4),weather:textKey.nullable()});
+  data:z.record(z.string().min(1).max(40),finite),acknowledged:z.literal(true).optional(),factors:z.array(textKey).max(4),weather:textKey.nullable()});
 const chronicleSchema=z.strictObject({id:eventId,type:eventType,category:eventCategory,kind:eventKind,class:severity,siteKind,siteIds,siteName:z.string().max(160),year:integer,dayOfYear:integer.positive(),weather:textKey.nullable(),
   warnedDay:day,onsetDay:day,endDay:day,struck:z.boolean(),choice:textKey.nullable(),defaultUsed:z.boolean(),costBooked:nonnegative,revenueLost:nonnegative,alternativeEstimate:nonnegative.nullable(),mitigations:z.array(textKey).max(8),
   titleKey:textKey,textKey,params:z.record(z.string().min(1).max(40),z.union([z.string().max(160),finite])),position:vec.nullable()});
 const typeDays=z.partialRecord(eventType,day);
 const directorSchema=z.strictObject({budget:finite.min(0).max(10),graceEndedDay:day.nullable(),
-  onsets:z.array(z.strictObject({day,class:severity,type:eventType,category:eventCategory,lineId:z.string().max(40).nullable(),struck:z.boolean().nullable(),id:eventId,impact:finite.nonnegative(),siteId:z.string().min(1).max(40)})).max(400),
-  typeDay:typeDays,siteDay:z.record(z.string().min(1).max(40),day),lineDay:z.record(z.string().min(1).max(40),day),lastCategories:z.array(eventCategory).max(2),lastType:eventType.nullable(),firstNegativeSeen:z.boolean(),firstS1Day:day.nullable(),
+  onsets:z.array(z.strictObject({day,class:severity,type:eventType,category:eventCategory,lineId:z.string().max(40).nullable(),struck:z.boolean().nullable(),id:eventId,impact:finite.nonnegative(),siteId:z.string().min(1).max(40),sites:z.array(z.string().min(1).max(40)).max(8).optional()})).max(400),
+  typeDay:typeDays,siteDay:z.record(z.string().min(1).max(40),day),lineDay:z.record(z.string().min(1).max(40),day),lastCategories:z.array(eventCategory).max(2),lastType:eventType.nullable(),typeRun:integer.positive().optional(),otherTypeDay:day.optional(),struckType:eventType.optional(),struckRun:integer.positive().optional(),firstNegativeSeen:z.boolean(),firstS1Day:day.nullable(),
   badgeDays:z.record(z.string().min(1).max(60),nonnegative),lastGoodDay:day.nullable(),goodDay:typeDays,p30Marks:z.array(z.strictObject({day,p30:finite.nonnegative()})).max(8),
   counters:z.strictObject({rolls:nonnegative,opened:nonnegative,struck:nonnegative,falseAlarms:nonnegative,vetoBudget:nonnegative,vetoLimits:nonnegative,vetoNoCandidate:nonnegative,lapsed:nonnegative,good:nonnegative})});
 const contractSchema=z.strictObject({id:integer.positive(),eventId:eventId.nullable(),cargo:cargoKinds,fromStationId:id('station').nullable(),toStationId:id('station').nullable(),quantity:nonnegative,progress:nonnegative,startDay:day,deadlineDay:day,premium:nonnegative,state:z.enum(['open','met','missed'])});
 const eventsSchema=z.strictObject({version:z.literal(1),difficulty:z.enum(DIFFICULTIES),nextDifficulty:z.enum(DIFFICULTIES).nullable(),seed:u32,nextId:integer.positive(),revision:nonnegative,
   records:z.array(eventRecordSchema).max(RECORD_LIMIT),modifiers:z.array(modifierSchema).max(MODIFIER_LIMIT),contracts:z.array(contractSchema).max(64),calendar:z.array(z.strictObject({day,kind:z.enum(['boiler','exhibition']),refId:z.string().min(1).max(40),eventId:eventId.nullable()})).max(256),
-  chronicle:z.array(chronicleSchema).max(CHRONICLE_LIMIT),director:directorSchema,gaveUp:z.record(id('town'),nonnegative)});
+  chronicle:z.array(chronicleSchema).max(CHRONICLE_LIMIT),director:directorSchema,pauseOnCards:z.boolean().optional(),offer:z.literal(true).optional(),enabledDay:day.optional(),gaveUp:z.record(id('town'),nonnegative)});
 const serviceV18=orderedStateSchema.shape.operations.shape.trainServices.valueType,ledgerV18=orderedStateSchema.shape.company.shape.ledger.element;
 const eventfulStateSchema=orderedStateSchema.extend({
   company:orderedStateSchema.shape.company.extend({ledger:z.array(ledgerV18.extend({category:z.enum([...ledgerV18.shape.category.options,'overhaul','renewal','incident'])}))}),
@@ -395,15 +395,16 @@ export const migrations=new Map<number,(value:unknown)=>unknown>([
   [16,(value)=>({...stationedEnvelope.parse(value),schemaVersion:17,gameVersion:'0.17.0'})],
   // Ordered wagons: nothing to add. Until now an order lived only in the interface and was gone after loading.
   [17,(value)=>({...sidingEnvelope.parse(value),schemaVersion:18,gameVersion:'0.18.0'})],
-  // Wear, works, hazards and events. Every track and turnout starts as new, nothing is worn and nothing is pending. Hazards of the
-  // ground need the terrain, which a migration does not have: they stay empty here and the game surveys them once when the save is opened.
-  // Steam engines get a boiler certificate counted from the day they were bought, and at least one year from today.
+  // Wear, works, hazards and events. Every track and turnout starts as new, counted from today, and nothing is pending. Hazards
+  // of the ground need the terrain, which a migration does not have: they stay empty here and the game surveys them once when the
+  // save is opened. An older company is not put under wear and events silently: both stay off and `offer` asks the interface to
+  // put the question. Steam engines get a boiler certificate counted from the day they were bought, at least one year from today.
   [18,(value)=>{
     const previous=orderedEnvelope.parse(value),{state}=previous,today=Math.floor(state.tick/1200),wear=emptyWear();
-    for(const [edgeId,item] of Object.entries(state.operations.infrastructure))wear.edges[edgeId as keyof typeof wear.edges]={builtDay:0,condition:1,tonnes:0,upkeep:'standard',structures:item.spans.map(()=>1)};
+    for(const [edgeId,item] of Object.entries(state.operations.infrastructure))wear.edges[edgeId as keyof typeof wear.edges]={builtDay:today,condition:1,tonnes:0,upkeep:'standard',structures:item.spans.map(()=>1)};
     for(const nodeId of Object.keys(state.operations.network.turnouts))wear.turnouts[nodeId as keyof typeof wear.turnouts]={condition:1,passes:0};
     const trainServices=Object.fromEntries(Object.entries(state.operations.trainServices).map(([trainId,service])=>{const train=state.trains.find(item=>item.id===trainId),steam=train&&vehicleDefinition(train.locomotiveId)?.traction==='steam';return [trainId,steam?{...service,certifiedUntilDay:Math.max(today+state.daysPerYear,today-service.ageDays+BOILER_TERM_YEARS*state.daysPerYear)}:service];}));
-    return {...previous,schemaVersion:19,gameVersion:'0.19.0',state:{...state,operations:{...state.operations,trainServices,wear,events:emptyEvents(state.world.seed,'gentle')}}};
+    return {...previous,schemaVersion:19,gameVersion:'0.19.0',state:{...state,operations:{...state.operations,trainServices,wear,events:{...emptyEvents(state.world.seed,'off'),offer:true as const}}}};
   }]
 ]);
 export function serialize(state:GameState,planning:PlanningDraft|null=null):string { return JSON.stringify({schemaVersion:19,gameVersion:'0.19.0',state:validateState(state),planning:validatePlanning(planning,state)}); }

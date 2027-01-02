@@ -60,7 +60,7 @@ test('P15: the same seed gives the same career, and saving and loading at any po
   }
 });
 test('P15: what the player does cannot shift a draw: the director asks for a number by day and channel, never the next one',()=>{
-  const candidate:RiskCandidate={type:'tree',category:'nature',class:1,siteId:'edge:5',lineId:'route:1',hazard:2,badge:true,badgeDays:400,leadDays:1,impactMin:.04,impactMax:.1,band:'likely',closure:true};
+  const candidate:RiskCandidate={type:'tree',category:'nature',class:1,siteId:'edge:5',lineId:'route:1',hazard:2,measure:1,badge:true,badgeDays:400,leadDays:1,impactMin:.04,impactMax:.1,band:'likely',closure:true};
   const snapshot=(day:number,extra:Partial<RiskSnapshot>={}):RiskSnapshot=>({day,difficulty:'normal',seed:99,lines:1,trains:2,earningTrains:2,profitPositive:true,tutorialDone:true,rescuePlan:false,missedTwo:false,p30:7_000_000,risk:1,cardOpen:false,hasWorks:false,candidates:()=>[candidate],tracked:[],active:[],duties:[],goodCandidates:[],...extra});
   const run=(noise:boolean)=>{const director=emptyDirector(),found:string[]=[];for(let day=0;day<1500;day++){if(noise)for(let index=0;index<day%7;index++)unitHash(99,day,index);const output=stepDirector(director,snapshot(day));if(output.commitment)found.push(`${day}:${output.commitment.onsetDay}:${output.commitment.strikeU}`);}return found;};
   const quiet=run(false);assert.ok(quiet.length>0);assert.deepEqual(run(true),quiet);
