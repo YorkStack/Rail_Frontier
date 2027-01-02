@@ -1,7 +1,7 @@
 import type {CommandResult,GameCommand} from '../application/ports.js';
 import type {CampaignDefinition,GameState,Id,Speed,Vec3} from '../domain/model.js';
 import {installTrainForm} from './train-form.js';
-import {freightInstead,type FreightPick} from './train-choice.js';
+import {emptyEnd,freightInstead,passengerProfit,type FreightPick} from './train-choice.js';
 import {industryName} from '../content/industries.js';
 import {stationDefinition} from '../content/stations.js';
 import {vehicleDefinition} from '../content/vehicles.js';
@@ -15,7 +15,7 @@ import {freightServicePlan,quickServicePlan,runQuickService,type QuickServiceOff
 import {currentGoal,rewardEvents,rewardSnapshot,type RewardEvent,type RewardSnapshot} from './rewards.js';
 import {suggestRoute,type RouteSuggestion} from './suggest-route.js';
 import type {BranchOffer,BranchOfferState} from './branch-suggest.js';
-import {companyEvents,companySummary,eventMark,nextOffers,yearReport,yearReports,type EventMark} from './company-events.js';
+import {companyEvents,companySummary,eventMark,nextOffers,yearReport,yearReports,type EventMark,regionOfferKey} from './company-events.js';
 import {elapsedDays} from '../simulation/calendar.js';
 import {nextLessonTown,tutorialPrompt} from './tutorial.js';
 import {createBankFlow,type BankFlowHost} from './bank-flow.js';
@@ -156,10 +156,10 @@ export function createStudioFlow(host:StudioFlowHost) {
   /** What the adviser or the note about a finished line asked for: the pair to offer first, or a freight train. */
   let wantedPair:readonly Id<'station'>[]=[],freight:{from:Id<'station'>;to:Id<'station'>;wagonId:string;profit:number|null;wagons:number;/** Chosen by the office itself, because a works at these stations has a buyer on the rails. */pick?:FreightPick}|null=null;
   /** The office's own freight recommendation for the stations on offer, worked out once per game day; and the pair the player said "coaches instead" for. */
-  let pickKey='',picked:FreightPick|null=null,coachesFor='';
+  let pickKey='',picked:FreightPick|null=null,coachesFor='',coaches:number|null=null;
   const freightPick=(state:Readonly<GameState>,passenger:QuickServicePlan):FreightPick|null=>{
     const key=`${Math.floor(state.tick/1200)}|${state.railway.revision}|${state.stations.length}|${state.trains.map(train=>train.id+(train.routeId??'')+train.vehicleIds.length).join()}|${passenger.kind}|${'from' in passenger?passenger.from+passenger.to+(passenger.trainId??''):''}`;
-    if(key!==pickKey){pickKey=key;picked=freightInstead(state,network!,passenger);}
+    if(key!==pickKey){pickKey=key;picked=freightInstead(state,network!,passenger);const offer=offerOf(passenger);coaches=offer&&state.learning?.status!=='active'?passengerProfit(state,network!,offer):null;}
     return picked;
   };
   /** The adviser's own figure for the passenger train it sent the player to buy, so the card does not quote another one. */
@@ -193,7 +193,11 @@ export function createStudioFlow(host:StudioFlowHost) {
     const freightOffer=freight&&freightServicePlan(state,freight.from,freight.to,freight.wagonId,network,freight.wagons);if(freight&&!freightOffer)freight=null;
     plan=freightOffer??passenger;
     const other=el<HTMLButtonElement>('#quick-service-other'),why=el('#quick-service-why'),chosen=freight?.pick??null;
-    show(why,chosen!==null&&!bought);if(chosen&&!bought)put(why,translate(chosen.passengerProfit===null?'flow.quick.pick.why':chosen.passengerProfit<0?'flow.quick.pick.why.loss':'flow.quick.pick.why.less',{works:translateSource(industryName(chosen.works)),cargo:translate(`advisor.cargo.${chosen.cargo}`),amount:host.money(Math.abs(chosen.passengerProfit??0))}));
+    // Coaches that would lose money are not a recommendation: the card says so, and why.
+    const poor=!chosen&&!freight&&!bought&&passengerOffer!==null&&!passengerOffer.trainId&&coaches!==null&&coaches<=0,hollow=poor?emptyEnd(state,passengerOffer!):null;quick.dataset.poor=String(poor);
+    show(why,(chosen!==null||poor)&&!bought);
+    if(chosen&&!bought)put(why,translate(chosen.elsewhere?'flow.quick.pick.why.elsewhere':chosen.passengerProfit===null?'flow.quick.pick.why':chosen.passengerProfit<0?'flow.quick.pick.why.loss':'flow.quick.pick.why.less',{works:translateSource(industryName(chosen.works)),cargo:translate(`advisor.cargo.${chosen.cargo}`),amount:host.money(Math.abs(chosen.passengerProfit??0)),...(passengerOffer?{from:stationLabel(passengerOffer.from),to:stationLabel(passengerOffer.to)}:{})}));
+    else if(poor)put(why,translate(hollow?'flow.quick.poor.why.empty':'flow.quick.poor.why',{stop:hollow?stationLabel(hollow):''}));
     // The other train stays one click away: coaches where the office chose freight, and back.
     const back=!chosen&&found!==null&&coachesFor===pairKey&&!bought;
     show(other,!bought&&(chosen!==null&&passengerOffer!==null||back));
@@ -218,11 +222,11 @@ export function createStudioFlow(host:StudioFlowHost) {
       put(quickAction,translate(plan.kind==='need-stations'?'flow.quick.stations.action':'flow.quick.track.action'));quickAction.disabled=false;quickAction.classList.remove('gold');return;
     }
     const locomotive=translateSource(vehicleDefinition(offer.locomotiveId)?.name??''),from=stationLabel(offer.from),to=stationLabel(offer.to);
-    put(el('.quick-eyebrow'),translate(offer.trainId?'flow.quick.eyebrow.waiting':freight?'flow.quick.eyebrow.freight':'flow.quick.eyebrow'));put(el('#quick-service-title'),`${from} ↔ ${to}`);
+    const unwise=quick.dataset.poor==='true'&&!freight;put(el('.quick-eyebrow'),translate(offer.trainId?'flow.quick.eyebrow.waiting':freight?'flow.quick.eyebrow.freight':unwise?'flow.quick.eyebrow.poor':'flow.quick.eyebrow'));put(el('#quick-service-title'),`${from} ↔ ${to}`);
     put(el('#quick-service-copy'),freight?translate('flow.quick.consist.freight',{locomotive,count:offer.wagonCount,cargo:cargoSummary(Object.entries(vehicleDefinition(offer.wagonId)?.capacity??{}).map(([kind,units])=>({kind:kind as CargoKind,quantity:(units??0)*offer.wagonCount}))).replaceAll(' · ',` ${translate('flow.or')} `)}):translate('flow.quick.consist',{locomotive,count:offer.wagonCount,seats:offer.seats}));
     put(el('#quick-service-price'),offer.blocked?.reason==='cash'?translate('flow.quick.blocked.cash',{missing:host.money(offer.blocked.missing),cost:host.money(offer.cost)}):offer.blocked?.reason==='platform'?translate('flow.quick.blocked.platform'):offer.blocked?friendlyReason(offer.blocked.detail):offer.trainId?translate(offer.shared?'flow.quick.owned.shared':'flow.quick.owned'):translate('flow.quick.price',{cost:host.money(offer.cost),rest:host.money(state.company.cash-offer.cost)}));
     el('#quick-service-price').classList.toggle('invalid',offer.blocked!==null);
-    put(quickAction,translate('flow.quick.action'));quickAction.disabled=offer.blocked!==null||quickBusy;quickAction.classList.add('gold');
+    put(quickAction,translate(unwise?'flow.quick.action.anyway':'flow.quick.action'));quickAction.disabled=offer.blocked!==null||quickBusy;quickAction.classList.toggle('gold',!unwise);
   }
   /** Buys (unless `dispatch` pays another way), routes and starts the offered train, and says what happened. */
   function startOffer(offer:QuickServiceOffer,dispatch:StudioFlowHost['dispatch']):boolean {
@@ -383,7 +387,7 @@ export function createStudioFlow(host:StudioFlowHost) {
     actions.replaceChildren(...(tip?[button(tip.label,tip.act,true,tip.text)]:[]),
       ...offers.flatMap(offer=>offer.kind==='town'?[button(translate('event.offer.town',{town:offer.name}),()=>host.openStation(offer.townId),!tip)]:offer.kind==='freight'&&host.showWorks?[button(translate('event.offer.freight'),()=>host.showWorks!(),false,translate('event.offer.freight.detail'))]:[]),
       button(translate('event.continue'),()=>el('#world').focus()));
-    const region=el('#company-event-region');region.replaceChildren(translate('event.offer.region')+' ');if(host.openGameMenu){const open=make('button',{type:'button',class:'link'},translate('event.offer.region.action'));open.onclick=()=>{closeEvent(false);host.openGameMenu!();};region.append(open);}
+    const region=el('#company-event-region');region.replaceChildren(translate(regionOfferKey(host.state()))+' ');if(host.openGameMenu){const open=make('button',{type:'button',class:'link'},translate('event.offer.region.action'));open.onclick=()=>{closeEvent(false);host.openGameMenu!();};region.append(open);}
     eventResume=host.speed()===0?1:host.speed();if(host.speed()!==0)host.setSpeed(0);eventCard.hidden=false;actions.querySelector('button')!.focus();
   }
   eventCard.addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();closeEvent(true);el('#world').focus();}});

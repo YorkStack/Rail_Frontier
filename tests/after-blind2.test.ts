@@ -13,6 +13,19 @@ import {prospectLines} from '../src/ui/station-prospect.js';
 import {freightInstead} from '../src/ui/train-choice.js';
 import {keySubmits} from '../src/ui/train-form.js';
 import {forestStation} from './blind2-fixture.js';
+import {trackClasses} from '../src/content/track-classes.js';
+import {stationDefinition} from '../src/content/stations.js';
+import type {Vec3} from '../src/domain/model.js';
+import {draftEstimate,draftPieces,fitToGround,FIT_REACH_M} from '../src/rail/draft-ground.js';
+import {siteCostField,siteCostShade,siteInWater} from '../src/rail/station-siting.js';
+import {surveyStationSite} from '../src/rail/station-layout.js';
+import {adviceKey,estimateLine,lineSignature} from '../src/ui/draw-aid.js';
+import {languages} from '../src/i18n/index.js';
+import {openingWorld,planLikeInterface} from './opening-fixture.js';
+import {regionOfferKey} from '../src/ui/company-events.js';
+import {kindSite,KIND_SITE_REACH_M} from '../src/ui/kind-site.js';
+import {crossingConcerns} from '../src/ui/station-growth.js';
+import {emptyEnd,passengerProfit} from '../src/ui/train-choice.js';
 
 const german=<T>(work:()=>T):T=>{setLanguage('de');try{return work();}finally{setLanguage('en');}};
 const money=(amount:number)=>`${Math.round(amount/100)} NOK`,words={per:'im Monat',term:(months:number)=>`${months} Monate`};
@@ -118,4 +131,84 @@ test('a few crowns of loss are no warning, and "fewer wagons" is never said besi
   service.revenue=Math.round(service.operatingCosts*(1-LOSS_WORTH_TELLING*2));
   const list=advise(state,world().terrain,20),losing=list.filter(item=>item.reason.key==='advisor.losing-line'),stronger=new Set(list.filter(item=>item.kind==='strengthen-line').map(item=>item.action.type==='extend-train'?state.trains.find(other=>other.id===(item.action as {trainId:Id<'train'>}).trainId)?.routeId:item.id.replace('strengthen-line:train:','')));
   for(const item of losing)assert.equal(stronger.has(item.id.replace('losing-line:','') as Id<'route'>),false,'both tips for one line');
+});
+
+// ---- 3: drawing one's own track ---------------------------------------------------------------------------------
+/** Player B's line: from one Rhine town to the next with three points straight down the valley, over water and spurs. */
+const rhineDrawing=()=>{const world=openingWorld('rhine'),terrain=world.game.terrain,a=world.from,b=world.to;
+  const drawn:Vec3[]=[a,...[.25,.5,.75].map(f=>{const x=a.x+(b.x-a.x)*f,z=a.z+(b.z-a.z)*f;return {x,y:terrain.sample(x,z).elevationM,z};}),b];return {world,terrain,drawn};};
+test('while drawing, each stretch is known as ground, bridge or tunnel, and the running price is near the later quote',()=>german(()=>{
+  const {world,terrain,drawn}=rhineDrawing(),pieces=draftPieces(drawn,terrain,{start:drawn[0]!.y,end:drawn.at(-1)!.y}),estimate=draftEstimate(pieces);
+  assert.ok(pieces.length>3);assert.ok(pieces.some(piece=>piece.kind==='bridge'));assert.ok(pieces.some(piece=>piece.kind==='tunnel'));
+  // Pieces follow each other without a gap and add up to the drawn length.
+  for(let index=1;index<pieces.length;index++){const end=pieces[index-1]!.points.at(-1)!,start=pieces[index]!.points[0]!;assert.ok(Math.hypot(end.x-start.x,end.z-start.z)<1e-6);assert.notEqual(pieces[index]!.kind,pieces[index-1]!.kind);}
+  let length=0;for(let index=1;index<drawn.length;index++)length+=Math.hypot(drawn[index]!.x-drawn[index-1]!.x,drawn[index]!.z-drawn[index-1]!.z);
+  assert.ok(Math.abs(estimate.groundM+estimate.bridgeM+estimate.tunnelM-length)<1);assert.ok(estimate.bridgeM+estimate.tunnelM>3000,'the valley line is mostly structures');
+  // The first point alone already tells: a stretch into the river is a bridge before the second click.
+  const first=draftPieces(drawn.slice(0,2),terrain,{start:drawn[0]!.y});assert.ok(first.length>=1);
+  const quote=planLikeInterface(world,drawn).chosen!;assert.ok(quote,'the planner prices the drawn line');
+  assert.ok(estimate.cost>quote.cost*.6&&estimate.cost<quote.cost*1.5,`estimate ${estimate.cost/100} against quote ${quote.cost/100}`);
+  const line=estimateLine(estimate,money);assert.match(line,/^Bisher grob [\d.]+ NOK: .* am Boden · .* Brücke · .* Tunnel$/);
+}));
+test('"adapt to the ground" keeps to the drawn line and costs a fraction; the planner builds it',()=>{
+  const {world,terrain,drawn}=rhineDrawing(),local=trackClasses.local.constraints;
+  const fit=fitToGround({points:drawn,terrain,maxGrade:local.maxGrade,minRadiusM:local.minRadiusM,startDirection:world.tangents.start,endDirection:world.tangents.end});assert.ok(fit,'no adapted line');
+  assert.ok(fit.after.cost<fit.before.cost*.5,`${fit.after.cost} against ${fit.before.cost}`);
+  // The same ends, and no farther from the drawing than the valley is wide.
+  assert.deepEqual([fit.points[0],fit.points.at(-1)],[drawn[0],drawn.at(-1)]);assert.ok(fit.offM<FIT_REACH_M*4,`${fit.offM} m off`);assert.ok(fit.points.length<=64);
+  const before=planLikeInterface(world,drawn).chosen!,after=planLikeInterface(world,fit.points).chosen??planLikeInterface(world,fit.drivable()).chosen;
+  assert.ok(after,'the adapted line cannot be built');assert.ok(after.cost<before.cost*.5,`${after.cost/100} against ${before.cost/100}`);
+  // Nothing to adapt on two points a stone's throw apart.
+  assert.equal(fitToGround({points:[drawn[0]!,{...drawn[0]!,x:drawn[0]!.x+100}],terrain,maxGrade:local.maxGrade,minRadiusM:local.minRadiusM}),null);
+});
+test('the advice for a dear draft changes when the first advice did not help, in both languages',()=>{
+  assert.equal(adviceKey(5,1),'route.why.more-points.fit');assert.equal(adviceKey(12,1),'route.why.move-points.fit');assert.equal(adviceKey(9,2),'route.why.again');assert.equal(adviceKey(5,3),'route.why.again');
+  for(const pack of [languages.en,languages.de])for(const key of ['route.why.more-points.fit','route.why.move-points.fit','route.why.again','draw.fit.action','draw.fit.offer','draw.fit.done','draw.aid.warn'])assert.ok(Object.hasOwn(pack.messages,key),key);
+  assert.notEqual(languages.de.messages['route.why.again'],languages.de.messages['route.why.more-points.fit']);
+  // A two-point sketch gets a midpoint from the planner: it is still the same line.
+  const a={x:0,y:0,z:0},b={x:1000,y:0,z:0};assert.equal(lineSignature([a,b]),lineSignature([a,{x:500,y:3,z:0},b]));assert.notEqual(lineSignature([a,b]),lineSignature([a,{x:500,y:0,z:400},b]));
+});
+
+// ---- 4: station siting ----------------------------------------------------------------------------------------------
+test('a bank level with the river is land; the ground tint is the build command\'s own survey',()=>{
+  const flat=(elevationM:number,waterLevelM:number|null)=>({sample:()=>({elevationM,waterLevelM})}) as unknown as Parameters<typeof siteInWater>[0],site={center:{x:0,y:0,z:0},portA:{x:-60,y:0,z:0},portB:{x:60,y:0,z:0}};
+  assert.equal(siteInWater(flat(65,65),site),false,'a shore at water level counted as water');assert.equal(siteInWater(flat(64.95,65),site),false);assert.equal(siteInWater(flat(63,65),site),true);assert.equal(siteInWater(flat(70,null),site),false);
+  const {terrain,snapshot}=world(),halt=stationDefinition('rural-halt')!,town=snapshot().towns[1]!,field=siteCostField(terrain,town.position,.6,halt.platformLengthM,60,4);
+  assert.ok(field.cells.length>40);assert.ok(field.cheapest!==null&&field.dearest!==null&&field.dearest>field.cheapest);
+  for(const cell of field.cells.filter(item=>item.earthworkCost!==null).slice(0,12))assert.equal(cell.earthworkCost,surveyStationSite(terrain,cell,.6,halt.platformLengthM).earthworkCost);
+  assert.equal(siteCostShade(halt.purchaseCost,halt.purchaseCost),0);assert.equal(siteCostShade(halt.purchaseCost*10,halt.purchaseCost),1);assert.ok(siteCostShade(halt.purchaseCost*4,halt.purchaseCost)>0);
+});
+
+// ---- 5: contradictions ------------------------------------------------------------------------------------------
+test('coaches to a halt that serves nobody are not recommended: the freight elsewhere on the rails is, and the empty end is named',()=>{
+  // The halt stands where Granli's own station is nearer to town and forest alike: it serves nothing at all.
+  const {after,haltId}=halt(),state=structuredClone(after),granli=state.towns.find(town=>town.name==='Granli')!,old=state.stations.find(station=>station.townId===granli.id&&station.id!==haltId)!,at=state.railway.nodes.find(node=>node.id===old.nodeId)!.position;
+  granli.position={...at};state.industries.find(industry=>industry.definitionId==='forest')!.position={...at,x:at.x+40};
+  assert.equal(townCoverage(state).get(granli.id),old.id);assert.equal(industryCoverage(state).get(state.industries.find(industry=>industry.definitionId==='forest')!.id),old.id);
+  const network=new RailNetwork(state.railway),plan=quickServicePlan(state,[],network) as QuickServiceOffer;assert.ok([plan.from,plan.to].includes(haltId));
+  const coaches=passengerProfit(state,network,plan);assert.ok(coaches!==null&&coaches<=0,`coaches earn ${coaches}`);assert.equal(emptyEnd(state,plan),haltId);
+  const pick=freightInstead(state,network,plan);
+  // The wood still has its buyer on the rails, from Granli's station: that train is offered, marked as being elsewhere.
+  assert.ok(pick?.elsewhere,'no freight offered in place of coaches at a loss');assert.equal([pick.from,pick.to].includes(haltId),false);assert.ok(pick.profit>0);
+});
+test('the region offer never names the region the player is in; in both languages',()=>{
+  const key=(biomeId:string)=>regionOfferKey({world:{biomeId}} as unknown as GameState);
+  assert.deepEqual([key('rhine'),key('tyne'),key('norway-fjord')],['event.offer.region.rhine','event.offer.region.tyne','event.offer.region.norway']);
+  assert.doesNotMatch(languages.de.messages['event.offer.region.rhine']!,/Mittelrhein/);assert.doesNotMatch(languages.de.messages['event.offer.region.tyne']!,/Tyne/);assert.doesNotMatch(languages.en.messages['event.offer.region.rhine']!,/Rhine/);
+  for(const pack of [languages.en,languages.de])for(const name of ['siding.none.served','bank.forecast.full','flow.quick.eyebrow.poor','flow.quick.poor.why.empty','flow.quick.pick.why.elsewhere','net.station.card.track.young','station.prospect.works.taken'])assert.ok(Object.hasOwn(pack.messages,name),name);
+});
+test('"the railway cuts the town in two" is not said of a town without a station that has track',()=>{
+  const {before}=halt(),granli=before.towns.find(town=>town.name==='Granli')!;assert.equal(crossingConcerns(before,granli.id),true);
+  const bare=structuredClone(before);bare.stations=[];assert.equal(crossingConcerns(bare,granli.id),false);
+  // A station without any track to the outside cuts nobody off either.
+  const fresh=world().game.snapshot().stations.length;assert.ok(fresh>=3);
+});
+test('a place the guided ride proposes is moved off the houses, the shortest way, and stays when there is no free ground near',()=>{
+  // Houses stand within 100 m of the origin; beyond, the ground is free and a little dearer.
+  const look=(place:{x:number;z:number})=>({houses:Math.hypot(place.x,place.z)<100?3:0,cost:1_000_000+Math.abs(place.x)*1000});
+  const moved=kindSite({x:0,z:0},look);assert.equal(look(moved).houses,0);assert.ok(Math.hypot(moved.x,moved.z)<=120+1e-6,'not the nearest free ground');
+  assert.deepEqual(kindSite({x:500,z:0},look),{x:500,z:0},'a free place is left alone');
+  assert.deepEqual(kindSite({x:0,z:0},()=>({houses:2,cost:0})),{x:0,z:0});
+  // Free ground that costs many times more is no kindness.
+  const dear=kindSite({x:0,z:0},place=>({houses:Math.hypot(place.x,place.z)<100?3:0,cost:Math.hypot(place.x,place.z)<100?1_000_000:900_000_000}));assert.deepEqual(dear,{x:0,z:0});assert.ok(KIND_SITE_REACH_M>=200);
 });

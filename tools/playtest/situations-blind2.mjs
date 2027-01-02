@@ -19,6 +19,12 @@ export async function blind2({page,url,region,shoot,key,closeAll}){
   const screen=place=>probe(c=>{const p=window.__railProbe;let guess=p.project({x:c.x,y:c.y??0,z:c.z});for(let i=0;i<6&&guess.visible;i++){const hit=p.pick(guess.x,guess.y);if(!hit)break;guess=p.project({x:c.x,y:hit.y,z:c.z});}return guess;},place);
   const onMap=at=>at.visible&&at.x>200&&at.x<1020&&at.y>110&&at.y<770;
   const trains=()=>probe(()=>window.__railProbe.snapshot().trains.length);
+  /** The wheel over the map, as a player zooms: positive steps away from the ground. */
+  const wheel=async steps=>{await page.mouse.move(620,450);for(let i=0;i<Math.abs(steps);i++){await page.mouse.wheel(0,Math.sign(steps)*300);await wait(140);}await wait(900);};
+  /** Clicks around a place until the station tool accepts one, as a player tries a few spots. Returns the screen point. */
+  const placeAround=async(place,offsets)=>{for(const [dx,dz] of offsets){const at=await screen({x:place.x+dx,y:place.y,z:place.z+dz});if(!onMap(at))continue;await page.mouse.click(at.x,at.y);
+    if(await page.waitForFunction(()=>!document.querySelector('#commit-station').disabled,null,{timeout:7000}).then(()=>true).catch(()=>false))return at;}return null;};
+  const ring=[[0,150],[-300,0],[150,0],[110,110],[-110,110],[0,-150],[110,-110],[220,0],[160,160],[0,220],[-200,200],[0,300]];
 
   if(region==='norway'){
     // Player A's company: three towns, two lines, a train on each.
@@ -27,14 +33,11 @@ export async function blind2({page,url,region,shoot,key,closeAll}){
     // ---- the station tool ------------------------------------------------------------------------------------
     await extra('station tool, seen from far away: a click beside the forest sign','stations',async()=>{
       await page.locator('#place-station').click();await wait(1200);await page.locator('#regional').click();await wait(2500);
-      const at=await screen({x:forest.x-120,y:forest.y,z:forest.z});if(!onMap(at))throw new Error('the forest is not on screen in the overview');await page.mouse.click(at.x,at.y);await wait(2500);await page.mouse.move(at.x+30,at.y+40);
+      const at=await placeAround(forest,ring);if(!at)throw new Error('no buildable place beside the forest in the overview');await wait(1200);await page.mouse.move(at.x+30,at.y+40);await wait(600);
     });
     await extra('station tool close to the forest: the same place, what it would serve','stations',async()=>{
-      await probe(f=>window.__railProbe.focus(f),forest);await wait(1800);let at=null;
-      // As a player does: a few clicks around the sign until the tool says the place can be built on.
-      for(const [dx,dz] of [[150,0],[110,110],[0,150],[-110,110],[0,-150],[110,-110],[220,0],[160,160],[0,220]]){at=await screen({x:forest.x+dx,y:forest.y,z:forest.z+dz});if(!onMap(at))continue;await page.mouse.click(at.x,at.y);
-        if(await page.waitForFunction(()=>!document.querySelector('#commit-station').disabled,null,{timeout:6000}).then(()=>true).catch(()=>false))break;}
-      if(await page.locator('#commit-station').isDisabled())throw new Error('no buildable place around the forest');await wait(600);await page.mouse.move(at.x+60,at.y+30);
+      await probe(f=>window.__railProbe.focus(f),forest);await wait(1800);await wheel(4);
+      const at=await placeAround(forest,ring);if(!at)throw new Error('no buildable place around the forest');await wait(600);await page.mouse.move(at.x+60,at.y+30);
       await page.locator('#station-prospect').scrollIntoViewIfNeeded().catch(()=>{});
     });
     await extra('station tool: pointer moved over the fields around the place','stations',async()=>{const at=await screen({x:forest.x+40,y:forest.y,z:forest.z+160});await page.mouse.move(at.x,at.y);await wait(900);});
@@ -69,8 +72,9 @@ export async function blind2({page,url,region,shoot,key,closeAll}){
     await station();await station();await closeAll();
     const ends=await probe(()=>{const s=window.__railProbe.snapshot(),at=st=>s.railway.nodes.find(n=>n.id===st.nodeId).position;return s.stations.slice(0,2).map(at);});
     await extra('station tool, seen from far away: a click on the bank between the towns','stations',async()=>{
-      await page.locator('#place-station').click();await wait(1200);await page.locator('#regional').click();await wait(2500);
-      const middle={x:(ends[0].x+ends[1].x)/2,y:ends[0].y,z:(ends[0].z+ends[1].z)/2},at=await screen(middle);if(!onMap(at))throw new Error('the middle of the valley is not on screen');await page.mouse.click(at.x,at.y);await wait(2500);await page.mouse.move(at.x+40,at.y+30);await wait(600);
+      await page.locator('#place-station').click();await wait(1200);
+      const middle={x:(ends[0].x+ends[1].x)/2,y:ends[0].y,z:(ends[0].z+ends[1].z)/2};await probe(m=>window.__railProbe.focus(m),middle);await wait(1800);await wheel(9);
+      const at=await screen(middle);if(!onMap(at))throw new Error('the middle of the valley is not on screen');await page.mouse.click(at.x,at.y);await wait(2500);await page.mouse.move(at.x+40,at.y+30);await wait(600);
     });
     await closeAll();
     const drawing=async fractions=>{

@@ -4,7 +4,7 @@ import {FREIGHT_PER_STOP} from '../content/station-modules.js';
 import {SIDING_RULES} from '../content/sidings.js';
 import {sidingEligible,sidingProposal} from '../application/siding.js';
 import {trainStation} from '../application/routes.js';
-import {stationNearTown,trainNumber} from '../domain/names.js';
+import {stationNearTown,stationTownOrdinal,trainNumber} from '../domain/names.js';
 import {sidingStation} from '../rail/station-layout.js';
 import {bankTerms} from '../content/bank.js';
 import {industryDefinition} from '../content/industries.js';
@@ -425,7 +425,7 @@ export const EARNS_NOTHING_DAYS=60;
 function earnsNothing(context:Context,route:GameState['routes'][number],train:GameState['trains'][number]):Opportunity|null {
   const {state,network,coverage}=context,service=state.operations.trainServices[train.id];
   if(!service||service.ageDays<EARNS_NOTHING_DAYS||service.revenue>0||consistFigures(train).seats===0)return null;
-  const stops=route.stops.map(id=>context.station(id)).filter((station):station is Station=>station!==undefined),name=(station:Station)=>station.townId?context.townName(station.townId):stationNearTown(state,station.id)?.townName??station.id.replace(':',' ');
+  const stops=route.stops.map(id=>context.station(id)).filter((station):station is Station=>station!==undefined),name=(station:Station)=>{if(!station.townId)return stationNearTown(state,station.id)?.townName??station.id.replace(':',' ');const nth=stationTownOrdinal(state,station.id);return nth>1?`${context.townName(station.townId)} ${nth}`:context.townName(station.townId);};
   let lengthM=0;for(let index=0;index<stops.length-1;index++)lengthM+=network.findPath(stops[index]!.nodeId,stops[index+1]!.nodeId)?.reduce((sum,leg)=>sum+network.geometry.get(leg.edgeId)!.lengthM,0)??0;
   const covered=new Set(coverage.values()),empty=stops.filter(station=>!covered.has(station.id)),loss=Math.round(service.operatingCosts*FORECAST_DAYS/service.ageDays);
   const base={id:`earns-nothing:${train.id}`,kind:'losing-line' as const,warning:true,monthlyProfit:-loss,cost:0,estimated:false,paybackMonths:null,funding:'unknown' as const,score:5.5};

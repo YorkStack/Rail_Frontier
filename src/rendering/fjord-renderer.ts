@@ -14,6 +14,7 @@ import {createVillageRoads,streetEra} from './settlement-roads.js';
 import {currentYear} from '../simulation/calendar.js';
 import {setTerrainPortalOpenings} from './terrain-material.js';
 import * as THREE from 'three';
+import {createStationSiting,type StationSiting} from './station-siting.js';
 import type {EngineeringInterval} from '../rail/planner.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -117,6 +118,7 @@ export class FjordRenderer implements WorldRenderer {
   stationAccess(id:string):string {return this.settlementPaths.access[id]??'remote';}
   private preview:THREE.Object3D|null=null;
   private marker:THREE.Object3D|null=null;
+  private siting:THREE.Object3D|null=null;
   private portHandles:THREE.Object3D|null=null;
   private selectionMarker:THREE.Object3D|null=null;
   private selection:WorldSelection|null=null;
@@ -483,6 +485,11 @@ export class FjordRenderer implements WorldRenderer {
     if(access){group.add(createStationForecourt(access.court,this.terrain,true));for(const path of access.paths){const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(path.map(p=>new THREE.Vector3(p.x,p.y+.2,p.z))),new THREE.LineDashedMaterial({color:'#c5e9dd',dashSize:2,gapSize:1,depthTest:false}));line.computeLineDistances();group.add(line);}}
     for(const point of [site.portA,site.portB]){const ring=new THREE.Mesh(new THREE.TorusGeometry(5,.8,8,32),new THREE.MeshBasicMaterial({color,depthTest:false}));ring.rotation.x=Math.PI/2;ring.position.set(point.x,point.y+1.2,point.z);group.add(ring);}
     group.renderOrder=10;this.preview=group;this.scene.add(markUiLayer(group));
+  }
+  /** The station tool's ground tint and reach rings; null removes them. */
+  setStationSiting(data:StationSiting|null):void {
+    if(this.siting){this.scene.remove(this.siting);disposeObject(this.siting);this.siting=null;}
+    if(data){this.siting=createStationSiting(data,this.terrain);this.scene.add(markUiLayer(this.siting));}
   }
   setMarker(position:Vec3|null,color='#edc879'):void {
     if(this.marker){this.scene.remove(this.marker);disposeObject(this.marker);this.marker=null;}

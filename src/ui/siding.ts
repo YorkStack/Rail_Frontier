@@ -1,3 +1,4 @@
+import {industryCoverage} from '../simulation/coverage.js';
 import {MAX_FREIGHT_WAGONS} from '../simulation/advisor.js';
 import {forecastFreightService} from '../simulation/freight-forecast.js';
 import {flowLine,resultLine} from './freight-outlook.js';
@@ -124,7 +125,10 @@ export function createSidingUi(host:SidingHost) {
         buildNow.onclick=()=>{build();refresh();};back.onclick=()=>{cancel();refresh();};box.append(buildNow,back);container.append(box);return;
       }
       const proposal=sidingProposal(state,host.terrain(),id);
-      if(!proposal.ok){box.append(make('p',{class:'station-growth-reason siding-reason'},translate('siding.none',{reason:sidingRefusalMessage(proposal.reason)})));container.append(box);return;}
+      if(!proposal.ok){
+        // A works a station loads for already is connected: only a siding of its own is not to be had.
+        const loader=industryCoverage(state).get(id);
+        box.append(make('p',{class:loader?'siding-reason':'station-growth-reason siding-reason'},loader?translate('siding.none.served',{reason:sidingRefusalMessage(proposal.reason),station:host.stationName(loader)}):translate('siding.none',{reason:sidingRefusalMessage(proposal.reason)})));container.append(box);return;}
       const offer=make('button',{type:'button',class:'siding-offer'},translate('siding.offer',{cost:host.money(proposal.cost)}));
       offer.onclick=()=>{show(id,proposal);refresh();};
       box.append(offer,make('p',{class:'siding-facts'},translate(proposal.turnouts?'siding.facts':'siding.facts.end',{length:String(Math.round(proposal.lengthM)),loading:String(SIDING_RULES.loadingLengthM),limit:String(proposal.limitPerStop),base:String(FREIGHT_PER_STOP.base)})),
