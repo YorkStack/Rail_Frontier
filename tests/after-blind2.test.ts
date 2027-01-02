@@ -240,7 +240,7 @@ test('a place that serves nothing new is not called ready; loans, stores and rin
     for(const key of ['station.rings','station.rings.one'])assert.match(text(key),/\{town\}/);assert.match(text('station.rings'),/\{works\}/);
     // A train that was the player's already is sent off, not bought.
     assert.doesNotMatch(text('flow.quick.sent.eyebrow'),/GEKAUFT|BOUGHT/);
-    text('Adapted to the ground ·');text('Every train has its line. For another train, choose its station, locomotive and wagons below and buy it.');}
+    text('Adapted to the ground');text('Every train has its line. For another train, choose its station, locomotive and wagons below and buy it.');}
   // Logs and coal are no "finished goods"; and "choose a cheaper variant" is not said where there may be none.
   assert.doesNotMatch(languages.de.messages['Storage full · collect outgoing goods'],/Fertigwaren/);assert.doesNotMatch(languages.de.messages['Insufficient funds · {p0} more required'],/Variante/);
 });

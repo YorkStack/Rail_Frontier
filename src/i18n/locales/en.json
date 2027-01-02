@@ -1661,7 +1661,7 @@
     "station.ready.pointless": "Can be built for {cost} ({earthworks} of it earthworks), but a station here would have nothing new to carry: see above.",
     "station.build.anyway": "Build here anyway",
     "flow.quick.sent.eyebrow": "✓ SENT OFF",
-    "Adapted to the ground ·": "Adapted to the ground ·",
+    "Adapted to the ground": "Adapted to the ground",
     "Every train has its line. For another train, choose its station, locomotive and wagons below and buy it.": "Every train has its line. For another train, choose its station, locomotive and wagons below and buy it."
   }
 }

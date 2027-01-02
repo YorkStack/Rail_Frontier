@@ -28,6 +28,12 @@ test('Enter in a list of the train form buys nothing; the button does, and the w
   await expect(page.locator('#quick-service .quick-eyebrow')).toHaveText('DEIN ZUG WARTET');await expect(page.locator('#quick-service-price')).toContainText('Das Losschicken kostet nichts');
   const paid=await cash(page);await page.locator('#quick-service-action').click();
   await expect.poll(()=>page.evaluate(()=>window.__railProbe.snapshot().trains.every(train=>train.routeId!==null))).toBe(true);expect(await trains(page)).toBe(before+1);expect(await cash(page)).toBe(paid);
+  // Nothing was bought by that click, and the card says so.
+  await expect(page.locator('#quick-service .quick-eyebrow')).toHaveText('✓ LOSGESCHICKT');
+  // On the next visit the forms speak of a further train, not of "your train" that left long ago.
+  await page.keyboard.press('Escape');await expect(page.locator('#operations-panel')).toBeHidden();await page.locator('#operations').click();
+  if(!await page.locator('#service-customize').evaluate(node=>(node as HTMLDetailsElement).open))await page.locator('#service-customize > summary').click();
+  await expect(page.locator('#service-guidance')).toContainText('Für einen weiteren Zug');await expect(page.locator('#service-guidance')).not.toContainText('Dein Zug fährt');
 });
 
 test('the station tool says what a place would serve, tints the ground and shows the reach; from far away a sign marks the place',async({page})=>{
@@ -36,12 +42,20 @@ test('the station tool says what a place would serve, tints the ground and shows
   // The proposal for the third town: it has no station, and the panel says who would board.
   const prospect=page.locator('#station-prospect');await expect(prospect).toBeVisible();await expect(prospect).toContainText('Was dieser Platz bedient');await expect(prospect.locator('li.good').first()).toContainText(/Einwohner\) steigt hier ein/);
   await expect(page.locator('#station-tint-key')).toContainText('Baugrund auf der Karte');await expect(page.locator('#station-tint-key')).toBeInViewport();
+  // A place that serves a town is ready, with the gold button; the rings around it are explained.
+  await expect(page.locator('#station-valid')).toContainText('✓ Baubereit');await expect(page.locator('#commit-station')).toHaveText('Bahnhof bauen');await expect(page.locator('#commit-station')).not.toHaveClass(/pointless/);
+  await expect(page.locator('#station-rings-key')).toContainText('Goldener Ring um den Bahnhof');
   // Beside Granli's own station: nothing new, and the forest that already loads there is named.
   const forest=await page.evaluate(()=>{const p=window.__railProbe,s=p.snapshot(),f=s.industries.find(item=>item.definitionId==='forest')!.position;p.focus(f);return f;});await page.waitForTimeout(1500);
   await page.mouse.move(620,450);for(let step=0;step<4;step++){await page.mouse.wheel(0,300);await page.waitForTimeout(140);}await page.waitForTimeout(900);
   const at=await page.evaluate(c=>{const p=window.__railProbe;let guess=p.project(c);for(let i=0;i<6&&guess.visible;i++){const hit=p.pick(guess.x,guess.y);if(!hit)break;guess=p.project({x:c.x,y:hit.y,z:c.z});}return guess;},{x:forest.x,y:forest.y,z:forest.z+150});
   await page.mouse.click(at.x,at.y);
   await expect(prospect).toContainText(/Forst Granli lädt schon am Bahnhof Granli/);await expect(prospect).toHaveAttribute('data-new','false');await expect(prospect.locator('li.warn').first()).toContainText('nichts Neues');
+  // Such a place is not called ready beside that warning, and its button is not the one the panel recommends.
+  await expect(page.locator('#station-valid')).toContainText(/^Baubar für [\d.]+\sNOK/);await expect(page.locator('#station-valid')).not.toContainText('✓');
+  await page.waitForFunction(()=>!document.querySelector<HTMLButtonElement>('#commit-station')!.disabled,null,{timeout:120_000});
+  await expect(page.locator('#commit-station')).toHaveText('Trotzdem hier bauen');await expect(page.locator('#commit-station')).toHaveClass(/pointless/);
+  await expect.poll(()=>page.locator('#commit-station').evaluate(node=>getComputedStyle(node).backgroundColor),{timeout:4000}).toBe('rgba(0, 0, 0, 0)');
   // Far away the gold platform is a speck: a sign stands on the place.
   await expect(page.locator('#station-site-pin span')).toBeHidden();
   for(let step=0;step<14;step++){await page.mouse.wheel(0,400);await page.waitForTimeout(120);}await page.waitForTimeout(1200);
@@ -69,7 +83,11 @@ test('a line drawn by hand down the Rhine valley shows its price while drawing a
   // The sentence that calls the draft dear and the button that mends it stand together over the map.
   await expect(page.locator('#fit-to-ground-why')).toContainText(/machen den Entwurf teuer|macht den Entwurf teuer/);await expect(page.locator('#fit-to-ground-why')).toContainText('An das Gelände anpassen');await expect(page.locator('#route-why')).toBeHidden();
   await expect(page.locator('.route-choice').first().locator('.route-choice-price')).toBeInViewport();
+  // While the adapted line is on offer, a loan for the dear draft is not the gold button.
+  const loan=page.locator('#ask-bank');if(await loan.isVisible())await expect.poll(()=>loan.evaluate(node=>getComputedStyle(node).backgroundColor),{timeout:4000}).toBe('rgba(0, 0, 0, 0)');
+  await expect(page.locator('#quote-valid')).not.toContainText('günstigere Variante');
   await fit.click();await page.waitForTimeout(600);await priced();
+  await expect(page.locator('.route-choice').first().locator('strong')).toContainText('An das Gelände angepasst');
   const adapted=await price();expect(adapted).toBeLessThan(drawn*.5);
   await expect(page.locator('#fit-to-ground-note')).toContainText('An das Gelände angepasst');await expect(fit).toBeHidden();
   // The adapted line is not scolded for its bridges; undo brings the drawing and its button back.

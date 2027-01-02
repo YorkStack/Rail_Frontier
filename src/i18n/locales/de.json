@@ -1661,7 +1661,7 @@
     "station.ready.pointless": "Baubar für {cost} (davon {earthworks} Erdarbeiten), aber ein Bahnhof hier hätte nichts Neues zu befördern: siehe oben.",
     "station.build.anyway": "Trotzdem hier bauen",
     "flow.quick.sent.eyebrow": "✓ LOSGESCHICKT",
-    "Adapted to the ground ·": "An das Gelände angepasst ·",
+    "Adapted to the ground": "An das Gelände angepasst",
     "Every train has its line. For another train, choose its station, locomotive and wagons below and buy it.": "Alle Züge haben ihre Linie. Für einen weiteren Zug wähle unten Bahnhof, Lok und Wagen und kaufe ihn."
   }
 }
