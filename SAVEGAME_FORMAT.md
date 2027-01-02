@@ -118,3 +118,17 @@ Format `{ "schemaVersion": 18, "gameVersion": "0.18.0", ... }`. The migration ch
 New optional field, absent when nothing is on order: `operations.trainServices[trainId].orderedVehicleIds`, 1 to 8 vehicle IDs in the order they were placed. The command `orderWagon {trainId, vehicleId}` writes it; no money is taken. When the train stops at a station, the simulation couples the wagons and posts one `vehicle` expense each. A wagon that no longer fits the platforms of the line, or that the company cannot pay at that moment, is dropped from the list without a charge.
 
 Validation: every ordered ID is a wagon on sale in the campaign's region.
+
+### Schema 18 → 19: career and order book
+
+Format `{ "schemaVersion": 19, "gameVersion": "0.19.0", ... }`. The migration adds `state.career = null` and `state.orders = null` and changes nothing else, so a company from before careers continues as free play: no rank, nothing locked, no offers. The number of this step is held in one place (`SAVE_SCHEMA_VERSION` in `src/persistence/save.ts`); the shapes of the two blocks and their checks are in `src/persistence/career-schema.ts`.
+
+Both blocks are null in free play and both are set in a career. A career is founded only on a new company (`foundCareer` in `src/simulation/career.ts`).
+
+`state.career`: `difficulty` (`level` or `rolling`), `rank` 0 to 3, `promotions` (the day each rank was granted), `certificate` (a rank whose certificate card is still open, or null), `record` (the service record: commendations and kept commissions with day and weight; experience is the sum of the weights), `marks` (running totals of revenue, operating cost, interest, waiting ticks and train ticks at the end of each 30-day period, 13 at most), the counters `heldTicks`, `trainTicks`, `goodsUnits`, `loopPasses`, `loopWaiting`, `busyDays`, `lines` (one record per line built in one order between two stations: cost, the adviser's estimate, length) and `sittings` (the board's graded years with the target it set).
+
+`state.orders`: `seed`, `round` (round n falls on day 60 n), `offers` (up to three, with their terms frozen), `acceptedRound`, `active` (the running commission, or null), `history` (the last 40 closed commissions; a kept building commission carries `holdback` until the rest of its reward is paid or lost), `offered` (the round in which each template was last offered) and `deliveries` (units per cargo and town in 30-day periods, for the trailing figures the offers are drawn from).
+
+Two ledger categories are new: `deposit` (taken at signing, returned when the commission is kept) and `commission` (rewards and penalties). Reports count neither as revenue or cost.
+
+Validation: the blocks exist together; `promotions` has one entry per rank; no record, mark or sitting lies in the future; commendations are known and unique; line records and commissions name stations and towns that exist; offers belong to the current round; the running commission is marked as running and history entries are closed.
