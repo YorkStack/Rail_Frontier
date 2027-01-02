@@ -108,6 +108,10 @@ test('a stop loads 80 units of a cargo, 160 with a goods shed; what stays behind
   assert.equal(withFreightBuffer(shed.live,forest,recipe).storageCapacity,recipe.storageCapacity+200);assert.equal(withFreightBuffer(plain.live,plain.live.industries.find(industry=>industry.definitionId==='forest')!,recipe).storageCapacity,recipe.storageCapacity);
   const layout=shed.live.stations[1]!.layout;assert.ok(layout.kind==='single-platform'&&layout.freight?.kind==='goods-shed'&&layout.freight.constructionCost===GOODS_SHED.price);
   assert.deepEqual(deserialize(serialize(shed.live)),shed.live);
+  // A store filled into the shed's room is a valid company: it can be saved and a command can be given. Without the shed it is not.
+  const full=structuredClone(shed.live),fullForest=full.industries.find(industry=>industry.definitionId==='forest')!;fullForest.inventory={timber:recipe.storageCapacity+200};
+  assert.deepEqual(deserialize(serialize(full)),full);fullForest.inventory={timber:recipe.storageCapacity+201};assert.throws(()=>serialize(full),/storage exceeds capacity/);
+  const bare=structuredClone(plain.live);bare.industries.find(industry=>industry.definitionId==='forest')!.inventory={timber:recipe.storageCapacity+1};assert.throws(()=>serialize(bare),/storage exceeds capacity/);
 });
 
 test('schema 15 saves gain empty station counters and keep their single-track stations',()=>{

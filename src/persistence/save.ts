@@ -11,6 +11,7 @@ import { stationDefinition } from '../content/stations.js';
 import {WORKS_SIDING_CLASS} from '../content/sidings.js';
 import { vehicleDefinition,vehicleInCampaign } from '../content/vehicles.js';
 import { currentYear } from '../simulation/calendar.js';
+import {withFreightBuffer} from '../simulation/industry.js';
 import {compileCurve} from '../rail/geometry.js';
 import {RAIL_TO_FORMATION_M,STATION_MAX_RELIEF_M} from '../rail/station-layout.js';
 import {careerSchema,ordersSchema,validateCareerBlocks,withoutCareer} from './career-schema.js';
@@ -277,7 +278,8 @@ export function validateState(value: unknown): GameState {
   for(const industry of state.industries) {
     const recipe=industryDefinition(industry.definitionId);if(!recipe)throw new Error(`Unknown industry: ${industry.definitionId}`);
     const progress=state.operations.industryCycleTicks[industry.id];if(progress===undefined||progress>recipe.cycleTicks)throw new Error('Invalid industry cycle');
-    const stored=Object.values(industry.inventory).reduce((sum,quantity)=>sum+(quantity??0),0);if(stored>recipe.storageCapacity)throw new Error('Industry storage exceeds capacity');
+    // A goods shed or freight yard at the station that serves a works lets it store more; the simulation fills that room.
+    const stored=Object.values(industry.inventory).reduce((sum,quantity)=>sum+(quantity??0),0);if(stored>withFreightBuffer(state,industry,recipe).storageCapacity)throw new Error('Industry storage exceeds capacity');
   }
   const townEconomyIds=Object.keys(state.operations.townEconomy).sort(),townIds=state.towns.map(town=>town.id).sort();if(townEconomyIds.join('|')!==townIds.join('|'))throw new Error('Town economy records must match towns');
   for(const town of state.towns) {
