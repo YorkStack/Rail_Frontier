@@ -227,7 +227,7 @@ function offerFrom(state:Readonly<GameState>,orders:OrdersState,facts:NetworkFac
     }
   }
   // Never an offer the company could not pay for, and never one that puts more at risk than the level allows.
-  if(investment>means*terms.investment)return null;
+  if(investment>means*(spec.type==='deliver'?terms.investment:1))return null;
   if(deposit+penalty>Math.floor(means*level.exposureLimit)||deposit>Math.max(0,state.company.cash))return null;
   return {templateId:template.id,round,index,riskClass:template.riskClass,objective,durationDays:template.durationDays,deposit,reward,penalty,baseline,reach,band,expiresDay:day+orderRules.offerOpenDays};
 }
@@ -238,21 +238,24 @@ export function drawRound(state:Readonly<GameState>,round:number):OrderOffer[] {
   const candidates=templates.map((template,templateIndex)=>({template,templateIndex,order:unit(state,orders,round,0,templateIndex)}))
     .filter(({template})=>{const last=orders.offered[template.id];return (last===undefined||round-last>template.cooldownRounds)&&template.needs.every(condition=>holds(state,facts,condition))&&orders.active?.templateId!==template.id;})
     .sort((a,b)=>a.order-b.order||a.templateIndex-b.templateIndex);
+  /** What an offer is about: a cargo at a town, or building. Two offers of a round name the same thing only as a last resort. */
+  const measure=(objective:OrderObjective|OrderTemplate['objective']):string=>objective.type==='deliver'?`${objective.cargo}|${'townId' in objective?objective.townId:state.towns[objective.town]?.id}`:objective.type;
   const take=(template:OrderTemplate,templateIndex:number):void=>{const offer=offerFrom(state,orders,facts,template,round,offers.length,templateIndex);if(offer)offers.push(offer);};
   const givers=()=>offers.map(item=>orderTemplate(state.campaignId,item.templateId)?.giver),passed:typeof candidates=[];
   for(const candidate of candidates) {
     const {template,templateIndex}=candidate;
     if(offers.length>=orderRules.offersPerRound)break;
     if(template.fill||givers().includes(template.giver)||(template.riskClass==='W'&&offers.some(item=>item.riskClass==='W')))continue;
-    if(offers.filter(item=>item.objective.type===template.objective.type).length>=2){passed.push(candidate);continue;}
+    if(offers.filter(item=>item.objective.type===template.objective.type).length>=2||offers.some(item=>measure(item.objective)===measure(template.objective))){passed.push(candidate);continue;}
     take(template,templateIndex);
   }
-  // A thin round is filled: first from the standing business, then from what the two-of-a-kind rule passed over. Never
-  // two offers for the same cargo at the same town, so the three still ask for three different things.
-  const measure=(objective:OrderObjective|OrderTemplate['objective']):string=>objective.type==='deliver'?`${objective.cargo}|${'townId' in objective?objective.townId:state.towns[objective.town]?.id}`:objective.type;
-  for(const {template,templateIndex} of [...candidates.filter(item=>item.template.fill),...passed]) {
+  // A thin round is filled: from the standing business, then from what the rules above passed over, each for a cargo
+  // and town no other offer of the round names. Only when that still leaves a gap may two offers ask for the same cargo
+  // at the same town, as a solid and a daring version of one job.
+  const fills=[...candidates.filter(item=>item.template.fill),...passed];
+  for(const distinct of [true,false])for(const {template,templateIndex} of fills) {
     if(offers.length>=orderRules.offersPerRound)break;
-    if(givers().includes(template.giver)||(template.riskClass==='W'&&offers.some(item=>item.riskClass==='W'))||offers.some(item=>measure(item.objective)===measure(template.objective)))continue;
+    if(offers.some(item=>item.templateId===template.id)||givers().includes(template.giver)||(template.riskClass==='W'&&offers.some(item=>item.riskClass==='W'))||distinct&&offers.some(item=>measure(item.objective)===measure(template.objective)))continue;
     take(template,templateIndex);
   }
   return offers;

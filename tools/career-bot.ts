@@ -6,10 +6,12 @@
  */
 import {firstNetwork} from '../tests/first-network-fixture.js';
 import {planSummary} from '../src/application/bank.js';
+import {quoteStationExpansion} from '../src/application/stations.js';
 import {planFigures,type PlanBuild,type PurchasePlan} from '../src/application/bank-plan.js';
 import type {GameCommand} from '../src/application/ports.js';
 import {bankTerms} from '../src/content/bank.js';
 import {ENGINEERING_RULES_VERSION} from '../src/content/engineering-rules.js';
+import {GOODS_SHED} from '../src/content/station-modules.js';
 import {stationDefinition} from '../src/content/stations.js';
 import {trackClasses} from '../src/content/track-classes.js';
 import {availableVehicles,vehicleDefinition} from '../src/content/vehicles.js';
@@ -47,6 +49,10 @@ export interface BotOptions {
   investEvery?:number;
   /** Takes offers from the order book. */
   commissions?:boolean;
+  /** The wager profile prepares while the wager is on offer. Off for a run that signs at once and only then buys its train. */
+  feed?:boolean;
+  /** A career saved by an earlier run, to go on from instead of founding a new company. */
+  resume?:GameState;
   log?:(line:string)=>void;
 }
 
@@ -63,14 +69,16 @@ export function careerCompany(difficulty:DifficultyId) {
   /** The opening every blind player built: halts at the first two towns, the suggested line, the recommended train. */
   const open=()=>{world.placeStation(0);world.placeStation(1);if(!world.buildLine())throw new Error('The first line could not be planned');if(!train())throw new Error('The first train could not be started');};
   /**
-   * Pays for a plan the way a player at the bank's desk would: from cash when that leaves the reserve, otherwise with the
-   * loan the bank offers for it (its own default request, or its counter-offer). Null when neither works.
+   * Pays for a plan the way a player at the bank's desk would: from cash when that leaves the reserve, otherwise with a
+   * loan for what is missing, so that the reserve or the bank's own (whichever is more) stays in the till. The bank may
+   * answer with a counter-offer, which is taken. Null when neither works.
    */
   const pay=(plan:PurchasePlan,reserve:number):'cash'|'loan'|null=>{
     const now=state();let figures;try{figures=planFigures(now,plan,{terrain:game.terrain,speed:game.speed});}catch{return null;}
     if(figures.cost+reserve<=now.company.cash)return plan.build&&dispatch(plan.build).ok?'cash':null;
-    const terms=bankTerms(now.campaignId),summary=planSummary(figures),applicant=bankApplicant(now);
-    let decision=evaluateLoan(summary,applicant,defaultLoanRequest(summary,applicant,terms),terms);
+    const terms=bankTerms(now.campaignId),summary=planSummary(figures),applicant=bankApplicant(now),usual=defaultLoanRequest(summary,applicant,terms);
+    const wanted=Math.max(usual.amount,terms.minLoan,Math.ceil((figures.cost+reserve-now.company.cash)/terms.loanStep)*terms.loanStep);
+    let decision=evaluateLoan(summary,applicant,{amount:wanted,termMonths:usual.termMonths},terms);
     if(decision.kind==='counter')decision=evaluateLoan(summary,applicant,{amount:decision.offer.amount,termMonths:decision.offer.termMonths},terms);
     if(decision.kind!=='offer')return null;
     return dispatch({type:'acceptLoan',plan,amount:decision.offer.amount,termMonths:decision.offer.termMonths,expectedInstalment:decision.offer.instalment}).ok?'loan':null;
@@ -114,7 +122,8 @@ function follow(company:CareerCompany,item:Opportunity,reserve:number):boolean {
   const {dispatch,state,world,game}=company,action=item.action;
   switch(action.type) {
     case 'plan-line':{
-      if(action.needsStation){world.placeStation(company.townIndex(action.needsStation));}
+      // The station first, as a player does; then the track tool's price and the bank's answer, again at the next visit if it was no.
+      if(action.needsStation){if(!company.hasStation(action.needsStation))world.placeStation(company.townIndex(action.needsStation));}
       else if(action.stationAt)return false;
       return company.line(reserve)!==null;
     }
@@ -128,11 +137,16 @@ function follow(company:CareerCompany,item:Opportunity,reserve:number):boolean {
       const proposal=passingLoopProposal(state(),game.terrain,action.routeId);if('reason' in proposal)return false;
       return dispatch({type:'buildPassingLoop',edgeId:proposal.edgeId,edgeDistanceM:proposal.edgeDistanceM,side:proposal.side,usableLengthM:proposal.usableLengthM,expectedRevision:state().railway.revision,quotedCost:proposal.cost,rulesVersion:ENGINEERING_RULES_VERSION}).ok;
     }
+    case 'expand-station':{
+      // The second platform track or the goods shed, at the price its card shows; a shed needs the rank that opens it.
+      const quote=quoteStationExpansion(state(),game.terrain,action.stationId,action.option);
+      return quote.ok&&dispatch({type:'expandStation',stationId:action.stationId,option:action.option,expectedRevision:state().railway.revision,quotedCost:quote.cost}).ok;
+    }
     default:return false;
   }
 }
 
-/** The commissions a profile plays for, in the order it needs them. Until the last is closed it signs nothing that would still run at the next round. */
+/** The commissions a profile plays for, in the order it needs them. Until the last is closed it signs no delivery that would still run at the next round. */
 const aims:Readonly<Record<BotProfile,readonly string[]>>={competent:[],wasteful:[],'signs-all':[],wager:['N09'],'county-line':['N06'],'year-contract':['N03','N10']};
 const carries=(train:Pick<GameState['trains'][number],'vehicleIds'>,cargo:CargoKind):boolean=>train.vehicleIds.some(id=>(vehicleDefinition(id)?.capacity[cargo]??0)>0);
 
@@ -142,32 +156,41 @@ export function careerBot(difficulty:DifficultyId,days:number,options:BotOptions
   const note=(text:string)=>{const line=`day ${Math.floor(state().tick/1200)}: ${text}`;events.push(line);log(line);};
   const seen=(now:GameState,offer:OrderOffer):BotOffer=>({templateId:offer.templateId,riskClass:offer.riskClass,atRisk:exposureOf(offer),share:exposureOf(offer)/Math.max(1,liquidMeans(now)),reward:offer.reward});
   const paid=(how:'cash'|'loan'|null)=>how==='loan'?' with a loan':'';
-  company.open();note(`opening built, cash ${Math.round(state().company.cash/100)}`);
-  if(profile==='wasteful')note(`wastes ${Math.round(waste(company)/100)} on the day the first train starts, cash ${Math.round(state().company.cash/100)}`);
-  let rank=0,lastInvestment=0,lastBoost=0,loggedRound=0,lowestCash={day:0,cash:state().company.cash};const STEP=5,skipped=new Set<string>(),aim=aims[profile];
+  if(options.resume){company.game.replaceState(options.resume);for(const loan of state().company.bank.loans)seenLoans.add(loan.id);}
+  else {
+    company.open();note(`opening built, cash ${Math.round(state().company.cash/100)}`);
+    if(profile==='wasteful')note(`wastes ${Math.round(waste(company)/100)} on the day the first train starts, cash ${Math.round(state().company.cash/100)}`);
+  }
+  const STEP=5,skipped=new Set<string>(),aim=aims[profile],firstDay=Math.floor(state().tick/1200),cushion=reserve/4;
+  let rank=state().career!.rank,lastInvestment=firstDay,lastBoost=firstDay,extraTrainFor=-1,loggedRound=state().orders!.round,lowestCash={day:firstDay,cash:state().company.cash};
   const aimOpen=()=>aim.length>0&&!state().orders!.history.some(item=>item.templateId===aim.at(-1));
-  for(let day=STEP;day<=days;day+=STEP) {
+  for(let day=firstDay+STEP;day<=days;day+=STEP) {
     company.run(STEP);
     const now=state(),career=now.career!,orders=now.orders!;
     if(career.rank>rank){for(let reached=rank+1;reached<=career.rank;reached++)promotions.push({rank:reached,day:career.promotions[reached-1]!,profit30:periodProfit(career,reached===1?1:3),latest30:periodProfit(career,1),gate:reached===1?0:profitGate(now,reached as 2|3)});rank=career.rank;note(`promoted to R${rank}`);if(career.certificate!==null)dispatch({type:'putAwayCertificate'});}
-    if(orders.round!==loggedRound){loggedRound=orders.round;rounds.push({round:orders.round,day,offers:orders.offers.map(offer=>seen(now,offer))});note(`round ${orders.round}: ${orders.offers.map(offer=>`${describe(now,offer)}${achievable(now,offer)?'':' [not for this bot]'}`).join(' | ')||'no offer'}`);}
+    if(orders.round!==loggedRound){loggedRound=orders.round;rounds.push({round:orders.round,day,offers:orders.offers.map(offer=>seen(now,offer))});note(`stores: ${stores(now)}`);note(`round ${orders.round}: ${orders.offers.map(offer=>`${describe(now,offer)}${achievable(now,offer)?'':' [not for this bot]'}`).join(' | ')||'no offer'}`);}
     if(options.commissions!==false&&!orders.active&&orders.offers.length) {
       const free=orders.offers.filter(offer=>acceptRefusal(now,offer)==='none');
       // Signs-all takes the first offer of the round or none. The others take what they play for, else the cheapest within reach.
-      const wanted=aimOpen()?free.find(offer=>aim.includes(offer.templateId)&&ready(company,offer)):undefined;
-      const choice=profile==='signs-all'?free.find(offer=>offer===orders.offers[0]&&day%60===0):wanted??free.filter(offer=>achievable(now,offer)&&!(aimOpen()&&(aim.includes(offer.templateId)||offer.durationDays>60))).sort((a,b)=>exposureOf(a)-exposureOf(b)||a.index-b.index)[0];
+      const wanted=aimOpen()?free.find(offer=>aim.includes(offer.templateId)&&ready(company,offer,options.feed!==false,day)):undefined;
+      const choice=profile==='signs-all'?free.find(offer=>offer===orders.offers[0]&&day%60===0):wanted??free.filter(offer=>achievable(now,offer)&&!(aimOpen()&&(aim.includes(offer.templateId)||offer.objective.type==='deliver'&&offer.durationDays>60))).sort((a,b)=>exposureOf(a)-exposureOf(b)||a.index-b.index)[0];
       if(choice){const result=dispatch({type:'acceptCommission',round:choice.round,index:choice.index});note(`accepts ${describe(now,choice)}: ${result.ok?'signed':result.reason}`);if(result.ok)signed.push({...seen(now,choice),day});}
     }
-    // What the running commission needs before anything else.
-    const active=state().orders!.active;
+    // The wager is on the table and stays open for 30 days: time to put capacity in place before the terms are signed.
+    const stake=profile==='wager'&&!state().orders!.active?state().orders!.offers.find(offer=>offer.templateId==='N09'):undefined;
+    if(stake&&stake.objective.type==='deliver'&&options.feed!==false){const done=strengthen(company,stake.objective.cargo,stake.objective.townId,stake.deposit+cushion);if(done)note(`${done} for the wager`);}
+    // What the running commission needs before anything else; while it still lacks the train for its cargo the adviser has to wait.
+    const active=state().orders!.active;let behind=false;
     if(active&&profile!=='signs-all') {
       const objective=active.objective;
+      if(aim.includes(active.templateId)&&objective.type==='deliver'&&options.feed!==false){const done=strengthen(company,objective.cargo,objective.townId,cushion);if(done)note(`${done} for ${active.templateId}`);}
+      if(aim.includes(active.templateId)&&day%15===0)note(`${active.templateId}: ${active.progress} of ${objective.type==='line'?'':objective.quantity}, stores: ${stores(state())}`);
       if(objective.type==='deliver'&&objective.cargo!=='passengers'&&objective.cargo!=='mail') {
         const chance=freightChances(state(),new RailNetwork(state().railway)).find(item=>item.kind===objective.cargo);
         if(chance&&chance.cost+reserve/2<=state().company.cash){const offer=freightServicePlan(state(),chance.from.id,chance.to.id,chance.wagonId,null,chance.consist.vehicleIds.length);if(offer?.kind==='ready'&&runQuickService(offer,dispatch).ok)note(`buys a goods train for ${objective.cargo}`);}
         // No train runs from the works to the town named: a through goods train between the two.
         const current=state(),works=current.industries.find(industry=>(industryDefinition(industry.definitionId)?.outputs[objective.cargo]??0)>0),from=works&&industryCoverage(current).get(works.id),to=current.stations.find(station=>station.townId===objective.townId)?.id,wagon=availableVehicles(current.startingYear,'wagon',current.campaignId).find(item=>(item.capacity[objective.cargo]??0)>0);
-        if(from&&to&&from!==to&&wagon&&!current.routes.some(route=>route.stops.includes(from)&&route.stops.includes(to)&&current.trains.some(train=>train.routeId===route.id&&carries(train,objective.cargo)))){const offer=freightServicePlan(current,from,to,wagon.id,null,4);if(offer?.kind==='ready'&&offer.cost+reserve/2<=current.company.cash&&runQuickService(offer,dispatch).ok)note(`buys a through goods train for ${objective.cargo}`);}
+        if(from&&to&&from!==to&&wagon&&!current.routes.some(route=>route.stops.includes(from)&&route.stops.includes(to)&&current.trains.some(train=>train.routeId===route.id&&carries(train,objective.cargo)))){const offer=freightServicePlan(current,from,to,wagon.id,null,4);behind=true;if(offer?.kind==='ready'&&offer.cost+cushion<=current.company.cash&&runQuickService(offer,dispatch).ok)note(`buys a through goods train for ${objective.cargo}`);}
       }
       // Behind the pace the terms ask for: one more wagon or coach on a train that carries the cargo there, or a second goods train.
       if(objective.type==='deliver') {
@@ -175,7 +198,9 @@ export function careerBot(difficulty:DifficultyId,days:number,options:BotOptions
         if(elapsed>=(keen?5:10)&&active.progress/elapsed<needed*1.1&&day-lastBoost>=(keen?10:15)&&state().company.cash>(keen?reserve/2:reserve)) {
           const current=state(),carriers=current.trains.filter(train=>carries(train,objective.cargo)&&current.routes.find(route=>route.id===train.routeId)?.stops.some(stop=>current.stations.find(station=>station.id===stop)?.townId===objective.townId)).sort((a,b)=>a.vehicleIds.length-b.vehicleIds.length);
           let done=false;
-          for(const train of carriers){const vehicleId=train.vehicleIds.find(id=>(vehicleDefinition(id)?.capacity[objective.cargo]??0)>0)!;if(dispatch({type:'extendTrain',trainId:train.id,vehicleIds:[vehicleId]}).ok||dispatch({type:'orderWagon',trainId:train.id,vehicleId}).ok){done=true;note(`adds a ${vehicleId} for the commission`);break;}}
+          // Travellers: seats help only while people are left behind, so one more train on the line comes before more coaches.
+          if(objective.cargo==='passengers'&&carriers[0]&&extraTrainFor!==active.acceptedDay){const route=current.routes.find(item=>item.id===carriers[0]!.routeId)!,plan=quickServicePlan(current,[route.stops[0]!,route.stops.at(-1)!],null,[route.stops[0]!,route.stops.at(-1)!]);if(plan.kind==='ready'&&plan.cost+reserve<=current.company.cash&&runQuickService(plan,dispatch).ok){done=true;extraTrainFor=active.acceptedDay;note('buys another passenger train for the commission');}}
+          if(!done)for(const train of carriers){const vehicleId=train.vehicleIds.find(id=>(vehicleDefinition(id)?.capacity[objective.cargo]??0)>0)!;if(dispatch({type:'extendTrain',trainId:train.id,vehicleIds:[vehicleId]}).ok||dispatch({type:'orderWagon',trainId:train.id,vehicleId}).ok){done=true;note(`adds a ${vehicleId} for the commission`);break;}}
           const goods=carriers.find(train=>!carries(train,'passengers')),route=goods&&current.routes.find(item=>item.id===goods.routeId);
           if(!done&&goods&&route&&carriers.filter(train=>train.routeId===route.id).length<3){const offer=freightServicePlan(current,route.stops[0]!,route.stops[1]!,goods.vehicleIds[0]!,null,goods.vehicleIds.length);if(offer?.kind==='ready'&&offer.cost+(keen?reserve/2:reserve)<=current.company.cash&&runQuickService({...offer,trainId:null,routeId:route.id},dispatch).ok){done=true;note('buys a second goods train for the commission');}}
           if(done)lastBoost=day;
@@ -185,16 +210,17 @@ export function careerBot(difficulty:DifficultyId,days:number,options:BotOptions
         const townId=objective.type==='connect'?objective.townId:objective.toTownId,joined=state().routes.some(route=>route.stops.some(stop=>state().stations.find(station=>station.id===stop)?.townId===townId));
         if(!joined) {
           if(!company.hasStation(townId)){company.world.placeStation(company.townIndex(townId));note('places the station the commission asks for');}
-          const built=objective.type==='line'?company.gentleLine(objective.fromTownId,objective.toTownId,objective.maxGradePermille/1000,objective.costCeiling):company.line(0);
+          const built=objective.type==='line'?company.gentleLine(objective.fromTownId,objective.toTownId,objective.maxGradePermille/1000,objective.costCeiling,cushion*2):company.line(cushion*2);
           if(built){const record=state().career!.lines.at(-1)!;note(`builds the line for the commission${paid(built)}: ${Math.round(record.lengthM)} m for ${Math.round(record.cost/100)}${objective.type==='line'?` against a ceiling of ${Math.round(objective.costCeiling/100)}`:''}, cash ${Math.round(state().company.cash/100)}`);if(company.train())note('starts a train on it');}
           else if(!skipped.has(`line:${active.round}`)){skipped.add(`line:${active.round}`);note(objective.type==='line'&&!company.gentleOptions(objective.fromTownId,objective.toTownId,objective.maxGradePermille/1000).some(item=>item.cost<=objective.costCeiling)?'finds no line within the terms':'cannot pay for the line yet');}
         } else if(!state().trains.some(train=>state().routes.find(route=>route.id===train.routeId)?.stops.some(stop=>state().stations.find(station=>station.id===stop)?.townId===townId))&&company.train())note('starts a train on the new line');
       }
     }
     // One purchase on the adviser's word at a time, with a reserve left in the till. A line may be built on a loan when a third of its estimate is at hand.
-    if(day-lastInvestment>=investEvery&&(profile!=='signs-all'||day<=60)) {
-      const cash=state().company.cash,advice=advise(state(),company.game.terrain,8).filter(item=>!item.warning&&item.cost>0&&!skipped.has(item.id)&&(item.cost+reserve<=cash||item.action.type==='plan-line'&&item.funding!=='refused'&&item.cost*.3+reserve<=cash));
-      for(const item of advice){const before=state().company.cash,debt=state().company.bank.loans.length;if(follow(company,item,reserve)){lastInvestment=day;note(`${item.kind} (${item.action.type})${state().company.bank.loans.length>debt?' with a loan':''} for ${Math.round((before-state().company.cash)/100)}, cash ${Math.round(state().company.cash/100)}`);break;}skipped.add(item.id);}
+    if(day-lastInvestment>=investEvery&&!behind&&!stake&&(profile!=='signs-all'||day<=60)) {
+      // A line to another town is tried whatever the adviser's estimate says: the station is placed, the planner prices the line and the bank is asked.
+      const cash=state().company.cash,advice=advise(state(),company.game.terrain,8).filter(item=>!item.warning&&item.cost>0&&!skipped.has(item.id)&&(item.cost+reserve<=cash||item.action.type==='plan-line'&&item.action.stationAt===null&&cash>=reserve+10_000_000));
+      for(const item of advice){const before=state().company.cash,debt=state().company.bank.loans.length;if(follow(company,item,reserve)){lastInvestment=day;note(`${item.kind} (${item.action.type})${state().company.bank.loans.length>debt?' with a loan':''} for ${Math.round((before-state().company.cash)/100)}, cash ${Math.round(state().company.cash/100)}`);break;}if(item.action.type!=='plan-line')skipped.add(item.id);}
     }
     const after=state();
     for(const loan of after.company.bank.loans)if(!seenLoans.has(loan.id)){seenLoans.add(loan.id);loans.push({day,amount:loan.principal});note(`borrows ${Math.round(loan.principal/100)} (${loan.kind})`);}
@@ -205,16 +231,51 @@ export function careerBot(difficulty:DifficultyId,days:number,options:BotOptions
   for(const item of history)events.push(`commission ${item.templateId} (${item.riskClass}) accepted day ${item.acceptedDay}, ${item.status} day ${item.closedDay}, ${item.objective.type==='line'?'':`${item.progress} of ${item.objective.quantity} (today ${item.baseline}, reach ${item.reach}), `}at risk ${Math.round(exposureOf(item)/100)}, paid ${Math.round(item.paid/100)}`);
   return {difficulty,profile,rows,promotions,events,kept:history.filter(item=>item.status==='kept').length,failed:history.filter(item=>item.status==='failed').length,abandoned:history.filter(item=>item.status==='abandoned').length,state:final,lowestCash,loans,rounds,signed};
 }
-/** The bot's own judgement: a first flow sized by the catalogue, or at most a third more than it carries today. */
+/**
+ * The bot's own judgement, as a careful player reads the gap in the accept dialog. Freight it does not carry yet: only with
+ * a train for it on the way there or the cash for one, and no more than the catalogue's six tenths of the region. More of
+ * what it carries: up to a third more with the cash for another train, up to 15 % without, and never above four fifths
+ * of what the region yields. Travellers to a town it has not served yet it leaves alone.
+ */
 function achievable(state:GameState,offer:OrderOffer):boolean {
-  const objective=offer.objective;if(objective.type!=='deliver')return true;
+  const objective=offer.objective,TRAIN=30_000_000;if(objective.type!=='deliver')return true;
   // A wager is taken only with the works' store nearly full, which is how it can be won.
   if(offer.riskClass==='W')return state.industries.some(industry=>(industry.inventory[objective.cargo]??0)>=400);
-  return offer.baseline===0||objective.quantity<=offer.baseline*1.35;
+  if(offer.baseline===0) {
+    if(objective.cargo==='passengers'||objective.cargo==='mail'||objective.quantity>offer.reach*.6)return false;
+    const served=state.trains.some(train=>carries(train,objective.cargo)&&state.routes.find(route=>route.id===train.routeId)?.stops.some(stop=>state.stations.find(station=>station.id===stop)?.townId===objective.townId));
+    return served||state.company.cash>=TRAIN;
+  }
+  return objective.quantity<=offer.baseline*(state.company.cash>=TRAIN?1.35:1.15)&&objective.quantity<=offer.reach*.8;
 }
-/** Whether a profile is prepared for the commission it plays for. */
-function ready(company:CareerCompany,offer:OrderOffer):boolean {
-  return offer.riskClass!=='W'||achievable(company.state(),offer);
+/** The stations at the two ends of a freight flow (the works that makes the cargo and the town it goes to) and the goods trains that run between them. */
+function flow(state:GameState,cargo:CargoKind,townId:Id<'town'>) {
+  const works=state.industries.find(industry=>(industryDefinition(industry.definitionId)?.outputs[cargo]??0)>0),from=works&&industryCoverage(state).get(works.id),to=state.stations.find(station=>station.townId===townId)?.id;
+  const ends=[from,to].map(id=>state.stations.find(station=>station.id===id)),route=state.routes.find(item=>from!==undefined&&to!==undefined&&item.stops.includes(from)&&item.stops.includes(to)&&state.trains.some(train=>train.routeId===item.id&&carries(train,cargo)&&!carries(train,'passengers')));
+  return {ends,route,carriers:route?state.trains.filter(train=>train.routeId===route.id&&carries(train,cargo)&&!carries(train,'passengers')):[]};
+}
+/**
+ * One step of preparing a freight flow for a big figure, leaving `keep` in the till: a goods shed at each end (a halt
+ * loads 80 at a stop, a shed 160), then a second goods train beside the first. Returns what was done, or null.
+ */
+function strengthen(company:CareerCompany,cargo:CargoKind,townId:Id<'town'>,keep:number):string|null {
+  const {state,dispatch}=company,{ends,route,carriers}=flow(state(),cargo,townId);
+  for(const station of ends) {
+    if(!station||station.layout.kind!=='single-platform'||station.layout.freight||state().company.cash<GOODS_SHED.price+keep)continue;
+    if(dispatch({type:'expandStation',stationId:station.id,option:'goods-shed',expectedRevision:state().railway.revision,quotedCost:GOODS_SHED.price}).ok)return `builds a goods shed at ${state().towns.find(town=>town.id===station.townId)?.name??station.id}`;
+  }
+  const first=carriers[0];
+  if(first&&route&&carriers.length<2){const offer=freightServicePlan(state(),route.stops[0]!,route.stops[1]!,first.vehicleIds[0]!,null,first.vehicleIds.length);if(offer?.kind==='ready'&&offer.cost+keep<=state().company.cash&&runQuickService({...offer,trainId:null,routeId:route.id},dispatch).ok)return `buys a second goods train for ${cargo}`;}
+  return null;
+}
+/**
+ * Whether a profile is prepared for the commission it plays for. The wager is signed once a shed stands at both ends and
+ * two goods trains run, or in its last days on offer with the sheds alone; a run told not to prepare signs at once.
+ */
+function ready(company:CareerCompany,offer:OrderOffer,prepare:boolean,day:number):boolean {
+  const state=company.state(),objective=offer.objective;if(offer.riskClass!=='W'||objective.type!=='deliver'||!prepare)return true;
+  const {ends,carriers}=flow(state,objective.cargo,objective.townId);
+  return ends.every(station=>station?.layout.kind==='single-platform'&&station.layout.freight)&&(carriers.length>=2||day>=offer.expiresDay-5);
 }
 /**
  * Money thrown away on the first day, for the wasteful profile: small stations on dear ground far from every town
@@ -232,4 +293,6 @@ function waste(company:CareerCompany):number {
   }
   return before-state().company.cash;
 }
+/** What lies at the works, for the log: a full store is what a wager is won with. */
+const stores=(state:GameState):string=>state.industries.map(industry=>`${industry.definitionId} ${Object.entries(industry.inventory).filter(([,quantity])=>quantity>0).map(([kind,quantity])=>`${kind} ${Math.round(quantity)}`).join(', ')||'empty'}`).join('; ');
 const describe=(state:GameState,offer:OrderOffer):string=>{const objective=offer.objective;return `${offer.templateId} (${offer.riskClass}, ${objective.type==='deliver'?`${objective.quantity} ${objective.cargo}`:objective.type==='connect'?`connect, ${objective.quantity} travellers`:`line under ${objective.maxGradePermille}‰ and ${Math.round(objective.costCeiling/100)}`} in ${offer.durationDays} d, deposit ${Math.round(offer.deposit/100)}, reward ${Math.round(offer.reward/100)}, penalty ${Math.round(offer.penalty/100)}, at risk ${Math.round(exposureOf(offer)*100/Math.max(1,liquidMeans(state)))} % of means)`;};

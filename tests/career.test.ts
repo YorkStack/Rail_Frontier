@@ -17,7 +17,7 @@ import {Heightfield} from '../src/world/terrain.js';
 import {suggestedLine} from '../src/ui/suggested-line.js';
 import {atDay,documentBeforeCareers,openedCareer,SAVE_SCHEMA_VERSION} from './career-fixture.js';
 
-const P0=firstLineProfit30(norway.id),ROLLING_CAPITAL=150_000_000;
+const P0=firstLineProfit30(norway.id),ROLLING_CAPITAL=160_000_000;
 /** Marks every 30 days up to `day` with a steady operating profit per period. */
 const marks=(day:number,profit30:number,interest30=0):CareerMark[]=>{const count=Math.min(13,Math.floor(day/30)+1);return Array.from({length:count},(_,index)=>{const at=day-(count-1-index)*30;return {day:at,revenue:Math.round(profit30*at/30)+1_000*at,operatingCost:1_000*at,interest:Math.round(interest30*at/30),heldTicks:0,trainTicks:at*1200};});};
 /** Gives a copied state the accounts that the marks claim, so that a mark written on this day agrees with them. */
@@ -29,7 +29,7 @@ function withProfit(state:GameState,day:number,profit30:number):GameState {
 const commend=(state:GameState,...ids:CommendationId[])=>{for(const id of ids)state.career!.record.push({kind:'commendation',id,day:1,weight:1});};
 const sitting=(grade:BoardSitting['grade'],day=360):BoardSitting=>({day,grade,profit30:0,gate:0,kept:0,failed:0,waitingPercent:0,target:{kind:'profit',value:0}});
 
-test('A: a career is founded on one of two levels; Rolling Line is the default and starts with 1.5 M NOK, enough for the first line and train; free play is untouched',()=>{
+test('A: a career is founded on one of two levels; Rolling Line is the default and starts with 1.6 M NOK, enough for the first line and train; free play is untouched',()=>{
   const free=createNorwayGameState();assert.equal(free.career,null);assert.equal(free.orders,null);assert.equal(free.company.cash,500_000_000);
   const rolling=foundCareer(createNorwayGameState());assert.equal(DEFAULT_DIFFICULTY,'rolling');assert.equal(rolling.career!.difficulty,'rolling');assert.equal(rolling.company.cash,ROLLING_CAPITAL);assert.equal(rolling.company.openingCash,ROLLING_CAPITAL);assert.equal(difficultyLevels.rolling.startingCash.norway,ROLLING_CAPITAL);assert.equal(difficultyLevels.level.startingCash.norway,null,'Level Line keeps the region\'s capital');
   const level=foundCareer(createNorwayGameState(),'level');assert.equal(level.career!.difficulty,'level');assert.equal(level.company.cash,500_000_000);

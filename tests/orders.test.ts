@@ -55,7 +55,7 @@ test('E: the catalogue holds ten Norwegian commissions on three objective types 
   // The fills are solid delivery commissions of 60 to 90 days that may come back every round, each for a cargo and town of its own.
   assert.deepEqual(fills.map(item=>item.id),['N31','N32','N33']);for(const item of fills){assert.equal(item.riskClass,'B');assert.equal(item.objective.type,'deliver');assert.equal(item.cooldownRounds,0);assert.ok(item.durationDays>=60&&item.durationDays<=90);}
   assert.equal(new Set(fills.map(item=>item.objective.type==='deliver'?`${item.objective.cargo}|${item.objective.town}`:'')).size,3);assert.equal(new Set(templates.map(item=>item.giver)).size,12,'only the consul gives two');
-  for(const item of fills)assert.ok(item.objective.type==='deliver'&&item.objective.cap===.85,'a fill may ask for more of the region than its class');
+  for(const item of fills)assert.ok(item.objective.type==='deliver'&&item.objective.cap===.95,'a fill may ask for more of the region than its class');
   assert.deepEqual(orderTemplates('middle-rhine'),[]);
 });
 
@@ -96,10 +96,11 @@ test('D: a thin round is filled to three from the standing business, each offer 
   assert.ok(goodsTrain?.kind==='ready'&&runQuickService(goodsTrain,company.dispatch).ok,'the goods train starts');company.run(30);
   const measures=(offers:readonly OrderOffer[])=>offers.map(offer=>offer.objective.type==='deliver'?`${offer.objective.cargo}|${offer.objective.townId}`:offer.objective.type);
   const regular=orderTemplates('norwegian-fjords').filter(item=>!item.fill).map(item=>item.id),fills=['N31','N32','N33'];
-  const check=(state:GameState,offers:readonly OrderOffer[])=>{assert.deepEqual(offers.map(offer=>offer.index),offers.map((_,index)=>index));assert.equal(new Set(measures(offers)).size,offers.length,measures(offers).join());assert.equal(new Set(offers.map(offer=>orderTemplate(state.campaignId,offer.templateId)!.giver)).size,offers.length);for(const offer of offers)assert.ok(exposureOf(offer)<=exposureLimit(state));};
-  // Two towns joined: with everything else resting, the sawmill's yard and the traders' pledge are what is left.
+  const check=(state:GameState,offers:readonly OrderOffer[],distinct=true)=>{assert.deepEqual(offers.map(offer=>offer.index),offers.map((_,index)=>index));if(distinct)assert.equal(new Set(measures(offers)).size,offers.length,measures(offers).join());assert.equal(new Set(offers.map(offer=>orderTemplate(state.campaignId,offer.templateId)!.giver)).size,offers.length);for(const offer of offers)assert.ok(exposureOf(offer)<=exposureLimit(state));};
+  // Two towns joined, everything that can rest is resting: the county and the innkeepers ask every round while a town lies apart, and the standing business takes the third place.
   const two=structuredClone(company.state()) as GameState;two.orders!.offered=Object.fromEntries(regular.map(id=>[id,1]));
-  const resting=drawRound(two,2);assert.deepEqual(resting.map(offer=>offer.templateId).sort(),['N31','N32']);check(two,resting);
+  const resting=drawRound(two,2);assert.deepEqual(resting.map(offer=>offer.templateId).slice(0,2).sort(),['N06','N08']);assert.equal(resting.length,3);assert.ok(['N31','N32'].includes(resting[2]!.templateId));check(two,resting);
+  assert.deepEqual([orderTemplate(two.campaignId,'N06')!.cooldownRounds,orderTemplate(two.campaignId,'N08')!.cooldownRounds],[0,0]);
   // Nothing resting: the ordinary offers come first, and a fill only takes a place they leave empty.
   two.orders!.offered={};const open=drawRound(two,2);assert.equal(open.length,3);check(two,open);
   const firstFill=open.findIndex(offer=>fills.includes(offer.templateId));if(firstFill>=0)assert.ok(open.slice(firstFill).every(offer=>fills.includes(offer.templateId)),'fills follow the ordinary offers');
@@ -110,7 +111,10 @@ test('D: a thin round is filled to three from the standing business, each offer 
   for(const offer of three){assert.equal(offer.riskClass,'B');assert.ok(offer.objective.type==='deliver'&&offer.objective.quantity>offer.baseline);}
   // Ten rounds on, with every template resting as the catalogue says, the same company is offered three each time.
   joined.orders!.offered={};joined.orders!.offers=[];
-  for(let round=2;round<=11;round++){atDay(joined,round*60);const offers=drawRound(joined,round);assert.equal(offers.length,3,`round ${round}: ${offers.map(offer=>offer.templateId).join()}`);check(joined,offers);for(const offer of offers)joined.orders!.offered[offer.templateId]=round;}
+  // Two of the three name the same cargo and town only when nothing else is left: here in at most two rounds of the ten.
+  let doubled=0;
+  for(let round=2;round<=11;round++){atDay(joined,round*60);const offers=drawRound(joined,round);assert.equal(offers.length,3,`round ${round}: ${offers.map(offer=>offer.templateId).join()}`);check(joined,offers,false);if(new Set(measures(offers)).size<3)doubled++;for(const offer of offers)joined.orders!.offered[offer.templateId]=round;}
+  assert.ok(doubled<=2,`${doubled} rounds with two offers for one cargo and town`);
   // A fill that is running is not offered again beside itself.
   joined.orders!.offered={};const active=drawRound(joined,12).find(offer=>fills.includes(offer.templateId));
   if(active){joined.orders!.active={...active,acceptedDay:720,acceptedTick:joined.tick,deadlineDay:780,progress:0,status:'running',closedDay:null,entityBaseline:joined.nextEntityId,paid:0,holdback:null};assert.ok(drawRound(joined,12).every(offer=>offer.templateId!==active.templateId));}

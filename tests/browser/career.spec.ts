@@ -10,10 +10,10 @@ test('a career is founded on a level, the first offers come on day 60, one is si
   await page.goto('/?lang=de');await page.waitForFunction(()=>window.__railProbe?.ready);await page.locator('#choose-new-game').click();
   // Founding: the career stands beside the guided ride and free play, with its level; Rolling Line is the default.
   const start=page.locator('#career-game'),level=page.locator('#career-level');await expect(start).toBeVisible();await expect(start).toContainText('Laufbahn');await expect(level).toHaveValue('rolling');
-  await expect(page.locator('#career-level-choice small')).toContainText(/3\.000\.000/);await level.selectOption('level');await expect(page.locator('#career-level-choice small')).toContainText(/5\.000\.000/);await level.selectOption('rolling');
+  await expect(page.locator('#career-level-choice small')).toContainText(/1\.600\.000/);await level.selectOption('level');await expect(page.locator('#career-level-choice small')).toContainText(/5\.000\.000/);await level.selectOption('rolling');
   await page.screenshot({path:'artifacts/evidence/career-menu.png'});
   await start.focus();await page.keyboard.press('Enter');await expect(page.locator('#main-menu')).toBeHidden();
-  const seal=page.locator('#career-seal');await expect(seal).toBeVisible();await expect(seal).toContainText('Betriebsleiter auf Probe');await expect(seal).toContainText('Erfahrung 0');await expect(page.locator('#cash')).toContainText('3.000.000');
+  const seal=page.locator('#career-seal');await expect(seal).toBeVisible();await expect(seal).toContainText('Betriebsleiter auf Probe');await expect(seal).toContainText('Erfahrung 0');await expect(page.locator('#cash')).toContainText('1.600.000');
   const founded=await page.evaluate(()=>window.__railProbe.snapshot());expect(founded.career!.difficulty).toBe('rolling');expect(founded.career!.rank).toBe(0);expect(founded.orders!.round).toBe(0);
   // The career card takes the place of the goals box; what the rank has not opened is greyed in its menu.
   await expect(page.locator('#career-card')).toBeVisible();await expect(page.locator('.objective-card:not(.career-card)')).toBeHidden();await expect(page.locator('#career-next')).toContainText('Lokalbahnleiter');await expect(page.locator('#order-chip')).toBeHidden();
@@ -32,6 +32,8 @@ test('a career is founded on a level, the first offers come on day 60, one is si
   // The accept dialog shows the gap and the hazard, and is reached and signed from the keyboard.
   await first.locator('button').focus();await page.keyboard.press('Enter');await expect(book).toHaveAttribute('data-view','offer');
   await expect(page.locator('#order-gap')).toContainText(/Verlangt werden|keinen Bahnhof|kein Gleis/);await expect(page.locator('#order-hazard')).not.toBeEmpty();await expect(page.locator('#order-exposure')).toContainText('35 %');
+  // What is at stake is said in money and as a share, and so is what signing and doing nothing costs.
+  await expect(page.locator('#order-book .order-terms li[data-term=loss]')).toContainText(/verlierst du .+: \d+ % deiner flüssigen Mittel/);await expect(page.locator('#order-stake')).toContainText(/änderst nichts|baust nichts/);
   await page.screenshot({path:'artifacts/evidence/career-accept.png'});
   const before=await page.evaluate(()=>window.__railProbe.snapshot()),offer=before.orders!.offers[0]!;
   await expect(page.locator('#order-sign')).toBeFocused();await page.keyboard.press('Enter');

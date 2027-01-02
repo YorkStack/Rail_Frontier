@@ -18,7 +18,7 @@ export interface DifficultyLevel {
 }
 export const difficultyLevels:Readonly<Record<DifficultyId,DifficultyLevel>>=Object.freeze({
   level:Object.freeze({id:'level',startingCash:Object.freeze({norway:null,rhine:null,tyne:null}),adviserSells:true,exposureLimit:.2,penalties:false,stakes:.5}),
-  rolling:Object.freeze({id:'rolling',startingCash:Object.freeze({norway:150_000_000,rhine:null,tyne:null}),adviserSells:false,exposureLimit:.35,penalties:true,stakes:1})
+  rolling:Object.freeze({id:'rolling',startingCash:Object.freeze({norway:160_000_000,rhine:null,tyne:null}),adviserSells:false,exposureLimit:.35,penalties:true,stakes:1})
 });
 export const DEFAULT_DIFFICULTY:DifficultyId='rolling';
 export const isDifficulty=(value:unknown):value is DifficultyId=>value==='level'||value==='rolling';

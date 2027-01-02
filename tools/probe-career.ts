@@ -1,9 +1,12 @@
 /**
  * Bot career on the Norwegian fjords: day of each rank, money, loans, experience, offers per round, stakes, commissions.
  * Usage: node_modules/.bin/tsx tools/probe-career.ts [days=600] [level|rolling|both] [profile=competent] [--quiet] [--no-unit]
+ *        [--save=file] writes the last career as a save; [--resume=file] goes on from such a save instead of a new company.
  * Profiles (tools/career-bot.ts): competent, wager, county-line, year-contract, signs-all, wasteful.
  * A heavy job: take the shared lock before running it, and run one at a time.
  */
+import {readFileSync,writeFileSync} from 'node:fs';
+import {deserialize,serialize} from '../src/persistence/save.js';
 import {careerBot,measureFirstLine,type BotOffer,type BotProfile} from './career-bot.js';
 import {difficultyLevels,firstLineProfit30,rankGates} from '../src/content/career.js';
 import type {DifficultyId,RiskClass} from '../src/domain/career.js';
@@ -12,7 +15,9 @@ const days=Number(plain[0]??600),which=plain[1]??'both',profile=(plain[2]??'comp
 if(!flags.includes('--no-unit')){const measured=measureFirstLine();console.log(`first line alone: ${Math.round(measured.first30/100)} in the first 30 days, ${Math.round(measured.steady30/100)} per 30 days over days 30 to 150; P₀ in content/career.ts is ${firstLineProfit30('norwegian-fjords')/100}; gates ${JSON.stringify(rankGates)}`);}
 const percent=(value:number)=>`${Math.round(value*1000)/10} %`;
 for(const difficulty of (which==='both'?['level','rolling']:[which]) as DifficultyId[]) {
-  const started=performance.now(),result=careerBot(difficulty,days,{profile,log:quiet?()=>{}:line=>console.log(`[${difficulty}] ${line}`)});
+  const value=(name:string)=>flags.find(item=>item.startsWith(`--${name}=`))?.split('=')[1],resume=value('resume'),save=value('save');
+  const started=performance.now(),result=careerBot(difficulty,days,{profile,feed:!flags.includes('--no-feed'),...(resume?{resume:deserialize(readFileSync(resume,'utf8'))}:{}),log:quiet?()=>{}:line=>console.log(`[${difficulty}] ${line}`)});
+  if(save)writeFileSync(save,serialize(result.state));
   console.log(`\n## ${difficulty}, ${profile} (${Math.round((performance.now()-started)/1000)} s)`);
   console.log('| day | rank | cash | experience | profit/30 d | next gate | trains | kept | not kept | running |\n|---|---|---|---|---|---|---|---|---|---|');
   for(const row of result.rows)console.log(`| ${row.day} | R${row.rank} | ${row.cash} | ${row.experience} | ${row.profit30===null?'–':Math.round(row.profit30/100)} | ${row.nextGate} | ${row.trains} | ${row.kept} | ${row.failed} | ${row.running??''} |`);
