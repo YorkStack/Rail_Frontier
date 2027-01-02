@@ -1,4 +1,4 @@
-import {DIFFICULTY,GOOD_FROM_DAY} from '../content/director.js';
+import {classCap,COOLDOWN,DIFFICULTY,GOOD_FROM_DAY,PLACES} from '../content/director.js';
 import {BADGE,EVENT_RULES,eventDefinitions} from '../content/events.js';
 import {vehicleDefinition} from '../content/vehicles.js';
 import {BAND_FLOOR,BOILER_EXTENSION_SHARE,BOILER_EXTENSION_YEARS,BOILER_NOTICE_DAYS,STRIP_LASTS_DAYS,WORKS} from '../content/wear.js';
@@ -10,7 +10,7 @@ import {recentPeriodAverage,recentPeriodProfit,creditLineLimit} from './bank-cre
 import {calendarOf,dayOfYear,yearAt} from './calendar.js';
 import {townCoverage} from './coverage.js';
 import {dailyPassengerAllocations} from './demand.js';
-import {bandChance,rememberCommitment,stepDirector,strikes,type Commitment,type Resolution,type RiskSnapshot} from './director.js';
+import {bandChance,rememberCommitment,stageOf,stepDirector,strikes,type Commitment,type Resolution,type RiskSnapshot} from './director.js';
 import {CHANNEL,textHash,unitHash} from './event-hash.js';
 import {courses,defaultCourse,eventImpact,fitted,lostRevenue,preLoss,riskLoss,type Course,type EventContext} from './event-plans.js';
 import {postIncidentCost,postExpense} from './finance.js';
@@ -51,6 +51,21 @@ export function edgeUse(state:GameState):RouteUse['edges'] {
 const serviceCount=(state:GameState):number=>state.trains.filter(train=>train.routeId!==null&&inService(state.operations.trainServices[train.id])).length;
 const steamOver=(state:GameState,routeId:Id<'route'>):{any:boolean;unfitted:boolean}=>{let any=false,unfitted=false;for(const train of state.trains)if(train.routeId===routeId&&vehicleDefinition(train.locomotiveId)?.traction==='steam'){any=true;if(!state.operations.trainServices[train.id]?.sparkArrester)unfitted=true;}return {any,unfitted};};
 
+const TAKINGS_DAYS=60;
+/** Note what every line took today. Kept for 60 days: cards state it as a fact about the past, and the plans count a
+ * closure's loss in it instead of in a share of the company's revenue. */
+function recordTakings(state:GameState):void {
+  const {events,trainServices}=state.operations,old=events.takings??{},next:NonNullable<typeof events.takings>={};
+  for(const route of state.routes){const total=state.trains.reduce((sum,train)=>sum+(train.routeId===route.id?trainServices[train.id]?.revenue??0:0),0),before=old[route.id];next[route.id]={total,days:before?[Math.max(0,total-before.total),...before.days].slice(0,TAKINGS_DAYS):[]};}
+  events.takings=next;
+}
+/** What a line took per day over the last 60 days; null until 30 days are known. */
+export function lineTakings(state:Pick<GameState,'operations'>,routeId:Id<'route'>|string|null):number|null {
+  const record=routeId===null?undefined:state.operations.events.takings?.[routeId as Id<'route'>];if(!record||record.days.length<30)return null;
+  return record.days.reduce((sum,value)=>sum+value,0)/record.days.length;
+}
+/** A figure of the past for a card, rounded to two digits so that it reads as what it is. */
+export const roundedTakings=(value:number):number=>{if(value<=0)return 0;const scale=10**Math.max(0,Math.floor(Math.log10(value))-1);return Math.round(value/scale)*scale;};
 /** Revenue per day the losses of a closure are counted in: the last three months' average, and never less than the floor of P30 implies. */
 export const dayRevenue=(state:GameState):Money=>Math.max(EVENT_RULES.p30Floor*1.5,Math.round(recentPeriodAverage(state,account=>account.revenue)??0))/30;
 /** The company's track and trains as the risk model reads them. Only track that trains run over counts. */
@@ -72,14 +87,15 @@ export function riskInput(state:GameState):RiskInput {
       measure:{forest:strip?.5:1,drift:record.snowFence?.5:1,flood:1,fire:Math.max(floor,(record.firebreak?.5:1)*(line.steam.any&&!line.steam.unfitted?.5:1))},
       // The badge counts from the day the player could see it: the day the track was built or the save was opened, or the day a felled strip had grown back.
       standingDays:day-Math.max(record.builtDay,lapsedDay,events.enabledDay??0),condition:Math.min(record.condition,...record.structures),sparse:record.upkeep==='sparse',share:Math.min(1,used.trains/total),sparks:line.steam.unfitted,
-      siteCost:groundCost(state,edgeId),enginePrice:line.enginePrice,gang:gangAt(edgeId),passengerShare:line.passengers,orderLoss:{forest:order(line.forestM,line.lengthM),fire:order(hazard.fireM,line.lengthM)}});
+      siteCost:groundCost(state,edgeId),enginePrice:line.enginePrice,gang:gangAt(edgeId),passengerShare:line.passengers,orderLoss:{forest:order(line.forestM,line.lengthM),fire:order(hazard.fireM,line.lengthM)},...(lineTakings(state,used.routeId)===null?{}:{revenue:lineTakings(state,used.routeId)!})});
   }
   const trains:TrainSite[]=state.trains.filter(train=>train.routeId!==null&&inService(state.operations.trainServices[train.id])).map(train=>{
     const service=state.operations.trainServices[train.id]!,at=train.motion.path[train.motion.leg]?.edgeId,worn=service.condition<BAND_FLOOR.worn;
     // Where help would come from is only worked out for an engine that can fail.
     return {siteId:train.id,lineId:train.routeId,condition:service.condition,share:state.trains.filter(other=>other.routeId===train.routeId&&inService(state.operations.trainServices[other.id])).length/total,enginePrice:vehicleDefinition(train.locomotiveId)?.purchaseCost??0,gang:worn?gangAt(at):contractor,reliefDays:worn&&at?reliefDays(state,at)?.days??null:null,fetchDays:worn?fetchDays(state,train):3,passengerShare:lines.get(train.routeId!)?.passengers??1};
   });
-  return {day,difficulty:events.difficulty,first:!events.director.firstNegativeSeen,weather:weatherKey(state),edges,trains,seed:events.seed,p30:sizingProfit(state),liquid:liquidMeans(state),dayRevenue:dayRevenue(state)};
+  const stage=stageOf(false,lines.size,trains.length),resting=new Set(Object.entries(events.director.siteDay).filter(([,last])=>day-last<COOLDOWN.siteDays).map(([site])=>site));
+  return {day,difficulty:events.difficulty,first:!events.director.firstNegativeSeen,weather:weatherKey(state),edges,trains,seed:events.seed,p30:sizingProfit(state),liquid:liquidMeans(state),dayRevenue:dayRevenue(state),maxPlaces:PLACES[stage],resting};
 }
 /** The risk badge of one edge per hazard, and of the company as a whole: what the interface shows and the director uses. */
 export function riskBadges(state:GameState):{risk:number;edges:Map<Id<'edge'>,{kind:'forest'|'drift'|'flood'|'fire';level:'raised'|'high';standing:number;measure:number}[]>} {
@@ -108,7 +124,7 @@ function sitePosition(state:GameState,record:Pick<EventRecord,'siteKind'|'siteId
  * they showed before, and a response costs what its button said. */
 export function contextOf(record:EventRecord,difficulty:GameState['operations']['events']['difficulty']):EventContext {
   const {data}=record,mild=data.mild===1||data.mild===2?data.mild:undefined;
-  return {type:record.type,difficulty,class:(record.class||1) as 1|2|3|4,p30:record.p30,liquid:data.liquid??0,dayRevenue:data.dayRevenue??record.p30*1.5/30,magnitudeU:record.magnitudeU,share:data.share??1,siteCost:data.siteCost??0,enginePrice:data.enginePrice??0,gang:{days:data.gangDays??8,byWorks:data.gangByWorks===1,costFactor:data.gangCost??1},reliefDays:data.reliefDays!==undefined&&data.reliefDays>=0?data.reliefDays:null,trains:data.trains??1,sparse:data.sparse===1,strikeChance:bandChance(record.band),fetchDays:data.fetchDays??2,passengerShare:data.passengerShare??1,orderLoss:data.orderLoss??0,...(mild?{mild}:{})};
+  return {type:record.type,difficulty,class:(record.class||1) as 1|2|3|4,p30:record.p30,liquid:data.liquid??0,dayRevenue:data.dayRevenue??record.p30*1.5/30,magnitudeU:record.magnitudeU,share:data.share??1,siteCost:data.siteCost??0,enginePrice:data.enginePrice??0,gang:{days:data.gangDays??8,byWorks:data.gangByWorks===1,costFactor:data.gangCost??1},reliefDays:data.reliefDays!==undefined&&data.reliefDays>=0?data.reliefDays:null,trains:data.trains??1,sparse:data.sparse===1,strikeChance:bandChance(record.band),fetchDays:data.fetchDays??2,passengerShare:data.passengerShare??1,orderLoss:data.orderLoss??0,...(mild?{mild}:{}),...(data.siteRevenue===undefined?{}:{siteRevenue:data.siteRevenue}),...(data.places!==undefined&&data.places>1?{places:data.places}:{})};
 }
 /** The courses of an event with what the company can afford today. */
 export function eventCourses(state:GameState,record:EventRecord):Course[] {
@@ -132,15 +148,16 @@ function fetchDays(state:GameState,failed:Train):number {
 function commit(state:GameState,commitment:Commitment,input:RiskInput):EventRecord {
   const {events}=state.operations,definition=eventDefinitions[commitment.type],id=eventId(state),onTrain=commitment.type==='failed',on=weatherAt(input.weather,commitment.onsetDay);
   // The event is priced where it falls. The director hands the priced context on; an incident placed by hand is priced here.
-  const plain=commitment.context??contextAt(input,commitment.type,commitment.siteId,commitment.class,commitment.band,commitment.magnitudeU),context=commitment.context??(plain?fitted(plain,0,Infinity)?.context??plain:null);
+  const plain=commitment.context??contextAt(input,commitment.type,commitment.siteId,commitment.class,commitment.band,commitment.magnitudeU),context=commitment.context??(plain?fitted(plain,0,classCap(events.difficulty==='off'?'normal':events.difficulty,commitment.class))?.context??plain:null);
   if(!context)throw new Error(`No traffic at ${commitment.siteId}`);
-  const siteIds=[commitment.siteId];
-  // A severe gale fells trees at up to three places: one card, one entry in the chronicle, one impact.
-  if(commitment.type==='tree'&&on.spell?.severe)for(const other of input.edges.filter(edge=>edge.siteId!==commitment.siteId&&edge.lineId===commitment.lineId&&edge.exposure.forest>=BADGE.raised).sort((a,b)=>unitHash(events.seed,commitment.onsetDay,CHANNEL.site,textHash(a.siteId))-unitHash(events.seed,commitment.onsetDay,CHANNEL.site,textHash(b.siteId))).slice(0,2))siteIds.push(other.siteId);
+  // One weather event covers every place it reaches; the director named them.
+  const siteIds=commitment.sites??[commitment.siteId];
   const record:EventRecord={id,type:commitment.type,category:commitment.category,kind:'negative',class:commitment.class,state:'pending',siteKind:onTrain?'train':'edge',siteIds,lineId:commitment.lineId as Id<'route'>|null,
     warnedDay:commitment.warnedDay,onsetDay:commitment.onsetDay,endDay:null,band:commitment.band,strikeU:commitment.strikeU,magnitudeU:commitment.magnitudeU,riskU:commitment.riskU,p30:context.p30,plannedImpact:commitment.context?commitment.impact:eventImpact(context),
     prepared:[],choice:null,decisions:{},defaultUsed:false,needsDecision:false,decideByDay:null,costBooked:0,revenueLost:0,
-    data:{liquid:context.liquid,dayRevenue:context.dayRevenue,share:context.share,siteCost:context.siteCost,enginePrice:context.enginePrice,gangDays:context.gang.days,gangByWorks:context.gang.byWorks?1:0,gangCost:context.gang.costFactor,reliefDays:context.reliefDays??-1,trains:context.trains,sparse:context.sparse?1:0,fetchDays:context.fetchDays,passengerShare:context.passengerShare,orderLoss:context.orderLoss,mild:context.mild??0},
+    data:{liquid:context.liquid,dayRevenue:context.dayRevenue,share:context.share,siteCost:context.siteCost,enginePrice:context.enginePrice,gangDays:context.gang.days,gangByWorks:context.gang.byWorks?1:0,gangCost:context.gang.costFactor,reliefDays:context.reliefDays??-1,trains:context.trains,sparse:context.sparse?1:0,fetchDays:context.fetchDays,passengerShare:context.passengerShare,orderLoss:context.orderLoss,mild:context.mild??0,places:context.places??1,...(context.siteRevenue===undefined?{}:{siteRevenue:context.siteRevenue}),
+      // What the line took per day over the last 60 days: the one money figure about traffic a card may state.
+      ...(lineTakings(state,commitment.lineId)===null?{}:{takings:roundedTakings(lineTakings(state,commitment.lineId)!)})},
     factors:[definition.hazard?`factor.${definition.hazard}`:commitment.type==='failed'?'factor.engine':'factor.track',on.spell?`factor.${on.spell.kind}`:commitment.type==='flood'?'factor.river':commitment.type==='grassfire'?'factor.dry':'factor.wear'],weather:on.spell?.kind??null};
   events.records=[...events.records,record];rememberCommitment(events.director,id,commitment,siteIds);
   return record;
@@ -151,7 +168,8 @@ const siteEdges=(state:GameState,record:EventRecord):Id<'edge'>[]=>record.siteKi
 /** Every forest section of the event's line, for the caution order of a gale. */
 function cautionEdges(state:GameState,record:EventRecord):Id<'edge'>[] {
   if(record.type!=='tree')return siteEdges(state,record);
-  return riskInput(state).edges.filter(edge=>edge.lineId===record.lineId&&edge.exposure.forest>=BADGE.raised).map(edge=>edge.siteId as Id<'edge'>);
+  const input=riskInput(state),lines=new Set(input.edges.filter(edge=>record.siteIds.includes(edge.siteId)).map(edge=>edge.lineId));lines.add(record.lineId);
+  return input.edges.filter(edge=>lines.has(edge.lineId)&&edge.exposure.forest>=BADGE.raised).map(edge=>edge.siteId as Id<'edge'>);
 }
 /** The first train in service on the event's line: the one that meets the tree or sits in the drift. */
 const trainMet=(state:GameState,record:EventRecord):Train|undefined=>[...state.trains].sort((a,b)=>a.id.localeCompare(b.id)).find(train=>train.routeId===record.lineId&&inService(state.operations.trainServices[train.id]));
@@ -195,10 +213,13 @@ export const commitIncident=(state:GameState,commitment:Commitment):EventRecord=
 export const orderFromDay=(record:Pick<EventRecord,'onsetDay'>,today:number):number=>Math.max(today,record.onsetDay-EVENT_RULES.orderDays);
 /** Whether decision cards stop the clock. On by default; with it off a card's default waits three days instead of one. */
 export const pausesOnCards=(state:Pick<GameState,'operations'>):boolean=>state.operations.events.pauseOnCards!==false;
+/** Whether a warning stops the game with a card. A minor incident that is merely possible does not: it is a line in the
+ * weather strip with a marker on the stretch, and the same card opens when the player clicks it. */
+export const interrupts=(record:Pick<EventRecord,'class'|'band'>):boolean=>record.class>=2||record.band!=='possible';
 /** The cards that wait for the player: a running event that needs a response, a boiler card, and a warning whose actions
  * have been neither taken nor set aside. While one waits and pausing is on, the game does not advance. */
 export function waitingCards(state:Pick<GameState,'operations'>):EventRecord[] {
-  return state.operations.events.records.filter(record=>record.needsDecision||record.kind==='negative'&&record.state==='pending'&&!record.acknowledged&&eventDefinitions[record.type].warningActions.length>1);
+  return state.operations.events.records.filter(record=>record.needsDecision||record.kind==='negative'&&record.state==='pending'&&!record.acknowledged&&interrupts(record)&&eventDefinitions[record.type].warningActions.length>1);
 }
 /** Set a warning card aside without taking an action: the default of the warning stands. */
 export function acknowledgeEvent(state:GameState,id:string):void {
@@ -206,8 +227,8 @@ export function acknowledgeEvent(state:GameState,id:string):void {
   record.acknowledged=true;
 }
 /** Days the weather strip must mark because a warning is out for them, whatever the three-day forecast shows yet. */
-export function committedWeather(state:Pick<GameState,'operations'>):{day:number;eventId:string;type:EventTypeId;weather:string}[] {
-  return state.operations.events.records.filter(record=>record.kind==='negative'&&record.state==='pending'&&record.category==='nature').map(record=>({day:record.onsetDay,eventId:record.id,type:record.type,weather:record.weather??(record.type==='flood'?'river':'dry')})).sort((a,b)=>a.day-b.day||a.eventId.localeCompare(b.eventId));
+export function committedWeather(state:Pick<GameState,'operations'>):{day:number;eventId:string;type:EventTypeId;weather:string;/** False for a strip-only warning: no card has stopped the game for it. */card:boolean;band:EventRecord['band'];siteIds:string[]}[] {
+  return state.operations.events.records.filter(record=>record.kind==='negative'&&record.state==='pending'&&record.category==='nature').map(record=>({day:record.onsetDay,eventId:record.id,type:record.type,weather:record.weather??(record.type==='flood'?'river':'dry'),card:interrupts(record),band:record.band,siteIds:[...record.siteIds]})).sort((a,b)=>a.day-b.day||a.eventId.localeCompare(b.eventId));
 }
 /** Take an action on a warning card. One action per warning; it cannot be taken back. */
 export function prepareEvent(state:GameState,id:string,actionId:string):void {
@@ -238,8 +259,9 @@ export function answerEvent(state:GameState,id:string,choiceId:string,subjectId?
 function chronicle(state:GameState,record:EventRecord,struck:boolean,day:number):void {
   const {events}=state.operations,list=record.kind==='negative'?eventCourses(state,record):[],chosen=record.choice??record.prepared[0]??null,others=list.filter(course=>course.stage===(list.some(item=>item.stage==='onset')?'onset':'warning')&&course.id!==chosen).map(course=>course.estimateStruck);
   const entry:ChronicleEntry={id:record.id,type:record.type,category:record.category,kind:record.kind,class:record.class,siteKind:record.siteKind,siteIds:[...record.siteIds],siteName:siteName(state,record),year:yearAt(state,record.onsetDay*1200),dayOfYear:record.onsetDay%calendarOf(state).daysPerYear+1,weather:record.weather,
-    warnedDay:record.warnedDay,onsetDay:record.onsetDay,endDay:day,struck,choice:chosen,defaultUsed:record.defaultUsed,costBooked:record.costBooked,revenueLost:Math.max(0,record.revenueLost),alternativeEstimate:struck&&others.length?Math.min(...others):null,
-    mitigations:record.prepared.filter(id=>id!=='keep'&&id!=='run'&&id!=='carry-on'),titleKey:`chronicle.${record.type}.title`,textKey:`chronicle.${record.type}.${struck?chosen??'struck':record.data.withdrawn===1?'withdrawn':record.data.overhauled===1?'overhauled':'spared'}`,params:{site:siteName(state,record),places:record.siteIds.length,cost:record.costBooked,lost:Math.max(0,record.revenueLost),days:day-record.onsetDay,...(record.data.carried!==undefined?{carried:record.data.carried,leftBehind:record.data.leftBehind??0}:{})},position:sitePosition(state,record)};
+    warnedDay:record.warnedDay,onsetDay:record.onsetDay,endDay:day,struck,choice:chosen,defaultUsed:record.defaultUsed,// No revenue figure and no estimate of what another answer would have cost: neither has been shown to predict.
+    costBooked:record.costBooked,revenueLost:0,alternativeEstimate:null,
+    mitigations:record.prepared.filter(id=>id!=='keep'&&id!=='run'&&id!=='carry-on'),titleKey:`chronicle.${record.type}.title`,textKey:`chronicle.${record.type}.${struck?chosen??'struck':record.data.withdrawn===1?'withdrawn':record.data.overhauled===1?'overhauled':'spared'}`,params:{site:siteName(state,record),places:record.siteIds.length,cost:record.costBooked,days:day-record.onsetDay,...(record.data.carried!==undefined?{carried:record.data.carried,leftBehind:record.data.leftBehind??0}:{})},position:sitePosition(state,record)};
   events.chronicle=Object.freeze([...events.chronicle,Object.freeze(entry)].slice(-CHRONICLE_LIMIT)) as ChronicleEntry[];
   events.records=events.records.filter(item=>item.id!==record.id);endModifiers(events,record.id,day);
 }
@@ -339,6 +361,7 @@ export function riskSnapshot(state:GameState,input:RiskInput=riskInput(state)):R
 export function advanceEvents(state:GameState):void {
   const {events}=state.operations,day=dayOf(state),years=calendarOf(state).daysPerYear;
   dropExpiredModifiers(events,day);
+  if(events.difficulty!=='off')recordTakings(state);
   // A change of difficulty takes effect with the new calendar year.
   if(events.nextDifficulty!==null&&day%years===0){if(events.difficulty==='off'&&events.nextDifficulty!=='off')events.enabledDay=day;events.difficulty=events.nextDifficulty;events.nextDifficulty=null;}
   // With difficulty "off", and during the guided introduction, nothing new begins; what is running is still brought to its end.

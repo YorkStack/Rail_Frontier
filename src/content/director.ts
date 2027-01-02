@@ -37,6 +37,8 @@ export const FIRST_EVENT_LEAD_DAYS=5;
 export const BUDGET=Object.freeze({ceiling:{0:0,1:1,2:1,3:2.2} as Readonly<Record<Stage,number>>,opening:.1});
 /** Worst 30 days and worst year of event loss with default responses, in P30 (8, 12 and 15 % of a year's operating profit). */
 export const WORST:Readonly<Record<Stage,{days30:number;year:number}>>=Object.freeze({0:{days30:0,year:0},1:{days30:.45,year:.96},2:{days30:1,year:1.44},3:{days30:1,year:1.8}});
+/** Places one weather event may reach, by stage: a storm finds more of a larger railway. */
+export const PLACES:Readonly<Record<Stage,number>>=Object.freeze({0:3,1:3,2:6,3:10});
 /** The refractory ramp started at 10 and 40 days (`DIRECTOR.md` 2.6) and is one of the values that document leaves to
  * measurement: at 10 and 40 the gaps were too even and the month after an event too empty; see CAREER_RESULTS.md. */
 export const QUIET=Object.freeze({refractoryDays:5,rampUntilDay:5,afterS2:45,s1OnlyAfterS3:240});

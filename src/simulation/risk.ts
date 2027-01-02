@@ -4,7 +4,7 @@ import {BAND_FLOOR} from '../content/wear.js';
 import type {Difficulty} from '../domain/events.js';
 import type {Money} from '../domain/model.js';
 import {bandChance,leadDays,type RiskCandidate} from './director.js';
-import {CHANNEL,unitHash} from './event-hash.js';
+import {CHANNEL,textHash,unitHash} from './event-hash.js';
 import {fitted,type EventContext} from './event-plans.js';
 import type {HazardKind} from './hazard.js';
 import {weatherAt,type WeatherKey} from './weather.js';
@@ -29,6 +29,8 @@ export interface EdgeSite {
   siteCost:Money;enginePrice:Money;gang:Gang;passengerShare:number;
   /** Share of a day's revenue on the line that a speed order costs: through all its forest, and over this one bank. */
   orderLoss:{forest:number;fire:number};
+  /** What its line really took per day over the last 60 days; absent while that is not known. */
+  revenue?:number|undefined;
 }
 export interface TrainSite {siteId:string;lineId:string|null;condition:number;share:number;enginePrice:Money;gang:Gang;reliefDays:number|null;fetchDays:number;passengerShare:number}
 export interface RiskInput {
@@ -36,6 +38,10 @@ export interface RiskInput {
   /** The event seed: the magnitude of the day is a hash of it, so a candidate's cost is known before the roll. */
   seed:number;
   p30:Money;liquid:Money;dayRevenue:Money;
+  /** Places one weather event may reach: 3 for a small company, 6 for a medium one, 10 for a large one. */
+  maxPlaces?:number;
+  /** Places that were hit or warned lately and rest: the weather passes them over. */
+  resting?:ReadonlySet<string>;
 }
 
 const HAZARD_TYPE={forest:'tree',drift:'snowdrift',flood:'flood',fire:'grassfire'} as const;
@@ -57,7 +63,15 @@ export function contextAt(input:RiskInput,type:EventContext['type'],siteId:strin
   const train=input.trains.find(item=>item.siteId===siteId);
   if(train)return {...company,share:train.share,siteCost:train.enginePrice,enginePrice:train.enginePrice,gang:train.gang,reliefDays:train.reliefDays,sparse:false,fetchDays:train.fetchDays,passengerShare:train.passengerShare,orderLoss:0};
   const edge=input.edges.find(item=>item.siteId===siteId);if(!edge)return null;
-  return {...company,share:edge.share,siteCost:edge.siteCost,enginePrice:edge.enginePrice,gang:edge.gang,reliefDays:null,sparse:edge.sparse,fetchDays:0,passengerShare:edge.passengerShare,orderLoss:type==='tree'?edge.orderLoss.forest:type==='grassfire'?edge.orderLoss.fire:0};
+  return {...company,share:edge.share,siteCost:edge.siteCost,enginePrice:edge.enginePrice,gang:edge.gang,reliefDays:null,sparse:edge.sparse,fetchDays:0,passengerShare:edge.passengerShare,orderLoss:type==='tree'?edge.orderLoss.forest:type==='grassfire'?edge.orderLoss.fire:0,...(edge.revenue===undefined?{}:{siteRevenue:edge.revenue})};
+}
+/** The context of one weather event that reaches several places: every place needs its gang, the prices add up, and the
+ * traffic lost is that of every line one of the places lies on, each line counted once. */
+export function combined(base:EventContext,members:readonly EdgeSite[]):EventContext {
+  if(members.length<=1)return base;
+  const lines=new Map<string,EdgeSite>();for(const member of members)if(!lines.has(member.lineId??member.siteId))lines.set(member.lineId??member.siteId,member);
+  const distinct=[...lines.values()],known=distinct.every(member=>member.revenue!==undefined);
+  return {...base,places:members.length,siteCost:members.reduce((sum,member)=>sum+member.siteCost,0),share:Math.min(1,distinct.reduce((sum,member)=>sum+member.share,0)),gang:{days:Math.max(...members.map(member=>member.gang.days)),byWorks:members.every(member=>member.gang.byWorks),costFactor:members.reduce((sum,member)=>sum+member.gang.costFactor,0)/members.length},passengerShare:distinct.reduce((sum,member)=>sum+member.passengerShare,0)/distinct.length,orderLoss:Math.max(base.orderLoss,...(base.type==='tree'?distinct.map(member=>member.orderLoss.forest):[])),...(known?{siteRevenue:distinct.reduce((sum,member)=>sum+member.revenue!,0)}:{})};
 }
 /**
  * Candidates for today's roll. The same function feeds the director in the game and in the harness, so a badge on a card
@@ -77,16 +91,32 @@ export function riskCandidates(input:RiskInput):RiskCandidate[] {
     const fit=fitted(context,MIN_IMPACT,classCap(difficulty,candidate.class));
     if(fit)candidates.push({...candidate,impactMin:fit.impact,impactMax:fit.impact,context:fit.context});
   };
-  for(const edge of input.edges) {
-    for(const kind of ['forest','drift','flood','fire'] as const) {
-      const exposed=edge.exposure[kind];if(!(exposed>0)||edge.standingDays<WARRANTY_DAYS)continue;
-      const type=HAZARD_TYPE[kind],definition=eventDefinitions[type],severity:1|2=type==='flood'?2:type==='snowdrift'&&exposed>=2?2:1,lead=enabledLead(type,leadDays(difficulty,severity,first,definition.leadDays)),on=weather(day+lead),enabled=definition.weather(on);
-      if(!(enabled>0))continue;
-      // Lightning lights a dry bank in any era; otherwise it takes an engine that throws sparks.
-      if(kind==='fire'&&!edge.sparks&&on.spell?.kind!=='storm')continue;
-      const band=definition.band(on);
-      admit({type,category:'nature',class:severity,siteId:edge.siteId,lineId:edge.lineId,hazard:definition.base*exposed*enabled,measure:edge.measure[kind],badge:exposed>=BADGE.raised,badgeDays:edge.standingDays,leadDays:lead,band,closure:definition.closure});
+  // Weather does not pick one stretch. One event of a type covers the places it reaches, up to the number a company of this
+  // size may be hit at; the card lists them, the prices add up, and the whole is admitted if it lies inside the class.
+  const groups=new Map<string,{type:typeof NEGATIVE_TYPES[number];kind:HazardKind;severity:1|2;lead:number;enabled:number;band:'likely'|'possible';members:EdgeSite[]}>();
+  for(const edge of input.edges)for(const kind of ['forest','drift','flood','fire'] as const) {
+    const exposed=edge.exposure[kind];if(!(exposed>=BADGE.raised)||edge.standingDays<WARRANTY_DAYS||input.resting?.has(edge.siteId))continue;
+    const type=HAZARD_TYPE[kind],definition=eventDefinitions[type],severity:1|2=type==='flood'?2:type==='snowdrift'&&exposed>=2?2:1,lead=enabledLead(type,leadDays(difficulty,severity,first,definition.leadDays)),on=weather(day+lead),enabled=definition.weather(on);
+    if(!(enabled>0))continue;
+    // Lightning lights a dry bank in any era; otherwise it takes an engine that throws sparks.
+    if(kind==='fire'&&!edge.sparks&&on.spell?.kind!=='storm')continue;
+    const name=`${type}:${severity}`,group=groups.get(name);if(group)group.members.push(edge);else groups.set(name,{type,kind,severity,lead,enabled,band:definition.band(on),members:[edge]});
+  }
+  for(const group of groups.values()) {
+    const {type,kind,severity}=group,definition=eventDefinitions[type],cap=classCap(difficulty,severity);
+    // Which places: a draw per place, weighted by its exposure and turned away by its measures, fixed by seed and day.
+    const order=group.members.map(member=>({member,rank:-Math.log(Math.max(1e-12,unitHash(input.seed,day,CHANNEL.site,textHash(`${type}|${member.siteId}`))))/(member.exposure[kind]*member.measure[kind])})).sort((a,b)=>a.rank-b.rank||a.member.siteId.localeCompare(b.member.siteId));
+    const places:EdgeSite[]=[];let fit:ReturnType<typeof fitted>=null;
+    for(const {member} of order.slice(0,3*(input.maxPlaces??3))) {
+      if(places.length>=(input.maxPlaces??3))break;
+      const base=contextAt(input,type,(places[0]??member).siteId,severity,group.band,magnitudeU)!,tried=fitted(combined(base,[...places,member]),0,cap);
+      if(tried){places.push(member);fit=tried;}
     }
+    // Below three hundredths of a month's profit it is upkeep and no event.
+    if(!fit||fit.impact<MIN_IMPACT)continue;
+    candidates.push({type,category:'nature',class:severity,siteId:places[0]!.siteId,...(places.length>1?{sites:places.map(place=>place.siteId)}:{}),lineId:places[0]!.lineId,hazard:definition.base*group.enabled*Math.min(4,places.reduce((sum,place)=>sum+place.exposure[kind],0)),measure:places.reduce((sum,place)=>sum+place.measure[kind],0)/places.length,badge:true,badgeDays:Math.min(...places.map(place=>place.standingDays)),leadDays:group.lead,band:group.band,closure:definition.closure,impactMin:fit.impact,impactMax:fit.impact,context:fit.context});
+  }
+  for(const edge of input.edges) {
     // A rail breaks only where the track is in the red band, or in the orange band under sparse upkeep.
     if(breaking(edge)) {
       const definition=eventDefinitions.brokenrail,lead=leadDays(difficulty,1,first,definition.leadDays);
@@ -95,7 +125,7 @@ export function riskCandidates(input:RiskInput):RiskCandidate[] {
   }
   for(const train of input.trains) {
     if(!failing(input,train))continue;
-    const definition=eventDefinitions.failed,lead=leadDays(difficulty,2,first,definition.leadDays),band=train.condition<BAND_FLOOR.poor?'likely' as const:'possible' as const;
+    const definition=eventDefinitions.failed,lead=leadDays(difficulty,2,first,definition.leadDays),band='likely' as const;
     admit({type:'failed',category:'machine',class:2,siteId:train.siteId,lineId:train.lineId,hazard:definition.base*conditionFactor(train.condition)*(train.condition<BAND_FLOOR.poor?2:1),measure:1,badge:true,leadDays:lead,band,closure:true});
   }
   return candidates;

@@ -26,11 +26,12 @@ type Band='likely'|'possible';
 const gale=(weather:WeatherDay)=>weather.spell?.kind==='gale'?(weather.spell.severe?3:1):0;
 export const eventDefinitions:Readonly<Record<EventTypeId,EventDefinition>>=Object.freeze({
   // N1. A gale throws a tree across the rails in a forest section.
-  tree:{id:'tree',category:'nature',kind:'negative',class:1,base:.21,hazard:'forest',weather:gale,leadDays:1,band:(weather):Band=>weather.spell?.severe?'likely':'possible',impact:[.03,.1],closure:true,minTrains:1,warningActions:['keep','caution'],responses:[],defaultResponse:''},
+  tree:{id:'tree',category:'nature',kind:'negative',class:1,base:.16,hazard:'forest',weather:gale,leadDays:1,band:(weather):Band=>weather.spell?.severe?'likely':'possible',impact:[.03,.1],closure:true,minTrains:1,warningActions:['keep','caution'],responses:[],defaultResponse:''},
   // N7. Wind packs an open cutting with snow.
   snowdrift:{id:'snowdrift',category:'nature',kind:'negative',class:1,base:8,hazard:'drift',weather:weather=>weather.snowpack>=2&&weather.spell?.kind==='gale'?(weather.spell.severe||weather.snowpack===4?2.5:1):0,leadDays:2,band:(weather):Band=>weather.spell?.severe||weather.snowpack===4?'likely':'possible',impact:[.05,.1],closure:true,minTrains:1,warningActions:['run','hold','plough'],responses:[],defaultResponse:''},
-  // N8. The river rises over a low riverside stretch; nothing is destroyed.
-  flood:{id:'flood',category:'nature',kind:'negative',class:2,base:.35,hazard:'flood',weather:weather=>weather.wetness>=4?3:weather.wetness===3?1:0,leadDays:5,band:(weather):Band=>weather.wetness>=4?'likely':'possible',impact:[.12,.35],closure:true,minTrains:1,warningActions:[],responses:['transfer','ballast','suspend','raise'],defaultResponse:'transfer'},
+  // N8. The river rises over a low riverside stretch; nothing is destroyed. A serious event always stops the game with a
+  // card, so it is warned only when it is likely: at the river's highest mark, not at every wet week.
+  flood:{id:'flood',category:'nature',kind:'negative',class:2,base:1,hazard:'flood',weather:weather=>weather.wetness>=4?1:0,leadDays:5,band:(weather):Band=>weather.wetness>=4?'likely':'possible',impact:[.12,.35],closure:true,minTrains:1,warningActions:[],responses:['transfer','ballast','suspend','raise'],defaultResponse:'transfer'},
   // N5 stage one. A hard-working steam engine, or lightning, sets a dry bank alight.
   grassfire:{id:'grassfire',category:'nature',kind:'negative',class:1,base:6,hazard:'fire',weather:weather=>weather.dryness>=4?2:weather.dryness===3?1:0,leadDays:2,band:(weather):Band=>weather.dryness>=4?'likely':'possible',impact:[.04,.1],closure:true,minTrains:1,warningActions:['carry-on','ease'],responses:['gang','burn-out'],defaultResponse:'gang'},
   // M2. A worn locomotive fails between two stations.

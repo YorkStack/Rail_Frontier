@@ -58,7 +58,7 @@ test('gate 3: a speed order from a warning starts two days before the onset, and
   const world=builtOpening('norway');world.startTrain();const state=runDays(structuredClone(world.snapshot()) as GameState,3);state.operations.events.difficulty='normal';
   const today=Math.floor(state.tick/DAY),edgeId=riskInput(state).edges.filter(edge=>edge.exposure.forest>=.5)[0]!.siteId;
   const record=commitIncident(state,{type:'tree',category:'nature',class:1,siteId:edgeId,lineId:state.routes[0]!.id,warnedDay:today,onsetDay:today+9,band:'possible',strikeU:0,magnitudeU:.5,riskU:.99,impact:.05,closure:true,first:false});
-  assert.deepEqual(committedWeather(state),[{day:today+9,eventId:record.id,type:'tree',weather:record.weather??'dry'}]);
+  assert.deepEqual(committedWeather(state),[{day:today+9,eventId:record.id,type:'tree',weather:record.weather??'dry',card:false,band:'possible',siteIds:[edgeId]}]);
   prepareEvent(state,record.id,'caution');
   const orders=state.operations.events.modifiers.filter(modifier=>modifier.kind==='edge-speed');assert.ok(orders.length>0);assert.ok(orders.every(modifier=>modifier.fromDay===today+9-EVENT_RULES.orderDays&&modifier.untilDay===today+9));
   assert.equal(speedCaps(state).size,0,'nothing is slowed on the day of the click');runDays(state,7);assert.ok(speedCaps(state).size>0,'two days before the gale the order is in force');

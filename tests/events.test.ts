@@ -41,7 +41,7 @@ test('tree on the line, timetable kept: warned, committed, the section shuts for
   assert.equal(active.costBooked,keep.cost);assert.equal(incidents(state),keep.cost);
   runDays(state,2,undefined,current=>{if(serviceOf(current).hold?.reason==='closure')held=true;});
   assert.ok(held,'the train stood in front of the tree with the reason named');assert.equal(closedEdges(state).size,0);assert.deepEqual(state.operations.events.records,[]);assert.deepEqual(state.operations.events.modifiers,[]);
-  const entry=state.operations.events.chronicle[0]!;assert.equal(entry.struck,true);assert.equal(entry.choice,'keep');assert.equal(entry.costBooked,keep.cost);assert.equal(entry.siteName,'Sundvik–Granli');assert.ok(entry.position);assert.equal(entry.titleKey,'chronicle.tree.title');assert.ok(entry.alternativeEstimate!>0);
+  const entry=state.operations.events.chronicle[0]!;assert.equal(entry.struck,true);assert.equal(entry.choice,'keep');assert.equal(entry.costBooked,keep.cost);assert.equal(entry.siteName,'Sundvik–Granli');assert.ok(entry.position);assert.equal(entry.titleKey,'chronicle.tree.title');assert.equal(entry.alternativeEstimate,null);assert.equal(entry.revenueLost,0);assert.equal('lost' in entry.params,false,'the chronicle gives cost and days, and no revenue');
   const earned=serviceOf(state).revenue;runDays(state,6);assert.ok(serviceOf(state).revenue>earned,'the line runs again');validateState(state);
 });
 test('tree on the line under caution: a speed order in every forest section until the gale is over, no closure, and the crew clears it',()=>{

@@ -35,6 +35,11 @@ export interface EventContext {
   /** How far the event was made milder so that its worst outcome fits its class at this company: 0 as designed, 1 with a
    * lighter stated risk, 2 without that risk and without a full closure. Set by `fitted`. */
   mild?:0|1|2|undefined;
+  /** What the lines over the site really took per day in the last 60 days, where that is known. It replaces the share
+   * of the company's revenue in every loss the plans count. */
+  siteRevenue?:number|undefined;
+  /** How many places the weather reaches in this event: each needs its gang, and `siteCost` is their sum. 1 when absent. */
+  places?:number|undefined;
 }
 export interface Course {
   id:string;stage:'warning'|'onset';available:boolean;
@@ -56,24 +61,26 @@ export const SOLE_LINE_SHARE=.6;
 export const slowLoss=(speedMps:number):number=>speedMps<=3?.5:speedMps<=6?.15:speedMps<=9?.1:.06;
 /** One slow edge costs a run far less than a speed order over a whole section. */
 export const SPOT_LOSS=.025;
-type Traffic=Pick<EventContext,'share'|'dayRevenue'>;
+type Traffic=Pick<EventContext,'share'|'dayRevenue'|'siteRevenue'>;
+/** Revenue a day of closure at the site loses. */
+export const siteDay=(context:Traffic):number=>context.siteRevenue??context.share*context.dayRevenue;
 const blank=(id:string,stage:Course['stage']):Course=>({id,stage,available:true,cost:0,capital:0,preSlowMps:null,strikeFactor:1,closedDays:0,provisional:null,slowDays:0,slowMps:0,risk:null,trainOutDays:0,flags:[],estimate:0,estimateStruck:0});
 /** Revenue a course loses once the event has struck, its stated risk left out; the fee for taking passengers round a gap is in it. */
 export function lostRevenue(course:Course,context:Traffic&{passengerShare?:number}):number {
-  const day=context.share*context.dayRevenue,slow=course.flags.includes('spot')?SPOT_LOSS:slowLoss(course.slowMps);
+  const day=siteDay(context),slow=course.flags.includes('spot')?SPOT_LOSS:slowLoss(course.slowMps);
   return (course.closedDays+(course.provisional?course.provisional.days*(1-course.provisional.fareShare*(context.passengerShare??1)):0)+course.slowDays*slow)*day+(course.provisional?course.provisional.days*course.provisional.feePerDay:0);
 }
 /** What the stated risk of a course adds when it comes true. */
-export const riskLoss=(course:Course,context:Traffic&Pick<EventContext,'trains'>):number=>course.risk?course.risk.cost+(course.risk.closedDays+course.risk.slowDays*slowLoss(course.slowMps||EVENT_RULES.snowdrift.crawlMps))*context.share*context.dayRevenue+course.risk.trainOutDays*context.dayRevenue/Math.max(1,context.trains):0;
+export const riskLoss=(course:Course,context:Traffic&Pick<EventContext,'trains'>):number=>course.risk?course.risk.cost+(course.risk.closedDays+course.risk.slowDays*slowLoss(course.slowMps||EVENT_RULES.snowdrift.crawlMps))*siteDay(context)+course.risk.trainOutDays*context.dayRevenue/Math.max(1,context.trains):0;
 /** What a warning action costs before the onset, whether the event strikes or not: two days of a speed order, or a day with the trains held. */
-export const preLoss=(course:Course,context:Traffic&Pick<EventContext,'orderLoss'>):number=>((course.preSlowMps===null?0:EVENT_RULES.orderDays*context.orderLoss)+(course.flags.includes('held')?1:0))*context.share*context.dayRevenue;
+export const preLoss=(course:Course,context:Traffic&Pick<EventContext,'orderLoss'>):number=>((course.preSlowMps===null?0:EVENT_RULES.orderDays*context.orderLoss)+(course.flags.includes('held')?1:0))*siteDay(context);
 
 /** Every course of an event in this context. The default of each stage is the definition's; see `defaultCourse`. */
 export function courses(context:EventContext):Course[] {
-  const {type,share,siteCost,enginePrice,gang,magnitudeU}=context,rules=EVENT_RULES,day=share*context.dayRevenue,trainDay=context.dayRevenue/Math.max(1,context.trains),sole=share>SOLE_LINE_SHARE,limits=CLASS_LIMITS[context.class];
+  const {type,share,siteCost,enginePrice,gang,magnitudeU}=context,rules=EVENT_RULES,day=siteDay(context),places=Math.max(1,context.places??1),trainDay=context.dayRevenue/Math.max(1,context.trains),sole=share>SOLE_LINE_SHARE,limits=CLASS_LIMITS[context.class];
   const soleDays=DIFFICULTY[context.difficulty==='off'?'normal':context.difficulty].soleLineDays,shut=(days:number)=>Math.max(0,Math.min(days,limits.blockDays,sole?soleDays:Infinity));
   // How bad this one is: the magnitude drawn at commitment scales the damage between 0.6 and 1.4 of the usual.
-  const severity=.6+.8*magnitudeU,mild=context.mild??0,gangDay=WORKS.price*rules.gangDayShare*gang.costFactor,cash=limits.cash*Math.max(0,context.liquid),price=(value:number)=>Math.round(Math.max(0,value));
+  const severity=.6+.8*magnitudeU,mild=context.mild??0,gangDay=WORKS.price*rules.gangDayShare*gang.costFactor*places,cash=limits.cash*Math.max(0,context.liquid),price=(value:number)=>Math.round(Math.max(0,value));
   // The whole of what a course books as an event cost, its stated risk included, stays inside the class's share of liquid means.
   const capped=(course:Course):Course=>{const cost=Math.min(course.cost,Math.round(cash));return {...course,cost,risk:course.risk?{...course.risk,cost:Math.min(course.risk.cost,Math.max(0,Math.round(cash)-cost))}:null,provisional:course.provisional?{...course.provisional,feePerDay:Math.min(course.provisional.feePerDay,Math.floor(Math.max(0,Math.round(cash)-cost)/course.provisional.days))}:null};};
   // A warning course is paid for in part before the onset and in part only if the event strikes; an onset course has struck.

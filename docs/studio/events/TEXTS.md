@@ -1,6 +1,8 @@
 # Texts for wear, works, weather and events
 
-German and English wording for everything the simulation core names by key. The simulation stores keys and figures only. Placeholders in braces are filled by the interface: `{site}` is the frozen name of the place (for track and trains the name of the line, such as "Sundvik–Granli"; for the exhibition the town), `{town}`, `{train}`, `{day}` a date, `{days}` a number of days, `{cost}` and `{lost}` money, `{m}` metres, `{percent}` a chance.
+German and English wording for everything the simulation core names by key. The simulation stores keys and figures only. Placeholders in braces are filled by the interface: `{site}` is the frozen name of the place (for track and trains the name of the line, such as "Sundvik–Granli"; for the exhibition the town), `{town}`, `{train}`, `{day}` a date, `{days}` a number of days, `{cost}` money the game books, `{takings}` what a line took per day in the last 60 days, `{m}` metres, `{percent}` a chance.
+
+A card prints only what the game sets: fees, days, speeds, the stated chance, the trains that are held. It prints no forecast of lost revenue. In its place it states what the line took per day over the last 60 days (`event.takings`), which is a fact about the past. No text may use a predicted money figure until the figure has passed the rule in `tests/figure-rule.ts`.
 
 Cards follow `DIRECTOR.md` 4.2: two sentences, then the figures. Every button states cost, duration and result on its face. No button is highlighted.
 
@@ -127,6 +129,13 @@ Cards follow `DIRECTOR.md` 4.2: two sentences, then the figures. Every button st
 | `band.possible` | möglich | possible |
 | `band.certain` | sicher | certain |
 | `event.show-place` | Ort zeigen | Show the place |
+| `event.held` | Es stehen: {trains}. | Held: {trains}. |
+| `event.takings` | Diese Strecke hat in den letzten 60 Tagen rund {takings} am Tag eingenommen. | Over the last 60 days this line took about {takings} a day. |
+| `event.places` | Betroffen sind {places} Stellen: {list}. | {places} places are affected: {list}. |
+| `strip.possible` | {weather} am {day}: {what} möglich bei {site} | {weather} on {day}: {what} possible near {site} |
+| `strip.possible.tree` | Bäume im Gleis | trees on the track |
+| `strip.possible.snowdrift` | Schneewehen | snowdrifts |
+| `strip.possible.grassfire` | Böschungsbrand | a lineside fire |
 | `event.default` | Ohne Entscheidung bis {day}: {choice}. | Without a decision by {day}: {choice}. |
 | `event.why` | Warum hier: {first}, {second}. | Why here: {first}, {second}. |
 | `factor.forest` | Wald am Gleis | forest beside the track |
@@ -154,7 +163,7 @@ Cards follow `DIRECTOR.md` 4.2: two sentences, then the figures. Every button st
 | `event.tree.warning` | Für {day} ist Sturm angesagt. Im Wald auf der Strecke {site} können Bäume aufs Gleis fallen ({band}). | A gale is forecast for {day}. In the forest on the {site} line trees may fall on the track ({band}). |
 | `event.tree.keep` | Fahrplan halten. Fällt ein Baum: Strecke {days} Tag gesperrt, der Bautrupp räumt für {cost}. Mit {percent} trifft ihn ein Zug: Reparatur {repair}, die Lok steht {out} Tage im Werk. | Keep the timetable. If a tree falls: line shut for {days} day, the gang clears it for {cost}. At {percent} a train meets it: repair {repair}, and its engine is in the works for {out} days. |
 | `event.tree.keep.open` | Fahrplan halten. Fällt ein Baum, räumt ihn der Bautrupp noch am selben Tag für {cost}. Züge fahren dort einen Tag Schritt. Mit {percent} trifft ihn ein Zug: Reparatur {repair}, die Lok steht {out} Tage im Werk. | Keep the timetable. If a tree falls, the gang clears it the same day for {cost}. Trains pass at walking pace for a day. At {percent} a train meets it: repair {repair}, and its engine is in the works for {out} days. |
-| `event.tree.caution` | Vorsichtig fahren: 40 km/h in allen Waldstücken dieser Linie ab dem {from} bis {day}, das kostet etwa {lost} Fahrgeld. Fällt ein Baum, räumt ihn die Zugmannschaft für {cost}, die Strecke bleibt offen. | Run at caution: 40 km/h in every forest section of this line from {from} until {day}, which costs about {lost} in fares. If a tree falls the train crew clears it for {cost} and the line stays open. |
+| `event.tree.caution` | Vorsichtig fahren: 40 km/h in allen Waldstücken dieser Linie ab dem {from} bis {day}. Fällt ein Baum, räumt ihn die Zugmannschaft für {cost}, die Strecke bleibt offen. | Run at caution: 40 km/h in every forest section of this line from {from} until {day}. If a tree falls the train crew clears it for {cost} and the line stays open. |
 | `event.tree.struck` | Der Sturm hat auf der Strecke {site} an {places} Stellen Bäume aufs Gleis geworfen. | The gale has thrown trees across the track at {places} places on the {site} line. |
 | `chronicle.tree.title` | Der Sturm von {year} auf der Strecke {site} | The gale of {year} on the {site} line |
 | `chronicle.tree.keep` | Der Fahrplan wurde gehalten. Die Strecke war {days} Tage gesperrt, das Räumen kostete {cost}. | The timetable was kept. The line was shut for {days} days and clearing cost {cost}. |
@@ -188,9 +197,9 @@ Cards follow `DIRECTOR.md` 4.2: two sentences, then the figures. Every button st
 | `event.flood.suspend.unavailable` | Das ist die Hauptstrecke der Bahn. Der Betrieb darf hier nicht ganz ruhen. | This is the railway's main line. Service may not stop here altogether. |
 | `event.flood.raise` | Reisende umleiten und das Gleis beim Stopfen 1,5 m höher legen: zusätzlich {capital}. Hier steht dann kein Wasser mehr. | Take passengers round the gap and raise the track by 1.5 m while repacking: {capital} more. The water will not stand here again. |
 | `chronicle.flood.title` | Das Hochwasser von {year} auf der Strecke {site} | The flood of {year} on the {site} line |
-| `chronicle.flood.transfer` | Die Reisenden wurden um das Wasser geführt. Kosten {cost}, entgangene Einnahmen etwa {lost}. | Passengers were taken round the water. Cost {cost}, revenue lost about {lost}. |
+| `chronicle.flood.transfer` | Die Reisenden wurden {days} Tage um das Wasser geführt. Kosten {cost}. | Passengers were taken round the water for {days} days. Cost {cost}. |
 | `chronicle.flood.ballast` | Die Reisenden wurden um das Wasser geführt, ein Schotterzug machte die Strecke gleich wieder schnell. Kosten {cost}. | Passengers were taken round the water and a ballast train had the line fast again at once. Cost {cost}. |
-| `chronicle.flood.suspend` | Der Betrieb ruhte, bis das Wasser fiel. Entgangene Einnahmen etwa {lost}. | Service was suspended until the water fell. Revenue lost about {lost}. |
+| `chronicle.flood.suspend` | Der Betrieb ruhte {days} Tage, bis das Wasser fiel. Kosten {cost}. | Service was suspended for {days} days until the water fell. Cost {cost}. |
 | `chronicle.flood.raise` | Das Gleis wurde höher gelegt. Kosten {cost}. | The track was raised. Cost {cost}. |
 | `chronicle.flood.spared` | Der Fluss blieb unter dem Gleis. | The river stayed below the track. |
 
@@ -206,7 +215,7 @@ Cards follow `DIRECTOR.md` 4.2: two sentences, then the figures. Every button st
 | `event.grassfire.burn-out` | Ausbrennen lassen: Entschädigung {cost}. {days} Tag gesperrt, danach {slow} Tage mit 20 km/h über verkohlte Schwellen. | Let it burn out: compensation {cost}. Shut for {days} day, then {slow} days at 20 km/h over scorched sleepers. |
 | `chronicle.grassfire.title` | Der Böschungsbrand von {year} auf der Strecke {site} | The lineside fire of {year} on the {site} line |
 | `chronicle.grassfire.gang` | Der Bautrupp löschte. Kosten {cost}. | The gang put it out. Cost {cost}. |
-| `chronicle.grassfire.burn-out` | Das Feuer brannte aus. Kosten {cost}, entgangene Einnahmen etwa {lost}. | The fire burnt out. Cost {cost}, revenue lost about {lost}. |
+| `chronicle.grassfire.burn-out` | Das Feuer brannte aus. Kosten {cost}. | The fire burnt out. Cost {cost}. |
 | `chronicle.grassfire.spared` | Es blieb trocken, aber es brannte nicht. | It stayed dry, and nothing burnt. |
 
 ### Failed in section
@@ -228,7 +237,7 @@ Cards follow `DIRECTOR.md` 4.2: two sentences, then the figures. Every button st
 | `chronicle.failed.relief` | Die Reservelok räumte die Strecke. Kosten {cost}. | The relief engine cleared the line. Cost {cost}. |
 | `chronicle.failed.fetch` | Ein eigener Zug schleppte ab. Kosten {cost}. | One of the company's own trains towed it away. Cost {cost}. |
 | `chronicle.failed.hire` | Eine Mietlok räumte die Strecke. Kosten {cost}. | A hired engine cleared the line. Cost {cost}. |
-| `chronicle.failed.wait` | Die Strecke blieb {days} Tage besetzt. Kosten {cost}, entgangene Einnahmen etwa {lost}. | The line stayed blocked for {days} days. Cost {cost}, revenue lost about {lost}. |
+| `chronicle.failed.wait` | Die Strecke blieb {days} Tage besetzt. Kosten {cost}. | The line stayed blocked for {days} days. Cost {cost}. |
 | `chronicle.failed.spared` | Die Lok hielt durch. | The engine held out. |
 | `chronicle.failed.overhauled` | Die Lok kam rechtzeitig ins Werk. | The engine went into the works in time. |
 
@@ -239,7 +248,7 @@ Cards follow `DIRECTOR.md` 4.2: two sentences, then the figures. Every button st
 | `event.brokenrail.warning` | Der Streckenläufer meldet Risse im Gleis auf der Strecke {site}. Ein Schienenbruch um den {day} ist {band}. | The ganger reports cracks in the track on the {site} line. A broken rail around {day} is {band}. |
 | `event.brokenrail.struck` | Schienenbruch auf der Strecke {site}. Züge fahren dort vorerst 20 km/h. | Broken rail on the {site} line. For now trains run at 20 km/h there. |
 | `event.brokenrail.struck.sparse` | Ein Zug hat einen Schienenbruch auf der Strecke {site} gefunden. Die Strecke ist gesperrt, bis der Bautrupp da ist. | A train has found a broken rail on the {site} line. The line is shut until the gang is there. |
-| `event.brokenrail.plate` | Laschen: {cost}. 60 Tage lang 20 km/h an dieser Stelle, das kostet etwa {lost} Fahrgeld. | Plate it: {cost}. 20 km/h at this spot for 60 days, which costs about {lost} in fares. |
+| `event.brokenrail.plate` | Laschen: {cost}. 60 Tage lang 20 km/h an dieser Stelle. | Plate it: {cost}. 20 km/h at this spot for 60 days. |
 | `event.brokenrail.re-rail` | Neue Schienen auf diesem Stück: {capital}, {days} Tag gesperrt. Das Gleis ist danach wie neu. | New rails on this length: {capital}, shut for {days} day. The track is as new afterwards. |
 | `chronicle.brokenrail.title` | {year}: Schienenbruch auf der Strecke {site} | {year}: broken rail on the {site} line |
 | `chronicle.brokenrail.plate` | Der Bruch wurde gelascht. Kosten {cost}. | The break was plated. Cost {cost}. |

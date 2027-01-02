@@ -160,6 +160,8 @@ export interface EventsState {
   offer?:true|undefined;
   /** The day wear and events were switched on in a company that ran without them: badges and the grace period count from it. */
   enabledDay?:number|undefined;
+  /** Per line: the revenue of its trains when last noted, and what it took on each of the last 60 days, newest first. */
+  takings?:Record<Id<'route'>,{total:number;days:number[]}>|undefined;
   /** Passengers who gave up waiting, per town, while an event counts them. */
   gaveUp:Record<Id<'town'>,number>;
 }

@@ -11,6 +11,8 @@ import type {EventContext} from './event-plans.js';
  */
 export interface RiskCandidate {
   type:EventTypeId;category:EventCategory;class:1|2|3|4;siteId:string;lineId:string|null;
+  /** Every place the event reaches, the first being `siteId`; absent for a single place. */
+  sites?:string[];
   /** Hazard on the onset day: exposure, condition, season, weather and measures multiplied. 0 when the type cannot strike then. */
   hazard:number;
   /** The site's standing risk badge shows raised or high today. */
@@ -50,7 +52,7 @@ export interface RiskSnapshot {
   duties:readonly {day:number;impact:number}[];
   goodCandidates:readonly {type:EventTypeId;siteId:string;weight:number}[];
 }
-export interface Commitment {type:EventTypeId;category:EventCategory;class:1|2|3|4;siteId:string;lineId:string|null;warnedDay:number;onsetDay:number;band:'likely'|'possible';strikeU:number;magnitudeU:number;riskU:number;impact:number;closure:boolean;first:boolean;context?:EventContext}
+export interface Commitment {type:EventTypeId;category:EventCategory;class:1|2|3|4;siteId:string;lineId:string|null;warnedDay:number;onsetDay:number;band:'likely'|'possible';strikeU:number;magnitudeU:number;riskU:number;impact:number;closure:boolean;first:boolean;context?:EventContext;sites?:string[]}
 export interface Resolution {id:string;struck:boolean}
 export interface DirectorOutput {commitment:Commitment|null;good:{type:EventTypeId;siteId:string}|null;quiet:number;openChance:number;veto:'budget'|'limits'|'none'|'lapsed'|null}
 
@@ -93,7 +95,7 @@ function cooldown(director:DirectorState,candidate:RiskCandidate,day:number,choi
     if(last!==undefined&&day-last<COOLDOWN.repeatDays||choice.types>1)return 0;
     if(Math.max(director.lastType===candidate.type?director.typeRun??1:0,director.struckType===candidate.type?director.struckRun??1:0)>=2&&director.otherTypeDay!==undefined)return 0;
   }
-  const site=director.siteDay[candidate.siteId];if(site!==undefined&&day-site<COOLDOWN.siteDays)return 0;
+  for(const place of candidate.sites??[candidate.siteId]){const site=director.siteDay[place];if(site!==undefined&&day-site<COOLDOWN.siteDays)return 0;}
   const {last}=choice;
   if(director.lastCategories.length===2&&director.lastCategories.every(category=>category===candidate.category)&&choice.categories>1)return 0;
   if(last&&last.category===candidate.category){const since=day-last.day;if(since<COOLDOWN.categorySoftDays)weight*=COOLDOWN.categorySoft+(1-COOLDOWN.categorySoft)*since/COOLDOWN.categorySoftDays;}
@@ -188,13 +190,13 @@ export function stepDirector(director:DirectorState,snapshot:RiskSnapshot,due:re
   const repeat=(director.lastType===candidate.type||director.struckType===candidate.type)&&director.otherTypeDay!==undefined?COOLDOWN.repeatChance:1;
   if(!(unitHash(seed,day,CHANNEL.site)<candidate.hazard*typeRamp(director,candidate,day)*repeat)){director.counters.lapsed++;output.veto='lapsed';return output;}
   const onsetDay=day+candidate.leadDays;
-  output.commitment={type:candidate.type,category:candidate.category,class:candidate.class,siteId:candidate.siteId,lineId:candidate.lineId,warnedDay:day,onsetDay,band:candidate.band,strikeU:unitHash(seed,onsetDay,CHANNEL.strike),magnitudeU,riskU:unitHash(seed,day,CHANNEL.risk),impact:chosen.impact,closure:candidate.closure,first,...(candidate.context?{context:candidate.context}:{})};
+  output.commitment={type:candidate.type,category:candidate.category,class:candidate.class,siteId:candidate.siteId,lineId:candidate.lineId,warnedDay:day,onsetDay,band:candidate.band,strikeU:unitHash(seed,onsetDay,CHANNEL.strike),magnitudeU,riskU:unitHash(seed,day,CHANNEL.risk),impact:chosen.impact,closure:candidate.closure,first,...(candidate.context?{context:candidate.context}:{}),...(candidate.sites?{sites:candidate.sites}:{})};
   // To the player the warning is the event: it is the last type from now on, struck or not.
   director.typeRun=director.lastType===candidate.type?(director.typeRun??1)+1:1;director.lastType=candidate.type;director.typeDay[candidate.type]=day;
   director.firstNegativeSeen=true;director.counters.opened++;
   return output;
 }
 /** Remember a commitment under the ID its record got. Kept apart from `stepDirector` so the caller names the record. */
-export function rememberCommitment(director:DirectorState,id:string,commitment:Commitment,sites:readonly string[]=[commitment.siteId]):void {
+export function rememberCommitment(director:DirectorState,id:string,commitment:Commitment,sites:readonly string[]=commitment.sites??[commitment.siteId]):void {
   director.onsets=[...director.onsets,{...(sites.length>1?{sites:[...sites]}:{}),id,day:commitment.onsetDay,class:commitment.class,type:commitment.type,category:commitment.category,lineId:commitment.lineId,struck:null,impact:commitment.impact,siteId:commitment.siteId}].sort((a,b)=>a.day-b.day||a.id.localeCompare(b.id));
 }
