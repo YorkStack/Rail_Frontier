@@ -1,6 +1,7 @@
 import {BADGE_DAYS,BAND_CHANCE,BUDGET,COOLDOWN,DIFFICULTY,FIRST_EVENT_LEAD_DAYS,GOOD_FROM_DAY,LIMITS,MEAN_STRIKE,MEAN_FOUND,NO_GOOD_AFTER_S2_DAYS,QUIET,RISK_CLAMP,RISK_EXPONENT,S2_AFTER_FIRST_S1,S2_FROM_DAY,S3_FROM_DAY,STAGE_RATE,WORST,CLASS_LIMITS,type Stage} from '../content/director.js';
 import type {Difficulty,DirectorState,EventCategory,EventTypeId,SeverityClass} from '../domain/events.js';
 import {CHANNEL,unitHash} from './event-hash.js';
+import type {EventContext} from './event-plans.js';
 
 /**
  * The event director: when something happens, how often, and to which site. It invents no events. It is a pure function of
@@ -18,8 +19,12 @@ export interface RiskCandidate {
   badgeDays?:number;
   /** Days between warning and onset for this candidate, difficulty and first-event rule included. */
   leadDays:number;
-  /** Loss with the default response at the mildest and the worst magnitude, as shares of P30, already inside the class. */
-  impactMin:number;impactMax:number;
+  /** Factor of the measures in force at the site. It turns the choice away from a protected site and enters nowhere else:
+   * the badge and the chance read the exposure, and the company's index R carries what care does to the rate. */
+  measure:number;
+  /** What the event costs at this site with nobody answering, as a share of P30 (both figures are the same where the
+   * caller has priced the site), and the context it was priced in, which the cards then use. */
+  impactMin:number;impactMax:number;context?:EventContext;
   band:'likely'|'possible';
   /** The default response shuts track. Without a works only one closure runs at a time. */
   closure:boolean;
@@ -27,6 +32,8 @@ export interface RiskCandidate {
 export interface RiskSnapshot {
   day:number;difficulty:Difficulty;seed:number;
   lines:number;trains:number;earningTrains:number;
+  /** The day wear and events were switched on, where that was after the founding: the grace period counts from it. */
+  graceFromDay?:number;
   profitPositive:boolean;tutorialDone:boolean;rescuePlan:boolean;missedTwo:boolean;
   /** Operating profit per 30 days over the last 90, in money; only its changes matter here. */
   p30:number;
@@ -43,7 +50,7 @@ export interface RiskSnapshot {
   duties:readonly {day:number;impact:number}[];
   goodCandidates:readonly {type:EventTypeId;siteId:string;weight:number}[];
 }
-export interface Commitment {type:EventTypeId;category:EventCategory;class:1|2|3|4;siteId:string;lineId:string|null;warnedDay:number;onsetDay:number;band:'likely'|'possible';strikeU:number;magnitudeU:number;riskU:number;impact:number;closure:boolean;first:boolean}
+export interface Commitment {type:EventTypeId;category:EventCategory;class:1|2|3|4;siteId:string;lineId:string|null;warnedDay:number;onsetDay:number;band:'likely'|'possible';strikeU:number;magnitudeU:number;riskU:number;impact:number;closure:boolean;first:boolean;context?:EventContext}
 export interface Resolution {id:string;struck:boolean}
 export interface DirectorOutput {commitment:Commitment|null;good:{type:EventTypeId;siteId:string}|null;quiet:number;openChance:number;veto:'budget'|'limits'|'none'|'lapsed'|null}
 
@@ -72,13 +79,20 @@ export function quietGate(director:DirectorState,snapshot:RiskSnapshot):number {
 }
 
 const key=(candidate:Pick<RiskCandidate,'type'|'siteId'>):string=>`${candidate.type}|${candidate.siteId}`;
+/** The soft part of the type cooldown: 0 during the hard days after the type was last warned or struck, rising to 1. */
+function typeRamp(director:DirectorState,candidate:RiskCandidate,day:number):number {
+  const last=director.typeDay[candidate.type];if(last===undefined)return 1;
+  const since=day-last;return since<COOLDOWN.typeHardDays?0:Math.min(1,(since-COOLDOWN.typeHardDays)/COOLDOWN.typeSoftDays);
+}
 function cooldown(director:DirectorState,candidate:RiskCandidate,day:number,choice:{types:number;categories:number;last:DirectorState['onsets'][number]|undefined}):number {
-  const struck=director.typeDay[candidate.type];
-  // Never the same type twice running, and never a third event from one category, as long as today offers another. A company
-  // whose risks are all of one kind would otherwise see no more events after its second.
-  if(director.lastType===candidate.type&&choice.types>1)return 0;
-  let weight=1;
-  if(struck!==undefined){const since=day-struck;if(since<COOLDOWN.typeHardDays)return 0;weight*=Math.min(1,(since-COOLDOWN.typeHardDays)/COOLDOWN.typeSoftDays);}
+  let weight=typeRamp(director,candidate,day);if(weight<=0)return 0;
+  // The same type again, counted over warnings and over struck events alike: never within 180 days, never while today
+  // offers another type, and never a third time running for a company that has ever had a second type to meet.
+  if(director.lastType===candidate.type||director.struckType===candidate.type) {
+    const last=director.typeDay[candidate.type];
+    if(last!==undefined&&day-last<COOLDOWN.repeatDays||choice.types>1)return 0;
+    if(Math.max(director.lastType===candidate.type?director.typeRun??1:0,director.struckType===candidate.type?director.struckRun??1:0)>=2&&director.otherTypeDay!==undefined)return 0;
+  }
   const site=director.siteDay[candidate.siteId];if(site!==undefined&&day-site<COOLDOWN.siteDays)return 0;
   const {last}=choice;
   if(director.lastCategories.length===2&&director.lastCategories.every(category=>category===candidate.category)&&choice.categories>1)return 0;
@@ -101,7 +115,9 @@ function withinLimits(director:DirectorState,snapshot:RiskSnapshot,candidate:Ris
   if(running.length>=LIMITS.maxActive||candidate.class>=2&&running.some(item=>item.class>=2)||candidate.closure&&!snapshot.hasWorks&&running.some(item=>item.closure))return false;
   // Worst thirty days and worst year, duties included.
   const loss=(days:number)=>director.onsets.reduce((sum,onset)=>sum+(onset.struck!==false&&Math.abs(onset.day-onsetDay)<days?onset.impact:0),0)+snapshot.duties.reduce((sum,duty)=>sum+(Math.abs(duty.day-onsetDay)<days?duty.impact:0),0);
-  return loss(30)+impact<=WORST[stage].days30+1e-9&&loss(360)+impact<=WORST[stage].year+1e-9;
+  // The 30-day limit is held with a tenth to spare: a speed order ahead of a warning that comes to nothing costs a little
+  // and is not in this sum, and a player's own choice may cost more than the default the impact was priced on.
+  return loss(30)+impact<=WORST[stage].days30*LIMITS.worstMargin+1e-9&&loss(360)+impact<=WORST[stage].year+1e-9;
 }
 
 /** One day of the director. Mutates and returns nothing of the game: `director` is changed in place, the output says what
@@ -111,9 +127,12 @@ export function stepDirector(director:DirectorState,snapshot:RiskSnapshot,due:re
   // 1. Strikes that are due.
   for(const resolution of due) {
     const onset=director.onsets.find(item=>item.id===resolution.id);if(!onset||onset.struck!==null)continue;
-    if(!resolution.struck){director.onsets=director.onsets.filter(item=>item!==onset);director.counters.falseAlarms++;continue;}
-    onset.struck=true;director.budget=Math.max(0,director.budget-onset.impact);director.typeDay[onset.type]=day;director.siteDay[onset.siteId]=day;if(onset.lineId!==null)director.lineDay[onset.lineId]=day;
-    director.lastCategories=[...director.lastCategories,onset.category].slice(-2);director.lastType=onset.type;director.counters.struck++;if(onset.class===1)director.firstS1Day??=day;
+    const sites=onset.sites??[onset.siteId];
+    // A warning that came to nothing still happened to the player: its places rest for 60 days.
+    if(!resolution.struck){for(const site of sites)director.siteDay[site]=Math.max(director.siteDay[site]??0,day-COOLDOWN.siteDays+COOLDOWN.falseAlarmSiteDays,0);director.onsets=director.onsets.filter(item=>item!==onset);director.counters.falseAlarms++;continue;}
+    // Every place a storm hit is marked, not only the first.
+    onset.struck=true;director.budget=Math.max(0,director.budget-onset.impact);director.typeDay[onset.type]=day;for(const site of sites)director.siteDay[site]=day;if(onset.lineId!==null)director.lineDay[onset.lineId]=day;
+    director.lastCategories=[...director.lastCategories,onset.category].slice(-2);director.counters.struck++;director.struckRun=director.struckType===onset.type?(director.struckRun??1)+1:1;director.struckType=onset.type;if(onset.class===1)director.firstS1Day??=day;
   }
   director.onsets=director.onsets.filter(onset=>onset.day>day-400);
   for(const [site,last] of Object.entries(director.siteDay))if(day-last>COOLDOWN.siteDays)delete director.siteDay[site];
@@ -124,7 +143,7 @@ export function stepDirector(director:DirectorState,snapshot:RiskSnapshot,due:re
   if(difficulty==='off')return output;
   const terms=rules(difficulty);
   // 2. Grace: all conditions must hold to leave it, and a company that falls below two earning trains re-enters it.
-  if(director.graceEndedDay===null){if(day>=terms.graceDays&&snapshot.earningTrains>=2&&snapshot.profitPositive&&snapshot.tutorialDone&&!snapshot.rescuePlan){director.graceEndedDay=day;director.budget=BUDGET.opening;}}
+  if(director.graceEndedDay===null){if(day>=(snapshot.graceFromDay??0)+terms.graceDays&&snapshot.earningTrains>=2&&snapshot.profitPositive&&snapshot.tutorialDone&&!snapshot.rescuePlan){director.graceEndedDay=day;director.budget=BUDGET.opening;}}
   else if(snapshot.earningTrains<2)director.graceEndedDay=null;
   const inGrace=director.graceEndedDay===null,stage=stageOf(inGrace,snapshot.lines,snapshot.trains);
   // 3. The trouble budget is a ceiling, never a trigger.
@@ -152,7 +171,8 @@ export function stepDirector(director:DirectorState,snapshot:RiskSnapshot,due:re
   });
   // Where today offers only one type or one category, the repeat rules cannot be kept without ending events for good.
   const choice={types:new Set(possible.map(candidate=>candidate.type)).size,categories:new Set(possible.map(candidate=>candidate.category)).size,last:director.onsets.filter(onset=>onset.struck===true&&onset.day<=day).at(-1)};
-  const eligible=possible.map(candidate=>({candidate,weight:candidate.hazard*cooldown(director,candidate,day,choice),impact:candidate.impactMin+magnitudeU*(candidate.impactMax-candidate.impactMin)})).filter(item=>item.weight>0);
+  if(choice.types>1||possible.some(candidate=>candidate.type!==(director.struckType??director.lastType??candidate.type)))director.otherTypeDay=day;
+  const eligible=possible.map(candidate=>({candidate,weight:candidate.hazard*candidate.measure*cooldown(director,candidate,day,choice),impact:candidate.impactMin+magnitudeU*(candidate.impactMax-candidate.impactMin)})).filter(item=>item.weight>0);
   if(eligible.length===0){director.counters.vetoNoCandidate++;output.veto='none';return output;}
   const lawful=eligible.filter(item=>withinLimits(director,snapshot,item.candidate,day+item.candidate.leadDays,item.impact,stage));
   if(lawful.length===0){director.counters.vetoLimits++;output.veto='limits';return output;}
@@ -164,13 +184,17 @@ export function stepDirector(director:DirectorState,snapshot:RiskSnapshot,due:re
   const {candidate}=chosen;
   // A hazard below 1 is a chance: a short stretch of forest under an ordinary gale does not always lose a tree. This is
   // what lets a base rate lower a type's share; relative weights alone only matter when two types compete on one day.
-  if(!(unitHash(seed,day,CHANNEL.site)<candidate.hazard)){director.counters.lapsed++;output.veto='lapsed';return output;}
+  // The ramp after a type's cooldown thins it here too: where a type is the day's only candidate, its weight alone decides nothing.
+  const repeat=(director.lastType===candidate.type||director.struckType===candidate.type)&&director.otherTypeDay!==undefined?COOLDOWN.repeatChance:1;
+  if(!(unitHash(seed,day,CHANNEL.site)<candidate.hazard*typeRamp(director,candidate,day)*repeat)){director.counters.lapsed++;output.veto='lapsed';return output;}
   const onsetDay=day+candidate.leadDays;
-  output.commitment={type:candidate.type,category:candidate.category,class:candidate.class,siteId:candidate.siteId,lineId:candidate.lineId,warnedDay:day,onsetDay,band:candidate.band,strikeU:unitHash(seed,onsetDay,CHANNEL.strike),magnitudeU,riskU:unitHash(seed,day,CHANNEL.risk),impact:chosen.impact,closure:candidate.closure,first};
+  output.commitment={type:candidate.type,category:candidate.category,class:candidate.class,siteId:candidate.siteId,lineId:candidate.lineId,warnedDay:day,onsetDay,band:candidate.band,strikeU:unitHash(seed,onsetDay,CHANNEL.strike),magnitudeU,riskU:unitHash(seed,day,CHANNEL.risk),impact:chosen.impact,closure:candidate.closure,first,...(candidate.context?{context:candidate.context}:{})};
+  // To the player the warning is the event: it is the last type from now on, struck or not.
+  director.typeRun=director.lastType===candidate.type?(director.typeRun??1)+1:1;director.lastType=candidate.type;director.typeDay[candidate.type]=day;
   director.firstNegativeSeen=true;director.counters.opened++;
   return output;
 }
 /** Remember a commitment under the ID its record got. Kept apart from `stepDirector` so the caller names the record. */
-export function rememberCommitment(director:DirectorState,id:string,commitment:Commitment):void {
-  director.onsets=[...director.onsets,{id,day:commitment.onsetDay,class:commitment.class,type:commitment.type,category:commitment.category,lineId:commitment.lineId,struck:null,impact:commitment.impact,siteId:commitment.siteId}].sort((a,b)=>a.day-b.day||a.id.localeCompare(b.id));
+export function rememberCommitment(director:DirectorState,id:string,commitment:Commitment,sites:readonly string[]=[commitment.siteId]):void {
+  director.onsets=[...director.onsets,{...(sites.length>1?{sites:[...sites]}:{}),id,day:commitment.onsetDay,class:commitment.class,type:commitment.type,category:commitment.category,lineId:commitment.lineId,struck:null,impact:commitment.impact,siteId:commitment.siteId}].sort((a,b)=>a.day-b.day||a.id.localeCompare(b.id));
 }

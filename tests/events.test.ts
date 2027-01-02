@@ -20,7 +20,7 @@ const world=builtOpening('norway');world.startTrain();
 const base=runDays(structuredClone(world.snapshot()) as GameState,3);
 const copy=(difficulty:GameState['operations']['events']['difficulty']='normal'):GameState=>{const state=structuredClone(base) as GameState;state.operations.events.difficulty=difficulty;return state;};
 const dayOf=(state:GameState)=>Math.floor(state.tick/DAY),trainOf=(state:GameState)=>state.trains[0]!,serviceOf=(state:GameState)=>state.operations.trainServices[trainOf(state).id]!;
-const forestEdge=(state:GameState)=>riskInput(state).edges.filter(edge=>edge.standing.forest>=.5).sort((a,b)=>b.standing.forest-a.standing.forest)[0]!.siteId as Id<'edge'>;
+const forestEdge=(state:GameState)=>riskInput(state).edges.filter(edge=>edge.exposure.forest>=.5).sort((a,b)=>b.exposure.forest-a.exposure.forest)[0]!.siteId as Id<'edge'>;
 /** Place an incident by hand, as the director would commit it. `strikeU` 0 strikes, 0.99 does not. */
 const place=(state:GameState,type:EventTypeId,siteId:string,over:Partial<Commitment>={})=>commitIncident(state,{type,category:type==='failed'||type==='brokenrail'?'machine':'nature',class:type==='flood'||type==='failed'?2:1,siteId,lineId:state.routes[0]!.id,warnedDay:dayOf(state),onsetDay:dayOf(state)+2,band:'likely',strikeU:0,magnitudeU:.5,riskU:.99,impact:type==='flood'||type==='failed'?.2:.07,closure:true,first:false,...over});
 const incidents=(state:GameState)=>state.company.ledger.filter(entry=>entry.category==='incident').reduce((sum,entry)=>sum-entry.amount,0);
@@ -28,8 +28,8 @@ const incidents=(state:GameState)=>state.company.ledger.filter(entry=>entry.cate
 test('the risk the director reads is the risk the interface can show: forest and burning banks on the first Norwegian line',()=>{
   const state=copy(),input=riskInput(state),badges=riskBadges(state);
   assert.equal(input.trains.length,1);assert.ok(input.edges.length>=10);assert.ok(input.edges.every(edge=>edge.share===1&&edge.lineId===state.routes[0]!.id&&edge.sparks));
-  assert.ok(input.edges.some(edge=>edge.standing.forest>=.5));assert.ok(badges.edges.size>0);assert.ok(badges.risk>0);
-  for(const [edgeId,list] of badges.edges)for(const badge of list)assert.equal(badge.level,input.edges.find(edge=>edge.siteId===edgeId)!.standing[badge.kind]>=1.5?'high':'raised');
+  assert.ok(input.edges.some(edge=>edge.exposure.forest>=.5));assert.ok(badges.edges.size>0);assert.ok(badges.risk>0);
+  for(const [edgeId,list] of badges.edges)for(const badge of list)assert.equal(badge.level,input.edges.find(edge=>edge.siteId===edgeId)!.exposure[badge.kind]>=1.5?'high':'raised');
 });
 test('tree on the line, timetable kept: warned, committed, the section shuts for a day, the fee on the card is the fee in the ledger',()=>{
   const state=copy(),edgeId=forestEdge(state),record=place(state,'tree',edgeId),keep=eventCourses(state,record).find(course=>course.id==='keep')!;
@@ -47,7 +47,7 @@ test('tree on the line, timetable kept: warned, committed, the section shuts for
 test('tree on the line under caution: a speed order in every forest section until the gale is over, no closure, and the crew clears it',()=>{
   const state=copy(),edgeId=forestEdge(state),record=place(state,'tree',edgeId),caution=eventCourses(state,record).find(course=>course.id==='caution')!;
   prepareEvent(state,record.id,'caution');assert.throws(()=>prepareEvent(state,record.id,'keep'),/answered/);
-  const forest=riskInput(state).edges.filter(edge=>edge.standing.forest>=.5).map(edge=>edge.siteId);assert.ok(forest.length>1);for(const id of forest)assert.equal(speedCaps(state).get(id as Id<'edge'>),EVENT_RULES.caution.speedMps);
+  const forest=riskInput(state).edges.filter(edge=>edge.exposure.forest>=.5).map(edge=>edge.siteId);assert.ok(forest.length>1);for(const id of forest)assert.equal(speedCaps(state).get(id as Id<'edge'>),EVENT_RULES.caution.speedMps);
   runDays(state,2);assert.equal(closedEdges(state).size,0);assert.equal(spanState(state.operations.events,edgeId,dayOf(state)).kind,'slowed');assert.equal(state.operations.events.records[0]!.costBooked,caution.cost);
   runDays(state,2);assert.equal(state.operations.events.chronicle[0]!.choice,'caution');assert.deepEqual(state.operations.events.chronicle[0]!.mitigations,['caution']);assert.equal(speedCaps(state).size,0);
 });
@@ -84,12 +84,12 @@ test('a card nobody answers takes its default at the deadline; raising the stret
   const state=copy();place(state,'flood',edgeId,{onsetDay:dayOf(state)+5});runDays(state,5);
   const raise=eventCourses(state,state.operations.events.records[0]!).find(course=>course.id==='raise')!;assert.ok(raise.capital>0);
   answerEvent(state,state.operations.events.records[0]!.id,'raise');assert.equal(state.operations.wear.edges[edgeId]!.raised,true);assert.equal(state.company.ledger.some(entry=>entry.category==='renewal'&&entry.amount===-raise.capital),true);
-  assert.equal(riskInput(state).edges.find(edge=>edge.siteId===edgeId)!.standing.flood,0);
+  assert.equal(riskInput(state).edges.find(edge=>edge.siteId===edgeId)!.exposure.flood,0);
 });
 test('failed in section: the train stands and holds its block, a hired engine clears it in three days, it is mended and comes back',()=>{
   const state=copy(),train=trainOf(state);serviceOf(state).condition=.35;
   const record=place(state,'failed',train.id,{onsetDay:dayOf(state)+3});assert.equal(record.siteKind,'train');
-  assert.deepEqual(eventCourses(state,record).filter(course=>course.stage==='warning').map(course=>course.id),['keep','repair']);
+  assert.deepEqual(eventCourses(state,record).filter(course=>course.stage==='warning').map(course=>course.id),['keep','repair','overhaul']);
   runDays(state,3);assert.equal(serviceOf(state).status,'failed');const active=state.operations.events.records[0]!;assert.equal(active.needsDecision,true);
   const courses=eventCourses(state,active),hire=courses.find(course=>course.id==='hire')!;
   assert.deepEqual(courses.filter(course=>course.stage==='onset').map(course=>`${course.id}:${course.available}`),['relief:false','fetch:false','hire:true','wait:false'],'one train, one line: only the hired engine is there');

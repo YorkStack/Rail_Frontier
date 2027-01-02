@@ -10,6 +10,7 @@ import { starterAidCommandHandlers } from './starter-aid.js';
 import { bankCommandHandlers } from './bank.js';
 import { extendTrainCommandHandlers } from './extend-train.js';
 import { eventCommandHandlers } from './events.js';
+import { pausesOnCards,waitingCards } from '../simulation/events.js';
 import { reconcileWear } from '../simulation/wear.js';
 import { hazardLines,surveyHazard,surveyMissingHazards,type HazardLine } from '../simulation/hazard.js';
 import type { CommandEnvelope, CommandResult, GameApplication, WorldRenderer } from './ports.js';
@@ -113,8 +114,11 @@ export class RailFrontierGame implements GameApplication {
     let weightedM=0;const hazards=curves.map(curve=>{const spans=engineeringSpans(quoteTrack(compileCurve(curve),this.terrain)).map(({startM,endM,kind})=>({startM,endM,kind}));for(const span of spans)weightedM+=(span.endM-span.startM)*SPAN_COST_WEIGHT[span.kind];return surveyHazard(curve,spans,this.ground,this.state.campaignId);});
     return {hazards,weightedM};
   }
+  /** A decision card waits and cards stop the clock: the game does not advance until it is answered or set aside. */
+  get awaitingCard():boolean {return pausesOnCards(this.state)&&waitingCards(this.state).length>0;}
 
   advance(realSeconds:number,maxSteps=240):FrameState {
+    if(this.awaitingCard){this.clock.reset();return {previous:this.published,current:this.published,steps:0,alpha:1,backlogSeconds:0};}
     const result=this.clock.advance(realSeconds,this.runtimeSpeed,maxSteps);
     return {previous:this.previousPublished,current:this.published,...result};
   }
@@ -135,6 +139,8 @@ export class RailFrontierGame implements GameApplication {
   private step():void {
     this.previousPublished=this.published;
     this.state.tick++;
+    // The clock may hold several steps; none of them runs past a card that has just opened.
+    if(this.awaitingCard){this.state.tick--;return;}
     this.stepSystems(this.state);
     updateLearningFromSimulation(this.state);
     this.published=snapshotState(this.state);

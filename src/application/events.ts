@@ -6,7 +6,7 @@ import {DIFFICULTIES,UPKEEP_LEVELS} from '../domain/events.js';
 import type {GameState,Id,Money} from '../domain/model.js';
 import {stationStopNodes} from '../rail/station-layout.js';
 import {AVOID_SHARE} from '../simulation/hazard.js';
-import {answerEvent,prepareEvent} from '../simulation/events.js';
+import {acknowledgeEvent,answerEvent,prepareEvent} from '../simulation/events.js';
 import {postExpense} from '../simulation/finance.js';
 import {addModifier} from '../simulation/modifiers.js';
 import {dayOf,groundCost,inService,renewalQuote,sectionOf,updateEdgeWear} from '../simulation/wear.js';
@@ -30,7 +30,9 @@ export const eventCommandHandlers:CommandHandlers={
   setDifficulty:(state,command)=>{
     if(!DIFFICULTIES.includes(command.difficulty))throw new Error('Unknown difficulty');
     const {events}=state.operations;
-    if(state.tick===0){events.difficulty=command.difficulty;events.nextDifficulty=null;}else events.nextDifficulty=command.difficulty===events.difficulty?null:command.difficulty;
+    // An older company that was opened with everything off answers the offer here, and the answer applies at once.
+    if(events.offer){const day=dayOf(state);delete events.offer;if(command.difficulty!=='off')events.enabledDay=day;events.difficulty=command.difficulty;events.nextDifficulty=null;}
+    else if(state.tick===0){events.difficulty=command.difficulty;events.nextDifficulty=null;}else events.nextDifficulty=command.difficulty===events.difficulty?null:command.difficulty;
     return {createdIds:[]};
   },
   setUpkeepLevel:(state,command)=>{
@@ -111,6 +113,8 @@ export const eventCommandHandlers:CommandHandlers={
     for(const edgeId of quote.edgeIds)updateEdgeWear(state,edgeId,command.measure==='felled-strip'?{felledDay:day}:command.measure==='snow-fence'?{snowFence:true}:command.measure==='raise'?{raised:true}:{firebreak:true});
     return {createdIds:[]};
   },
+  acknowledgeEvent:(state,command)=>{acknowledgeEvent(state,command.eventId);return {createdIds:[]};},
+  setEventPause:(state,command)=>{if(command.pause)delete state.operations.events.pauseOnCards;else state.operations.events.pauseOnCards=false;return {createdIds:[]};},
   prepareEvent:(state,command)=>{prepareEvent(state,command.eventId,command.actionId);return {createdIds:[]};},
   answerEvent:(state,command)=>{answerEvent(state,command.eventId,command.choiceId,command.subjectId);return {createdIds:[]};}
 };

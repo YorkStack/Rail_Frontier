@@ -5,8 +5,8 @@ import type {GameState,Id} from '../domain/model.js';
 import {translate} from '../i18n/index.js';
 import {calendarOf} from '../simulation/calendar.js';
 import {bandChance} from '../simulation/director.js';
-import {contextOf,eventCourses,siteName,weatherKey} from '../simulation/events.js';
-import {defaultCourse,lostRevenue,type Course} from '../simulation/event-plans.js';
+import {committedWeather,contextOf,eventCourses,orderFromDay,siteName,weatherKey} from '../simulation/events.js';
+import {defaultCourse,lostRevenue,preLoss,type Course} from '../simulation/event-plans.js';
 import {spanState} from '../simulation/modifiers.js';
 import {bandOf,dayOf,trainCondition} from '../simulation/wear.js';
 import {forecast,weatherAt} from '../simulation/weather.js';
@@ -46,10 +46,15 @@ function siteLabel(state:GameState,record:EventRecord,format:EventFormat):string
 }
 function courseLabel(state:GameState,record:EventRecord,course:Course,format:EventFormat):string {
   const money=format.money,context=contextOf(record,state.operations.events.difficulty),risk=course.risk;
-  return translate(`event.${record.type}.${course.id}`,{
+  // Sending a failing engine for overhaul is the ordinary overhaul, at the price the works or the contractor quotes.
+  const train=record.type==='failed'&&course.id==='overhaul'?state.trains.find(item=>item.id===record.siteIds[0]):undefined,visit=train?worksVisit(state,train):null;
+  const key=record.type==='tree'&&course.id==='keep'&&course.closedDays===0?'event.tree.keep.open':`event.${record.type}.${course.id}`;
+  if(visit)return translate(key,{cost:money(visit.cost),days:String(visit.days)});
+  return translate(key,{
+    from:eventDate(state,orderFromDay(record,dayOf(state)),false),repair:money(risk?.cost??0),
     cost:money(course.cost),capital:money(course.capital),days:String(Math.max(1,course.closedDays||course.slowDays)),slow:String(course.slowDays),day:eventDate(state,record.onsetDay,false),
     percent:percent(risk?.chance??0),out:String(risk?.trainOutDays??0),extra:String(risk?.closedDays??0),stuck:money(risk?.cost??0),
-    fee:money(course.provisional?.feePerDay??0),lost:money(Math.round(lostRevenue(course,context)))});
+    fee:money(course.provisional?.feePerDay??0),lost:money(Math.round(course.stage==='warning'&&course.preSlowMps!==null?preLoss(course,context):lostRevenue(course,context)))});
 }
 function choiceOf(state:GameState,record:EventRecord,course:Course,format:EventFormat):CardChoice {
   const short=course.cost+course.capital>Math.max(0,state.company.cash)&&course.cost+course.capital>0,key=`event.${record.type}.${course.id}.unavailable`,named=translate(key);
@@ -123,19 +128,21 @@ export function stripLines(state:GameState,format:EventFormat):StripLine[] {
 /** Title, text and the figures of one past event, from the keys and the names frozen on the day. */
 export function chronicleText(entry:ChronicleEntry,format:EventFormat):{date:string;title:string;text:string;extra:string|null} {
   const params={...entry.params,year:String(entry.year),site:entry.siteName,cost:format.money(Number(entry.params.cost??entry.costBooked)),lost:format.money(Number(entry.params.lost??entry.revenueLost))};
-  const text=translate(entry.textKey,params),shown=text===entry.textKey?translate(`chronicle.${entry.type}.${entry.struck?'struck':'spared'}`,params):text;
+  const named=translate(entry.textKey,params),text=named===entry.textKey&&entry.textKey.endsWith('.withdrawn')?translate('chronicle.withdrawn'):named,shown=text===entry.textKey?translate(`chronicle.${entry.type}.${entry.struck?'struck':'spared'}`,params):text;
   const notes=[entry.defaultUsed&&entry.struck&&entry.kind==='negative'?translate('chronicle.default'):null,entry.alternativeEstimate!==null&&entry.struck?translate('chronicle.alternative',{cost:format.money(entry.alternativeEstimate)}):null].filter((note):note is string=>note!==null);
   return {date:translate('chronicle.date',{year:String(entry.year),day:String(entry.dayOfYear)}),title:translate(entry.titleKey,params),text:shown.startsWith('chronicle.')?'':shown,extra:notes.length?notes.join(' '):null};
 }
 
 /** One quiet line: today's weather and the days ahead. */
-export function weatherLine(state:Pick<GameState,'tick'|'world'|'campaignId'|'daysPerYear'>):{text:string;bars:{name:string;level:number}[];level:string} {
+export function weatherLine(state:Pick<GameState,'tick'|'world'|'campaignId'|'daysPerYear'|'operations'>):{text:string;bars:{name:string;level:number}[];level:string} {
   const key=weatherKey(state),today=dayOf(state),now=weatherAt(key,today),ahead=forecast(key,today,3);
   const spell=(kind:string|null,severe:boolean)=>kind?translate(`weather.spell.${kind}`)+(severe?` (${translate('weather.severe')})`:''):translate('weather.calm');
   const bars=[{name:translate('weather.snowpack'),level:now.snowpack},{name:translate('weather.wetness'),level:now.wetness},{name:translate('weather.dryness'),level:now.dryness}];
   const marked=bars.filter(bar=>bar.level>=3).map(bar=>translate('weather.level',{name:bar.name,level:String(bar.level)}));
   const later=ahead.slice(1).find(day=>day.spell)??ahead[1];
-  return {text:translate('weather.line',{today:[spell(now.spell?.kind??null,now.spell?.severe??false),...marked].join(', '),forecast:translate('weather.forecast',{tomorrow:spell(ahead[0]?.spell??null,ahead[0]?.severe??false),later:spell(later?.spell??null,later?.severe??false)})}),bars,level:now.level};
+  // A day a warning is out for is named from the moment its card exists, however far the forecast reaches.
+  const warned=committedWeather(state).filter(item=>item.day>today).slice(0,2).map(item=>{const name=translate(`weather.committed.${item.weather}`);return translate('weather.committed',{weather:name===`weather.committed.${item.weather}`?translate(`weather.spell.${item.weather}`):name,day:eventDate(state,item.day)});});
+  return {text:translate('weather.line',{today:[spell(now.spell?.kind??null,now.spell?.severe??false),...marked].join(', '),forecast:translate('weather.forecast',{tomorrow:spell(ahead[0]?.spell??null,ahead[0]?.severe??false),later:spell(later?.spell??null,later?.severe??false)})})+(warned.length?` ${warned.join('. ')}.`:''),bars,level:now.level};
 }
 
 /** The one line the spec gives for a train in its band. */

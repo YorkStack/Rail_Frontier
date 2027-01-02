@@ -50,6 +50,10 @@ export type GameCommand =
   /** A lasting measure against one hazard on the section that contains the edge, or a spark arrester on one steam engine. */
   | { type:'buyMeasure'; measure:'felled-strip'|'snow-fence'|'firebreak'|'raise'; edgeId:Id<'edge'>; expectedCost:number }
   | { type:'buyMeasure'; measure:'spark-arrester'; trainId:Id<'train'>; expectedCost:number }
+  /** Sets a warning card aside without an action: the clock runs again and the warning's default stands. */
+  | { type:'acknowledgeEvent'; eventId:string }
+  /** Whether decision cards stop the clock. With `pause: false` a card's default waits three days instead of one. */
+  | { type:'setEventPause'; pause:boolean }
   /** An action on a warning card. */
   | { type:'prepareEvent'; eventId:string; actionId:string }
   /** A response on the card of a running event; `subjectId` names the engine on the boiler card. */

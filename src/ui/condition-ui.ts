@@ -100,9 +100,10 @@ export function createConditionUi(host:ConditionUiHost) {
           select.onchange=()=>{act({type:'setUpkeepLevel',edgeId:first,level:select.value as typeof level},translate(`upkeep.short.${select.value}`));};
           part.append(make('label',{class:'upkeep-level'},make('span',{},translate('upkeep.title')),select,make('small',{},translate(level==='standard'?'upkeep.standard.note':`upkeep.${level}`))));
           // Standing risks of this section, each with the one measure that halves it.
-          const kinds=new Map<string,'raised'|'high'>();for(const id of section.edgeIds)for(const badge of (badges.get(id)??[]) as {kind:string;level:'raised'|'high'}[])if(badge.level==='high'||!kinds.has(badge.kind))kinds.set(badge.kind,badge.level);
+          const kinds=new Map<string,'raised'|'high'>();const protectedKinds=new Set<string>();for(const id of section.edgeIds)for(const badge of (badges.get(id)??[]) as {kind:string;level:'raised'|'high';measure?:number}[]){if(badge.level==='high'||!kinds.has(badge.kind))kinds.set(badge.kind,badge.level);if((badge.measure??1)<1)protectedKinds.add(badge.kind);}
           for(const [kind,level] of kinds){const measure=kind==='forest'?'felled-strip':kind==='drift'?'snow-fence':kind==='fire'?'firebreak':'raise',quote=measureQuote(state,measure,first);
             part.append(make('p',{class:'condition-badge','data-level':level},translate('badge.line',{level:translate(`badge.${level}`),kind:translate(`badge.${kind}`)})));
+            if(protectedKinds.has(kind))part.append(make('p',{class:'condition-gang'},translate('measure.in-place')));
             if(quote.edgeIds.length)part.append(button(translate(`measure.${measure}`,{cost:host.money(quote.cost)}),()=>act({type:'buyMeasure',measure,edgeId:first,expectedCost:quote.cost},translate(`measure.name.${measure}`)),state.company.cash<quote.cost,'quiet'));}
           box.append(part);
         }

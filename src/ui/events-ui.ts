@@ -1,9 +1,9 @@
 import type {CommandResult,GameCommand} from '../application/ports.js';
 import {DIFFICULTIES,type Difficulty,type EventRecord} from '../domain/events.js';
-import type {GameState,Id,Speed,Vec3} from '../domain/model.js';
+import type {GameState,Id,Vec3} from '../domain/model.js';
 import {translate,translateSource} from '../i18n/index.js';
 import {currentYear} from '../simulation/calendar.js';
-import {sitePosition} from '../simulation/events.js';
+import {pausesOnCards,sitePosition,waitingCards} from '../simulation/events.js';
 import {bandOf,dayOf,sectionOf,trainCondition,wearRuns} from '../simulation/wear.js';
 import {chronicleText,eventCard,eventTitle,stripLines,weatherLine,type EventCardModel,type EventFormat} from './event-texts.js';
 import type {PreferenceStorage} from './preferences.js';
@@ -13,7 +13,8 @@ export interface EventsUiHost extends EventFormat {
   /** Changes when another company is loaded or founded. */
   session():object;
   dispatch(command:GameCommand):CommandResult;
-  speed():Speed;setSpeed(speed:Speed):void;
+  /** The game holds itself while a card waits (`game.awaitingCard`). */
+  awaiting():boolean;
   /** Flies the camera to a place, or follows a train. */
   showPlace(position:Vec3|null,trainId:string|null):void;
   project(position:Vec3):{x:number;y:number;visible:boolean};
@@ -32,7 +33,7 @@ export function writeDifficulty(storage:PreferenceStorage|null,value:Difficulty)
 interface Note {id:string;text:string;show:()=>void}
 
 /** Event cards, the strip of running events, markers at the sites, the weather line, the chronicle and the difficulty
- * setting. The simulation never pauses itself: this module stops the clock while a card that needs an answer is open. */
+ * setting. The game holds itself while a card waits; this module shows the first waiting card and sends the answer. */
 export function createEventsUi(host:EventsUiHost,app:HTMLElement,storage:PreferenceStorage|null) {
   const el=<T extends HTMLElement=HTMLElement>(selector:string)=>document.querySelector<T>(selector)!;
   const mutable=()=>host.state() as GameState;
@@ -43,20 +44,26 @@ export function createEventsUi(host:EventsUiHost,app:HTMLElement,storage:Prefere
     make('footer',{},make('p',{id:'event-card-error',role:'alert',hidden:''}),make('div',{id:'event-card-actions'},make('button',{type:'button',id:'event-card-show'}),make('button',{type:'button',id:'event-card-close'})),make('p',{id:'event-card-paused'})));
   const strip=make('aside',{id:'event-strip','data-no-translate':'',hidden:''}),markers=make('div',{id:'event-markers','data-no-translate':''});
   app.append(card,strip,markers);
-  let session:object|null=null,openId:string|null=null,resume:Speed|null=null,cardKey='',stripKey='';
+  let session:object|null=null,openId:string|null=null,cardKey='',stripKey='',offerShown=false;
+  const OFFER='offer';
   /** Records whose card has opened by itself once, and warnings already met. */
-  let presented=new Set<string>(),seen=new Set<string>();
+  let presented=new Set<string>();
   const notes:Note[]=[],bands=new Map<string,string>();
   const record=(id:string|null)=>id?host.state().operations.events.records.find(item=>item.id===id):undefined;
   const put=(node:Element,text:string|null)=>{node.textContent=text??'';(node as HTMLElement).hidden=!text;};
 
   const mark=()=>{document.body.classList.toggle('event-card-open',!card.hidden);document.body.classList.toggle('event-card-aside',!card.hidden&&card.classList.contains('aside'));};
-  function close(restore=true):void {
-    if(card.hidden)return;card.hidden=true;mark();openId=null;cardKey='';
-    if(restore&&resume!==null&&host.speed()===0)host.setSpeed(resume);resume=null;
+  function close():void {if(card.hidden)return;card.hidden=true;mark();openId=null;cardKey='';}
+  /** A warning with actions is set aside (its default stands); a card that needs an answer cannot be closed while cards stop the clock. */
+  const mustAnswer=(item:EventRecord|undefined)=>Boolean(item?.needsDecision)&&pausesOnCards(host.state());
+  function dismiss():void {
+    const item=record(openId);
+    if(openId===OFFER){close();return;}
+    if(mustAnswer(item))return;
+    if(item&&waitingCards(host.state()).some(waiting=>waiting.id===item.id)&&!item.needsDecision)host.dispatch({type:'acknowledgeEvent',eventId:item.id});
+    close();stripKey='';
   }
   function open(id:string,byItself:boolean):void {
-    if(openId!==id){if(card.hidden&&host.speed()!==0){resume=host.speed();host.setSpeed(0);}else if(card.hidden)resume=null;}
     openId=id;cardKey='';card.hidden=false;mark();renderCard();
     if(!byItself||document.activeElement===document.body||document.activeElement?.id==='world')(card.querySelector<HTMLButtonElement>('#event-card-choices button:not(:disabled)')??el('#event-card-close')).focus();
   }
@@ -67,12 +74,13 @@ export function createEventsUi(host:EventsUiHost,app:HTMLElement,storage:Prefere
     error.hidden=true;cardKey='';stripKey='';
     const after=record(model.id);
     // An answered card has done its work: the game goes on, the strip keeps the line.
-    if(!after||!after.needsDecision)close();else renderCard();
+    if(!after||!waitingCards(host.state()).some(item=>item.id===model.id))close();else renderCard();
     render();
   }
   function renderCard():void {
+    if(openId===OFFER){renderOffer();return;}
     const item=record(openId);if(!item){close();return;}
-    const state=mutable(),model=eventCard(state,item,host),key=JSON.stringify([model,document.documentElement.lang,resume]);if(key===cardKey)return;cardKey=key;
+    const state=mutable(),held=host.awaiting(),model=eventCard(state,item,host),key=JSON.stringify([model,document.documentElement.lang,held,mustAnswer(item)]);if(key===cardKey)return;cardKey=key;
     card.dataset.kind=model.kind;card.dataset.type=item.type;
     put(card.querySelector('.event-eyebrow')!,model.eyebrow);put(el('#event-card-title'),model.title);put(el('#event-card-lead'),model.lead);put(el('#event-card-why'),model.why);
     const figures=el('#event-card-figures');figures.replaceChildren(...model.figures.flatMap(figure=>[make('dt',{},figure.label),make('dd',{},figure.value)]));figures.hidden=model.figures.length===0;
@@ -84,13 +92,22 @@ export function createEventsUi(host:EventsUiHost,app:HTMLElement,storage:Prefere
     if(focused)choices.querySelector<HTMLButtonElement>(`[data-choice="${CSS.escape(focused)}"]`)?.focus();
     put(el('#event-card-default'),model.defaultLine);put(el('#event-card-done'),model.done);
     put(el('#event-card-show'),translate('event.show-place'));
-    put(el('#event-card-close'),translate(model.decision?'event.later':model.kind==='announcement'?'event.ok':'event.close'));
-    put(el('#event-card-paused'),resume!==null?translate('event.paused'):null);
+    el('#event-card-show').hidden=false;
+    put(el('#event-card-close'),mustAnswer(item)?null:translate(model.decision?'event.later':model.kind==='announcement'?'event.ok':model.choices.length?'event.aside':'event.close'));
+    put(el('#event-card-paused'),held?translate('event.held'):null);
+  }
+  /** An older save is asked once whether wear and events shall be switched on, and how hard. */
+  function renderOffer():void {
+    const key='offer'+document.documentElement.lang;if(key===cardKey)return;cardKey=key;card.dataset.kind='announcement';card.dataset.type='offer';
+    put(card.querySelector('.event-eyebrow')!,translate('event.eyebrow.good'));put(el('#event-card-title'),translate('difficulty.offer.title'));put(el('#event-card-lead'),translate('difficulty.offer.text'));put(el('#event-card-why'),translate('difficulty.offer.later'));
+    el('#event-card-figures').hidden=true;put(el('#event-card-prompt'),null);put(el('#event-card-default'),null);put(el('#event-card-done'),null);put(el('#event-card-paused'),null);el('#event-card-show').hidden=true;put(el('#event-card-close'),null);
+    const choices=el('#event-card-choices');choices.hidden=false;
+    choices.replaceChildren(...([['gentle','difficulty.offer.on'],['normal','difficulty.offer.normal'],['harsh','difficulty.offer.harsh'],['off','difficulty.offer.off']] as const).map(([value,text])=>{const node=make('button',{type:'button','data-choice':value},make('span',{},translate(text)));node.onclick=()=>{const result=host.dispatch({type:'setDifficulty',difficulty:value});if(!result.ok){put(el('#event-card-error'),translate('event.refused',{reason:translateSource(result.reason)}));return;}difficultyText='';close();render();};return node;}));
   }
   const place=(item:Pick<EventRecord,'siteKind'|'siteIds'>)=>{const state=mutable();host.showPlace(sitePosition(state,item),item.siteKind==='train'&&state.trains.some(train=>train.id===item.siteIds[0])?item.siteIds[0]!:null);};
   el('#event-card-show').onclick=()=>{const item=record(openId);if(!item)return;card.classList.add('aside');mark();place(item);};
-  el('#event-card-close').onclick=()=>{close();el('#world')?.focus();};
-  card.addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();close();el('#world')?.focus();}});
+  el('#event-card-close').onclick=()=>{dismiss();if(card.hidden)el('#world')?.focus();};
+  card.addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();dismiss();if(card.hidden)el('#world')?.focus();}});
 
   // ---- strip, notes and markers ---------------------------------------------------------------------
   function renderStrip():void {
@@ -111,10 +128,12 @@ export function createEventsUi(host:EventsUiHost,app:HTMLElement,storage:Prefere
       const text=item.state==='pending'&&item.kind==='negative'?translate('event.marker.warning',{title:eventTitle(item)}):eventTitle(item);if(chip.textContent!==text)chip.textContent=text;chip.dataset.tone=item.needsDecision?'decide':item.state==='pending'?'warning':item.kind==='good'?'good':'active';
       const position=sitePosition(state,item),p=position?host.project(position):{visible:false,x:0,y:0};chip.hidden=!p.visible||host.busy();chip.style.transform=`translate(${Math.round(p.x)}px,${Math.round(p.y)}px) translate(-50%,-100%)`;
     }
-    // While a card waits for its answer the clock stands, whatever set it going; any other card may be read with the game running.
-    if(!card.hidden&&host.speed()!==0){const shown=record(openId);if(shown?.needsDecision){resume=host.speed();host.setSpeed(0);cardKey='';}else if(resume!==null){resume=null;cardKey='';}}
-    // A card that waits stops the clock in the same frame it appears, also in the middle of fast-forward.
-    if(host.playing()&&session===host.session()){const waiting=state.operations.events.records.find(item=>item.needsDecision&&!presented.has(item.id));if(waiting&&!host.busy()){presented.add(waiting.id);card.classList.remove('aside');open(waiting.id,true);}}
+    // The game holds while a card waits: its card is on screen in the same frame, also in the middle of fast-forward.
+    if(host.playing()&&session===host.session()&&!host.busy()){
+      const waiting=waitingCards(state),first=pausesOnCards(state)?waiting[0]:waiting.find(item=>!presented.has(item.id));
+      if(first&&openId!==first.id&&(card.hidden||openId===OFFER||!waiting.some(item=>item.id===openId))){presented.add(first.id);card.classList.remove('aside');open(first.id,true);}
+      else if(!first&&state.operations.events.offer&&!offerShown&&card.hidden){offerShown=true;card.classList.remove('aside');open(OFFER,true);}
+    }
   }
 
   // ---- condition: one note per asset and band ---------------------------------------------------------
@@ -167,13 +186,16 @@ export function createEventsUi(host:EventsUiHost,app:HTMLElement,storage:Prefere
   const newGame=make('label',{id:'event-difficulty-choice',for:'event-difficulty','data-no-translate':''},make('span'),make('select',{id:'event-difficulty'}),make('small'));
   el('#year-length-choice').after(newGame);
   const setting=make('label',{class:'setting-row',id:'event-difficulty-setting','data-no-translate':''},make('span',{},make('b'),make('small')),make('select',{id:'event-difficulty-running'}));
-  el('#menu-settings').append(setting);
+  const pauseRow=make('label',{class:'setting-row',id:'event-pause-setting','data-no-translate':''},make('span',{},make('b'),make('small')),make('input',{type:'checkbox',id:'event-pause'}));
+  el('#menu-settings').append(setting,pauseRow);
+  el<HTMLInputElement>('#event-pause').onchange=()=>{host.dispatch({type:'setEventPause',pause:el<HTMLInputElement>('#event-pause').checked});difficultyText='';renderDifficulty();};
   const newSelect=el<HTMLSelectElement>('#event-difficulty'),runSelect=el<HTMLSelectElement>('#event-difficulty-running');let difficultyText='';
   newSelect.onchange=()=>{writeDifficulty(storage,newSelect.value as Difficulty);difficultyText='';renderDifficulty();};
   runSelect.onchange=()=>{const value=runSelect.value as Difficulty;if(host.playing())host.dispatch({type:'setDifficulty',difficulty:value});else writeDifficulty(storage,value);difficultyText='';renderDifficulty();};
   function renderDifficulty():void {
     const state=host.state(),events=state.operations.events,playing=host.playing(),stored=readDifficulty(storage),wanted=playing?events.nextDifficulty??events.difficulty:stored;
-    const key=[document.documentElement.lang,playing,stored,events.difficulty,events.nextDifficulty,currentYear(state)].join('|');if(key===difficultyText)return;difficultyText=key;
+    const key=[document.documentElement.lang,playing,stored,events.difficulty,events.nextDifficulty,currentYear(state),events.pauseOnCards].join('|');if(key===difficultyText)return;difficultyText=key;
+    pauseRow.hidden=!playing;pauseRow.querySelector('b')!.textContent=translate('difficulty.pause');pauseRow.querySelector('small')!.textContent=translate('difficulty.pause.off.note');el<HTMLInputElement>('#event-pause').checked=pausesOnCards(state);
     for(const select of [newSelect,runSelect]){const value=select===newSelect?stored:wanted;select.replaceChildren(...options());select.value=value;}
     newGame.querySelector('span')!.textContent=translate('difficulty.title');newGame.querySelector('small')!.textContent=translate(`difficulty.${stored}.note`);
     setting.querySelector('b')!.textContent=translate('difficulty.title');
@@ -182,13 +204,11 @@ export function createEventsUi(host:EventsUiHost,app:HTMLElement,storage:Prefere
 
   function render():void {
     const state=mutable();
-    if(session!==host.session()){session=host.session();close(false);presented=new Set();seen=new Set(state.operations.events.records.map(item=>item.id));notes.length=0;bands.clear();trackKey='';watchBands(state,false);stripKey='';chronicleKey='';weatherKeyText='';difficultyText='';}
+    if(session!==host.session()){session=host.session();close();presented=new Set();offerShown=false;notes.length=0;bands.clear();trackKey='';watchBands(state,false);stripKey='';chronicleKey='';weatherKeyText='';difficultyText='';}
     renderDifficulty();
-    if(!host.playing()){close(false);renderStrip();renderWeather(state);return;}
+    if(!host.playing()){close();renderStrip();renderWeather(state);return;}
     const running=wearRuns(state);
     if(running)watchBands(state,true);
-    // A new warning must not be run past: fast-forward drops to normal speed; a serious one opens its card.
-    for(const item of state.operations.events.records){if(seen.has(item.id))continue;seen.add(item.id);if(item.kind!=='negative'||item.state!=='pending')continue;if(item.class>=2&&!host.busy()&&card.hidden){card.classList.remove('aside');open(item.id,true);}else if(host.speed()>1)host.setSpeed(1);}
     if(!card.hidden)renderCard();
     renderStrip();renderWeather(state);renderChronicle(state);
   }
@@ -197,7 +217,7 @@ export function createEventsUi(host:EventsUiHost,app:HTMLElement,storage:Prefere
     /** True while a card that needs an answer is open: the adviser keeps quiet. */
     deciding:()=>!card.hidden&&Boolean(record(openId)?.needsDecision),
     cardOpen:()=>!card.hidden,
-    open:(id:string)=>open(id,false),close:()=>close(),
+    open:(id:string)=>open(id,false),close:()=>dismiss(),
     /** The difficulty a new company starts with. */
     newGameDifficulty:()=>readDifficulty(storage)
   };

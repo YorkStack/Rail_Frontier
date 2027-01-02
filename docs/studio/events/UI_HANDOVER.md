@@ -2,6 +2,8 @@
 
 The simulation side is on branch `studio/events-core`. It did not touch `src/main.ts`, `src/ui/**`, `src/rendering/**` or the locale files. This page lists what the interface has to show, which fields of the snapshot it reads and which commands it sends. All wording is in `TEXTS.md` as key, German, English; copy it into the locale files.
 
+The last section, "Changes after the core review", corrects sections 1, 2 and 7 where they differ: the game now stops at decision cards by itself, older saves open with an offer, and badges read the exposure of the ground.
+
 Everything below reads `game.snapshot()`. The two records are `snapshot.operations.wear` and `snapshot.operations.events` (types in `src/domain/events.ts`). Helper functions are pure and take the snapshot. Days are economic days: `Math.floor(tick / 1200)`.
 
 ## 1. Difficulty setting
@@ -103,3 +105,54 @@ Show one strip: three small bars, the current spell, the forecast line. The func
 - The "out" and "temporary" span states are stored and read (`edge-closed` with `state: 'out'`), and no wave-1 event sets them.
 - Snow fences and firebreaks have no upkeep yet; only the felled strip lapses (after 3,600 days). `SELECTION.md` 4.6 asks for upkeep or a lapse on every bought measure.
 - The grace distance of `machines.md` A5 is not built. A worn engine or a red stretch of track becomes a candidate with a hazard that grows with its condition, and the director's roll decides.
+
+## Changes after the core review (2 January 2027)
+
+The review is `CORE_REVIEW.md`. These are the changes the interface has to follow. Branch `studio/events-gate`, built on `studio/events-core`.
+
+Nothing was renamed in the commands or in the snapshot. Two commands and a few optional fields are new, and three things mean something different.
+
+New commands:
+
+- `{type: 'acknowledgeEvent', eventId}` sets a warning card aside without an action ("decide later" or "close"). The warning's default, which is to do nothing special, stands.
+- `{type: 'setEventPause', pause}` switches stopping at decision cards on or off. It is on by default.
+
+New optional fields in `operations.events`: `offer` (true on an older save that has not been asked yet), `enabledDay` (the day wear and events were switched on in a running company), `pauseOnCards` (false when stopping is off). On a record: `acknowledged`. In `record.data`: `dayRevenue`, `enginePrice`, `orderLoss`, `mild`. The director gained `typeRun`, `otherTypeDay`, `struckType`, `struckRun` and `sites` on an onset. A schema-19 save written before this change still loads.
+
+### Cards hold the game
+
+The simulation now stops by itself. `game.awaitingCard` is true while a card waits and stopping is on, and `game.advance()` then performs no step. `waitingCards(snapshot)` in `src/simulation/events.ts` lists the records that wait: every record with `needsDecision` (onset cards of any class, and the boiler card) and every warning with actions that has been neither acted on nor set aside. The interface must show the first of them and send `prepareEvent`, `acknowledgeEvent` or `answerEvent`; until it does, time does not pass. The exhibition announcement is not a decision card and does not hold the game.
+
+With stopping off (`setEventPause` false) nothing holds, and the default of an onset card applies after three days instead of one (`record.decideByDay`).
+
+### Older saves
+
+A save from schema 18 or earlier now opens with `difficulty: 'off'` and `offer: true`. Show the offer (`difficulty.offer.*` in `TEXTS.md`) once, when the save is opened. Either answer is `setDifficulty`: while `offer` is set it applies at once, whatever the date, and removes the offer. Switching on sets `enabledDay`; the grace period and the 30 days a badge must have stood count from that day, and the track's wear starts from new.
+
+### Speed orders and the weather strip
+
+A speed order taken on a warning card takes effect two days before the onset, not at the click. `orderFromDay(record, today)` gives the day; the button texts have a `{from}` placeholder for it. The price on the button is for those two days and is what the chronicle reports.
+
+The director may warn up to three weeks before the weather arrives, and the three-day forecast will not show it yet. `committedWeather(snapshot)` returns `{day, eventId, type, weather}` for every warned day; the strip must mark each of them (`weather.committed`) from the moment the card exists, so that card and strip never disagree.
+
+### Prices, likelihood and what they mean now
+
+Fees on the cards come from asset prices: a gang day is a share of what an engine shed costs, claims and rails are shares of what the stretch cost to build, repairs shares of the engine's price. They no longer follow the company's profit. `course.cost`, `course.capital`, `course.provisional` and `course.estimate` are read as before.
+
+`record.band` now comes from the weather of the onset day: a severe gale is "likely", an ordinary one "possible". For a failing engine it follows the condition band.
+
+`record.plannedImpact` is the cost of the event at that place with nobody answering and the stated risk come true, as a share of `record.p30`. It is computed from the courses and is no longer a figure the fees are fitted to.
+
+The flood card has four responses (`transfer`, `ballast`, `suspend`, `raise`); `ballast` existed before the review but its text key may be missing in the locale files. The failure warning has a third action, `overhaul`, which orders the ordinary overhaul: show its price from `worksVisit(snapshot, train)`. The tree card has a second wording for "keep" where the line stays open (`course.closedDays === 0`): `event.tree.keep.open`.
+
+### Badges and measures
+
+`riskBadges(snapshot)` reads the exposure of the ground. A measure no longer lowers or removes the badge; each badge entry has a new field `measure` (1, 0.5 or 0.25) to show beside it. The measure texts were rewritten to say what a measure does: the place is struck half as often as an equally exposed place without it. When a felled strip has grown back (`felledDay + 3,600` has passed) the badge counts its 30 days afresh; the interface should show `measure.felled-strip.lapsed` once when that day passes.
+
+### Withdrawn and cancelled warnings
+
+A chronicle entry with `struck: false` can now have the text key `chronicle.<type>.withdrawn` (the company went into a rescue plan or fell back into grace) or `chronicle.failed.overhauled` (the engine went into the works in time).
+
+### Not done from the review's side notes
+
+The offset of the exposed stretch inside an edge for "show the place", upkeep on fences and firebreaks, and the calendar-month half of check P4.

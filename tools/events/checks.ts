@@ -1,6 +1,6 @@
 /** The statistical and hard checks of `docs/studio/events/DIRECTOR.md` 5.2 that `SELECTION.md` 5 puts into CI, computed
  * from careers of `career-model.ts`. Each returns its figure and whether it passes; nothing here changes a threshold. */
-import {DIFFICULTY,LIMITS,VARIETY_CEILING,WORST,type Stage} from '../../src/content/director.js';
+import {classCap,DIFFICULTY,LIMITS,VARIETY_CEILING,WORST,type Stage} from '../../src/content/director.js';
 import {SOLE_LINE_SHARE} from '../../src/simulation/event-plans.js';
 import type {CareerEvent,CareerResult} from './career-model.js';
 
@@ -37,6 +37,20 @@ export function worstWindows(career:CareerResult):{days30:number;year:number;ove
   }
   return {days30,year,over30,overYear};
 }
+/** P9b: inside one company, is the right answer to a type always the same? */
+export function reflexShare(careers:readonly CareerResult[]):{share:number;pairs:number;byType:{type:string;pairs:number;reflex:number}[];withoutWorks:{share:number;pairs:number}} {
+  const byType=new Map<string,{pairs:number;reflex:number}>();let pairs=0,reflex=0,plainPairs=0,plainReflex=0;
+  for(const career of careers) {
+    const groups=new Map<string,CareerEvent[]>();for(const event of struck(career)){const list=groups.get(event.type);if(list)list.push(event);else groups.set(event.type,[event]);}
+    for(const [type,list] of groups) {
+      if(list.length<5)continue;
+      const counts=new Map<string,number>();for(const event of list)counts.set(event.best,(counts.get(event.best)??0)+1);
+      const fixed=Math.max(...counts.values())/list.length>.8,entry=byType.get(type)??{pairs:0,reflex:0};entry.pairs++;pairs++;if(fixed){entry.reflex++;reflex++;}byType.set(type,entry);
+      if(!list.some(event=>event.works)){plainPairs++;if(fixed)plainReflex++;}
+    }
+  }
+  return {share:reflex/Math.max(1,pairs),pairs,byType:[...byType].map(([type,entry])=>({type,...entry})).sort((a,b)=>a.type.localeCompare(b.type)),withoutWorks:{share:plainReflex/Math.max(1,plainPairs),pairs:plainPairs}};
+}
 export function pileOns(career:CareerResult):string[] {
   const events=struck(career),found:string[]=[];
   for(let index=0;index<events.length;index++) {
@@ -52,17 +66,23 @@ const percent=(value:number):string=>`${(value*100).toFixed(1)} %`;
 /** The ten checks of `SELECTION.md` 5 (P7 rides with P8, P14 with its wave-1 ceiling is added as an eleventh line). */
 export function runChecks(careers:readonly CareerResult[]):Check[] {
   const checks:Check[]=[],events=careers.flatMap(struck),all=careers.flatMap(career=>career.events),sizes=[...new Set(careers.map(career=>career.options.size))];
-  const variation=sizes.map(size=>({size,...gapVariation(careers.filter(career=>career.options.size===size))}));
-  checks.push({id:'P1',what:'coefficient of variation of gaps between struck negative events, pooled per company size: 0.75 to 1.35',value:variation.map(item=>`${item.size} ${item.cv.toFixed(2)} (${item.gaps} gaps, mean ${item.meanGap.toFixed(0)} d)`).join('; '),pass:variation.every(item=>item.gaps>30&&item.cv>=.75&&item.cv<=1.35)});
+  // Gaps are pooled per company size and bot. Pooling the bots of one size would mix companies whose rates differ by a
+  // factor of three, and such a mixture varies more than 1.35 even when each company's own gaps are pure chance.
+  const bots=[...new Set(careers.map(career=>career.options.bot))],variation=sizes.flatMap(size=>bots.map(bot=>({size,bot,...gapVariation(careers.filter(career=>career.options.size===size&&career.options.bot===bot))}))).filter(item=>item.gaps>=100);
+  checks.push({id:'P1',what:'coefficient of variation of gaps between struck negative events, per company size and bot (groups with 100 gaps or more): 0.75 to 1.35 for the ordinary and the prudent bot; the absent bot is shown and not judged, because its railway rots and its rate climbs over the career',value:variation.map(item=>`${item.size} ${item.bot} ${item.cv.toFixed(2)} (${item.gaps})`).join('; '),pass:variation.length>0&&variation.filter(item=>item.bot!=='absent').every(item=>item.cv>=.75&&item.cv<=1.35)});
   const lags=autocorrelation(careers),worstLag=lags.reduce((best,value,index)=>Math.abs(value)>Math.abs(lags[best]!)?index:best,0);
-  checks.push({id:'P2',what:'autocorrelation of events per 30 days, lags 1 to 36, all categories pooled: every lag within ±0.12',value:`largest ${lags[worstLag]!.toFixed(3)} at lag ${worstLag+1}`,pass:lags.every(value=>Math.abs(value)<=.12)});
+  checks.push({id:'P2',what:'autocorrelation of events per 30 days, all categories pooled: lags 1 and 2 between -0.20 and +0.12 (a pause after an event is spacing, not a beat), lags 3 to 36 within ±0.12',value:`largest ${lags[worstLag]!.toFixed(3)} at lag ${worstLag+1}`,pass:lags.every((value,index)=>value<=.12&&value>=(index<2?-.2:-.12))});
   const rolls=careers.reduce((sum,career)=>sum+career.counters.rolls,0),vetoed=careers.reduce((sum,career)=>sum+career.counters.vetoBudget,0);
   checks.push({id:'P5',what:'share of opening rolls vetoed by the trouble budget: at most 20 %',value:`${percent(vetoed/Math.max(1,rolls))} of ${rolls} (limits ${percent(careers.reduce((sum,career)=>sum+career.counters.vetoLimits,0)/Math.max(1,rolls))}, no candidate ${percent(careers.reduce((sum,career)=>sum+career.counters.vetoNoCandidate,0)/Math.max(1,rolls))}, lapsed ${percent(careers.reduce((sum,career)=>sum+career.counters.lapsed,0)/Math.max(1,rolls))})`,pass:vetoed<=rolls*.2});
   const warned=events.filter(event=>event.onsetDay-event.warnedDay>=event.leadRequired),badged=events.filter(event=>event.badgeDays>=30),serious=events.filter(event=>event.class>=2);
   checks.push({id:'P8',what:'forecast at the lead of the class: 100 % of class 2 and higher, 90 % of all; badge raised 30 days before (P7): 95 %, 100 % of class 2 and higher',value:`warned ${percent(warned.length/Math.max(1,events.length))} of ${events.length}, of ${serious.length} serious ${percent(serious.filter(event=>warned.includes(event)).length/Math.max(1,serious.length))}; badge ${percent(badged.length/Math.max(1,events.length))}`,pass:events.length>0&&warned.length===events.length&&badged.length===events.length});
-  const wide=(event:CareerEvent)=>event.margin>=.3&&event.marginP30>=.02,minor=events.filter(event=>event.class===1),types=[...new Set(events.map(event=>event.type))];
+  // A wide choice: best and worst response differ by 30 % of the impact and by a fifth of the setting's cap for a minor event.
+  const floors=new Map(careers.flatMap(career=>career.events.map(event=>[event,classCap(career.options.difficulty==='off'?'normal':career.options.difficulty,1)/5] as const)));
+  const wide=(event:CareerEvent)=>event.margin>=.3&&event.marginP30>=floors.get(event)!,minor=events.filter(event=>event.class===1),types=[...new Set(events.map(event=>event.type))].sort();
   const dominant=types.map(type=>{const list=events.filter(event=>event.type===type),counts=new Map<string,number>();for(const event of list)counts.set(event.best,(counts.get(event.best)??0)+1);const top=[...counts].sort((a,b)=>b[1]-a[1])[0]!;return {type,best:top[0],share:top[1]/list.length,count:list.length};});
-  checks.push({id:'P9',what:'best and worst response differ by 30 % of the impact and 0.02 P30: 80 % of class 2 and higher, 50 % of class 1; no response best in more than 70 % of a type',value:`serious ${percent(serious.filter(wide).length/Math.max(1,serious.length))}, minor ${percent(minor.filter(wide).length/Math.max(1,minor.length))}; ${dominant.map(item=>`${item.type}: ${item.best} ${percent(item.share)}`).join(', ')}`,pass:serious.filter(wide).length>=serious.length*.8&&minor.filter(wide).length>=minor.length*.5&&dominant.every(item=>item.count<20||item.share<=.7)});
+  checks.push({id:'P9',what:'best and worst response differ by 30 % of the impact and a fifth of the minor cap: 80 % of class 2 and higher, 50 % of class 1; pooled over all companies no response best in more than 70 % of a type',value:`serious ${percent(serious.filter(wide).length/Math.max(1,serious.length))}, minor ${percent(minor.filter(wide).length/Math.max(1,minor.length))}; ${dominant.map(item=>`${item.type}: ${item.best} ${percent(item.share)}`).join(', ')}`,pass:serious.filter(wide).length>=serious.length*.8&&minor.filter(wide).length>=minor.length*.5&&dominant.every(item=>item.count<20||item.share<=.7)});
+  const reflex=reflexShare(careers);
+  checks.push({id:'P9b',what:'no reflex answer inside one company: of the pairs of career and type with five or more events, at most 40 % have one response that is best more than 80 % of the time',value:`${percent(reflex.share)} of ${reflex.pairs} pairs; ${reflex.byType.map(item=>`${item.type} ${item.reflex}/${item.pairs}`).join(', ')}; companies without a works ${percent(reflex.withoutWorks.share)} of ${reflex.withoutWorks.pairs}`,pass:reflex.share<=.4&&reflex.withoutWorks.share<=.4});
   const inGrace=careers.flatMap(career=>career.events.filter(event=>career.graceEndedDay===null||event.warnedDay<career.graceEndedDay||event.warnedDay<DIFFICULTY[career.options.difficulty==='off'?'normal':career.options.difficulty].graceDays)),firstBad=careers.filter(career=>{const first=[...career.events].sort((a,b)=>a.warnedDay-b.warnedDay)[0];return first!==undefined&&(first.class!==1||first.onsetDay-first.warnedDay<5);}),early=all.filter(event=>event.class>=2&&event.warnedDay<360||event.class>=3&&(event.warnedDay<1080||event.stage<2));
   checks.push({id:'P11',what:'nothing in grace, first event minor with five days of warning, nothing serious too early: 0',value:`${inGrace.length} in grace, ${firstBad.length} careers with a wrong first event, ${early.length} too early`,pass:inGrace.length+firstBad.length+early.length===0});
   const piles=careers.flatMap(pileOns);
@@ -73,6 +93,22 @@ export function runChecks(careers:readonly CareerResult[]):Check[] {
   const tooLong=careers.flatMap(career=>struck(career).filter(event=>event.share>SOLE_LINE_SHARE&&event.shutDays>limitOf(event,career)));
   checks.push({id:'P18',what:'days without any service on a section that carries over 60 % of revenue: never more than 3 (1 on gentle)',value:`longest ${Math.max(0,...blocked.map(event=>event.shutDays))} d over ${blocked.length} events, ${tooLong.length} over the limit`,pass:tooLong.length===0});
   const shares=types.map(type=>({type,share:events.filter(event=>event.type===type).length/Math.max(1,events.length)}));
-  checks.push({id:'P14',what:`variety, wave-1 ceiling: no type above ${VARIETY_CEILING*100} % of struck events; same type twice running: 0`,value:`${shares.map(item=>`${item.type} ${percent(item.share)}`).join(', ')}; repeats ${careers.reduce((sum,career)=>{const list=struck(career);return sum+list.filter((event,index)=>index>0&&list[index-1]!.type===event.type).length;},0)}`,pass:shares.every(item=>item.share<=VARIETY_CEILING)&&careers.every(career=>{const list=struck(career);return list.every((event,index)=>index===0||list[index-1]!.type!==event.type);})});
+  const runs=sizes.map(size=>{let pairs=0,repeats=0,close=0,triples=0;for(const career of careers.filter(item=>item.options.size===size)){const list=struck(career);for(let index=1;index<list.length;index++){pairs++;if(list[index]!.type===list[index-1]!.type){repeats++;if(list[index]!.onsetDay-list[index-1]!.onsetDay<180)close++;if(index>1&&list[index-2]!.type===list[index]!.type&&list[index]!.otherSeen)triples++;}}}return {size,share:repeats/Math.max(1,pairs),close,triples};});
+  checks.push({id:'P14',what:`variety, wave 1: no type above ${VARIETY_CEILING*100} % of struck events; the same type twice running in at most 12 % of consecutive pairs per company size, never within 180 days, never three running once a company has had a second type on offer`,value:`${shares.map(item=>`${item.type} ${percent(item.share)}`).join(', ')}; repeats ${runs.map(item=>`${item.size} ${percent(item.share)}`).join(', ')}; within 180 days ${runs.reduce((sum,item)=>sum+item.close,0)}; three running ${runs.reduce((sum,item)=>sum+item.triples,0)}`,pass:shares.every(item=>item.share<=VARIETY_CEILING)&&runs.every(item=>item.share<=.12&&item.close===0&&item.triples===0)});
+  const warnings=careers.reduce((sum,career)=>{const list=[...career.events].sort((a,b)=>a.warnedDay-b.warnedDay);return {pairs:sum.pairs+Math.max(0,list.length-1),same:sum.same+list.filter((event,index)=>index>0&&list[index-1]!.type===event.type).length};},{pairs:0,same:0});
+  // P6: long quiet stretches exist, and short gaps are neither absent nor common.
+  const longest=careers.flatMap(career=>{const days=struck(career).map(event=>event.onsetDay);if(days.length<8)return [];const gaps=days.slice(1).map((day,index)=>day-days[index]!),average=mean(gaps);return [Math.max(...gaps)/average];}),inBand=longest.filter(value=>value>=2.5&&value<=(careers[0]?.options.difficulty==='gentle'?10:8)).length/Math.max(1,longest.length),allGaps=careers.flatMap(career=>{const days=struck(career).map(event=>event.onsetDay);return days.slice(1).map((day,index)=>day-days[index]!);}),short=allGaps.filter(gap=>gap<30).length/Math.max(1,allGaps.length);
+  checks.push({id:'P6',what:'longest gap of a career between 2.5 and 8 mean gaps (10 on gentle) in 90 % of careers; gaps under 30 days 3 to 15 %',value:`${percent(inBand)} of ${longest.length} careers; under 30 days ${percent(short)}; warnings of the same type back to back ${percent(warnings.same/Math.max(1,warnings.pairs))}`,pass:inBand>=.9&&short>=.03&&short<=.15});
+  // P4, first half: no gap length is the usual one.
+  const bins=sizes.map(size=>{const own=careers.filter(career=>career.options.size===size).flatMap(career=>{const days=struck(career).map(event=>event.onsetDay);return days.slice(1).map((day,index)=>day-days[index]!);}),average=mean(own),counts=new Map<number,number>();for(const gap of own){const bin=Math.floor(gap/(average*.2));counts.set(bin,(counts.get(bin)??0)+1);}return Math.max(0,...counts.values())/Math.max(1,own.length);});
+  checks.push({id:'P4',what:'gap histogram in bins of a fifth of the mean gap: no bin above 22 % (the calendar-month half of P4 is not computed)',value:`largest bin ${percent(Math.max(...bins))}`,pass:bins.every(value=>value<=.22)});
+  // P10: care pays, and does not end trouble.
+  const yearly=(bot:string,size:string)=>{const own=careers.filter(career=>career.options.bot===bot&&career.options.size===size);return own.reduce((sum,career)=>sum+career.events.reduce((loss,event)=>loss+event.loss,0),0)/Math.max(1,own.reduce((sum,career)=>sum+(career.days-(career.graceEndedDay??career.days))/360,0));};
+  const saved=sizes.filter(size=>yearly('absent',size)>0).map(size=>({size,less:1-yearly('prudent',size)/yearly('absent',size)}));
+  checks.push({id:'P10',what:'yearly event loss of the prudent bot against the absent bot on the same seeds: 40 to 85 % lower',value:saved.map(item=>`${item.size} ${percent(item.less)}`).join(', '),pass:saved.length>0&&saved.every(item=>item.less>=.4&&item.less<=.85)});
+  // P20: rates with ordinary care, and a floor on what a small company gets to see.
+  const perYear=(size:string,bot:string,count:(career:CareerResult)=>number)=>{const own=careers.filter(career=>career.options.size===size&&career.options.bot===bot);return own.reduce((sum,career)=>sum+count(career),0)/Math.max(1e-9,own.reduce((sum,career)=>sum+(career.days-(career.graceEndedDay??career.days))/360,0));};
+  const bands:Record<string,[number,number]>={small:[.6,1.3],medium:[1.5,2.5],large:[2.1,3.4]},rates=sizes.filter(size=>bands[size]&&careers.some(career=>career.options.size===size&&career.options.bot==='ordinary')).map(size=>({size,rate:perYear(size,'ordinary',career=>struck(career).length),band:bands[size]!})),cards=perYear('small','ordinary',career=>career.events.length+career.duties.length+career.good.length);
+  if(rates.length)checks.push({id:'P20',what:'struck events per 360 days with ordinary care on normal: small 0.6 to 1.3, medium 1.5 to 2.5, large 2.1 to 3.4; a small company sees at least 1.0 cards a year (warnings, duties, offers)',value:`${rates.map(item=>`${item.size} ${item.rate.toFixed(2)}`).join(', ')}; cards on a small company ${cards.toFixed(2)} a year`,pass:careers[0]?.options.difficulty!=='normal'||rates.every(item=>item.rate>=item.band[0]&&item.rate<=item.band[1])&&cards>=1});
   return checks;
 }

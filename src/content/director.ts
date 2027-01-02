@@ -5,13 +5,15 @@ import type {Difficulty,SeverityClass} from '../domain/events.js';
 export type Stage=0|1|2|3;
 /** Negative events that strike, and good events, per 360 days on normal difficulty. */
 export const STAGE_RATE:Readonly<Record<Stage,{negative:number;good:number}>>=Object.freeze({0:{negative:0,good:.5},1:{negative:1.2,good:.8},2:{negative:2,good:1},3:{negative:2.8,good:1.2}});
-/** Share of opened incidents that strike; the open rate is the strike rate divided by it. It started at 0.55; most wave-1
- * warnings say "likely", and 0.65 is what the careers measure. See CAREER_RESULTS.md. */
-export const MEAN_STRIKE=.65;
+/** Share of opened incidents that strike; the open rate is the strike rate divided by it. It started at 0.55; with the
+ * likelihood read from the weather most wave-1 warnings say "possible", and 0.42 is what the careers measure. A constant, like `MEAN_FOUND`. See CAREER_RESULTS.md. */
+export const MEAN_STRIKE=.42;
 /** Share of rolls that find a candidate which is lawful, affordable and does not lapse. `DIRECTOR.md` 2.3 divides the strike
- * rate by the strike chance only; with six types, most of them tied to weather, four rolls in ten find nothing, so the open
- * rate is divided by this measured share as well. See CAREER_RESULTS.md. */
-export const MEAN_FOUND=.62;
+ * rate by the strike chance only; with six types, most of them tied to weather and each admitted only where its cost fits its class,
+ * three rolls in four find nothing, so the open rate is divided by this share as well. It is a constant measured on the career
+ * model and must stay one: an estimate kept per company would hand a well-protected company more rolls, and care would buy
+ * nothing. Measure it again on full-simulation careers. See CAREER_RESULTS.md. */
+export const MEAN_FOUND=.3;
 export const BAND_CHANCE=Object.freeze({certain:1,likely:.7,possible:.3});
 /** How far ahead the director may look for the weather a type needs. An incident that opens today is committed to the
  * first enabling day inside this horizon and announced at once: a gale forecast for the 14th, a river that will be over
@@ -38,11 +40,16 @@ export const WORST:Readonly<Record<Stage,{days30:number;year:number}>>=Object.fr
 /** The refractory ramp started at 10 and 40 days (`DIRECTOR.md` 2.6) and is one of the values that document leaves to
  * measurement: at 10 and 40 the gaps were too even and the month after an event too empty; see CAREER_RESULTS.md. */
 export const QUIET=Object.freeze({refractoryDays:5,rampUntilDay:5,afterS2:45,s1OnlyAfterS3:240});
-export const LIMITS=Object.freeze({minGapDays:5,windowDays:60,perWindow:2,s2GapDays:45,maxActive:2});
+export const LIMITS=Object.freeze({minGapDays:5,windowDays:60,perWindow:2,s2GapDays:45,maxActive:2,worstMargin:.9});
 /** Wave 1 ships six negative types, and a small company can meet only two or three of them. The 360-day hard cooldown per
  * type of `DIRECTOR.md` 2.6 then sets the rhythm by itself (gap variation 0.48 on a one-line company), so the hard part is
  * 90 days until wave 2 is in; the soft ramp over the following 360 days is unchanged. */
-export const COOLDOWN=Object.freeze({typeHardDays:90,typeSoftDays:360,siteDays:180,categorySoft:.25,categorySoftDays:120,lineFactor:.5,lineDays:90,machineDays:90});
+export const COOLDOWN=Object.freeze({typeHardDays:90,typeSoftDays:360,siteDays:180,categorySoft:.25,categorySoftDays:120,lineFactor:.5,lineDays:90,machineDays:90,
+  /** The same type twice running: never within `repeatDays`; never a third time for a company that has had another type on offer.
+   * A warning that did not strike rests its places for `falseAlarmSiteDays`. */
+  repeatDays:180,falseAlarmSiteDays:60,
+  /** A repeat that the rules allow is still taken only this often by a company that has another type to meet. */
+  repeatChance:.3});
 export const WARRANTY_DAYS=90,BADGE_DAYS=30,S2_FROM_DAY=360,S2_AFTER_FIRST_S1=60,S3_FROM_DAY=1_080,GOOD_FROM_DAY=90,NO_GOOD_AFTER_S2_DAYS=30;
 /** Wave 1 has six negative types, so no type may exceed this share of struck events (12 % once wave 2 is in). */
 export const VARIETY_CEILING=.3;
