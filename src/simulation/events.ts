@@ -1,4 +1,4 @@
-import {classCap,COOLDOWN,DIFFICULTY,GOOD_FROM_DAY,PLACES} from '../content/director.js';
+import {classCap,COOLDOWN,DIFFICULTY,GOOD_FROM_DAY,MIN_IMPACT,PLACES} from '../content/director.js';
 import {BADGE,EVENT_RULES,eventDefinitions} from '../content/events.js';
 import {vehicleDefinition} from '../content/vehicles.js';
 import {BAND_FLOOR,BOILER_EXTENSION_SHARE,BOILER_EXTENSION_YEARS,BOILER_NOTICE_DAYS,STRIP_LASTS_DAYS,WORKS} from '../content/wear.js';
@@ -209,6 +209,11 @@ function applyCourse(state:GameState,record:EventRecord,course:Course,day:number
 }
 /** Commit an incident the director opened, or one a test or a scenario places by hand. */
 export const commitIncident=(state:GameState,commitment:Commitment):EventRecord=>commit(state,commitment,riskInput(state));
+/** Whether an incident of this type would be admitted at this place today: its cost there, made milder if need be, lies inside its class. */
+export function admitted(state:GameState,commitment:Pick<Commitment,'type'|'siteId'|'class'|'band'|'magnitudeU'>):boolean {
+  const input=riskInput(state),plain=contextAt(input,commitment.type,commitment.siteId,commitment.class,commitment.band,commitment.magnitudeU),difficulty=state.operations.events.difficulty==='off'?'normal':state.operations.events.difficulty;
+  return plain!==null&&fitted(plain,MIN_IMPACT,classCap(difficulty,commitment.class))!==null;
+}
 /** The day a speed order from a warning takes effect: two days before the onset, so it costs what its button said however early it is given. */
 export const orderFromDay=(record:Pick<EventRecord,'onsetDay'>,today:number):number=>Math.max(today,record.onsetDay-EVENT_RULES.orderDays);
 /** Whether decision cards stop the clock. On by default; with it off a card's default waits three days instead of one. */

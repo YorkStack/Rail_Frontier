@@ -6,14 +6,15 @@ export type Stage=0|1|2|3;
 /** Negative events that strike, and good events, per 360 days on normal difficulty. */
 export const STAGE_RATE:Readonly<Record<Stage,{negative:number;good:number}>>=Object.freeze({0:{negative:0,good:.5},1:{negative:1.2,good:.8},2:{negative:2,good:1},3:{negative:2.8,good:1.2}});
 /** Share of opened incidents that strike; the open rate is the strike rate divided by it. It started at 0.55; with the
- * likelihood read from the weather most wave-1 warnings say "possible", and 0.42 is what the careers measure. A constant, like `MEAN_FOUND`. See CAREER_RESULTS.md. */
-export const MEAN_STRIKE=.42;
+ * likelihood read from the weather most wave-1 warnings say "possible", and 0.43 is what the starter networks measure in the full simulation. A constant, like `MEAN_FOUND`. See CAREER_RESULTS.md. */
+export const MEAN_STRIKE=.43;
 /** Share of rolls that find a candidate which is lawful, affordable and does not lapse. `DIRECTOR.md` 2.3 divides the strike
  * rate by the strike chance only; with six types, most of them tied to weather and each admitted only where its cost fits its class,
- * three rolls in four find nothing, so the open rate is divided by this share as well. It is a constant measured on the career
- * model and must stay one: an estimate kept per company would hand a well-protected company more rolls, and care would buy
+ * most rolls find nothing, so the open rate is divided by this share as well. On the three starter networks in the full
+ * simulation 8 rolls in 100 found a candidate (layer B, ordinary care); 0.15 is set between that and the model's 0.30 so
+ * that a small company lands near 0.5 to 0.8 struck events a year. It is a constant and must stay one: an estimate kept per company would hand a well-protected company more rolls, and care would buy
  * nothing. Measure it again on full-simulation careers. See CAREER_RESULTS.md. */
-export const MEAN_FOUND=.3;
+export const MEAN_FOUND=.15;
 export const BAND_CHANCE=Object.freeze({certain:1,likely:.7,possible:.3});
 /** How far ahead the director may look for the weather a type needs. An incident that opens today is committed to the
  * first enabling day inside this horizon and announced at once: a gale forecast for the 14th, a river that will be over

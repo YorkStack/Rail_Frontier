@@ -23,8 +23,8 @@ interface EventRow {type:string;class:number;onsetDay:number;endDay:number;struc
   booked:number;lost:number;p30:number;
   /** The warning stopped the game with a card. */
   interrupts:boolean;band:string;places:number;
-  /** Paired run: revenue of the same company from the warning to ten days after the end with the event taken out, less
-   * the revenue with it. Null where the event did not strike. */
+  /** Paired run: takings of the same company with the event taken out, less its takings with it, averaged over
+   * the 30 days that begin ten days after the event's end. Null where the event did not strike. */
   paired:number|null;
   /** The plans' own estimate of lost revenue, which decides class and admission. */
   estimate:number}
@@ -34,7 +34,7 @@ function run(region:Region,bot:'absent'|'ordinary',difficulty:Difficulty,years:n
   const started=performance.now(),{game}=firstNetwork(region,'suggested',2);
   for(let index=0;index<3;index++){const plan=quickServicePlan(game.snapshot() as GameState,[]);if(plan.kind!=='ready')break;runQuickService(plan,command=>game.dispatch({sequence:game.snapshot().operations.lastCommandSequence+1,command}));}
   const state=structuredClone(game.snapshot()) as GameState,step=createSimulationSystems();state.operations.events.difficulty=difficulty;
-  const days=years*360,revenue=new Float64Array(days+1),incident=new Float64Array(days+1),cards=new Map<string,{record:EventRecord;cardCost:number;cardLost:number;twin:GameState;base:number}>(),waiting:{row:EventRow;twin:GameState;base:number;untilDay:number}[]=[],twinStep=createSimulationSystems(),taken=(target:GameState)=>Object.values(target.operations.trainServices).reduce((sum,service)=>sum+service.revenue,0),rows:EventRow[]=[],seen=new Set<string>();let ledgerAt=state.company.ledger.length,seenChronicle=0,cardCount=0;
+  const days=years*360,revenue=new Float64Array(days+1),incident=new Float64Array(days+1),cards=new Map<string,{record:EventRecord;cardCost:number;cardLost:number;twin:GameState;base:number}>(),waiting:{row:EventRow;twin:GameState;base:number;untilDay:number;sum:number;samples:number}[]=[],twinStep=createSimulationSystems(),taken=(target:GameState)=>Object.values(target.operations.trainServices).reduce((sum,service)=>sum+service.revenue,0),rows:EventRow[]=[],seen=new Set<string>();let ledgerAt=state.company.ledger.length,seenChronicle=0,cardCount=0;
   for(let day=1;day<=days;day++) {
     for(let tick=0;tick<1200;tick++){state.tick++;step(state);}
     // Compaction merges only entries older than the current month, so today's entries are still at the end.
@@ -55,11 +55,14 @@ function run(region:Region,bot:'absent'|'ordinary',difficulty:Difficulty,years:n
       // Revenue really lost: the 60 days before the warning set the rate; the event's days and the ten after are held against it.
       const from=Math.max(1,entry.warnedDay-60),before=entry.warnedDay-from,rate=before>0?revenue.slice(from,entry.warnedDay).reduce((sum,value)=>sum+value,0)/before:0,until=Math.min(day,entry.endDay+10);let got=0;for(let at=entry.warnedDay;at<=until;at++)got+=revenue[at]!;
       const row:EventRow={type:entry.type,class:entry.class,onsetDay:entry.onsetDay,endDay:entry.endDay,struck:entry.struck,choice:entry.choice,cardCost:entry.struck?card.cardCost:0,cardLost:entry.struck?card.cardLost:0,booked:entry.costBooked,lost:entry.struck?Math.max(0,rate*(until-entry.warnedDay+1)-got):0,p30:card.record.p30,interrupts:card.record.class>=2||card.record.band!=='possible',band:card.record.band,places:card.record.siteIds.length,paired:null,estimate:entry.struck?card.cardLost:0};
-      rows.push(row);if(entry.struck)waiting.push({row,twin:card.twin,base:card.base,untilDay:entry.endDay+10});cards.delete(entry.id);seen.add(entry.id);
+      rows.push(row);if(entry.struck)waiting.push({row,twin:card.twin,base:card.base,untilDay:entry.endDay+10,sum:0,samples:0});cards.delete(entry.id);seen.add(entry.id);
     }
     seenChronicle=state.operations.events.chronicle.length;
     // Ten days after an event has ended its twin is run to the same day and the takings are compared.
-    for(const item of waiting.filter(entry=>entry.untilDay===day)){while(item.twin.tick<state.tick){item.twin.tick++;twinStep(item.twin);}item.row.paired=(taken(item.twin)-item.base)-(taken(state)-item.base);}
+    // A delayed train's fares arrive in one lump, so a single day's difference is either nothing or the whole lump. The
+    // difference is therefore averaged over the 30 days that follow: a company that runs d days behind its twin for good
+    // has lost d days of that train's takings, and the average shows exactly that.
+    for(const item of waiting){if(day<item.untilDay||item.samples>=PAIRED_DAYS)continue;while(item.twin.tick<state.tick){item.twin.tick++;twinStep(item.twin);}item.sum+=taken(item.twin)-taken(state);item.samples++;if(item.samples===PAIRED_DAYS)item.row.paired=item.sum/PAIRED_DAYS;}
   }
   // Worst 30 days and worst 360 days of event loss on the ledger: incident costs plus the revenue the struck events really lost, booked on their onset day.
   const loss=new Float64Array(days+1);for(let day=1;day<=days;day++)loss[day]=incident[day]!;for(const row of rows)if(row.struck){const at=Math.min(days,row.onsetDay);loss[at]=loss[at]!+row.lost;}
@@ -67,6 +70,7 @@ function run(region:Region,bot:'absent'|'ordinary',difficulty:Difficulty,years:n
   return {region,bot,difficulty,years,trains:state.trains.length,graceEndedDay:state.operations.events.director.graceEndedDay,events:rows,cards:cardCount,counters:state.operations.events.director.counters,p30,worst30:worst(30)/p30,worstYear:worst(360)/p30,cash:state.company.cash,seconds:Math.round((performance.now()-started)/1000)};
 }
 const within=(card:number,real:number):boolean=>Math.abs(card-real)<=.15*Math.max(card,real,1);
+const PAIRED_DAYS=30;
 const CAP:Record<string,number>={gentle:.08,normal:.1,harsh:.1};
 function report(rows:CareerRow[]):string {
   const lines=['| Region | Bot | Setting | Struck per year | Cards per year | Interrupting warnings that struck | Strip warnings that struck | Rolls that found a candidate | Opened that struck | Booked cost equal to the card | Dearest minor event, true cost | Worst 30 days, true |','|---|---|---|---|---|---|---|---|---|---|---|---|'];
