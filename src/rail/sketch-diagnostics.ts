@@ -35,3 +35,34 @@ export function diagnoseSketch(points:readonly Vec3[],bounds:{widthM:number;dept
   }
   return worst;
 }
+
+/** Why the planner found nothing for a sketch, as far as plain geometry can tell, and where on the map. */
+export interface RouteFailure {
+  kind:'junction'|'start-bend'|'end-bend'|'steep'|'unknown';
+  position:Vec3;pointIndex:number;
+  /** Figures for the sentence: metres of height and length, the class's grade in per cent, metres of straight run a bend needs. */
+  heightM:number;lengthM:number;gradePercent:number;aheadM:number;
+}
+/**
+ * A place and a reason for "no buildable route". Checked in the order a newcomer can act on:
+ * an end on a turnout, a first or last bend no railway can make, more height than the length allows.
+ * `tangents` are the fixed directions of travel at the two ends (out of a platform, into a turnout).
+ * Always returns something for two or more points, so that the map can show where to look.
+ */
+export function diagnoseRouteFailure(points:readonly Vec3[],tangents:{start?:{x:number;z:number};end?:{x:number;z:number}},limits:{maxGrade:number;minRadiusM:number},junctionEnd:'start'|'end'|null=null):RouteFailure|null {
+  if(points.length<2)return null;
+  const first=points[0]!,last=points.at(-1)!,lengthM=points.slice(1).reduce((sum,p,i)=>sum+horizontalDistance(points[i]!,p),0),heightM=Math.abs(last.y-first.y),radius=limits.minRadiusM;
+  const base={heightM:Math.round(heightM),lengthM:Math.round(lengthM),gradePercent:Math.round(limits.maxGrade*1000)/10,aheadM:Math.ceil(radius*1.5/10)*10};
+  if(junctionEnd)return {kind:'junction',position:{...(junctionEnd==='start'?first:last)},pointIndex:junctionEnd==='start'?0:points.length-1,...base};
+  // The next sketch point lies inside the smallest circle the track can turn on: no bend reaches it.
+  const unreachable=(from:Vec3,heading:{x:number;z:number},target:Vec3)=>{const h=Math.hypot(heading.x,heading.z)||1,dx=target.x-from.x,dz=target.z-from.z,forward=(dx*heading.x+dz*heading.z)/h,side=Math.abs(dx*heading.z-dz*heading.x)/h;return Math.hypot(forward,side-radius)<radius*1.05||forward<0&&side<radius*2;};
+  if(tangents.start&&unreachable(first,tangents.start,points[1]!))return {kind:'start-bend',position:{...first},pointIndex:0,...base};
+  if(tangents.end&&unreachable(last,{x:-tangents.end.x,z:-tangents.end.z},points.at(-2)!))return {kind:'end-bend',position:{...last},pointIndex:points.length-1,...base};
+  if(lengthM>1&&heightM/lengthM>limits.maxGrade*.95){
+    let steepest=1,worst=0;for(let i=1;i<points.length;i++){const run=horizontalDistance(points[i-1]!,points[i]!);if(run<3)continue;const grade=Math.abs(points[i]!.y-points[i-1]!.y)/run;if(grade>worst){worst=grade;steepest=i;}}
+    const a=points[steepest-1]!,b=points[steepest]!;return {kind:'steep',position:{x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:(a.z+b.z)/2},pointIndex:steepest,...base};
+  }
+  // Nothing plain to name: point at the shortest piece, where bends have the least room.
+  let tight=1,shortest=Infinity;for(let i=1;i<points.length;i++){const run=horizontalDistance(points[i-1]!,points[i]!);if(run<shortest){shortest=run;tight=i;}}
+  const a=points[tight-1]!,b=points[tight]!;return {kind:'unknown',position:{x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:(a.z+b.z)/2},pointIndex:tight,...base};
+}

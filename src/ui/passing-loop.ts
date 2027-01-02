@@ -74,13 +74,15 @@ export function createPassingLoopUi(host:PassingLoopHost) {
       item.box.hidden=!wanted;if(!wanted||!routeId)continue;
       const proposal=proposalFor(state,routeId),route=state.routes.find(entry=>entry.id===routeId),line=route?`${stationName(route.stops[0]!)}–${stationName(route.stops.at(-1)!)}`:'';
       // Which line, how many trains it holds and runs, and whether the waiting has grown or fallen since the last loop.
-      const capacity=facts?translate('net.loop.state',{line,count:facts.capacity,trains:facts.trains})+' '+(facts.loops>0?translate('net.loop.trend',{recent:facts.recentHours10d,earlier:facts.earlierHours10d})+' ':''):'',offer=translate(!facts||facts.loops===0?'net.loop.offer':facts.trains>=facts.capacity||facts.recentHours10d>=12?'net.loop.offer.more':'net.loop.offer.room');
+      const capacity=facts?translate('net.loop.state',{line,count:facts.capacity,trains:facts.trains})+' '+(facts.loops>0?translate('net.loop.trend',{recent:facts.recentHours10d,earlier:facts.earlierHours10d})+' ':''):'',room=Boolean(facts&&facts.loops>0&&facts.trains<facts.capacity&&facts.recentHours10d<12),offer=translate(!facts||facts.loops===0?'net.loop.offer':facts.trains>=facts.capacity?'net.loop.offer.more':room?'net.loop.offer.room':'net.loop.offer.wait');
+      // The line has room and its trains hardly wait: nothing is for sale. The planner stays quiet, the office says why.
+      if(room&&!confirming&&!item.office){item.box.hidden=true;continue;}item.box.classList.toggle('pending',confirming!==null);
       if(confirming){
         item.copy.textContent=translate('net.loop.confirm',{name:confirming.name,length:String(Math.round(confirming.lengthM)),cost:host.money(confirming.command.quotedCost)});
         item.build.textContent=translate('net.loop.buildNow',{cost:host.money(confirming.command.quotedCost)});item.build.hidden=false;item.build.disabled=state.company.cash<confirming.command.quotedCost;
         item.cancel.textContent=translate('net.loop.cancel');item.cancel.hidden=false;
       } else if('cost' in proposal){
-        item.copy.textContent=capacity+offer;item.build.textContent=translate('net.loop.build',{cost:host.money(proposal.cost)});item.build.hidden=false;item.build.disabled=false;item.cancel.hidden=true;
+        item.copy.textContent=capacity+offer;item.build.textContent=translate('net.loop.build',{cost:host.money(proposal.cost)});item.build.hidden=room;item.build.disabled=false;item.cancel.hidden=true;
       } else {item.copy.textContent=capacity+translate('net.loop.none',{reason:refusalMessage(proposal.reason)});item.build.hidden=true;item.cancel.hidden=true;}
     }
   };
@@ -96,7 +98,7 @@ export function createPassingLoopUi(host:PassingLoopHost) {
     const town=[...state.towns].sort((a,b)=>Math.hypot(a.position.x-plan.centre.x,a.position.z-plan.centre.z)-Math.hypot(b.position.x-plan.centre.x,b.position.z-plan.centre.z)||a.id.localeCompare(b.id))[0];
     confirming={routeId,name:loopName(state,{townId:town?.id??null,direction:town?compassOf(plan.centre.x-town.position.x,plan.centre.z-town.position.z):'n'}),lengthM:plan.usableLengthM,
       command:{type:'buildPassingLoop',edgeId:proposal.edgeId,edgeDistanceM:proposal.edgeDistanceM,side:proposal.side,usableLengthM:proposal.usableLengthM,quotedCost:plan.cost,expectedRevision:state.railway.revision,rulesVersion:ENGINEERING_RULES_VERSION}};
-    host.preview(plan.curves.map(curve=>compileCurve(curve)),plan.centre);render();
+    host.preview(plan.curves.map(curve=>compileCurve(curve)),plan.centre);host.toast(translate('net.loop.shown',{cost:host.money(plan.cost)}));render();
   };
   for(const item of boxes){item.build.onclick=press;item.cancel.onclick=()=>{stopConfirming();render();};}
   return {

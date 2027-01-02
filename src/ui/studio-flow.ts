@@ -11,6 +11,9 @@ import {firstRideCard,ghostServesTown,lessonStationDegrees,type FirstRideTool} f
 import {freightServicePlan,quickServicePlan,runQuickService,type QuickServiceOffer,type QuickServicePlan} from './quick-service.js';
 import {currentGoal,rewardEvents,rewardSnapshot,type RewardEvent,type RewardSnapshot} from './rewards.js';
 import {suggestRoute,type RouteSuggestion} from './suggest-route.js';
+import type {BranchOffer,BranchOfferState} from './branch-suggest.js';
+import {companyEvents,companySummary,eventMark,nextOffers,yearReport,yearReports,type EventMark} from './company-events.js';
+import {elapsedDays} from '../simulation/calendar.js';
 import {nextLessonTown,tutorialPrompt} from './tutorial.js';
 import {createBankFlow,type BankFlowHost} from './bank-flow.js';
 import {createAdvisorFlow} from './bank-advisor.js';
@@ -18,6 +21,7 @@ import {createContextCards} from './bank-context.js';
 import {createCoupler} from './bank-coupler.js';
 import {cargoSummary} from './cargo-summary.js';
 import {sidingStopName} from './siding.js';
+import {stationTownOrdinal} from '../domain/names.js';
 import {flowLine,resultLine} from './freight-outlook.js';
 import {forecastFreightService,type FreightServiceForecast} from '../simulation/freight-forecast.js';
 import type {CargoKind} from '../domain/model.js';
@@ -44,6 +48,10 @@ export interface StudioFlowHost extends Pick<BankFlowHost,'bankContext'|'trackPl
   focus(position:Vec3):void;followTrain(trainId:Id<'train'>):void;
   /** Draws the suggested wish path between the two stations; the host decides whether it follows the terrain. */
   suggest(suggestion:RouteSuggestion):void;
+  /** A short branch from a station without track to the line nearby: whether one is being looked for, found or impossible. */
+  branchOffer?():BranchOfferState;
+  /** Draws the found branch as the draft, ready to build. */
+  suggestBranch?(offer:BranchOffer):void;
   serviceStarted(trainId:Id<'train'>,routeId:Id<'route'>):void;
   practiceScope():boolean;
   startPractice():void;
@@ -53,6 +61,12 @@ export interface StudioFlowHost extends Pick<BankFlowHost,'bankContext'|'trackPl
   refreshCash():void;
   /** Re-check the open build tools after money changed. */
   refreshTools():void;
+  /** Opens the company report in the office. */
+  openReport?():void;
+  /** Shows the works of the region on the map. */
+  showWorks?():void;
+  /** Opens the game menu, from where another region can be started. */
+  openGameMenu?():void;
 }
 
 const el=<T extends HTMLElement=HTMLElement>(selector:string)=>document.querySelector<T>(selector)!;
@@ -103,26 +117,37 @@ export function createStudioFlow(host:StudioFlowHost) {
   // ---- suggest a route -------------------------------------------------------------------------
   const suggestButton=make('button',{id:'suggest-route',type:'button'},make('span'),make('small')),suggestBox=make('div',{id:'suggest-route-box','data-no-translate':'',hidden:''},suggestButton);
   el('#route-ports').before(suggestBox);
-  let suggestion:RouteSuggestion|null=null,suggestionKey='';
-  const stationLabel=(id:Id<'station'>)=>{const state=host.state(),station=state.stations.find(item=>item.id===id);return state.towns.find(town=>town.id===station?.townId)?.name??sidingStopName(state,id)??translate('flow.station.unnamed',{number:id.split(':')[1]??''});};
+  let suggestion:RouteSuggestion|null=null,suggestionKey='',branch:BranchOffer|null=null;
+  const branchNote=make('p',{id:'branch-note',class:'route-need-stations','data-no-translate':'',hidden:''});suggestBox.before(branchNote);
+  const stationLabel=(id:Id<'station'>)=>{const state=host.state(),station=state.stations.find(item=>item.id===id);const town=state.towns.find(item=>item.id===station?.townId),nth=town?stationTownOrdinal(state,id):1;return (town?nth>1?`${town.name} ${nth}`:town.name:null)??sidingStopName(state,id)??translate('flow.station.unnamed',{number:id.split(':')[1]??''});};
   function renderSuggest():void {
     const planner=el('#planner');if(planner.hidden)return;
     const state=host.state(),key=`${state.railway.revision}:${state.stations.length}`;
     if(key!==suggestionKey){suggestionKey=key;suggestion=suggestRoute(state,state.learning?.status==='active'?state.learning.bound.stationIds:[]);}
-    const visible=suggestion!==null&&(planner.dataset.phase==='start'||planner.dataset.phase==='drawing');show(suggestBox,visible);if(!visible||!suggestion)return;
+    const phase=planner.dataset.phase==='start'||planner.dataset.phase==='drawing',found=host.branchOffer?.()??{state:'none' as const};branch=found.state==='found'?found.offer:null;
+    // A station of the player's own beside a line gets the short branch, not a second line from the next town.
+    show(branchNote,phase&&found.state==='failed');if(found.state==='failed')put(branchNote,translate('flow.branch.none',{station:host.stationName(found.stationId)}));
+    suggestButton.disabled=found.state==='searching';suggestButton.dataset.kind=found.state==='found'||found.state==='searching'?'branch':found.state==='failed'?'fallback':'pair';
+    if(found.state==='found'||found.state==='searching'){
+      show(suggestBox,phase);put(suggestButton.querySelector('span')!,translate(found.state==='found'?'flow.branch.action':'flow.branch.searching'));
+      put(suggestButton.querySelector('small')!,found.state==='found'?translate('flow.branch.offer',{station:host.stationName(found.offer.stationId),length:Math.round(found.offer.routeLengthM/10)*10,cost:host.money(found.offer.cost)}):translate('flow.branch.searching.detail',{station:host.stationName(found.stationId)}));return;
+    }
+    const visible=suggestion!==null&&phase;show(suggestBox,visible);if(!visible||!suggestion)return;
     put(suggestButton.querySelector('span')!,translate('flow.suggest.action'));put(suggestButton.querySelector('small')!,`${stationLabel(suggestion.from.stationId)} ↔ ${stationLabel(suggestion.to.stationId)}`);
   }
-  suggestButton.onclick=()=>{if(!suggestion)return;host.suggest(suggestion);sync();el('#commit-track').scrollIntoView({block:'nearest'});};
+  suggestButton.onclick=()=>{if(branch&&host.suggestBranch){host.suggestBranch(branch);sync();el('#commit-track').scrollIntoView({block:'nearest'});return;}if(!suggestion)return;host.suggest(suggestion);sync();el('#commit-track').scrollIntoView({block:'nearest'});};
 
   // ---- one-click train ---------------------------------------------------------------------------
   const office=el('#operations-panel'),workflow=el('.service-workflow');
   const quick=make('section',{id:'quick-service',class:'quick-service','data-no-translate':'','aria-labelledby':'quick-service-title',hidden:''},
     make('p',{class:'quick-eyebrow'}),make('h3',{id:'quick-service-title'}),make('p',{id:'quick-service-copy'}),make('ul',{id:'quick-service-freight',hidden:''}),make('p',{id:'quick-service-price'}),make('p',{id:'quick-service-freight-result',hidden:''}),
-    make('div',{class:'money-help','data-tool':'office',hidden:''}),make('button',{id:'quick-service-action',type:'button'}),make('p',{id:'quick-service-status',role:'status',tabindex:'-1'}));
+    make('div',{class:'money-help','data-tool':'office',hidden:''}),make('button',{id:'quick-service-action',type:'button'}),make('button',{id:'quick-service-more',type:'button',hidden:''}),make('p',{id:'quick-service-status',role:'status',tabindex:'-1'}));
   const customize=make('details',{id:'service-customize',class:'flow-customize',open:''},make('summary',{'data-no-translate':''}));
   workflow.before(quick,customize);customize.append(workflow,...office.querySelectorAll<HTMLElement>(':scope > .service-stage'));
   const quickAction=el<HTMLButtonElement>('#quick-service-action'),quickStatus=el('#quick-service-status');
   let network:RailNetwork|null=null,networkFor:object|null=null;
+  /** The train just bought here: the card says so and shows the train before it offers the next one. */
+  let bought:{from:string;to:string;trainId:Id<'train'>}|null=null;
   let plan:QuickServicePlan={kind:'served'},officeWasOpen=false,customizeChosen=false,quickBusy=false,statusFor='';
   /** What the adviser or the note about a finished line asked for: the pair to offer first, or a freight train. */
   let wantedPair:readonly Id<'station'>[]=[],freight:{from:Id<'station'>;to:Id<'station'>;wagonId:string;profit:number|null;wagons:number}|null=null;
@@ -148,15 +173,23 @@ export function createStudioFlow(host:StudioFlowHost) {
   const offerOf=(value:QuickServicePlan):QuickServiceOffer|null=>value.kind==='ready'||value.kind==='blocked'?value:null;
   function renderQuick():void {
     const open=!office.hidden&&office.dataset.mode!=='office',state=host.state();
-    if(!open){officeWasOpen=false;wantedPair=[];freight=null;advised=null;return;}
+    if(!open){officeWasOpen=false;wantedPair=[];freight=null;advised=null;bought=null;return;}
     if(network?.revision!==state.railway.revision||networkFor!==host.session()){network=new RailNetwork(state.railway);networkFor=host.session();}
     const freightOffer=freight&&freightServicePlan(state,freight.from,freight.to,freight.wagonId,network,freight.wagons);if(freight&&!freightOffer)freight=null;
     plan=freightOffer??quickServicePlan(state,state.learning?.status==='active'?state.learning.bound.stationIds:wantedPair,network,wantedPair);
-    const offer=offerOf(plan),visible=plan.kind!=='served'&&!host.practiceScope();show(quick,visible);quick.dataset.kind=plan.kind;
+    const offer=offerOf(plan),visible=(plan.kind!=='served'||bought!==null)&&!host.practiceScope();show(quick,visible);quick.dataset.kind=bought?'bought':plan.kind;
+    const more=el<HTMLButtonElement>('#quick-service-more');show(more,visible&&bought!==null&&offer!==null);
     put(customize.querySelector('summary')!,translate(visible?'flow.customize':'flow.customize.all'));
     if(!officeWasOpen){officeWasOpen=true;if(!customizeChosen)customize.open=!visible;put(quickStatus,'');quickStatus.classList.remove('invalid');if(visible){quickAction.focus({preventScroll:true});office.scrollTop=0;}else host.focusOffice();}
-    renderFreight(state,visible?offer:null);
+    renderFreight(state,visible&&!bought?offer:null);
     if(!visible)return;
+    if(bought){
+      // Bought: the card changes its face, so that a second press is a decision and not a reflex.
+      put(el('.quick-eyebrow'),translate('flow.quick.bought.eyebrow'));put(el('#quick-service-title'),`${bought.from} ↔ ${bought.to}`);
+      put(el('#quick-service-copy'),translate(host.speed()===0?'flow.quick.started.paused':'flow.quick.started',{from:bought.from,to:bought.to}));put(el('#quick-service-price'),translate('flow.quick.bought.next'));el('#quick-service-price').classList.remove('invalid');
+      put(quickAction,translate('flow.quick.bought.watch'));quickAction.disabled=false;quickAction.classList.add('gold');
+      if(offer)put(more,translate('flow.quick.bought.more',{from:stationLabel(offer.from),to:stationLabel(offer.to)}));return;
+    }
     const planKey=offer?`${offer.from}|${offer.to}`:plan.kind;if(statusFor&&statusFor!==planKey){statusFor='';put(quickStatus,'');quickStatus.classList.remove('invalid');}
     if(!offer){
       put(el('.quick-eyebrow'),translate('flow.quick.eyebrow.todo'));put(el('#quick-service-title'),translate(plan.kind==='need-stations'?'flow.quick.stations.title':'flow.quick.track.title'));
@@ -180,10 +213,12 @@ export function createStudioFlow(host:StudioFlowHost) {
     }
     freight=null;advised=null;wantedPair=[];host.serviceStarted(result.trainId,result.routeId);quickStatus.classList.remove('invalid');put(quickStatus,translate('flow.quick.started',{from,to}));
     // Also in free play the first thing to see after buying is the train itself.
-    if(guided){host.closeOffice();host.followTrain(result.trainId);}else {host.showTrain?.(result.trainId);host.toast(translate(host.speed()===0?'flow.quick.started.paused':'flow.quick.started',{from,to}));}
+    if(guided){host.closeOffice();host.followTrain(result.trainId);}else {bought={from,to,trainId:result.trainId};host.showTrain?.(result.trainId);host.toast(translate(host.speed()===0?'flow.quick.started.paused':'flow.quick.started',{from,to}));}
     sync();return true;
   }
+  el<HTMLButtonElement>('#quick-service-more').onclick=()=>{bought=null;put(quickStatus,'');sync();quickAction.focus({preventScroll:true});};
   quickAction.onclick=()=>{
+    if(bought){const trainId=bought.trainId;bought=null;host.closeOffice();host.followTrain(trainId);if(host.speed()===0)host.setSpeed(1);sync();return;}
     if(plan.kind==='need-stations'){openStationTool();return;}if(plan.kind==='need-track'){host.openPlanner();sync();return;}
     const offer=offerOf(plan);if(offer&&offer.kind==='ready')startOffer(offer,host.dispatch);
   };
@@ -269,7 +304,8 @@ export function createStudioFlow(host:StudioFlowHost) {
   function showIncome(amount:number):void {
     const anchor=[el('#cash'),...document.querySelectorAll<HTMLElement>('.tool-balance')].find(node=>node.getClientRects().length>0);if(!anchor)return;
     const rect=anchor.getBoundingClientRect();put(tick,`+${host.money(amount)}`);tick.hidden=false;
-    tick.style.left=`${Math.round(Math.max(8,rect.right-tick.offsetWidth))}px`;tick.style.top=`${Math.round(Math.max(8,rect.top-tick.offsetHeight-2))}px`;
+    // The rise takes it 22 px up: under the cash box when there is no room above it, so that it never leaves the window.
+    tick.style.left=`${Math.round(Math.max(8,rect.right-tick.offsetWidth))}px`;tick.style.top=`${Math.round(rect.top-tick.offsetHeight-2>=34?rect.top-tick.offsetHeight-2:rect.bottom+14)}px`;
     tick.classList.remove('rise');void tick.offsetWidth;tick.classList.add('rise');window.clearTimeout(tickTimer);tickTimer=window.setTimeout(()=>{tick.hidden=true;},1700);
     anchor.classList.remove('flow-cash-flash');void anchor.offsetWidth;anchor.classList.add('flow-cash-flash');
   }
@@ -301,6 +337,52 @@ export function createStudioFlow(host:StudioFlowHost) {
     if(!success.hidden&&openTool()!==null)closeSuccess(false);else renderSuccess();
   }
 
+  // ---- events: the last goal, the turn of the year ------------------------------------------------
+  const eventCard=make('aside',{id:'company-event',role:'dialog','aria-labelledby':'company-event-title','data-no-translate':'',hidden:''},
+    make('p',{class:'quick-eyebrow'}),make('h2',{id:'company-event-title'}),make('p',{id:'company-event-copy'}),make('dl',{id:'company-event-figures'}),
+    make('p',{id:'company-event-next'}),make('div',{id:'company-event-actions',class:'success-actions'}),make('p',{id:'company-event-region'}));
+  const yearNote=make('aside',{id:'year-note',role:'status','data-no-translate':'',hidden:''},make('div',{},make('strong'),make('span')),make('button',{type:'button',id:'year-note-report'}),make('button',{type:'button',id:'year-note-close',class:'square'},'×'));
+  const yearRows=make('div',{id:'year-results','data-no-translate':''});el('#company-report').after(yearRows);
+  app.append(eventCard,yearNote);
+  let mark:EventMark|null=null,markSession:object|null=null,eventResume:Speed=1,yearShown:{year:number;day:number}|null=null,yearKey='';
+  const signed=(amount:number)=>`${amount>0?'+':amount<0?'−':''}${host.money(Math.abs(amount))}`;
+  const closeEvent=(resume:boolean)=>{if(eventCard.hidden)return;eventCard.hidden=true;if(resume&&host.speed()===0)host.setSpeed(eventResume);};
+  function showAllGoals():void {
+    const state=host.state(),summary=companySummary(state),tip=advisor.best(),offers=nextOffers(state),figure=(label:string,value:string)=>[make('dt',{},label),make('dd',{},value)];
+    put(eventCard.querySelector('.quick-eyebrow')!,translate('event.goals.eyebrow'));put(el('#company-event-title'),translate('event.goals.title'));
+    put(el('#company-event-copy'),translate('event.goals.copy',{goals:host.objectives().length,days:summary.days}));
+    el('#company-event-figures').replaceChildren(...figure(translate('event.figure.passengers'),summary.passengers.toLocaleString(document.documentElement.lang)),...(summary.freight>0?figure(translate('event.figure.freight'),`${summary.freight.toLocaleString(document.documentElement.lang)} t`):[]),
+      ...figure(translate('event.figure.network'),[translate('event.part.stations',{count:summary.stations}),translate('event.part.trains',{count:summary.trains}),translate('event.part.track',{km:Math.round(summary.trackKm*10)/10})].join(' · ')),...figure(translate('event.figure.result'),signed(summary.operatingResult)),...figure(translate('event.figure.value'),host.money(summary.companyValue)));
+    put(el('#company-event-next'),translate('event.goals.next'));
+    const actions=el('#company-event-actions'),button=(label:string,act:()=>void,gold=false,detail='')=>{const node=make('button',{type:'button',...(gold?{class:'gold'}:{})},make('span',{},label));if(detail)node.append(make('small',{},detail));node.onclick=()=>{closeEvent(true);act();};return node;};
+    actions.replaceChildren(...(tip?[button(tip.label,tip.act,true,tip.text)]:[]),
+      ...offers.flatMap(offer=>offer.kind==='town'?[button(translate('event.offer.town',{town:offer.name}),()=>host.openStation(offer.townId),!tip)]:offer.kind==='freight'&&host.showWorks?[button(translate('event.offer.freight'),()=>host.showWorks!(),false,translate('event.offer.freight.detail'))]:[]),
+      button(translate('event.continue'),()=>el('#world').focus()));
+    const region=el('#company-event-region');region.replaceChildren(translate('event.offer.region')+' ');if(host.openGameMenu){const open=make('button',{type:'button',class:'link'},translate('event.offer.region.action'));open.onclick=()=>{closeEvent(false);host.openGameMenu!();};region.append(open);}
+    eventResume=host.speed()===0?1:host.speed();if(host.speed()!==0)host.setSpeed(0);eventCard.hidden=false;actions.querySelector('button')!.focus();
+  }
+  eventCard.addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();closeEvent(true);el('#world').focus();}});
+  function showYear(year:number):void {
+    const state=host.state(),report=yearReport(state,year);yearShown={year,day:elapsedDays(state)};
+    put(yearNote.querySelector('strong')!,translate('event.year.title',{year:String(year)}));
+    put(yearNote.querySelector('span')!,translate(report.revenue||report.operatingCost?'event.year.copy':'event.year.copy.idle',{result:signed(report.result),revenue:host.money(report.revenue),cost:host.money(report.operatingCost),invested:host.money(report.invested),cash:host.money(state.company.cash)}));
+    put(el('#year-note-report'),translate('event.year.report'));el('#year-note-close').setAttribute('aria-label',translate('event.year.close'));yearNote.hidden=false;
+  }
+  el('#year-note-close').onclick=()=>{yearNote.hidden=true;yearShown=null;};
+  el('#year-note-report').onclick=()=>{yearNote.hidden=true;yearShown=null;host.openReport?.();};
+  function renderEvents():void {
+    const state=host.state(),now=eventMark(state);
+    if(markSession!==host.session()||!mark){markSession=host.session();mark=now;closeEvent(false);yearNote.hidden=true;yearShown=null;yearKey='';}
+    const events=state.learning?.status==='active'?[]:companyEvents(mark,now,host.objectives().length);mark=now;
+    for(const event of events){if(event.kind==='year-end')showYear(event.year);else showAllGoals();}
+    // The year's note is news for a while, not furniture.
+    if(yearShown&&elapsedDays(state)-yearShown.day>45){yearNote.hidden=true;yearShown=null;}
+    if(!eventCard.hidden&&openTool()!==null)closeEvent(false);
+    // Year by year in the company report, so that a year's result can be looked up later.
+    if(!el('#operations-panel').hidden){const key=`${now.year}|${state.operations.monthlyAccounts.length}|${state.operations.monthlyAccounts.at(-1)?.revenue??0}|${document.documentElement.lang}`;
+      if(key!==yearKey){yearKey=key;const reports=yearReports(state).reverse().slice(0,6);yearRows.replaceChildren(make('p',{class:'office-heading'},translate('event.years.heading')),...reports.map(report=>make('p',{class:'year-row'},make('b',{},report.year===now.year?translate('event.years.running',{year:String(report.year)}):String(report.year)),make('span',{class:report.result<0?'expense':''},translate('event.years.row',{result:signed(report.result),revenue:host.money(report.revenue),cost:host.money(report.operatingCost),invested:host.money(report.invested)})))));}}
+  }
+
   // ---- one goal at a time --------------------------------------------------------------------------
   const goals=el('.objective-card'),goalToggle=make('button',{id:'objective-toggle',type:'button','aria-expanded':'false','data-no-translate':''});goals.append(goalToggle);
   goalToggle.onclick=()=>{const open=goals.classList.toggle('flow-expanded');goalToggle.setAttribute('aria-expanded',String(open));renderGoals();};
@@ -314,7 +396,7 @@ export function createStudioFlow(host:StudioFlowHost) {
   // ---- menu copy -----------------------------------------------------------------------------------
   setText(el('#new-game span'),'flow.menu.ride.title');setText(el('#new-game small'),'flow.menu.ride.copy');
 
-  function sync():void {host.refreshCash();renderCard();renderSuggest();renderQuick();bank.sync();cards.settle();advisor.sync();renderMoney();renderRewards();renderLineNote();renderGoals();}
+  function sync():void {host.refreshCash();renderCard();renderSuggest();renderQuick();bank.sync();cards.settle();advisor.sync();renderMoney();renderRewards();renderEvents();renderLineNote();renderGoals();}
   const observer=new MutationObserver(()=>sync());for(const selector of ['#station-planner','#planner','#operations-panel'])observer.observe(el(selector),{attributes:true,attributeFilter:['hidden','data-phase','data-mode']});
   /** True when the action that is about to be announced has just earned a milestone banner: the banner is then the only voice. */
   const speaking=()=>{const before=spoken;renderRewards();return spoken!==before;};

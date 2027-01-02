@@ -98,6 +98,15 @@ export function estimateLine(terrain:Pick<Terrain,'sample'>,from:{x:number;z:num
   return {lengthM,cost:Math.round(lengthM*perM*definition.costMultiplier/100_000)*100_000,structureShare,roughness};
 }
 
+/** How far the rough line estimate has been off against planned routes in the three regions: it reads one straight
+ * line of terrain, a planned route follows the valley. Shown as a span, so that nobody counts on the middle. */
+export const ESTIMATE_BAND=Object.freeze({low:.55,high:1.45});
+/** The span of a rough estimate, each end rounded to two figures. */
+export function estimateBand(cost:Money):{low:Money;high:Money} {
+  const round=(value:number)=>{if(value<=0)return 0;const unit=10**Math.max(0,Math.floor(Math.log10(value))-1);return Math.round(value/unit)*unit;};
+  return {low:round(cost*ESTIMATE_BAND.low),high:round(cost*ESTIMATE_BAND.high)};
+}
+
 interface Context {state:Readonly<GameState>;terrain:Pick<Terrain,'sample'>;network:RailNetwork;needs:TownNeeds[];coverage:Map<Id<'town'>,Id<'station'>>;applicant:BankApplicant;townName:(id:Id<'town'>)=>string;station:(id:Id<'station'>|null|undefined)=>Station|undefined}
 const TRACK_UPKEEP_SHARE=.00005;
 const stationPoint=(state:Readonly<GameState>,station:Station)=>state.railway.nodes.find(node=>node.id===station.nodeId)!.position;
@@ -107,6 +116,8 @@ function funding(context:Context,plan:PlanSummary|null):Opportunity['funding'] {
   if(loanLimits(plan,context.applicant,terms).needed===0)return 'cash';
   return evaluateLoan(plan,context.applicant,defaultLoanRequest(plan,context.applicant,terms),terms).kind==='rejected'?'refused':'loan';
 }
+/** The station a works loads at, for the sentence: a works can lie a walk away from the line the player sees. */
+const worksStation=(context:Context,station:Station|undefined):{sourceStation?:string}=>{const town=station?.townId?context.townName(station.townId):'';return town&&station?.layout.kind!=='works-siding'?{sourceStation:town}:{};};
 const summary=(cost:Money,monthlyProfit:Money,monthlyCost:Money):PlanSummary=>({cost,paidShare:0,monthlyProfit,monthlyCost,hasService:true,towns:2});
 /** Payback first, then the size of the gain: a quick small win ranks above a slow large one. */
 const scoreOf=(profit:Money|null,payback:number|null)=>profit===null?1:profit<=0?0:1_000_000/Math.max(1,payback??1)+profit/1_000_000;
@@ -134,6 +145,9 @@ function connectTowns(context:Context):Opportunity[] {
 
 /** The first trip is over once the train has earned something or has run the length of its line. */
 const hasRun=(state:Readonly<GameState>,trainId:Id<'train'>,lengthM:number):boolean=>{const service=state.operations.trainServices[trainId];return service!==undefined&&(service.revenue>0||service.distanceM>=lengthM);};
+/** "The train is full" is said once it has been there and back and out again: the first trips start with whoever
+ * happened to stand on the platform, and a newcomer has just counted a fifth of the seats taken. */
+const hasSettled=(state:Readonly<GameState>,trainId:Id<'train'>,lengthM:number):boolean=>(state.operations.trainServices[trainId]?.distanceM??0)>=lengthM*3;
 
 /** Trains bought and never sent off: they cost upkeep every day and earn nothing. */
 function idleTrains(context:Context):Opportunity[] {
@@ -204,7 +218,7 @@ function strengthenLines(context:Context):Opportunity[] {
     if(!coach||trains.length===0||route.mode!=='shuttle'||stops.some(station=>!station))continue;
     const load=routeLoad(context,stops as Station[],trains);if(!load||load.left<1)continue;
     // Before the first arrival nothing is known about how full the trains are.
-    if(!trains.some(train=>hasRun(state,train.id,load.lengthM)))continue;
+    if(!trains.some(train=>hasSettled(state,train.id,load.lengthM)))continue;
     const percent=Math.min(100,Math.round(100*load.busiest/load.seatsPerDay)),names={from:context.townName((stops[0]!.townId??'town:0') as Id<'town'>),to:context.townName((stops.at(-1)!.townId??'town:0') as Id<'town'>)},tripsPerMonth=FORECAST_DAYS*DAY_SECONDS/load.seconds;
     // Money from the passengers who stay behind today, as far as the added seats reach, counted cautiously.
     const gainOf=(seats:number,consist:Consist,share:number)=>{const figures=consistFigures(consist),carried=Math.min(load.left,2*seats*DAY_SECONDS/(2*load.seconds));
@@ -302,7 +316,7 @@ function freightWagons(context:Context):Opportunity[] {
     if(!best)continue;
     const [main,second]=best.added,payback=paybackMonths(best.wagon.purchaseCost,best.gain),names={from:context.townName((stops[0]!.townId??'town:0') as Id<'town'>),to:context.townName((stops.at(-1)!.townId??'town:0') as Id<'town'>)},buyer=main!.flow.buyer;
     result.push({id:`freight-wagon:${train.id}:${best.wagon.id}`,kind:'run-freight',warning:false,monthlyProfit:best.gain,cost:best.wagon.purchaseCost,estimated:false,paybackMonths:payback,
-      reason:{key:second?'advisor.freight-wagon.two':'advisor.freight-wagon',params:{...names,number:trainNumber(state,train.id),cargo:main!.flow.kind,source:main!.flow.sourceDefinitionId,units:Math.round(main!.units*FORECAST_DAYS),...('townId' in buyer?{buyer:context.townName(buyer.townId)}:{buyer:buyer.definitionId,buyerWorks:buyer.definitionId}),
+      reason:{key:second?'advisor.freight-wagon.two':'advisor.freight-wagon',params:{...names,number:trainNumber(state,train.id),cargo:main!.flow.kind,source:main!.flow.sourceDefinitionId,...worksStation(context,context.station(main!.flow.from)),units:Math.round(main!.units*FORECAST_DAYS),...('townId' in buyer?{buyer:context.townName(buyer.townId)}:{buyer:buyer.definitionId,buyerWorks:buyer.definitionId}),
         ...(second?{cargo2:second.flow.kind,units2:Math.round(second.units*FORECAST_DAYS)}:{})},money:{cost:best.wagon.purchaseCost,profit:best.gain}},
       action:{type:'extend-train',trainId:train.id,vehicleId:best.wagon.id},funding:funding(context,summary(best.wagon.purchaseCost,best.gain,best.forecast.cost-base.cost)),score:scoreOf(best.gain,payback)*.9});
   }
@@ -318,7 +332,7 @@ function supplyTowns(context:Context):Opportunity[] {
     const sources=producersOf(state,kind).map(industry=>({industry,station:context.station(industries.get(industry.id)),perDay:industryOutputPerDay(industry,kind),distance:Math.hypot(industry.position.x-town.position.x,industry.position.z-town.position.z)}));
     const source=sources.sort((x,y)=>Number(Boolean(y.station))-Number(Boolean(x.station))||Number(y.perDay>0)-Number(x.perDay>0)||x.distance-y.distance||x.industry.id.localeCompare(y.industry.id))[0];if(!source)continue;
     const sinkPerDay=townMaterialPerDay(state,town.id),recipeOutput=(industryDefinition(source.industry.definitionId)?.outputs[kind]??0)*ECONOMY_INTERVAL_TICKS/(industryDefinition(source.industry.definitionId)?.cycleTicks??ECONOMY_INTERVAL_TICKS);
-    const base={id:`supply-town:${town.id}`,kind:'supply-town' as const,warning:false,score:2+need.material.waitingSites},params={town:town.name,sites:need.material.waitingSites,cargo:kind,source:source.industry.definitionId};
+    const base={id:`supply-town:${town.id}`,kind:'supply-town' as const,warning:false,score:2+need.material.waitingSites},params={town:town.name,sites:need.material.waitingSites,cargo:kind,source:source.industry.definitionId,...worksStation(context,source.station)};
     const path=source.station&&source.station.id!==target.id?network.findPath(source.station.nodeId,target.nodeId):null;
     if(source.station&&path) {
       const onLine=(a:Id<'station'>,b:Id<'station'>,train:GameState['trains'][number])=>{const route=state.routes.find(item=>item.id===train.routeId);return route!==undefined&&route.stops.includes(a)&&route.stops.includes(b);};
