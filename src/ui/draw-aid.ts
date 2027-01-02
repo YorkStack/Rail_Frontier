@@ -32,6 +32,8 @@ export interface DrawAid {
   proposed(points:readonly Vec3[]):void;
   /** False for a line the game proposed or adapted itself: it is not told how to draw better. */
   own(points:readonly Vec3[]):boolean;
+  /** True for the line that "adapt to the ground" put in place of the drawing: its card is not called the player's line. */
+  adapted(points:readonly Vec3[]):boolean;
 }
 /** A line's ends and length, the same before and after the planner adds a midpoint to a two-point sketch. */
 export const lineSignature=(points:readonly Vec3[]):string=>{if(points.length<2)return '';let length=0;for(let index=1;index<points.length;index++)length+=Math.hypot(points[index]!.x-points[index-1]!.x,points[index]!.z-points[index-1]!.z);const end=(point:Vec3)=>`${Math.round(point.x)},${Math.round(point.z)}`;return `${end(points[0]!)}|${end(points.at(-1)!)}|${Math.round(length/10)}`;};
@@ -62,13 +64,13 @@ export function installDrawAid(host:DrawAidHost):DrawAid {
   addEventListener('pointermove',event=>{pointer=event.target instanceof HTMLCanvasElement?{x:event.clientX,y:event.clientY}:null;},true);
   let key='',pieces:DraftPiece[]=[],estimate:DraftEstimate|null=null,underKey='',under:Vec3|null=null;
   // The adapted line of the finished sketch, worked out once per sketch.
-  let fitKey='',fit:FitResult|null=null,appliedKey='',appliedOff=0;const given=new Set<string>();
+  let fitKey='',fit:FitResult|null=null,appliedKey='',appliedOff=0;const given=new Set<string>(),adaptedLines=new Set<string>();
   /** Drafts that turned out dear in this planning session, by their points. */
   const dear=new Set<string>();
   const keyOf=(points:readonly Vec3[])=>points.map(point=>`${Math.round(point.x)},${Math.round(point.z)}`).join(';');
   function paint():void {
     requestAnimationFrame(paint);
-    const open=host.enabled();if(!open&&(dear.size||given.size)){dear.clear();given.clear();appliedKey='';}
+    const open=host.enabled();if(!open&&(dear.size||given.size)){dear.clear();given.clear();adaptedLines.clear();appliedKey='';}
     const draft=open?host.draft():null,drawing=draft!==null&&!draft.complete&&draft.points.length>=1;
     layer.hidden=!drawing;
     if(drawing){
@@ -97,12 +99,13 @@ export function installDrawAid(host:DrawAidHost):DrawAid {
       else if(applied)fitNote.textContent=translate('draw.fit.done',{off:Math.round(appliedOff/10)*10});
     }
   }
-  fitButton.onclick=()=>{if(!fit)return;const result=fit;appliedKey=keyOf(result.points);appliedOff=result.offM;given.add(lineSignature(result.points));host.apply(result);};
+  fitButton.onclick=()=>{if(!fit)return;const result=fit;appliedKey=keyOf(result.points);appliedOff=result.offM;given.add(lineSignature(result.points));adaptedLines.add(lineSignature(result.points));host.apply(result);};
   requestAnimationFrame(paint);
   return {
     advice(points){dear.add(keyOf(points));return translate(adviceKey(points.length,dear.size));},
-    reset(){dear.clear();appliedKey='';given.clear();},
+    reset(){dear.clear();appliedKey='';given.clear();adaptedLines.clear();},
     proposed(points){given.add(lineSignature(points));},
-    own(points){return !given.has(lineSignature(points));}
+    own(points){return !given.has(lineSignature(points));},
+    adapted(points){return adaptedLines.has(lineSignature(points));}
   };
 }

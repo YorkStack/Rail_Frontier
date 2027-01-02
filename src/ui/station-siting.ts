@@ -26,6 +26,8 @@ const TINT_EVERY_MS=90;
 export function installStationSiting(host:StationSitingHost):void {
   const pin=document.createElement('div');pin.id='station-site-pin';pin.dataset.noTranslate='';pin.hidden=true;pin.append(document.createElement('span'));document.querySelector('#app')!.append(pin);
   const key=document.createElement('p');key.id='station-tint-key';key.dataset.noTranslate='';key.hidden=true;
+  /** Under the key to the tint: what the rings around the previewed site mean (blind test 2: "thin circle lines on the ground - catchment? unexplained"). */
+  const ringsKey=document.createElement('span');ringsKey.id='station-rings-key';ringsKey.hidden=true;
   let pointer:{x:number;y:number}|null=null,last='',lastAt=0,shown=false;
   /** The ground under the pointer is looked up when the pointer or the camera has moved, not on every frame. */
   let underKey='',under:{x:number;z:number}|null=null;
@@ -33,9 +35,10 @@ export function installStationSiting(host:StationSitingHost):void {
   function frame(now:number):void {
     requestAnimationFrame(frame);
     if(!host.enabled()){if(shown){host.show(null);shown=false;last='';}pin.hidden=true;key.hidden=true;return;}
-    if(!key.isConnected){const box=document.querySelector('#station-prospect'),anchor=box??document.querySelector('.station-planner-body')??document.querySelector('#station-valid');if(anchor){if(anchor===box)box.before(key);else if(anchor.id==='station-valid')anchor.before(key);else anchor.prepend(key);key.append(document.createTextNode(translate('station.tint.label')+' '));for(const kind of ['cheap','dear','blocked']){const swatch=document.createElement('i');swatch.className=kind;key.append(swatch,document.createTextNode(translate(`station.tint.${kind}`)+' '));}}}
+    if(!key.isConnected){const box=document.querySelector('#station-prospect'),anchor=box??document.querySelector('.station-planner-body')??document.querySelector('#station-valid');if(anchor){if(anchor===box)box.before(key);else if(anchor.id==='station-valid')anchor.before(key);else anchor.prepend(key);key.append(document.createTextNode(translate('station.tint.label')+' '));for(const kind of ['cheap','dear','blocked']){const swatch=document.createElement('i');swatch.className=kind;key.append(swatch,document.createTextNode(translate(`station.tint.${kind}`)+' '));}key.append(ringsKey);}}
     key.hidden=false;
     const site=host.site(),definition=stationDefinition(host.classId()),terrain=host.terrain();
+    {const two=definition!==undefined&&worksReachM(definition)>definition.coverageRadiusM,text=site&&definition?translate(two?'station.rings':'station.rings.one',{town:definition.coverageRadiusM,works:worksReachM(definition)}):'';if(ringsKey.textContent!==text)ringsKey.textContent=text;ringsKey.hidden=!text;}
     if(definition&&now-lastAt>=TINT_EVERY_MS) {
       lastAt=now;const probe=host.project({x:0,y:0,z:0}),lookKey=pointer?`${pointer.x},${pointer.y},${Math.round(probe.x)},${Math.round(probe.y)}`:'';if(lookKey!==underKey){underKey=lookKey;under=pointer?host.pick(pointer.x,pointer.y):null;}
       const around=under??site?.center??host.place(),orientation=host.orientationRad();

@@ -95,7 +95,7 @@ m("bank.signed","Loan signed: {amount}, {count} instalments of {instalment} {per
 m("bank.signed.train","{amount} are ready for your train.","{amount} liegen für deinen Zug bereit.")
 m("bank.changed","Prices or your cash have changed since the offer. Please look at the new one.","Preise oder dein Kontostand haben sich seit dem Angebot geändert. Sieh dir bitte das neue an.")
 m("bank.office.heading","BANK","BANK")
-m("bank.office.none","No loans. When a plan costs more than you have, ask the bank in the track tool.","Keine Kredite. Wenn ein Plan mehr kostet, als du hast, frag die Bank im Gleiswerkzeug.")
+m("bank.office.none","You have no loans. When a plan costs more than you have, the track tool offers \"Build with a loan\".","Du hast keine Kredite. Kostet ein Plan mehr, als du hast, bietet das Gleiswerkzeug „Mit Kredit bauen“ an.")
 m("bank.office.month","Last 30 days: {interest} interest, {principal} repaid. You owe {debt} in all.","Letzte 30 Tage: {interest} Zinsen, {principal} getilgt. Insgesamt schuldest du {debt}.")
 m("bank.rating","Standing: {grade}. {reason}","Bonität: {grade}. {reason}")
 m("bank.rating.new","You are new to the bank. Paying on time improves it.","Du bist neu bei der Bank. Pünktliches Zahlen verbessert sie.")

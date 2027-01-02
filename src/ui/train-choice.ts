@@ -23,7 +23,8 @@ const pick=(chance:FreightChance,passengerProfit:Money|null):FreightPick=>({from
  */
 export function freightInstead(state:Readonly<GameState>,network:RailNetwork,plan:QuickServicePlan,chances:readonly FreightChance[]=freightChances(state,network)):FreightPick|null {
   if(state.learning?.status==='active')return null;
-  const paying=chances.filter(chance=>chance.forecast.profit>0).sort((a,b)=>b.forecast.profit-a.forecast.profit||a.from.id.localeCompare(b.from.id));
+  // One train often carries two cargoes, out and back: it is named by the one it carries more of, the works the player built at.
+  const paying=chances.filter(chance=>chance.forecast.profit>0).sort((a,b)=>b.forecast.profit-a.forecast.profit||b.flow.unitsPerDay-a.flow.unitsPerDay||a.from.id.localeCompare(b.from.id));
   if(plan.kind==='served'){const best=paying.find(chance=>(paybackMonths(chance.cost,chance.forecast.profit)??Infinity)<=FREIGHT_MAX_PAYBACK_MONTHS);return best?pick(best,null):null;}
   if(plan.kind!=='ready'&&plan.kind!=='blocked')return null;
   const offer:QuickServiceOffer=plan;if(offer.trainId)return null;

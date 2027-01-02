@@ -151,7 +151,7 @@ export function createStudioFlow(host:StudioFlowHost) {
   const quickAction=el<HTMLButtonElement>('#quick-service-action'),quickStatus=el('#quick-service-status');
   let network:RailNetwork|null=null,networkFor:object|null=null;
   /** The train just bought here: the card says so and shows the train before it offers the next one. */
-  let bought:{from:string;to:string;trainId:Id<'train'>}|null=null;
+  let bought:{from:string;to:string;trainId:Id<'train'>;/** The train was the player's already: nothing was bought. */owned:boolean}|null=null;
   let plan:QuickServicePlan={kind:'served'},officeWasOpen=false,customizeChosen=false,quickBusy=false,statusFor='';
   /** What the adviser or the note about a finished line asked for: the pair to offer first, or a freight train. */
   let wantedPair:readonly Id<'station'>[]=[],freight:{from:Id<'station'>;to:Id<'station'>;wagonId:string;profit:number|null;wagons:number;/** Chosen by the office itself, because a works at these stations has a buyer on the rails. */pick?:FreightPick}|null=null;
@@ -212,7 +212,7 @@ export function createStudioFlow(host:StudioFlowHost) {
     if(!visible)return;
     if(bought){
       // Bought: the card changes its face, so that a second press is a decision and not a reflex.
-      put(el('.quick-eyebrow'),translate('flow.quick.bought.eyebrow'));put(el('#quick-service-title'),`${bought.from} ↔ ${bought.to}`);
+      put(el('.quick-eyebrow'),translate(bought.owned?'flow.quick.sent.eyebrow':'flow.quick.bought.eyebrow'));put(el('#quick-service-title'),`${bought.from} ↔ ${bought.to}`);
       put(el('#quick-service-copy'),translate(host.speed()===0?'flow.quick.started.paused':'flow.quick.started',{from:bought.from,to:bought.to}));put(el('#quick-service-price'),translate('flow.quick.bought.next'));el('#quick-service-price').classList.remove('invalid');
       put(quickAction,translate('flow.quick.bought.watch'));quickAction.disabled=false;quickAction.classList.add('gold');
       if(offer)put(more,translate('flow.quick.bought.more',{from:stationLabel(offer.from),to:stationLabel(offer.to)}));return;
@@ -240,7 +240,7 @@ export function createStudioFlow(host:StudioFlowHost) {
     }
     freight=null;advised=null;wantedPair=[];host.serviceStarted(result.trainId,result.routeId);quickStatus.classList.remove('invalid');put(quickStatus,translate('flow.quick.started',{from,to}));
     // Also in free play the first thing to see after buying is the train itself.
-    if(guided){host.closeOffice();host.followTrain(result.trainId);}else {bought={from,to,trainId:result.trainId};host.showTrain?.(result.trainId);host.toast(translate(host.speed()===0?'flow.quick.started.paused':'flow.quick.started',{from,to}));}
+    if(guided){host.closeOffice();host.followTrain(result.trainId);}else {bought={from,to,trainId:result.trainId,owned:Boolean(offer.trainId)};host.showTrain?.(result.trainId);host.toast(translate(host.speed()===0?'flow.quick.started.paused':'flow.quick.started',{from,to}));}
     sync();return true;
   }
   el<HTMLButtonElement>('#quick-service-more').onclick=()=>{bought=null;put(quickStatus,'');sync();quickAction.focus({preventScroll:true});};

@@ -8,7 +8,8 @@ import {advise,EARNS_NOTHING_DAYS,freightChances,LOSS_WORTH_TELLING} from '../sr
 import {industryCoverage,townCoverage} from '../src/simulation/coverage.js';
 import {stationProspect} from '../src/simulation/station-prospect.js';
 import {opportunityText} from '../src/ui/bank-advisor-text.js';
-import {quickServicePlan,routePartner,type QuickServiceOffer} from '../src/ui/quick-service.js';
+import {freightServicePlan,quickServicePlan,routePartner,runQuickService,type QuickServiceOffer} from '../src/ui/quick-service.js';
+import {RailFrontierGame} from '../src/application/game.js';
 import {prospectLines} from '../src/ui/station-prospect.js';
 import {freightInstead} from '../src/ui/train-choice.js';
 import {keySubmits} from '../src/ui/train-form.js';
@@ -180,6 +181,22 @@ test('a bank level with the river is land; the ground tint is the build command\
 });
 
 // ---- 5: contradictions ------------------------------------------------------------------------------------------
+test('the freight train recommended at the player\'s own halt is one click, is named by the forest, and earns in the simulation',{timeout:180_000},()=>{
+  const {after,haltId}=halt(),state=structuredClone(after),granli=state.towns.find(town=>town.name==='Granli')!,old=state.stations.find(station=>station.townId===granli.id&&station.id!==haltId)!;
+  granli.position={...state.railway.nodes.find(node=>node.id===old.nodeId)!.position};
+  const network=new RailNetwork(state.railway),pick=freightInstead(state,network,quickServicePlan(state,[],network))!;
+  // Timber out and boards back are one train: it is named by the larger load, the forest the halt was built at.
+  assert.equal(pick.works,'forest');assert.equal(pick.cargo,'timber');assert.equal(pick.from,haltId);
+  // The card's button: buy, give the line, send off. Player A's train at this halt cost 136,972 NOK in a year and earned nothing.
+  const game=new RailFrontierGame(state,world().terrain,{initialSpeed:8}),offer=freightServicePlan(game.snapshot(),pick.from,pick.to,pick.wagonId,null,pick.wagons)!;
+  assert.equal(offer.kind,'ready');assert.equal(offer.seats,0);
+  const started=runQuickService(offer,command=>game.dispatch({sequence:game.snapshot().operations.lastCommandSequence+1,command}));assert.ok(started.ok,JSON.stringify(started));
+  assert.deepEqual(started.steps,['purchase','route','assign']);
+  for(let frame=0;frame<225;frame++)game.advance(30,240);
+  const end=game.snapshot(),service=end.operations.trainServices[started.trainId!]!,route=end.routes.find(item=>item.id===started.routeId)!;
+  assert.ok(route.stops.includes(haltId));assert.ok(service.ageDays>=44,`ran ${service.ageDays} days`);
+  assert.ok(service.revenue>0,'the wood train earned nothing');assert.ok(service.revenue>service.operatingCosts,`earned ${service.revenue}, cost ${service.operatingCosts}`);
+});
 test('coaches to a halt that serves nobody are not recommended: the freight elsewhere on the rails is, and the empty end is named',()=>{
   // The halt stands where Granli's own station is nearer to town and forest alike: it serves nothing at all.
   const {after,haltId}=halt(),state=structuredClone(after),granli=state.towns.find(town=>town.name==='Granli')!,old=state.stations.find(station=>station.townId===granli.id&&station.id!==haltId)!,at=state.railway.nodes.find(node=>node.id===old.nodeId)!.position;
@@ -211,4 +228,19 @@ test('a place the guided ride proposes is moved off the houses, the shortest way
   assert.deepEqual(kindSite({x:0,z:0},()=>({houses:2,cost:0})),{x:0,z:0});
   // Free ground that costs many times more is no kindness.
   const dear=kindSite({x:0,z:0},place=>({houses:Math.hypot(place.x,place.z)<100?3:0,cost:Math.hypot(place.x,place.z)<100?1_000_000:900_000_000}));assert.deepEqual(dear,{x:0,z:0});assert.ok(KIND_SITE_REACH_M>=200);
+});
+
+// ---- second look: what the judge of the pictures after the fixes still called contradictory -------------------------
+test('a place that serves nothing new is not called ready; loans, stores and rings are worded plainly, in both languages',()=>{
+  for(const id of Object.keys(languages) as (keyof typeof languages)[]){const text=(key:string)=>{const value=(languages[id].messages as Record<string,string>)[key];assert.ok(value,`${id}: ${key} missing`);return value;};
+    assert.doesNotMatch(text('station.ready.pointless'),/✓/);assert.match(text('station.ready.pointless'),/\{cost\}/);assert.match(text('station.ready'),/^✓/);
+    assert.ok(text('station.build.anyway')!==text('ui.buildStation'));
+    // "No loans." read as "no loans to be had", beside a button that offers one.
+    assert.doesNotMatch(text('bank.office.none'),/^(Keine Kredite|No loans)\./);
+    for(const key of ['station.rings','station.rings.one'])assert.match(text(key),/\{town\}/);assert.match(text('station.rings'),/\{works\}/);
+    // A train that was the player's already is sent off, not bought.
+    assert.doesNotMatch(text('flow.quick.sent.eyebrow'),/GEKAUFT|BOUGHT/);
+    text('Adapted to the ground ·');text('Every train has its line. For another train, choose its station, locomotive and wagons below and buy it.');}
+  // Logs and coal are no "finished goods"; and "choose a cheaper variant" is not said where there may be none.
+  assert.doesNotMatch(languages.de.messages['Storage full · collect outgoing goods'],/Fertigwaren/);assert.doesNotMatch(languages.de.messages['Insufficient funds · {p0} more required'],/Variante/);
 });
