@@ -1,12 +1,14 @@
 import {expect,test,type Page} from '@playwright/test';
 
 // Wear and the railway works in the browser: the bar on the train card, the overhaul, the works at a station, worn track.
-const open=async(page:Page)=>{await page.goto('/?skip-menu=1&lang=de');await page.waitForFunction(()=>window.__railProbe?.ready===true,null,{timeout:120_000});};
+// The clock stands, so that cash and orders change only by what the test does; the weather line shows that the interface has met the company.
+const open=async(page:Page)=>{await page.goto('/?skip-menu=1&lang=de');await page.waitForFunction(()=>window.__railProbe?.ready===true,null,{timeout:120_000});await expect(page.locator('#weather-line')).toBeVisible();await page.evaluate(()=>window.__railProbe.setSpeed(0));};
 const stationCard=async(page:Page)=>{await page.locator('#company-office').click();await page.evaluate(()=>{document.querySelector<HTMLDetailsElement>('#advanced-operations')!.open=true;});await page.locator('#station-roster button').first().click();await expect(page.locator('.station-condition')).toBeVisible();};
 
 test('a worn engine shows its band on the train card, is named once, and can be sent for overhaul',async({page})=>{
   test.setTimeout(240_000);await open(page);
-  await page.evaluate(()=>window.__railProbe.events.wearTrain(.42));
+  // The clock stands: an ordered train would otherwise go into the works at its next stop.
+  await page.evaluate(()=>{window.__railProbe.setSpeed(0);window.__railProbe.events.wearTrain(.42);});
   // One note for the change of band, with a way to the train.
   const note=page.locator('#event-strip .event-note');await expect(note).toHaveCount(1);await expect(note).toContainText('Zug 1: Schlecht');
   await note.locator('.event-note-show').click();

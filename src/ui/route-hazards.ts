@@ -21,7 +21,7 @@ export function hazardOffers(hazards:readonly HazardAttributes[],campaignId:stri
   return hazardLines(hazards,campaignId,groundCostPerM).map(line=>{
     const measure=MEASURE[line.kind],exposed=hazards.filter(hazard=>exposure(line.kind,hazard,campaignId)>0||(line.kind==='forest'?hazard.forestM:line.kind==='drift'?hazard.openCutM:line.kind==='fire'?hazard.fireM:hazard.lowM)>0);
     const price=Math.max(10_000,Math.round(exposed.reduce((sum,hazard)=>sum+hazard.groundM*groundCostPerM,0)*MEASURE_SHARE[measure]));
-    return {kind:line.kind,measure,price,text:translate(`hazard.${line.kind}`,{m:String(Math.round(line.lengthM)),figure:line.figure===null?'':String(Math.round(line.figure*10)/10)}),offer:translate(AVOID_KEY[measure],{cost:money(price)})};
+    return {kind:line.kind,measure,price,text:translate(`hazard.${line.kind}`,{m:Math.round(line.lengthM),figure:line.figure===null?'':Math.round(line.figure*10)/10}),offer:translate(AVOID_KEY[measure],{cost:money(price)})};
   });
 }
 

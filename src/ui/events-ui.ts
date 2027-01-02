@@ -116,10 +116,12 @@ export function createEventsUi(host:EventsUiHost,app:HTMLElement,storage:Prefere
   }
 
   // ---- condition: one note per asset and band ---------------------------------------------------------
-  const order=['good','worn','poor','bad'];
+  const order=['good','worn','poor','bad'];let trackKey='';
   function watchBands(state:GameState,announce:boolean):void {
     const met=(key:string,band:string,note:()=>Note)=>{const before=bands.get(key);bands.set(key,band);if(announce&&before!==undefined&&order.indexOf(band)>order.indexOf(before)&&!notes.some(item=>item.id===key))notes.push(note());};
     for(const train of state.trains){const service=state.operations.trainServices[train.id];if(!service)continue;const band=bandOf(trainCondition(service));met(`train:${train.id}`,band,()=>({id:`train:${train.id}`,text:translate('condition.note.train',{train:host.trainLabel(train.id),line:translate(`condition.train.${band}`)}),show:()=>host.selectTrain(train.id)}));}
+    // Track ages at the day boundary and changes by command: the sections are looked at once per day and revision.
+    const key=`${dayOf(state)}|${state.railway.revision}|${state.operations.events.revision}|${state.operations.lastCommandSequence}`;if(key===trackKey)return;trackKey=key;
     const done=new Set<string>();
     for(const edge of state.railway.edges){if(done.has(edge.id))continue;const section=sectionOf(state,edge.id);if(section.length===0)continue;for(const id of section)done.add(id);
       const worst=Math.min(...section.map(id=>{const wear=state.operations.wear.edges[id];return wear?Math.min(wear.condition,...wear.structures):1;})),band=bandOf(worst),key=`track:${section[0]}`;
@@ -177,7 +179,7 @@ export function createEventsUi(host:EventsUiHost,app:HTMLElement,storage:Prefere
 
   function render():void {
     const state=mutable();
-    if(session!==host.session()){session=host.session();close(false);presented=new Set();seen=new Set(state.operations.events.records.map(item=>item.id));notes.length=0;bands.clear();watchBands(state,false);stripKey='';chronicleKey='';weatherKeyText='';difficultyText='';}
+    if(session!==host.session()){session=host.session();close(false);presented=new Set();seen=new Set(state.operations.events.records.map(item=>item.id));notes.length=0;bands.clear();trackKey='';watchBands(state,false);stripKey='';chronicleKey='';weatherKeyText='';difficultyText='';}
     renderDifficulty();
     if(!host.playing()){close(false);renderStrip();renderWeather(state);return;}
     const running=wearRuns(state);

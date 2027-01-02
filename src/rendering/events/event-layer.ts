@@ -216,6 +216,10 @@ export class EventLayer {
       if(this.conditionOverlay){const record=wear.edges[edge.id],band=record?bandOf(Math.min(record.condition,...record.structures)):'good';this.ribbon(over,edge.id,BAND[band],.95,4.5,.6,false);}
     }
     for(const [data,order] of [[under,8],[over,9]] as const){const mesh=this.ribbonMesh(data,order);if(mesh)this.overlay.add(mesh);}
+    // From far away a ribbon is thinner than a pixel: the same colours as lines, which keep their width.
+    if(this.conditionOverlay){const positions:number[]=[],colours:number[]=[];for(const edge of state.railway.edges){const track=this.context.tracks().get(edge.id);if(!track)continue;const record=wear.edges[edge.id],colour=BAND[record?bandOf(Math.min(record.condition,...record.structures)):'good'],step=Math.max(1,Math.floor(track.samples.length/40));
+        for(let index=0;index<track.samples.length-1;index+=step){const a=track.samples[index]!.position,b=track.samples[Math.min(track.samples.length-1,index+step)]!.position;positions.push(a.x,a.y+1.2,a.z,b.x,b.y+1.2,b.z);colours.push(...colour,...colour);}}
+      if(positions.length){const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));const lines=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({vertexColors:true,depthTest:false,toneMapped:false}));lines.renderOrder=9;lines.layers.set(UI_LAYER);lines.frustumCulled=false;this.overlay.add(lines);}}
     // A ring round each shed whose reach is shown.
     for(const id of this.conditionOverlay?Object.keys(wear.works):this.reachStation?[this.reachStation]:[]){const at=this.sheds.get(id)?.position;if(!at)continue;
       const points=Array.from({length:49},(_,index)=>new THREE.Vector3(at.x+Math.cos(index/48*Math.PI*2)*34,at.y+1.5,at.z+Math.sin(index/48*Math.PI*2)*34)),ring=new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),new THREE.LineBasicMaterial({color:new THREE.Color(...REACH),depthTest:false,transparent:true,opacity:.95}));ring.renderOrder=9;ring.layers.set(UI_LAYER);this.overlay.add(ring);}
@@ -231,7 +235,7 @@ export class EventLayer {
 /** Where the shed stands: on the side of the track away from the station building, beyond the platform end, its track
  * stub pointing back at the station. Pure, so the interface can ask for the same place. */
 export function shedPlace(layout:{orientationRad:number;pad:{center:Vec3;lengthM:number}},terrain:Pick<GridTerrain,'sample'>):{x:number;y:number;z:number;yaw:number} {
-  const yaw=layout.orientationRad,along={x:Math.sin(yaw),z:Math.cos(yaw)},side={x:Math.cos(yaw),z:-Math.sin(yaw)},forward=layout.pad.lengthM/2+36,lateral=-24;
+  const yaw=layout.orientationRad,along={x:Math.sin(yaw),z:Math.cos(yaw)},side={x:Math.cos(yaw),z:-Math.sin(yaw)},forward=layout.pad.lengthM/2+40,lateral=-13;
   const x=layout.pad.center.x+along.x*forward+side.x*lateral,z=layout.pad.center.z+along.z*forward+side.z*lateral,ground=terrain.sample(x,z).elevationM;
   return {x,z,y:Math.abs(ground-layout.pad.center.y)<1.6?layout.pad.center.y:ground,yaw};
 }

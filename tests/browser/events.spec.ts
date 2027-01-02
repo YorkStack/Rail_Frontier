@@ -1,7 +1,8 @@
 import {expect,test,type Page} from '@playwright/test';
 
 // Events in the browser: the warning, the card that stops the clock, the answer, the span on the map, the setting, the save.
-const open=async(page:Page)=>{await page.goto('/?skip-menu=1&lang=de');await page.waitForFunction(()=>window.__railProbe?.ready===true,null,{timeout:120_000});};
+// The weather line shows that the interface has met the company: what is placed after that is news to it.
+const open=async(page:Page)=>{await page.goto('/?skip-menu=1&lang=de');await page.waitForFunction(()=>window.__railProbe?.ready===true,null,{timeout:120_000});await expect(page.locator('#weather-line')).toBeVisible();};
 const record=(page:Page,id:string|null)=>page.evaluate(id=>window.__railProbe.snapshot().operations.events.records.find(item=>item.id===id)??null,id);
 const shut=(page:Page)=>page.evaluate(()=>{const state=window.__railProbe.snapshot(),day=Math.floor(state.tick/1200);return state.operations.events.modifiers.filter(item=>item.kind==='edge-closed'&&item.fromDay<=day&&(item.untilDay===null||day<item.untilDay)).length;});
 const speed=(page:Page)=>page.locator('[data-speed][aria-pressed="true"]').getAttribute('data-speed');
@@ -12,7 +13,7 @@ test('a warning is a line with its day, slows fast-forward, and its card offers 
   const id=await page.evaluate(()=>window.__railProbe.events.force('tree',3));
   const line=page.locator('#event-strip .event-line');await expect(line).toHaveCount(1);await expect(line).toContainText('Warnung: Baum auf dem Gleis');await expect(line).toContainText('in 3 Tagen');
   // A class-1 warning opens no card and does not stop the game, but nobody runs past it at eight times speed.
-  await expect(page.locator('#event-card')).toBeHidden();expect(await speed(page)).toBe('1');
+  await expect(page.locator('#event-card')).toBeHidden();await expect.poll(()=>speed(page)).toBe('1');
   await expect(page.locator('.event-marker')).toHaveCount(1);
   await line.focus();await page.keyboard.press('Enter');
   const card=page.locator('#event-card');await expect(card).toBeVisible();await expect(card).toHaveAttribute('data-kind','warning');expect(await speed(page)).toBe('0');
@@ -40,11 +41,11 @@ test('a card that needs a decision stops fast-forward; the answer applies, the s
   const drawn=await page.evaluate(()=>({...window.__railProbe.events.render(),budget:window.__railProbe.events.budget}));expect(drawn.signs).toBeGreaterThan(0);expect(drawn.calls).toBeLessThanOrEqual(drawn.budget.calls);expect(drawn.triangles).toBeLessThanOrEqual(drawn.budget.triangles);
   // The card fits the window: nothing is cut off.
   const box=(await card.boundingBox())!;expect(box.y).toBeGreaterThanOrEqual(0);expect(box.y+box.height).toBeLessThanOrEqual(900);
-  const before=await page.evaluate(()=>window.__railProbe.snapshot().company.cash);
   await card.locator('#event-card-choices button').first().click();
   await expect(card).toBeHidden();expect(await speed(page)).toBe('8');
   const after=await record(page,id);expect(after!.needsDecision).toBe(false);expect(after!.choice).toBe('gang');
-  expect(await page.evaluate(()=>window.__railProbe.snapshot().company.cash)).toBe(before-after!.costBooked);
+  // What the button said is what the ledger booked.
+  expect(after!.costBooked).toBeGreaterThan(0);expect(await page.evaluate(()=>window.__railProbe.snapshot().company.ledger.filter(entry=>entry.category==='incident').reduce((sum,entry)=>sum-entry.amount,0))).toBe(after!.costBooked);
   await expect(page.locator('#event-strip .event-line[data-tone="active"]')).toContainText('Böschungsbrand');
   await page.evaluate(()=>window.__railProbe.advanceDays(8));
   expect(await shut(page)).toBe(0);expect(await record(page,id)).toBeNull();

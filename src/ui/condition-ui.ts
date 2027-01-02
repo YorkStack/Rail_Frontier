@@ -65,12 +65,12 @@ export function createConditionUi(host:ConditionUiHost) {
   function stationBox(container:HTMLElement,stationId:Id<'station'>|null):void {
     const state=mutable(),station=stationId?state.stations.find(item=>item.id===stationId):undefined,running=station!==undefined&&station.layout.kind==='single-platform'&&wearRuns(state);
     const works=station?state.operations.wear.works[station.id]:undefined,day=dayOf(state);
-    const sections=running?sectionsAt(state,station!):[],badges=running?riskBadges(state).edges:new Map();
+    const sections=running?sectionsAt(state,station!):[];
     const based=works?state.trains.filter(train=>homeWorks(state,train)===station!.id):[];
     const key=running||works?[station!.id,state.railway.revision,state.operations.events.revision,day,works?`${works.stalls.join(',')}:${works.reliefTrainId}`:'none',Math.floor(state.company.cash/100_000),based.map(train=>train.id+bandOf(trainCondition(state.operations.trainServices[train.id]!))).join(','),
       sections.map(section=>section.edgeIds.map(id=>{const wear=state.operations.wear.edges[id];return `${Math.round((wear?.condition??1)*100)}${wear?.upkeep}${wear?.felledDay}${wear?.snowFence}${wear?.firebreak}${wear?.raised}`;}).join('.')).join('/'),document.documentElement.lang].join('|'):'';
     replace(container,'station-condition',key,()=>{
-      const box=make('div');
+      const box=make('div'),badges=running?riskBadges(state).edges:new Map();
       // ---- the railway works ----
       const module=make('section',{class:'works-module'},make('h3',{},translate('works.title')));
       if(works) {
