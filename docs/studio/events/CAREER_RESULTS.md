@@ -2,7 +2,7 @@
 
 Layer A of the proof in `DIRECTOR.md` 5.1: the director, the risk model, the weather and the event plans are the game's own code, and the company around them is invented from a seed (`tools/events/career-model.ts`). Run it with `node_modules/.bin/tsx tools/event-careers.ts 100 50 all --write`. The CI form (30 seeds, three sizes, 20 years, three bots) is `tests/event-director.test.ts`.
 
-Layer B is `tools/event-layer-b.ts`: full careers in the real simulation on the beginner's network. Its table is at the end.
+Layer B is `tools/event-layer-b.ts`: full careers in the real simulation on the beginner's network. Its table is in section 4.
 
 This page was rewritten after the review in `CORE_REVIEW.md`. Section 1 says what the review changed and what the figures were before and after. Section 2 lists what still fails.
 
@@ -84,7 +84,7 @@ One change of measurement is mine. P1 is now taken per company size and bot, and
 - P20: the ordinary bot gets 0.82, 1.06 and 0.23 struck events a year against bands of 0.6 to 1.3, 1.5 to 2.5 and 2.1 to 3.4. The small company is inside. The medium one is short and the large one has almost none, which follows from gate 1. A small company sees 2.84 cards a year.
 - P6: the longest gap lies between 2.5 and 8 mean gaps in 86.8 % of careers (90 % required). P4: the fullest gap bin holds 28.8 % (22 % allowed).
 - P17 (share of opportunities) cannot be met with one opportunity type. P3, P16 and the calendar-month half of P4 are not computed.
-- Layer B: see the table. Booked costs equal the card in every event. Rates in the real simulation are far below the model's, and measured lost revenue does not match the card.
+- Layer B (section 4): booked costs equal the card in all 35 events. Measured lost revenue is within 15 % of the card in none, rates are 0.2 to 0.6 a year, and five of twelve careers exceed the 30-day limit once the measured revenue loss is counted.
 
 ## 3. Five years on the beginner's network
 
@@ -104,5 +104,38 @@ Two lines, two trains, nobody overhauling anything. `node_modules/.bin/tsx tools
 | Tyne | normal, after | 9,925,160 | 911,278 |
 
 The "off" rows for the Rhine and the Tyne were measured before the review and not run again; nothing on that path changed, and Norway on "off" was run again and matches to the unit. The fall in year 5 is wear: both engines are in the poor band by then.
+
+## 4. Layer B: twelve careers in the full simulation
+
+Ten years each on the beginner's network of two lines with three trains, in the three regions. The results are in `tools/events/layer-b-results.jsonl`; `node_modules/.bin/tsx tools/event-layer-b.ts report tools/events/layer-b-results.jsonl` prints this table. The careers were run before the 30-day limit got its margin of a tenth.
+
+| Region | Bot | Setting | Trains | Struck per year | Cards per year | Booked cost within 15 % of the card | Card total / ledger total | Lost revenue within 15 % | Card lost / measured lost | Worst 30 days | Worst year |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| norway | absent | normal | 3 | 0.21 (2) | 1.20 | 2 of 2 | 14,719 / 14,719 | 0 of 2 | 3,381 / 1,695 | 0.32 P30 | 2.7 % |
+| norway | ordinary | normal | 3 | 0.21 (2) | 1.20 | 2 of 2 | 14,719 / 14,719 | 0 of 2 | 3,381 / 1,695 | 0.25 P30 | 2.1 % |
+| tyne | absent | normal | 3 | 0.42 (4) | 1.30 | 4 of 4 | 23,922 / 23,922 | 0 of 4 | 7,923 / 23,324 | 0.47 P30 | 5.3 % |
+| rhine | absent | normal | 3 | 0.21 (2) | 1.20 | 2 of 2 | 5,510 / 5,510 | 0 of 2 | 6,801 / 60,478 | 0.71 P30 | 5.9 % |
+| norway | ordinary | harsh | 3 | 0.21 (2) | 1.40 | 2 of 2 | 14,748 / 14,748 | 0 of 2 | 3,551 / 1,695 | 0.27 P30 | 2.3 % |
+| tyne | ordinary | normal | 3 | 0.42 (4) | 0.90 | 4 of 4 | 17,593 / 17,593 | 0 of 4 | 6,979 / 21,932 | 0.33 P30 | 3.8 % |
+| rhine | ordinary | harsh | 3 | 0.52 (5) | 1.80 | 5 of 5 | 23,135 / 23,135 | 0 of 5 | 24,145 / 109,731 | 0.34 P30 | 2.8 % |
+| rhine | ordinary | normal | 3 | 0.32 (3) | 1.60 | 3 of 3 | 8,912 / 8,912 | 0 of 3 | 11,705 / 105,923 | 0.49 P30 | 4.1 % |
+| norway | absent | gentle | 3 | 0.22 (2) | 0.80 | 2 of 2 | 13,426 / 13,426 | 0 of 2 | 1,762 / 7,182 | 0.46 P30 | 3.8 % |
+| rhine | absent | gentle | 3 | 0.56 (5) | 1.60 | 5 of 5 | 21,962 / 21,962 | 0 of 5 | 20,972 / 135,750 | 0.50 P30 | 4.1 % |
+| tyne | absent | gentle | 3 | 0.00 (0) | 0.60 | 0 of 0 | 0 / 0 | 0 of 0 | 0 / 0 | 0.11 P30 | 0.9 % |
+| tyne | ordinary | harsh | 3 | 0.41 (4) | 1.00 | 4 of 4 | 17,593 / 17,593 | 0 of 4 | 6,979 / 21,932 | 0.33 P30 | 3.8 % |
+
+All 12 careers: 35 struck events (failed 10, grassfire 8, tree 17). Booked cost within 15 % of the card: 35 of 35. Measured lost revenue within 15 % of the card: 0 of 35.
+
+What the twelve careers show.
+
+The card keeps its word on cost. In all 35 struck events the ledger booked exactly what the default course on the card said.
+
+The card does not keep its word on lost revenue, or the measurement cannot tell. The measured figure is the revenue missing against the 60 days before the warning, from the warning to ten days after the end. With three trains, fares arrive in lumps every few days and the figure swings by more than the events are worth, so no event lands within 15 %. On the Rhine the measured loss is five to ten times the card. Part of that is noise and part is what the reviewer expected: a closure on single track stops more than the share of traffic the formula counts. The formula needs a comparison on a network with more trains, or a run of the same seed without the event to compare with, before P19 can be called met.
+
+Rates are far below the model's: 0.2 to 0.6 struck events a year against a band of 0.6 to 1.3 for a small company. The real first lines have little that qualifies, and seven warnings in ten pass without a strike. The company sees 0.6 to 1.8 cards a year. `MEAN_FOUND` and `MEAN_STRIKE` were measured on the model and are too high for these networks.
+
+The worst 30 days on the ledger, with the measured revenue loss included, lie between 0.11 and 0.71 P30. The limit for a company of this size is 0.45. Five of the twelve careers are above it, all through the measured revenue figure. The dearest single event booked 0.28 P30.
+
+Gate 8 is therefore not met: the cost half of P19 holds, the revenue half, the rates and P13 on the ledger do not.
 
 <!-- tables below are written by tools/event-careers.ts -->

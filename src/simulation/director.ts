@@ -115,7 +115,9 @@ function withinLimits(director:DirectorState,snapshot:RiskSnapshot,candidate:Ris
   if(running.length>=LIMITS.maxActive||candidate.class>=2&&running.some(item=>item.class>=2)||candidate.closure&&!snapshot.hasWorks&&running.some(item=>item.closure))return false;
   // Worst thirty days and worst year, duties included.
   const loss=(days:number)=>director.onsets.reduce((sum,onset)=>sum+(onset.struck!==false&&Math.abs(onset.day-onsetDay)<days?onset.impact:0),0)+snapshot.duties.reduce((sum,duty)=>sum+(Math.abs(duty.day-onsetDay)<days?duty.impact:0),0);
-  return loss(30)+impact<=WORST[stage].days30+1e-9&&loss(360)+impact<=WORST[stage].year+1e-9;
+  // The 30-day limit is held with a tenth to spare: a speed order ahead of a warning that comes to nothing costs a little
+  // and is not in this sum, and a player's own choice may cost more than the default the impact was priced on.
+  return loss(30)+impact<=WORST[stage].days30*LIMITS.worstMargin+1e-9&&loss(360)+impact<=WORST[stage].year+1e-9;
 }
 
 /** One day of the director. Mutates and returns nothing of the game: `director` is changed in place, the output says what

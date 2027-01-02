@@ -40,7 +40,7 @@ export const WORST:Readonly<Record<Stage,{days30:number;year:number}>>=Object.fr
 /** The refractory ramp started at 10 and 40 days (`DIRECTOR.md` 2.6) and is one of the values that document leaves to
  * measurement: at 10 and 40 the gaps were too even and the month after an event too empty; see CAREER_RESULTS.md. */
 export const QUIET=Object.freeze({refractoryDays:5,rampUntilDay:5,afterS2:45,s1OnlyAfterS3:240});
-export const LIMITS=Object.freeze({minGapDays:5,windowDays:60,perWindow:2,s2GapDays:45,maxActive:2});
+export const LIMITS=Object.freeze({minGapDays:5,windowDays:60,perWindow:2,s2GapDays:45,maxActive:2,worstMargin:.9});
 /** Wave 1 ships six negative types, and a small company can meet only two or three of them. The 360-day hard cooldown per
  * type of `DIRECTOR.md` 2.6 then sets the rhythm by itself (gap variation 0.48 on a one-line company), so the hard part is
  * 90 days until wave 2 is in; the soft ramp over the following 360 days is unchanged. */
