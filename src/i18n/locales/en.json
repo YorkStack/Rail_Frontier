@@ -1640,8 +1640,8 @@
     "route.why.again": "Dear again, and you have tried it another way already: from up here the narrow flat strip is hard to hit. Press “Adapt to the ground”. It moves your line onto buildable ground close by and stays on your side of the valley.",
     "station.pin.here": "Station here",
     "station.pin.blocked": "Not possible here",
-    "station.tint.cheap": "cheap ground",
-    "station.tint.dear": "dear earthworks",
+    "station.tint.cheap": "cheap",
+    "station.tint.dear": "dear",
     "station.tint.blocked": "too steep or water",
     "station.rings": "Gold ring: how far passengers walk. Dashed ring: how far works deliver.",
     "siding.none.served": "{station} already loads for this works: it is connected. Only a siding of its own up to the works is not possible here. {reason}",
@@ -1655,6 +1655,7 @@
     "flow.quick.poor.why": "This train would lose money: too few people want to travel between the two stations, or another train carries them already.",
     "flow.quick.action.anyway": "Buy and send it off anyway",
     "net.station.card.track.young": "{town} needs a second track. Trains have already stood outside the station for {hours} hours since the game began.",
-    "A train is passing where the turnout goes": "A train is just passing where the turnout goes. Nothing was built and nothing charged. Press build again in a moment."
+    "A train is passing where the turnout goes": "A train is just passing where the turnout goes. Nothing was built and nothing charged. Press build again in a moment.",
+    "station.tint.label": "Ground on the map:"
   }
 }

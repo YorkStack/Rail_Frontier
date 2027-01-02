@@ -35,7 +35,7 @@ test('the station tool says what a place would serve, tints the ground and shows
   await page.locator('#place-station').click();await page.waitForFunction(()=>!document.querySelector<HTMLButtonElement>('#commit-station')!.disabled,null,{timeout:120_000});
   // The proposal for the third town: it has no station, and the panel says who would board.
   const prospect=page.locator('#station-prospect');await expect(prospect).toBeVisible();await expect(prospect).toContainText('Was dieser Platz bedient');await expect(prospect.locator('li.good').first()).toContainText(/Einwohner\) steigt hier ein/);
-  await expect(page.locator('#station-tint-key')).toContainText('günstiger Baugrund');
+  await expect(page.locator('#station-tint-key')).toContainText('Baugrund auf der Karte');await expect(page.locator('#station-tint-key')).toBeInViewport();
   // Beside Granli's own station: nothing new, and the forest that already loads there is named.
   const forest=await page.evaluate(()=>{const p=window.__railProbe,s=p.snapshot(),f=s.industries.find(item=>item.definitionId==='forest')!.position;p.focus(f);return f;});await page.waitForTimeout(1500);
   await page.mouse.move(620,450);for(let step=0;step<4;step++){await page.mouse.wheel(0,300);await page.waitForTimeout(140);}await page.waitForTimeout(900);

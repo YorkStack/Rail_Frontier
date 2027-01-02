@@ -36,7 +36,7 @@ body:has(#fit-to-ground-box:not([hidden])):has(#planner[data-phase=review]:not([
 #station-site-pin::after{content:'';position:absolute;left:-1px;top:-44px;width:2px;height:36px;background:#fff6d8}
 #station-site-pin span{position:absolute;left:-1px;top:-70px;transform:translateX(-50%);padding:4px 10px;border:1px solid #e0c58d;border-radius:3px;background:#243e33;color:#f6e7b8;font-size:.8125rem;font-weight:600;white-space:nowrap;box-shadow:0 4px 14px #10251e88}
 #station-site-pin.invalid::before{background:#d7795f}#station-site-pin.invalid span{border-color:#ffb08c;color:#ffd0ba}
-#station-tint-key{margin:2px 0 6px!important;color:#c7d1c0;font-size:calc(.75rem * var(--ui-scale,1))!important;line-height:1.5}
+#station-tint-key{margin:0 0 6px!important;color:#c7d1c0;font-size:calc(.75rem * var(--ui-scale,1))!important;line-height:1.5}
 #station-tint-key[hidden]{display:none}
 #station-tint-key i{display:inline-block;width:11px;height:11px;margin-right:5px;border-radius:2px;vertical-align:-1px}
 #station-tint-key i.cheap{background:#58c46b}#station-tint-key i.dear{background:#e0603f}#station-tint-key i.blocked{background:#5a2a22;border:1px solid #a86d5f}

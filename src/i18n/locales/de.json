@@ -1640,8 +1640,8 @@
     "route.why.again": "Wieder teuer, und du hast es schon anders versucht: Von hier oben ist der schmale flache Streifen kaum zu treffen. Drück „An das Gelände anpassen“. Das legt deine Linie in ihrer Nähe auf baubaren Grund und bleibt auf deiner Seite des Tals.",
     "station.pin.here": "Bahnhof hier",
     "station.pin.blocked": "Hier geht es nicht",
-    "station.tint.cheap": "günstiger Baugrund",
-    "station.tint.dear": "teure Erdarbeiten",
+    "station.tint.cheap": "günstig",
+    "station.tint.dear": "teuer",
     "station.tint.blocked": "zu steil oder Wasser",
     "station.rings": "Goldener Ring: so weit laufen Fahrgäste. Gestrichelter Ring: so weit liefern Werke an.",
     "siding.none.served": "{station} lädt schon für dieses Werk: Angeschlossen ist es. Nur ein eigenes Anschlussgleis bis ans Werk geht hier nicht. {reason}",
@@ -1655,6 +1655,7 @@
     "flow.quick.poor.why": "Dieser Zug würde Geld verlieren: Zwischen den beiden Bahnhöfen wollen zu wenige Leute reisen, oder ein anderer Zug fährt sie schon.",
     "flow.quick.action.anyway": "Trotzdem kaufen und losschicken",
     "net.station.card.track.young": "{town} braucht ein zweites Gleis. Züge standen seit Spielbeginn schon {hours} Stunden vor dem Bahnhof.",
-    "A train is passing where the turnout goes": "Dort, wo die Weiche hin soll, fährt gerade ein Zug. Es wurde nichts gebaut und nichts berechnet. Klicke gleich noch einmal auf Bauen."
+    "A train is passing where the turnout goes": "Dort, wo die Weiche hin soll, fährt gerade ein Zug. Es wurde nichts gebaut und nichts berechnet. Klicke gleich noch einmal auf Bauen.",
+    "station.tint.label": "Baugrund auf der Karte:"
   }
 }
