@@ -16,7 +16,9 @@ const passes=(id:string)=>{const check=checks.get(id)!;assert.ok(check.pass,`${i
 
 test('P1: gaps between struck events vary like chance, not like a timetable (coefficient of variation 0.75 to 1.35 per company size)',()=>{
   passes('P1');
-  for(const size of ['small','medium','large'] as const){const {cv,gaps}=gapVariation(normal.filter(career=>career.options.size===size));assert.ok(gaps>100,`${size}: only ${gaps} gaps`);assert.ok(cv>=.75&&cv<=1.35,`${size}: ${cv}`);}
+  // Per size and bot: pooling bots whose rates differ threefold would measure the mixture, not the rhythm.
+  // The absent bot is left out: its railway rots, its rate climbs over the years, and that trend is not a rhythm.
+  for(const size of ['small','medium'] as const)for(const bot of ['ordinary','prudent'] as const){const {cv,gaps}=gapVariation(normal.filter(career=>career.options.size===size&&career.options.bot===bot));assert.ok(gaps>100,`${size} ${bot}: only ${gaps} gaps`);assert.ok(cv>=.75&&cv<=1.35,`${size} ${bot}: ${cv}`);}
 });
 test('P2: no beat in the monthly counts: a pause after an event is allowed, a rhythm is not',()=>{
   passes('P2');

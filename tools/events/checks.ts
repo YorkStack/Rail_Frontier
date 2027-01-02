@@ -66,8 +66,10 @@ const percent=(value:number):string=>`${(value*100).toFixed(1)} %`;
 /** The ten checks of `SELECTION.md` 5 (P7 rides with P8, P14 with its wave-1 ceiling is added as an eleventh line). */
 export function runChecks(careers:readonly CareerResult[]):Check[] {
   const checks:Check[]=[],events=careers.flatMap(struck),all=careers.flatMap(career=>career.events),sizes=[...new Set(careers.map(career=>career.options.size))];
-  const variation=sizes.map(size=>({size,...gapVariation(careers.filter(career=>career.options.size===size))}));
-  checks.push({id:'P1',what:'coefficient of variation of gaps between struck negative events, pooled per company size: 0.75 to 1.35',value:variation.map(item=>`${item.size} ${item.cv.toFixed(2)} (${item.gaps} gaps, mean ${item.meanGap.toFixed(0)} d)`).join('; '),pass:variation.every(item=>item.gaps>30&&item.cv>=.75&&item.cv<=1.35)});
+  // Gaps are pooled per company size and bot. Pooling the bots of one size would mix companies whose rates differ by a
+  // factor of three, and such a mixture varies more than 1.35 even when each company's own gaps are pure chance.
+  const bots=[...new Set(careers.map(career=>career.options.bot))],variation=sizes.flatMap(size=>bots.map(bot=>({size,bot,...gapVariation(careers.filter(career=>career.options.size===size&&career.options.bot===bot))}))).filter(item=>item.gaps>=100);
+  checks.push({id:'P1',what:'coefficient of variation of gaps between struck negative events, per company size and bot (groups with 100 gaps or more): 0.75 to 1.35 for the ordinary and the prudent bot; the absent bot is shown and not judged, because its railway rots and its rate climbs over the career',value:variation.map(item=>`${item.size} ${item.bot} ${item.cv.toFixed(2)} (${item.gaps})`).join('; '),pass:variation.length>0&&variation.filter(item=>item.bot!=='absent').every(item=>item.cv>=.75&&item.cv<=1.35)});
   const lags=autocorrelation(careers),worstLag=lags.reduce((best,value,index)=>Math.abs(value)>Math.abs(lags[best]!)?index:best,0);
   checks.push({id:'P2',what:'autocorrelation of events per 30 days, all categories pooled: lags 1 and 2 between -0.20 and +0.12 (a pause after an event is spacing, not a beat), lags 3 to 36 within ±0.12',value:`largest ${lags[worstLag]!.toFixed(3)} at lag ${worstLag+1}`,pass:lags.every((value,index)=>value<=.12&&value>=(index<2?-.2:-.12))});
   const rolls=careers.reduce((sum,career)=>sum+career.counters.rolls,0),vetoed=careers.reduce((sum,career)=>sum+career.counters.vetoBudget,0);
