@@ -85,6 +85,8 @@ export const EVENT_RULES=Object.freeze({
     repairShare:.04,runningRepairShare:.015,hireShare:.05,waitShare:.01,repairCondition:.5,refundAfterDays:2},
   brokenrail:{plateShare:.1,
     /** Re-railing one edge: its share of the renewal price. */
-    rerailShare:.05,spotMps:5.6,spotDays:60,engineLoss:.1},
+    rerailShare:.05,spotMps:5.6,
+    /** Days the plated spot stays slow: 60 as designed, fewer where 60 would cost more than a minor event may. */
+    spotDays:60,spotDaysMilder:25,spotDaysMildest:8,engineLoss:.1},
   exhibition:{days:35,factor:3,leadShortDays:50,cooldownDays:5_400,leftBehindShare:.3,after:{factor:.05,days:360}}
 });

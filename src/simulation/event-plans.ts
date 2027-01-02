@@ -40,6 +40,9 @@ export interface EventContext {
   siteRevenue?:number|undefined;
   /** How many places the weather reaches in this event: each needs its gang, and `siteCost` is their sum. 1 when absent. */
   places?:number|undefined;
+  /** The site's length as a share of its line's. A speed order over it lengthens every run by that share times how much
+   * slower the order is, and that is what it costs. Without it the flat shares of `slowLoss` are used. */
+  lineShare?:number|undefined;
 }
 export interface Course {
   id:string;stage:'warning'|'onset';available:boolean;
@@ -61,17 +64,21 @@ export const SOLE_LINE_SHARE=.6;
 export const slowLoss=(speedMps:number):number=>speedMps<=3?.5:speedMps<=6?.15:speedMps<=9?.1:.06;
 /** One slow edge costs a run far less than a speed order over a whole section. */
 export const SPOT_LOSS=.025;
-type Traffic=Pick<EventContext,'share'|'dayRevenue'|'siteRevenue'>;
+type Traffic=Pick<EventContext,'share'|'dayRevenue'|'siteRevenue'|'lineShare'>;
+/** Line speed of a local railway, against which a speed order is measured. */
+const LINE_MPS=22.2;
+/** Share of a day's takings a speed order over the site costs: a run that takes x longer carries x/(1+x) less. */
+export const slowShare=(context:Pick<EventContext,'lineShare'>,speedMps:number,spot=false):number=>{if(context.lineShare===undefined||!(speedMps>0))return spot?SPOT_LOSS:slowLoss(speedMps);const longer=context.lineShare*Math.max(0,LINE_MPS/speedMps-1);return longer/(1+longer);};
 /** Revenue a day of closure at the site loses. */
 export const siteDay=(context:Traffic):number=>context.siteRevenue??context.share*context.dayRevenue;
 const blank=(id:string,stage:Course['stage']):Course=>({id,stage,available:true,cost:0,capital:0,preSlowMps:null,strikeFactor:1,closedDays:0,provisional:null,slowDays:0,slowMps:0,risk:null,trainOutDays:0,flags:[],estimate:0,estimateStruck:0});
 /** Revenue a course loses once the event has struck, its stated risk left out; the fee for taking passengers round a gap is in it. */
 export function lostRevenue(course:Course,context:Traffic&{passengerShare?:number}):number {
-  const day=siteDay(context),slow=course.flags.includes('spot')?SPOT_LOSS:slowLoss(course.slowMps);
+  const day=siteDay(context),slow=slowShare(context,course.slowMps,course.flags.includes('spot'));
   return (course.closedDays+(course.provisional?course.provisional.days*(1-course.provisional.fareShare*(context.passengerShare??1)):0)+course.slowDays*slow)*day+(course.provisional?course.provisional.days*course.provisional.feePerDay:0);
 }
 /** What the stated risk of a course adds when it comes true. */
-export const riskLoss=(course:Course,context:Traffic&Pick<EventContext,'trains'>):number=>course.risk?course.risk.cost+(course.risk.closedDays+course.risk.slowDays*slowLoss(course.slowMps||EVENT_RULES.snowdrift.crawlMps))*siteDay(context)+course.risk.trainOutDays*context.dayRevenue/Math.max(1,context.trains):0;
+export const riskLoss=(course:Course,context:Traffic&Pick<EventContext,'trains'>):number=>course.risk?course.risk.cost+(course.risk.closedDays+course.risk.slowDays*slowShare(context,course.slowMps||EVENT_RULES.snowdrift.crawlMps))*siteDay(context)+course.risk.trainOutDays*context.dayRevenue/Math.max(1,context.trains):0;
 /** What a warning action costs before the onset, whether the event strikes or not: two days of a speed order, or a day with the trains held. */
 export const preLoss=(course:Course,context:Traffic&Pick<EventContext,'orderLoss'>):number=>((course.preSlowMps===null?0:EVENT_RULES.orderDays*context.orderLoss)+(course.flags.includes('held')?1:0))*siteDay(context);
 
@@ -148,7 +155,7 @@ export function courses(context:EventContext):Course[] {
     case 'brokenrail': {
       const rail=rules.brokenrail,plate=blank('plate','onset'),rerail=blank('re-rail','onset'),renew=price(siteCost*rail.rerailShare*gang.costFactor),found=context.sparse?shut(Math.min(1,gang.days)):0;
       // Plate it: cheap, and a 20 km/h spot stays for 60 days. Re-rail: the edge is as new, at its share of the renewal price.
-      plate.flags=['spot'];plate.closedDays=found;plate.slowDays=rail.spotDays;plate.slowMps=rail.spotMps;plate.cost=price(renew*rail.plateShare);
+      plate.flags=['spot'];plate.closedDays=found;plate.slowDays=mild>=2?rail.spotDaysMildest:mild?rail.spotDaysMilder:rail.spotDays;plate.slowMps=rail.spotMps;plate.cost=price(renew*rail.plateShare);
       rerail.closedDays=sole?found:Math.max(found,1);rerail.slowDays=sole?2:0;rerail.slowMps=rail.spotMps;rerail.capital=renew;rerail.flags=['re-rail','spot'];
       return finish([plate,rerail]);
     }

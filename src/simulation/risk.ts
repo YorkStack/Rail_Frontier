@@ -31,6 +31,8 @@ export interface EdgeSite {
   orderLoss:{forest:number;fire:number};
   /** What its line really took per day over the last 60 days; absent while that is not known. */
   revenue?:number|undefined;
+  /** Its length as a share of its line's; absent where the line's length is not known. */
+  lineShare?:number|undefined;
 }
 export interface TrainSite {siteId:string;lineId:string|null;condition:number;share:number;enginePrice:Money;gang:Gang;reliefDays:number|null;fetchDays:number;passengerShare:number}
 export interface RiskInput {
@@ -63,7 +65,7 @@ export function contextAt(input:RiskInput,type:EventContext['type'],siteId:strin
   const train=input.trains.find(item=>item.siteId===siteId);
   if(train)return {...company,share:train.share,siteCost:train.enginePrice,enginePrice:train.enginePrice,gang:train.gang,reliefDays:train.reliefDays,sparse:false,fetchDays:train.fetchDays,passengerShare:train.passengerShare,orderLoss:0};
   const edge=input.edges.find(item=>item.siteId===siteId);if(!edge)return null;
-  return {...company,share:edge.share,siteCost:edge.siteCost,enginePrice:edge.enginePrice,gang:edge.gang,reliefDays:null,sparse:edge.sparse,fetchDays:0,passengerShare:edge.passengerShare,orderLoss:type==='tree'?edge.orderLoss.forest:type==='grassfire'?edge.orderLoss.fire:0,...(edge.revenue===undefined?{}:{siteRevenue:edge.revenue})};
+  return {...company,share:edge.share,siteCost:edge.siteCost,enginePrice:edge.enginePrice,gang:edge.gang,reliefDays:null,sparse:edge.sparse,fetchDays:0,passengerShare:edge.passengerShare,orderLoss:type==='tree'?edge.orderLoss.forest:type==='grassfire'?edge.orderLoss.fire:0,...(edge.revenue===undefined?{}:{siteRevenue:edge.revenue}),...(edge.lineShare===undefined?{}:{lineShare:edge.lineShare})};
 }
 /** The context of one weather event that reaches several places: every place needs its gang, the prices add up, and the
  * traffic lost is that of every line one of the places lies on, each line counted once. */
@@ -71,7 +73,9 @@ export function combined(base:EventContext,members:readonly EdgeSite[]):EventCon
   if(members.length<=1)return base;
   const lines=new Map<string,EdgeSite>();for(const member of members)if(!lines.has(member.lineId??member.siteId))lines.set(member.lineId??member.siteId,member);
   const distinct=[...lines.values()],known=distinct.every(member=>member.revenue!==undefined);
-  return {...base,places:members.length,siteCost:members.reduce((sum,member)=>sum+member.siteCost,0),share:Math.min(1,distinct.reduce((sum,member)=>sum+member.share,0)),gang:{days:Math.max(...members.map(member=>member.gang.days)),byWorks:members.every(member=>member.gang.byWorks),costFactor:members.reduce((sum,member)=>sum+member.gang.costFactor,0)/members.length},passengerShare:distinct.reduce((sum,member)=>sum+member.passengerShare,0)/distinct.length,orderLoss:Math.max(base.orderLoss,...(base.type==='tree'?distinct.map(member=>member.orderLoss.forest):[])),...(known?{siteRevenue:distinct.reduce((sum,member)=>sum+member.revenue!,0)}:{})};
+  return {...base,places:members.length,siteCost:members.reduce((sum,member)=>sum+member.siteCost,0),share:Math.min(1,distinct.reduce((sum,member)=>sum+member.share,0)),gang:{days:Math.max(...members.map(member=>member.gang.days)),byWorks:members.every(member=>member.gang.byWorks),costFactor:members.reduce((sum,member)=>sum+member.gang.costFactor,0)/members.length},passengerShare:distinct.reduce((sum,member)=>sum+member.passengerShare,0)/distinct.length,orderLoss:Math.max(base.orderLoss,...(base.type==='tree'?distinct.map(member=>member.orderLoss.forest):[])),...(known?{siteRevenue:distinct.reduce((sum,member)=>sum+member.revenue!,0)}:{}),
+    // Several slow places on one line add up; on several lines the busiest line's share stands for all.
+    ...(members.every(member=>member.lineShare!==undefined)?{lineShare:Math.min(1,Math.max(...distinct.map(line=>members.filter(member=>(member.lineId??member.siteId)===(line.lineId??line.siteId)).reduce((sum,member)=>sum+member.lineShare!,0))))}:{})};
 }
 /**
  * Candidates for today's roll. The same function feeds the director in the game and in the harness, so a badge on a card

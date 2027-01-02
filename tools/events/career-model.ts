@@ -60,7 +60,7 @@ function addLine(model:Model,seed:number,region:string,line:number,day:number):v
   for(let index=0;index<EDGES_PER_LINE;index++){const at=line*1000+index,pick=(kind:keyof typeof share,channel:number)=>draw(seed,at,channel)<share[kind]?.3+draw(seed,at,channel+1)*2.2:0;
     const exposure={forest:pick('forest',0),drift:pick('drift',2),flood:pick('flood',4),fire:pick('fire',6)};
     model.edges.push({line,exposure,measures:{forest:1,drift:1,flood:1,fire:1},near:{days:1+Math.floor(index/7),byWorks:true,costFactor:1},site:{siteId:`edge:${at+1}`,lineId:`route:${line+1}`,lengthM:EDGE_M,exposure,measure:{forest:1,drift:1,flood:1,fire:1},standingDays:0,condition:1,sparse:false,share:1,sparks:true,
-      siteCost:Math.round(EDGE_COST*(.3+2.7*draw(seed,at,8))),enginePrice:ENGINE_PRICE,gang:CONTRACTOR,passengerShare:.2+.8*draw(seed,line,9),orderLoss:{forest:0,fire:.05}}});}
+      siteCost:Math.round(EDGE_COST*(.3+2.7*draw(seed,at,8))),enginePrice:ENGINE_PRICE,gang:CONTRACTOR,passengerShare:.2+.8*draw(seed,line,9),orderLoss:{forest:0,fire:.05},lineShare:1/EDGES_PER_LINE}});}
   // A speed order through the forest covers every forest stretch of the line: at half speed there, a run takes that much longer.
   const own=model.edges.filter(edge=>edge.line===line),wooded=own.filter(edge=>edge.exposure.forest>0).length/own.length;for(const edge of own)edge.site.orderLoss={forest:wooded/(1+wooded),fire:.05};
   void day;
