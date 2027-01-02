@@ -156,3 +156,24 @@ test('E: a line commission reads gradient and cost of the track laid since signi
   // The subsidy never exceeds the ceiling frozen in the offer.
   const capped=line(built.gradePermille,built.cost);capped.orders!.active!.reward=1_000_000;noteDelivery(capped,goods,granli,{kind:'passengers',originId:sundvik,loadedTick:capped.tick+1},10);atDay(capped,61);advanceOrders(capped);assert.equal(capped.orders!.history.at(-1)!.paid+capped.orders!.history.at(-1)!.holdback!.amount,1_000_000);
 });
+
+test('F: every commission has a giver, a title, a two-sentence brief and a hazard in German and English, with every figure filled in',async()=>{
+  const {setLanguage,translate}=await import('../src/i18n/index.js'),{orderWords}=await import('../src/ui/order-book.js'),{commendationIds}=await import('../src/content/career.js');
+  const {state}=firstRound(),money=(amount:number)=>`${amount/100} kr`,[a,b,c]=state.towns.map(town=>town.id) as [GameState['towns'][number]['id'],GameState['towns'][number]['id'],GameState['towns'][number]['id']];
+  try{for(const language of ['de','en'] as const){setLanguage(language);
+    for(const template of orderTemplates('norwegian-fjords')) {
+      const spec=template.objective,objective=spec.type==='deliver'?{type:'deliver' as const,cargo:spec.cargo,townId:state.towns[spec.town]!.id,quantity:700}:spec.type==='connect'?{type:'connect' as const,townId:c,quantity:spec.quantity}:{type:'line' as const,fromTownId:b,toTownId:c,maxGradePermille:spec.maxGradePermille,costCeiling:100_000_000,subsidyPercent:spec.subsidyPercent};
+      const words=orderWords(state,{templateId:template.id,round:1,index:0,riskClass:template.riskClass,objective,durationDays:template.durationDays,deposit:1,reward:1,penalty:1,baseline:0,reach:1,band:'low',expiresDay:90},money);
+      for(const [name,text] of Object.entries(words)){assert.ok(text.length>3&&!text.includes('{')&&!text.startsWith('orders.'),`${language} ${template.id} ${name}: ${text}`);}
+      assert.equal(words.brief.split(/[.?!](?:\s|$)/).filter(part=>part.trim()).length,2,`${language} ${template.id}: the brief has two sentences`);
+      if(spec.type==='deliver')assert.ok(words.brief.includes('700')&&words.brief.includes(String(template.durationDays)),`${language} ${template.id}: the brief names the figures of the terms`);
+    }
+    assert.equal(orderWords(state,{templateId:'N06',round:1,index:0,riskClass:'C',objective:{type:'line',fromTownId:a,toTownId:b,maxGradePermille:22.5,costCeiling:100_000_000,subsidyPercent:30},durationDays:360,deposit:1,reward:1,penalty:1,baseline:0,reach:0,band:'medium',expiresDay:90},money).objective.includes(language==='de'?'2,25 %':'2.25 %'),true);
+    for(const id of commendationIds)for(const part of ['name','text']){const key=`career.commendation.${id}.${part}`;assert.notEqual(translate(key),key);}
+    for(const rank of [0,1,2,3])assert.notEqual(translate(`career.rank.${rank}`),`career.rank.${rank}`);
+    for(const refusal of ['closed','busy','taken','exposure','cash','none-running'])assert.notEqual(translate(`orders.refused.${refusal}`),`orders.refused.${refusal}`);
+    for(const lock of ['town-station','goods-shed','regional','city-station','mainline','freight-terminal','major-terminal','electrification','loan'])assert.notEqual(translate(`career.locked.${lock}`),`career.locked.${lock}`);
+  }
+  assert.equal(translate('career.rank.1'),'Branch Line Manager');setLanguage('de');assert.deepEqual([0,1,2,3].map(rank=>translate(`career.rank.${rank}`)),['Betriebsleiter auf Probe','Lokalbahnleiter','Bahninspektor','Betriebsdirektor']);assert.equal(translate('difficulty.level.name'),'Ebene Strecke');assert.equal(translate('difficulty.rolling.name'),'Hügelstrecke');
+  }finally{setLanguage('en');}
+});

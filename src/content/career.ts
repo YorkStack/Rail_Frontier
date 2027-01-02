@@ -45,7 +45,7 @@ export interface RankGate {
 export const rankGates:Readonly<Record<Exclude<Rank,0>,RankGate>>=Object.freeze({
   1:Object.freeze({profit:0,experience:1,sitting:false}),
   2:Object.freeze({profit:1.5,experience:3,sitting:false}),
-  3:Object.freeze({profit:2.5,experience:7,sitting:true})
+  3:Object.freeze({profit:2.4,experience:7,sitting:true})
 });
 /** The profit the board holds a manager of the top rank of this slice against. */
 export const TOP_RANK_PROFIT=4;

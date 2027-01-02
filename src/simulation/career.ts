@@ -67,7 +67,7 @@ export function nextGate(state:Readonly<GameState>):GateStatus|null {
   if(rank===1) {
     const towns=connectedCoveredTowns(state),last=periodProfit(career,1);
     conditions.push({id:'earning',met:earningTrain(state),value:earningTrain(state)?1:0,target:1},{id:'towns',met:towns>=2,value:Math.min(2,towns),target:2},{id:'period',met:last!==null&&last>0,value:last!==null&&last>0?1:0,target:1});
-  } else {const target=profitGate(state,rank),profit=periodProfit(career,3);conditions.push({id:'profit',met:profit!==null&&profit>=target,value:profit??0,target});}
+  } else {const target=profitGate(state,rank),profit=periodProfit(career,3);conditions.push({id:'profit',met:profit!==null&&profit>=target,value:profit??periodProfit(career,Math.max(1,career.marks.length-1))??0,target});}
   conditions.push({id:'experience',met:points>=gate.experience,value:Math.min(points,gate.experience),target:gate.experience});
   if(gate.sitting){const good=career.sittings.some(sitting=>sitting.grade==='A'||sitting.grade==='B');conditions.push({id:'grade',met:good,value:good?1:0,target:1});}
   return {rank,conditions,met:conditions.every(condition=>condition.met),sitting:gate.sitting};

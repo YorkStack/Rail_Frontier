@@ -16,7 +16,7 @@ import {RailNetwork} from '../src/rail/graph.js';
 import {captureTerrainWindow,hydrateTerrainWindow} from '../src/rail/terrain-window.js';
 import {generateWishCandidates} from '../src/rail/wish-corridor.js';
 import {advise,freightChances,type Opportunity} from '../src/simulation/advisor.js';
-import {boardGate,experience,foundCareer,nextGate,periodProfit} from '../src/simulation/career.js';
+import {boardGate,experience,foundCareer,nextGate,periodProfit,profitGate} from '../src/simulation/career.js';
 import {passingLoopProposal} from '../src/simulation/dispatch-stats.js';
 import {acceptRefusal,exposureOf} from '../src/simulation/orders.js';
 import {createSimulationSystems} from '../src/simulation/systems.js';
@@ -25,7 +25,7 @@ import {freightServicePlan,quickServicePlan,runQuickService} from '../src/ui/qui
 import {suggestRoute,suggestSketch} from '../src/ui/suggest-route.js';
 
 export interface BotRow {day:number;rank:number;cash:number;experience:number;profit30:number|null;nextGate:number;trains:number;kept:number;failed:number;running:string|null}
-export interface BotResult {difficulty:DifficultyId;rows:BotRow[];promotions:{rank:number;day:number;profit30:number|null;gate:number}[];events:string[];kept:number;failed:number;abandoned:number;state:GameState}
+export interface BotResult {difficulty:DifficultyId;rows:BotRow[];promotions:{rank:number;day:number;/** Average of the last three periods, the figure the gate reads. */profit30:number|null;/** The last full period alone: what the company earns at that day. */latest30:number|null;gate:number}[];events:string[];kept:number;failed:number;abandoned:number;state:GameState}
 export interface BotOptions {
   /** Cash in minor units the bot keeps back when it buys on the adviser's word. */
   reserve?:number;
@@ -66,6 +66,11 @@ export function careerCompany(difficulty:DifficultyId) {
   return {game,world,dispatch,state,run,townIndex,hasStation,train,open,gentleLine};
 }
 export type CareerCompany=ReturnType<typeof careerCompany>;
+/** P₀ as measured: the opening alone, operating profit per 30 days over days 30 to 150 (the first month holds the empty approach). */
+export function measureFirstLine():{first30:number;steady30:number} {
+  const company=careerCompany('level'),profit=()=>{const accounts=company.state().operations.monthlyAccounts;return accounts.reduce((sum,account)=>sum+account.revenue-account.operatingCost,0);};
+  company.open();company.run(30);const first30=profit();company.run(120);return {first30,steady30:Math.round((profit()-first30)/4)};
+}
 
 /** Acts on one piece of the adviser's advice the way its button would. True when something was bought or built. */
 function follow(company:CareerCompany,item:Opportunity):boolean {
@@ -94,11 +99,12 @@ export function careerBot(difficulty:DifficultyId,days:number,options:BotOptions
   const reserve=options.reserve??20_000_000,investEvery=options.investEvery??30,log=options.log??(()=>{}),company=careerCompany(difficulty),{state,dispatch}=company;
   const rows:BotRow[]=[],events:string[]=[],promotions:BotResult['promotions']=[],note=(text:string)=>{const line=`day ${Math.floor(state().tick/1200)}: ${text}`;events.push(line);log(line);};
   company.open();note(`opening built, cash ${Math.round(state().company.cash/100)}`);
-  let rank=0,lastInvestment=0,lastBoost=0;const STEP=5,skipped=new Set<string>();
+  let rank=0,lastInvestment=0,lastBoost=0,loggedRound=0;const STEP=5,skipped=new Set<string>();
   for(let day=STEP;day<=days;day+=STEP) {
     company.run(STEP);
     const now=state(),career=now.career!,orders=now.orders!;
-    if(career.rank>rank){for(let reached=rank+1;reached<=career.rank;reached++)promotions.push({rank:reached,day:career.promotions[reached-1]!,profit30:periodProfit(career,reached===1?1:3),gate:reached===1?0:Math.round([0,0,1.5,2.5][reached]!*boardGateUnit(now))});rank=career.rank;note(`promoted to R${rank}`);if(career.certificate!==null)dispatch({type:'putAwayCertificate'});}
+    if(career.rank>rank){for(let reached=rank+1;reached<=career.rank;reached++)promotions.push({rank:reached,day:career.promotions[reached-1]!,profit30:periodProfit(career,reached===1?1:3),latest30:periodProfit(career,1),gate:reached===1?0:profitGate(now,reached as 2|3)});rank=career.rank;note(`promoted to R${rank}`);if(career.certificate!==null)dispatch({type:'putAwayCertificate'});}
+    if(orders.offers.length&&orders.round!==loggedRound){loggedRound=orders.round;note(`round ${orders.round}: ${orders.offers.map(offer=>`${describe(offer)}${achievable(now,offer)?'':' [not for this bot]'}`).join(' | ')}`);}
     // The cheapest offer the company may take, once per round.
     if(options.commissions!==false&&!orders.active&&orders.offers.length) {
       const open=orders.offers.filter(offer=>acceptRefusal(now,offer)==='none'&&achievable(now,offer)).sort((a,b)=>exposureOf(a)-exposureOf(b)||a.index-b.index)[0];
@@ -155,5 +161,4 @@ function achievable(state:GameState,offer:OrderOffer):boolean {
   if(offer.riskClass==='W')return state.industries.some(industry=>(industry.inventory[objective.cargo]??0)>=400);
   return offer.baseline===0||objective.quantity<=offer.baseline*1.35;
 }
-const boardGateUnit=(state:GameState):number=>{const gate=nextGate({...state,career:{...state.career!,rank:1,promotions:[0]}} as GameState)?.conditions.find(item=>item.id==='profit')?.target??0;return gate/1.5;};
 const describe=(offer:OrderOffer):string=>{const objective=offer.objective;return `${offer.templateId} (${offer.riskClass}, ${objective.type==='deliver'?`${objective.quantity} ${objective.cargo}`:objective.type==='connect'?`connect, ${objective.quantity} travellers`:`line under ${objective.maxGradePermille}‰ and ${Math.round(objective.costCeiling/100)}`} in ${offer.durationDays} d, deposit ${Math.round(offer.deposit/100)}, reward ${Math.round(offer.reward/100)}, penalty ${Math.round(offer.penalty/100)})`;};

@@ -41,6 +41,8 @@ export const orderRules=Object.freeze({
   roundDays:60,offerOpenDays:30,offersPerRound:3,
   /** An offer is dropped when it asks for more than this share of what the region can yield. */
   reachShare:Object.freeze({B:.6,C:.85,W:.9}),
+  /** The least a figure must lie above what the company does today. */
+  leastStretch:1.15,
   /** Share of a building reward kept back, the days it waits, and the units the new line must carry meanwhile. */
   holdbackShare:.3,holdbackDays:90,holdbackTraffic:300,
   /** A line's deposit in multiples of the profit per 30 days. */

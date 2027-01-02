@@ -206,11 +206,10 @@ function offerFrom(state:Readonly<GameState>,orders:OrdersState,facts:NetworkFac
     const townId=state.towns[spec.town]?.id;if(!townId)return null;
     baseline=trailingDeliveries(orders,spec.cargo,townId,template.durationDays);reach=reachOf(state,spec.cargo,townId,template.durationDays,spec.store);
     const [low,high]=terms.stretch,stretch=low+(high-low)*unit(state,orders,round,1,templateIndex),limit=reach*orderRules.reachShare[template.riskClass];
-    let quantity=Math.max(spec.share*reach,baseline*stretch);
-    // A figure above what the region can yield steps down once, to the least the class asks; if that is still too much the offer is dropped.
-    if(quantity>limit)quantity=Math.max(spec.share*reach,baseline*low);
-    quantity=Math.round(quantity/spec.step)*spec.step;
-    if(quantity<spec.step||quantity>limit||quantity<baseline*1.1)return null;
+    // The catalogue's share of what the region yields, or a stretch over what the company does today, whichever is more;
+    // never above what the class may ask of the region. Where that leaves less than a real stretch, the offer is dropped.
+    const quantity=Math.floor(Math.min(Math.max(spec.share*reach,baseline*stretch),limit)/spec.step)*spec.step;
+    if(quantity<spec.step||quantity<baseline*orderRules.leastStretch)return null;
     objective={type:'deliver',cargo:spec.cargo,townId,quantity};band=bandOf(quantity/reach);investment=trainNeeded(state,spec.cargo);
   } else {
     const apart=townApart(state,facts);if(!apart)return null;
