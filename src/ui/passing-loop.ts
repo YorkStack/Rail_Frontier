@@ -21,6 +21,7 @@ export const trainName=(state:Pick<GameState,'trains'>,trainId:Id<'train'>):stri
 /** Where a held train waits and for whom, in one sentence. */
 export function holdText(state:Pick<GameState,'towns'|'operations'|'trains'>,train:Pick<Train,'id'>,stationName:(id:string)=>string):string {
   const hold=state.operations.trainServices[train.id]?.hold;if(!hold)return translateSource('Waiting for clear track');
+  if(hold.reason==='closure')return translate('hold.closure');
   const other=hold.otherTrainId?trainName(state,hold.otherTrainId):translate('net.hold.someone'),loop=hold.loopKey?state.operations.network.loops.find(item=>item.key===hold.loopKey):undefined;
   if(loop)return translate('net.hold.loop',{loop:loopName(state,loop),train:other});
   if(hold.stationId)return translate(hold.reason==='platform'?'net.hold.station.platform':'net.hold.station.line',{station:stationName(hold.stationId),train:other});

@@ -134,6 +134,7 @@ export const worksRegisteredOnly:Readonly<Record<string,string>>={
   'shared-workshop-1900-1':'workshop: industry not simulated yet','norway-fishing-harbour-1900-1':'fishing harbour: no simulation, no site in the content','tyne-fish-quay-1900-1':'fish quay: no simulation, no site in the content',
   'shared-fish-crates':'fish quay stock: industry not simulated yet','norway-goods-shed-1900-1':'goods yard of a grown station: station growth is not built yet',
   'shared-yard-ramp-1900':'goods yard of a grown station: station growth is not built yet',
+  'shared-engine-shed-1900':'railway works of a station: drawn by rendering/events/event-layer.ts',
   'shared-buffer-stop':'placed by the network programmer','shared-signal-semaphore-1900':'placed by the network programmer','shared-signal-light-1960':'placed by the network programmer','shared-switch-stand-1900':'placed by the network programmer'
 };
 

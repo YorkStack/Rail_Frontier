@@ -3,7 +3,7 @@ import {calendarOf} from '../simulation/calendar.js';
 
 export interface LedgerRow {day:number;category:Transaction['category'];title:string;amount:number}
 const ticksPerDay=1200;
-const titles:Partial<Record<Transaction['category'],string>>={passenger:'Passenger fares',mail:'Mail delivered',freight:'Freight delivered',maintenance:'Running costs'};
+const titles:Partial<Record<Transaction['category'],string>>={passenger:'Passenger fares',mail:'Mail delivered',freight:'Freight delivered',maintenance:'Running costs',overhaul:'Overhaul',renewal:'Track renewal',incident:'Event costs'};
 
 /** Newest first. Recurring entries are summed per day, and sums that would print as zero are left out. */
 export function ledgerRows(ledger:readonly Transaction[],limit=5):LedgerRow[] {

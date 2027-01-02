@@ -79,12 +79,12 @@ const eventId=(state:GameState):string=>`event:${state.operations.events.nextId+
 const edgeOf=(state:GameState,id:string)=>state.railway.edges.find(edge=>edge.id===id);
 const townOfStation=(state:GameState,stationId:Id<'station'>|undefined):string=>{const station=state.stations.find(item=>item.id===stationId),town=state.towns.find(item=>item.id===station?.townId);return town?.name??'';};
 /** "Sundvik–Granli" for a stretch of track or a train: the ends of the line it belongs to, as named on the day. */
-function siteName(state:GameState,record:Pick<EventRecord,'siteKind'|'siteIds'|'lineId'>):string {
+export function siteName(state:GameState,record:Pick<EventRecord,'siteKind'|'siteIds'|'lineId'>):string {
   if(record.siteKind==='town')return state.towns.find(town=>town.id===record.siteIds[0])?.name??'';
   const route=state.routes.find(item=>item.id===record.lineId);if(!route)return '';
   return [townOfStation(state,route.stops[0]),townOfStation(state,route.stops.at(-1))].filter(Boolean).join('–');
 }
-function sitePosition(state:GameState,record:Pick<EventRecord,'siteKind'|'siteIds'>):{x:number;y:number;z:number}|null {
+export function sitePosition(state:GameState,record:Pick<EventRecord,'siteKind'|'siteIds'>):{x:number;y:number;z:number}|null {
   if(record.siteKind==='edge'){const edge=edgeOf(state,record.siteIds[0]!);return edge?pointAt(edge.curve,.5):null;}
   if(record.siteKind==='town')return state.towns.find(town=>town.id===record.siteIds[0])?.position??null;
   if(record.siteKind==='train'){const train=state.trains.find(item=>item.id===record.siteIds[0]),leg=train?.motion.path[train.motion.leg],edge=leg&&edgeOf(state,leg.edgeId);return edge?pointAt(edge.curve,.5):null;}
@@ -252,7 +252,7 @@ function exhibitionTown(state:GameState):Id<'town'>|null {
   // The second largest served town, so that it is never simply the company's biggest market.
   return (served[1]??null)?.id??null;
 }
-function announceExhibition(state:GameState,townId:Id<'town'>,day:number):void {
+export function announceExhibition(state:GameState,townId:Id<'town'>,day:number):void {
   const {events}=state.operations,rules=EVENT_RULES.exhibition,years=calendarOf(state).daysPerYear,monthDays=years/12,lead=years===360?eventDefinitions.exhibition.leadDays:rules.leadShortDays;
   // It opens in summer: the first day of June, July or August that leaves the full notice.
   let onset=day+lead;while(![5,6,7].includes(Math.floor((onset%years)/monthDays)))onset++;

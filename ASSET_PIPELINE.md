@@ -154,6 +154,7 @@ All models of `assets/runtime/models/works/` and `assets/runtime/models/yard/` h
 | `shared-buffer-stop` | NRTA | 275/155 | 2.9 x 4.5 x 1.4 | - | - |
 | `shared-cement-1930-1` | RT | 3336/945 | 81.5 x 25.2 x 28.0 | `scroll_conveyor`, `spin_drum` | `smoke_origin_1`, `smoke_origin_2`, `rail_side`, `worker_1` |
 | `shared-cooperative-1900-1` | RT | 2459/289 | 25.7 x 11.1 x 14.2 | `swing_door`, `slide_hook` | `rail_side`, `worker_1`, `worker_2`, `smoke_origin_1` |
+| `shared-engine-shed-1900` | NRT | 1408/256 | 13.3 x 38.9 x 8.8 | - | `smoke_origin_1`, `rail_side`, `rail_door`, `worker_1` |
 | `shared-farm-plough-team-1900` | NRT | 1513/402 | 2.2 x 6.3 x 2.3 | - | - |
 | `shared-farm-sheaves` | NRT | 624/120 | 5.2 x 6.1 x 1.5 | `reveal_pile_1`, `reveal_pile_2`, `reveal_pile_3` | - |
 | `shared-farmstead-1900-1` | NRT | 1851/303 | 26.9 x 15.4 x 11.1 | `swing_arm` | `smoke_origin_1`, `rail_side`, `worker_1` |
@@ -182,6 +183,8 @@ All models of `assets/runtime/models/works/` and `assets/runtime/models/yard/` h
 | `tyne-colliery-1900-1` | T | 3820/896 | 44.2 x 42.0 x 30.2 | `spin_headframe_wheel`, `spin_headframe_wheel_2`, `slide_cage`, `slide_carriage`, `scroll_conveyor`, `scroll_conveyor_2` | `smoke_origin_1`, `steam_origin_1`, `rail_side`, `worker_1`, `worker_2` |
 | `tyne-fish-quay-1900-1` | T | 1506/444 | 67.0 x 20.4 x 15.6 | `swing_jib`, `slide_hook` | `smoke_origin_1`, `smoke_origin_2`, `smoke_origin_3`, `rail_side`, `waterline`, `berth_1`, `worker_1`, `worker_2` |
 | `tyne-staith-1900-1` | T | 3824/622 | 60.1 x 17.3 x 20.7 | `swing_arm`, `swing_arm_2`, `swing_arm_3`, `slide_carriage` | `rail_side`, `waterline`, `berth_1`, `worker_1`, `worker_2` |
+
+`shared-engine-shed-1900` (2027-01-02, `tools/blender/generate_engine_shed.py`) is the level-1 railway works and lies along its own track, not beside one: the long axis and the 16 m stub run along runtime Z, the engine door is in the gable at -Z, `rail_door` marks the threshold at (0, 0, -11) and `rail_side` the end of the stub at (0, 0, -27). Its sheet is 192 px (far 64 px), because Rhine had 0.22 MiB of its 128 MiB texture budget left; with the shed Rhine stands at 134,201,488 of 134,217,728 bytes and Tyne at 133,196,608. The renderer does not place it yet.
 
 The older static `norway-sawmill`, `norway-timber-yard` and the mine, factory, warehouse and crane of Rhine and Tyne stay until the renderer places the new works. Removing `norway-sawmill` and the four mines and cranes afterwards frees texture memory.
 

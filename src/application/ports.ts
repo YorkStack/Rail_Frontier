@@ -48,7 +48,7 @@ export type GameCommand =
   /** Holds a locomotive in reserve at a works as its relief engine, or releases it with `trainId: null`. */
   | { type:'assignReliefEngine'; stationId:Id<'station'>; trainId:Id<'train'>|null }
   /** A lasting measure against one hazard on the section that contains the edge, or a spark arrester on one steam engine. */
-  | { type:'buyMeasure'; measure:'felled-strip'|'snow-fence'|'firebreak'; edgeId:Id<'edge'>; expectedCost:number }
+  | { type:'buyMeasure'; measure:'felled-strip'|'snow-fence'|'firebreak'|'raise'; edgeId:Id<'edge'>; expectedCost:number }
   | { type:'buyMeasure'; measure:'spark-arrester'; trainId:Id<'train'>; expectedCost:number }
   /** An action on a warning card. */
   | { type:'prepareEvent'; eventId:string; actionId:string }
@@ -76,7 +76,7 @@ export type WorldSelection=
   | {kind:'industry';id:Id<'industry'>}
   | {kind:'station';id:Id<'station'>}
   | {kind:'train';id:Id<'train'>};
-export type MapOverlay='none'|'catchment'|'industry'|'traffic';
+export type MapOverlay='none'|'catchment'|'industry'|'traffic'|'condition';
 /** Three.js adapter boundary. Renderer state never enters saves. */
 export interface WorldRenderer {
   update(previous:Readonly<GameState>,current:Readonly<GameState>,alpha:number):void;

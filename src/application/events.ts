@@ -5,17 +5,18 @@ import {RENEWAL,STRIP_LASTS_DAYS,WORKS} from '../content/wear.js';
 import {DIFFICULTIES,UPKEEP_LEVELS} from '../domain/events.js';
 import type {GameState,Id,Money} from '../domain/model.js';
 import {stationStopNodes} from '../rail/station-layout.js';
+import {AVOID_SHARE} from '../simulation/hazard.js';
 import {answerEvent,prepareEvent} from '../simulation/events.js';
 import {postExpense} from '../simulation/finance.js';
 import {addModifier} from '../simulation/modifiers.js';
 import {dayOf,groundCost,inService,renewalQuote,sectionOf,updateEdgeWear} from '../simulation/wear.js';
 import {returnToTraffic,takeOut,worksVisit} from '../simulation/works.js';
 
-const MEASURE_SHARE={'felled-strip':EVENT_RULES.tree.stripShare,'snow-fence':EVENT_RULES.snowdrift.fenceShare,firebreak:EVENT_RULES.grassfire.firebreakShare} as const;
+export const MEASURE_SHARE={'felled-strip':EVENT_RULES.tree.stripShare,'snow-fence':EVENT_RULES.snowdrift.fenceShare,firebreak:EVENT_RULES.grassfire.firebreakShare,raise:AVOID_SHARE.raise} as const;
 /** Price of a measure on one section, or of a spark arrester: a share of what the protected track or engine cost. */
-export function measureQuote(state:Pick<GameState,'railway'|'operations'|'trains'>,measure:'felled-strip'|'snow-fence'|'firebreak'|'spark-arrester',target:string):{cost:Money;edgeIds:Id<'edge'>[]} {
+export function measureQuote(state:Pick<GameState,'railway'|'operations'|'trains'>,measure:'felled-strip'|'snow-fence'|'firebreak'|'raise'|'spark-arrester',target:string):{cost:Money;edgeIds:Id<'edge'>[]} {
   if(measure==='spark-arrester'){const train=state.trains.find(item=>item.id===target);return {cost:Math.round((vehicleDefinition(train?.locomotiveId??'')?.purchaseCost??0)*EVENT_RULES.grassfire.arresterShare),edgeIds:[]};}
-  const day=Math.floor((state as GameState).tick/1200),need=(edgeId:Id<'edge'>)=>{const hazard=state.operations.wear.hazards[edgeId],wear=state.operations.wear.edges[edgeId];if(!hazard)return false;return measure==='felled-strip'?hazard.forestM>0&&!(wear?.felledDay!==undefined&&day-wear.felledDay<STRIP_LASTS_DAYS):measure==='snow-fence'?hazard.openCutM>0&&!wear?.snowFence:hazard.fireM>0&&!wear?.firebreak;};
+  const day=Math.floor((state as GameState).tick/1200),need=(edgeId:Id<'edge'>)=>{const hazard=state.operations.wear.hazards[edgeId],wear=state.operations.wear.edges[edgeId];if(!hazard)return false;return measure==='felled-strip'?hazard.forestM>0&&!(wear?.felledDay!==undefined&&day-wear.felledDay<STRIP_LASTS_DAYS):measure==='snow-fence'?hazard.openCutM>0&&!wear?.snowFence:measure==='raise'?hazard.lowM>0&&!wear?.raised:hazard.fireM>0&&!wear?.firebreak;};
   const edgeIds=sectionOf(state,target as Id<'edge'>).filter(need);
   return {cost:Math.max(edgeIds.length?10_000:0,Math.round(edgeIds.reduce((sum,edgeId)=>sum+groundCost(state,edgeId),0)*MEASURE_SHARE[measure])),edgeIds};
 }
@@ -107,7 +108,7 @@ export const eventCommandHandlers:CommandHandlers={
     if(quote.edgeIds.length===0)throw new Error('Nothing to protect on this section');
     if(quote.cost!==command.expectedCost)throw new Error('Price has changed');if(state.company.cash<quote.cost)throw new Error('Insufficient funds');
     postExpense(state,'construction',quote.cost,command.edgeId,`Measure: ${command.measure}`);
-    for(const edgeId of quote.edgeIds)updateEdgeWear(state,edgeId,command.measure==='felled-strip'?{felledDay:day}:command.measure==='snow-fence'?{snowFence:true}:{firebreak:true});
+    for(const edgeId of quote.edgeIds)updateEdgeWear(state,edgeId,command.measure==='felled-strip'?{felledDay:day}:command.measure==='snow-fence'?{snowFence:true}:command.measure==='raise'?{raised:true}:{firebreak:true});
     return {createdIds:[]};
   },
   prepareEvent:(state,command)=>{prepareEvent(state,command.eventId,command.actionId);return {createdIds:[]};},

@@ -1150,3 +1150,9 @@ Generated on 2026-12-26 and 2026-12-27 with the same account, model (`tripo_3d`)
 - IDs: `shared-works-shunter-1900`, `shared-works-ladle-car`, `shared-works-ingot-car`, `shared-works-tub-wagon`
 - Files: `assets/runtime/models/works/<id>_lod0.glb`, `_lod1.glb`
 - Source: authored on 2026-12-27 by `tools/blender/generate_works_railway.py` in Blender, from boxes and tubes written in that script and a 128 px atlas of plain colours it paints itself. No generated input, no third-party mesh or texture. They are original work of this project under its own licence.
+
+## Engine shed (authored, not generated)
+
+- IDs: `shared-engine-shed-1900`
+- Files: `assets/runtime/models/works/<id>_lod0.glb`, `_lod1.glb`
+- Source: authored on 2027-01-02 by `tools/blender/generate_engine_shed.py` in Blender, from walls, roofs and timbers written in that script and the trim sheet that `tools/blender/works_arch.py` paints. No generated input, no third-party mesh or texture. It is original work of this project under its own licence.

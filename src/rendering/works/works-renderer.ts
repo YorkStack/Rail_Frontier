@@ -92,6 +92,10 @@ export class WorksRenderer {
   readonly uniforms:WorkUniforms;
   private readonly depthMaterial:THREE.MeshDepthMaterial;
   private readonly smoke:WorkSmoke;
+  /** Smoke that belongs to no works: a lineside fire. Kept across rebuilds. */
+  private extraEmitters:SmokeEmitter[]=[];
+  setExtraEmitters(emitters:SmokeEmitter[]):void {this.extraEmitters=emitters;this.smoke.setEmitters([...this.sites.flatMap(site=>site.emitters),...emitters]);this.lastSmokeS=-Infinity;}
+  get workTime():number {return this.workTimeS;}
   private readonly info=new Map<string,ModelInfo>();
   private readonly forced=new Map<string,ForcedWork>();
   private plan:WorksPlan={instances:[],grounds:[],footprints:[],brooks:[],approaches:[],drawn:[],skipped:[]};
@@ -195,7 +199,7 @@ export class WorksRenderer {
     const meshes=buildWorksGround(this.plan.grounds,this.plan.brooks,this.context.terrain,{ground:this.context.groundColor,soil:this.context.soilColor},this.context.shared,this.uniforms,this.plan.approaches);
     this.ground=meshes.decal;this.brook=meshes.water;if(this.ground)this.group.add(this.ground);if(this.brook)this.group.add(this.brook);
     this.buildRailway(state);
-    this.smoke.setEmitters(this.sites.flatMap(site=>site.emitters));
+    this.smoke.setEmitters([...this.sites.flatMap(site=>site.emitters),...this.extraEmitters]);
     this.syncState(true);
     if(kept.size){
       for(const batches of this.batches)for(const slot of batches.slots){const was=kept.get(keyOf(slot));if(!was)continue;const {a,b}=batches.instances;a.setXYZ(slot.index,was[0]!,was[1]!,was[2]!);b.setXYZ(slot.index,was[3]!,was[4]!,was[5]!);a.needsUpdate=b.needsUpdate=true;}

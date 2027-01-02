@@ -1,3 +1,4 @@
+import {SPAN_COST_WEIGHT} from '../content/wear.js';
 import { executeCommand, baseCommandHandlers, type CommandHandlers } from './commands.js';
 import { constructionCommandHandlers } from './construction.js';
 import { stationCommandHandlers } from './stations.js';
@@ -106,6 +107,13 @@ export class RailFrontierGame implements GameApplication {
     return hazardLines(curves.map(curve=>surveyHazard(curve,engineeringSpans(quoteTrack(compileCurve(curve),this.terrain)).map(({startM,endM,kind})=>({startM,endM,kind})),this.ground,campaignId)),campaignId,groundCostPerM);
   }
 
+  /** The hazards of each planned curve, and the line's length weighted as construction cost weighs it (a metre of bridge
+   * counts ten, of tunnel fifteen): the quoted price divided by it is the price of a metre of ground track. */
+  previewHazardSurvey(curves:readonly Parameters<typeof compileCurve>[0][]):{hazards:ReturnType<typeof surveyHazard>[];weightedM:number} {
+    let weightedM=0;const hazards=curves.map(curve=>{const spans=engineeringSpans(quoteTrack(compileCurve(curve),this.terrain)).map(({startM,endM,kind})=>({startM,endM,kind}));for(const span of spans)weightedM+=(span.endM-span.startM)*SPAN_COST_WEIGHT[span.kind];return surveyHazard(curve,spans,this.ground,this.state.campaignId);});
+    return {hazards,weightedM};
+  }
+
   advance(realSeconds:number,maxSteps=240):FrameState {
     const result=this.clock.advance(realSeconds,this.runtimeSpeed,maxSteps);
     return {previous:this.previousPublished,current:this.published,...result};
@@ -120,6 +128,9 @@ export class RailFrontierGame implements GameApplication {
     this.runtimeSpeed=0;
     this.clock=new SimulationClock(()=>this.step());
   }
+
+  /** Test builds only: the probe places events and wear by changing the committed state; the speed is kept. */
+  debugMutate(change:(state:GameState)=>void):void {const working=structuredClone(this.state) as GameState;change(working);const speed=this.runtimeSpeed;this.replaceState(working);this.runtimeSpeed=speed;}
 
   private step():void {
     this.previousPublished=this.published;
