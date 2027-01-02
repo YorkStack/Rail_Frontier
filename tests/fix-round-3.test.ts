@@ -20,6 +20,9 @@ import {BRANCH_REACH_M,JOIN_REACH_M,joinSketches} from '../src/ui/branch-suggest
 import {nearestLinePoint} from '../src/rail/turnout.js';
 import {stationProspect} from '../src/simulation/station-prospect.js';
 import {prospectLines} from '../src/ui/station-prospect.js';
+import {stationPlace} from '../src/simulation/station-name.js';
+import {nextStep} from '../src/ui/next-step.js';
+import {opportunityText} from '../src/ui/bank-advisor-text.js';
 import {quickServicePlan,runQuickService,type QuickServiceOffer} from '../src/ui/quick-service.js';
 import * as expandQuote from '../src/application/stations.js';
 import {planFigures} from '../src/application/bank-plan.js';
@@ -173,4 +176,27 @@ test('5: a new station some way off existing track is offered the junction first
   assert.deepEqual(joinSketches(world.snapshot(),world.planHost().geometry,surface,third,options),[]);
   assert.deepEqual(joinSketches(after,host.geometry,surface,a,options),[]);
   hasKeys(['net.branch.join.offer']);
+});
+
+test('9: a station is called after its town, else after the works it stands at; the adviser never prints a raw id, and a coal train is not told to wait for passengers',()=>{
+  const world=tyneByHand(),coal=world.works('coal-mine'),steel=world.works('steelworks');
+  const a=world.stationNear(coal.position,steel.position),b=world.stationAt({x:steel.position.x-200,z:steel.position.z-1250},coal.position);
+  const state=world.snapshot(),first=stationPlace(state,a),second=stationPlace(state,b);
+  assert.ok(first&&first.kind!=='near','the colliery station is called after the town it stands in or after a works');assert.deepEqual(second,{kind:'works',definitionId:'steelworks',ordinal:1});
+  // A second station at the same works is told apart by a number; a town's station keeps the town's name.
+  const twin=world.stationAt({x:steel.position.x+250,z:steel.position.z+1200},coal.position);assert.deepEqual(stationPlace(world.snapshot(),twin),{kind:'works',definitionId:'steelworks',ordinal:2});
+  const newcastle=world.snapshot().towns.find(town=>town.name==='Newcastle')!,town=world.stationNear(newcastle.position,coal.position,[0,150,300]);
+  const placed=world.snapshot().stations.find(station=>station.id===town)!;if(placed.townId)assert.deepEqual(stationPlace(world.snapshot(),town),{kind:'town',name:'Newcastle',ordinal:1});
+  // The adviser's sentence about a wagon for the goods train between the two works names both ends.
+  const plan=world.plan([world.portFacing(a,steel.position),world.ground(21_000,13_500),world.portFacing(b,coal.position)]);assert.ok(plan&&world.build(plan.chosen).ok);
+  assert.ok(world.dispatch({type:'purchaseTrain',locomotiveId:'tyne-j21',vehicleIds:['tyne-coal','tyne-coal','tyne-coal'],stationId:a}).ok);assert.ok(world.dispatch({type:'createRoute',stops:[a,b],mode:'shuttle'}).ok);
+  assert.ok(world.dispatch({type:'assignRoute',trainId:world.snapshot().trains[0]!.id,routeId:world.snapshot().routes[0]!.id}).ok);
+  assert.equal(nextStep(world.snapshot())?.key,'next.watch.freight');for(const pack of both)assert.doesNotMatch(pack.messages['next.watch.freight']!,/Fahrgäste|passengers/);
+  const running=structuredClone(world.snapshot()) as GameState;runDays(running,60);
+  const tips=advise(running,world.terrain,12),said=german(()=>tips.map(item=>opportunityText(item,pounds,{per:'im Monat',term:months=>`${months} Monaten`})));
+  for(const text of said)assert.doesNotMatch(text,/town:\d|station:\d|\{[a-zA-Z]/,text);
+  const wagon=tips.find(item=>item.id.startsWith('freight-wagon:'));
+  if(wagon){assert.equal(wagon.reason.params.toAt,'steelworks');assert.match(german(()=>opportunityText(wagon,pounds,{per:'im Monat',term:months=>`${months} Monaten`})),/Güterwagen an Zug 1 \(.+–Stahlwerk\)/);}
+  hasKeys(['context.town.build','form.cars.one','form.cars.other','form.cars.too-long','next.watch.freight']);
+  for(const pack of both)assert.doesNotMatch(pack.messages['net.crossing.planned.one']!,/kommt zum Preis der Strecke hinzu|on top of the price of the line/);
 });

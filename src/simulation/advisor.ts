@@ -5,6 +5,7 @@ import {SIDING_RULES} from '../content/sidings.js';
 import {sidingEligible,sidingProposal} from '../application/siding.js';
 import {trainStation} from '../application/routes.js';
 import {stationNearTown,stationTownOrdinal,trainNumber} from '../domain/names.js';
+import {stationPlace} from './station-name.js';
 import {sidingStation} from '../rail/station-layout.js';
 import {bankTerms} from '../content/bank.js';
 import {industryDefinition} from '../content/industries.js';
@@ -117,6 +118,15 @@ function funding(context:Context,plan:PlanSummary|null):Opportunity['funding'] {
 }
 /** The station a works loads at, for the sentence: a works can lie a walk away from the line the player sees. */
 const worksStation=(context:Context,station:Station|undefined):{sourceStation?:string}=>{const town=station?.townId?context.townName(station.townId):'';return town&&station?.layout.kind!=='works-siding'?{sourceStation:town}:{};};
+/** How the adviser names a stop in a sentence: the town, or the works the station stands at (`fromAt`, `toAt`, which the
+ * text layer turns into the works' name), never a raw id (blind test 3: "train 1 (town:0–town:0)"). */
+function stopName(context:Context,station:Station|undefined,key:'from'|'to'):Record<string,string|number> {
+  const place=station?stationPlace(context.state,station.id):null;
+  if(!place)return {[key]:station?stationNearTown(context.state,station.id)?.townName??'':''};
+  if(place.kind==='town')return {[key]:place.ordinal>1?`${place.name} ${place.ordinal}`:place.name};
+  if(place.kind==='near')return {[key]:place.townName};
+  return {[key]:place.definitionId,[`${key}At`]:place.definitionId,[`${key}Nth`]:place.ordinal};
+}
 const summary=(cost:Money,monthlyProfit:Money,monthlyCost:Money):PlanSummary=>({cost,paidShare:0,monthlyProfit,monthlyCost,hasService:true,towns:2});
 /** Payback first, then the size of the gain: a quick small win ranks above a slow large one. */
 const scoreOf=(profit:Money|null,payback:number|null)=>profit===null?1:profit<=0?0:1_000_000/Math.max(1,payback??1)+profit/1_000_000;
@@ -334,7 +344,7 @@ function freightWagons(context:Context):Opportunity[] {
       const gain=forecast.profit-base.profit;return added.length&&worthIt(wagon.purchaseCost,gain)?[{wagon,gain,added,forecast}]:[];
     }).sort((x,y)=>y.gain-x.gain||x.wagon.id.localeCompare(y.wagon.id))[0];
     if(!best)continue;
-    const [main,second]=best.added,payback=paybackMonths(best.wagon.purchaseCost,best.gain),names={from:context.townName((stops[0]!.townId??'town:0') as Id<'town'>),to:context.townName((stops.at(-1)!.townId??'town:0') as Id<'town'>)},buyer=main!.flow.buyer;
+    const [main,second]=best.added,payback=paybackMonths(best.wagon.purchaseCost,best.gain),names={...stopName(context,stops[0],'from'),...stopName(context,stops.at(-1),'to')},buyer=main!.flow.buyer;
     result.push({id:`freight-wagon:${train.id}:${best.wagon.id}`,kind:'run-freight',warning:false,monthlyProfit:best.gain,cost:best.wagon.purchaseCost,estimated:false,paybackMonths:payback,
       reason:{key:second?'advisor.freight-wagon.two':'advisor.freight-wagon',params:{...names,number:trainNumber(state,train.id),cargo:main!.flow.kind,source:main!.flow.sourceDefinitionId,...worksStation(context,context.station(main!.flow.from)),units:Math.round(main!.units*FORECAST_DAYS),...('townId' in buyer?{buyer:context.townName(buyer.townId)}:{buyer:buyer.definitionId,buyerWorks:buyer.definitionId}),
         ...(second?{cargo2:second.flow.kind,units2:Math.round(second.units*FORECAST_DAYS)}:{})},money:{cost:best.wagon.purchaseCost,profit:best.gain}},
@@ -472,14 +482,14 @@ function losingLines(context:Context):Opportunity[] {
       if(nothing){result.push(nothing);continue;}
       // A few crowns under zero are no warning: the line carries itself, and the next tip says how it earns more.
       if(!freight&&loss<LOSS_WORTH_TELLING*services.reduce((sum,service)=>sum+service.operatingCosts,0))continue;
-      const days=Math.max(...services.map(service=>service.ageDays)),works=(id:Id<'station'>|undefined)=>{const layout=context.station(id)?.layout;return layout?.kind==='works-siding'?state.industries.find(item=>item.id===layout.industryId)?.definitionId:undefined;},fromWorks=works(route.stops[0]),toWorks=works(route.stops.at(-1)),names=route.stops.map(id=>{const station=context.station(id);return station?.townId?context.townName(station.townId):stationNearTown(state,id)?.townName??id.replace(':',' ');});
+      const days=Math.max(...services.map(service=>service.ageDays)),works=(id:Id<'station'>|undefined)=>{const layout=context.station(id)?.layout;return layout?.kind==='works-siding'?state.industries.find(item=>item.id===layout.industryId)?.definitionId:undefined;},fromWorks=works(route.stops[0]),toWorks=works(route.stops.at(-1)),ends={...stopName(context,context.station(route.stops[0]),'from'),...stopName(context,context.station(route.stops.at(-1)),'to')};
       const trouble=freight?freightTrouble(state,context.network,route,trains[0]!):null,monthly=Math.round(loss*FORECAST_DAYS/days);
       // One forecast for the card and the adviser: the train was bought on it, and nothing but a thin start speaks against it yet.
       if(freight&&trains.length===1&&trouble?.reason==='thin'&&days<FREIGHT_START_DAYS&&(forecastFreightService(state,context.network,{stops:route.stops,consist:trains[0]!},trains[0]!.id)?.profit??0)>0)continue;
       const why:Record<string,string|number>=!trouble?{}:trouble.reason==='waiting'?{}:trouble.reason==='thin'?{units:trouble.unitsPerMonth,km:Math.round(trouble.lengthM/100)/10}:trouble.reason==='store-empty'?{cargo:trouble.cargo,works:trouble.works,units:trouble.unitsPerDay}
         :trouble.reason==='buyer-full'||trouble.reason==='buyer-lacks'?{cargo:trouble.cargo,...('townId' in trouble.buyer?{buyer:context.townName(trouble.buyer.townId)}:{buyer:trouble.buyer.definitionId,buyerWorks:trouble.buyer.definitionId}),...(trouble.reason==='buyer-lacks'?{lacks:trouble.lacks}:{})}:{...(trouble.cargo?{cargo:trouble.cargo}:{}),...(trouble.works?{works:trouble.works}:{})};
       result.push({id:`losing-line:${route.id}${groups.length>1&&freight?':freight':''}`,kind:'losing-line',warning:true,monthlyProfit:-monthly,cost:0,estimated:false,paybackMonths:null,
-        reason:{key:trouble?`advisor.losing-freight.${trouble.reason}`:'advisor.losing-line',params:{from:names[0]!,to:names.at(-1)!,days,...(fromWorks?{fromWorks}:{}),...(toWorks?{toWorks}:{}),...why},money:{loss:monthly}},action:trouble?.reason==='waiting'?{type:'build-loop',routeId:route.id}:{type:'open-office'},funding:'unknown',score:5});
+        reason:{key:trouble?`advisor.losing-freight.${trouble.reason}`:'advisor.losing-line',params:{...ends,days,...(fromWorks?{fromWorks}:{}),...(toWorks?{toWorks}:{}),...why},money:{loss:monthly}},action:trouble?.reason==='waiting'?{type:'build-loop',routeId:route.id}:{type:'open-office'},funding:'unknown',score:5});
     }
   }
   return result;
@@ -498,7 +508,7 @@ function buildLoops(context:Context):Opportunity[] {
     // A loop is there and the waiting falls: it is left to work before another one is asked for.
     if(delay.loops>0&&delay.recentHours10d<delay.earlierHours10d*LOOP_STILL_HELPING)continue;
     const proposal=surveyed(()=>passingLoopProposal(state,context.terrain as Terrain,delay.routeId));if(!proposal||!('cost' in proposal))continue;
-    const route=state.routes.find(item=>item.id===delay.routeId)!,stops=route.stops.map(id=>context.station(id)),names={from:context.townName((stops[0]?.townId??'town:0') as Id<'town'>),to:context.townName((stops.at(-1)?.townId??'town:0') as Id<'town'>)};
+    const route=state.routes.find(item=>item.id===delay.routeId)!,stops=route.stops.map(id=>context.station(id)),names={...stopName(context,stops[0],'from'),...stopName(context,stops.at(-1),'to')};
     // Time the trains stood still is time they did not earn; counted cautiously and less the loop's upkeep.
     const share=Math.min(.5,delay.heldTrainHours30d*50/(TICKS_PER_MONTH*delay.trains)),upkeep=Math.round(proposal.cost*.00005)*FORECAST_DAYS,gain=Math.round(.9*routeIncomePerDay(state,new Set([route.id]))*FORECAST_DAYS*share)-upkeep,profit=gain>0?gain:null,payback=profit?paybackMonths(proposal.cost,profit):null;
     result.push({id:`build-loop:${route.id}`,kind:'build-loop',warning:false,monthlyProfit:profit,cost:proposal.cost,estimated:false,paybackMonths:payback,

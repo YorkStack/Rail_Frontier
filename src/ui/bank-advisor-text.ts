@@ -21,6 +21,7 @@ export function opportunityText(opportunity:Opportunity,money:(amount:number)=>s
   for(const [name,amount] of Object.entries(opportunity.reason.money))values[name]=money(amount);
   if(typeof params.cargo==='string')values.cargo=translate(`advisor.cargo.${params.cargo}`);
   for(const name of ['raw','lacks','cargo2'])if(typeof params[name]==='string')values[name]=translate(`advisor.cargo.${params[name]}`);
+  for(const name of ['from','to'] as const){const works=params[`${name}At`],nth=Number(params[`${name}Nth`]??1);if(typeof works==='string')values[name]=translateSource(industryName(works))+(nth>1?` ${nth}`:'');}
   for(const [name,works] of [['from',params.fromWorks],['to',params.toWorks]] as const)if(typeof works==='string')values[name]=translate('siding.stop',{works:translateSource(industryName(works))});
   for(const name of ['industry','source','supplier','works'])if(typeof params[name]==='string')values[name]=translateSource(industryName(params[name] as string));
   // A works is named with the station it loads at: on the map it may lie some way from the line.

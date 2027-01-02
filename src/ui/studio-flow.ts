@@ -123,7 +123,8 @@ export function createStudioFlow(host:StudioFlowHost) {
   el('#route-ports').before(suggestBox);
   let suggestion:RouteSuggestion|null=null,suggestionKey='',branch:BranchOffer|null=null;
   const branchNote=make('p',{id:'branch-note',class:'route-need-stations','data-no-translate':'',hidden:''});suggestBox.before(branchNote);
-  const stationLabel=(id:Id<'station'>)=>{const state=host.state(),station=state.stations.find(item=>item.id===id);const town=state.towns.find(item=>item.id===station?.townId),nth=town?stationTownOrdinal(state,id):1;return (town?nth>1?`${town.name} ${nth}`:town.name:null)??sidingStopName(state,id)??translate('flow.station.unnamed',{number:id.split(':')[1]??''});};
+  /** One name per station everywhere: the town, the works it stands at, or the nearest town. */
+  const stationLabel=(id:Id<'station'>)=>host.stationName(id)||translate('flow.station.unnamed',{number:id.split(':')[1]??''});
   function renderSuggest():void {
     const planner=el('#planner');if(planner.hidden)return;
     const state=host.state(),key=`${state.railway.revision}:${state.stations.length}`;
@@ -238,9 +239,11 @@ export function createStudioFlow(host:StudioFlowHost) {
     if(!result.ok){
       put(quickStatus,translate(`flow.quick.failed.${result.failed}`,{reason:friendlyReason(result.reason)}));quickStatus.classList.add('invalid');sync();quickStatus.focus();quickStatus.scrollIntoView({block:'nearest'});return false;
     }
-    freight=null;advised=null;wantedPair=[];host.serviceStarted(result.trainId,result.routeId);quickStatus.classList.remove('invalid');put(quickStatus,translate('flow.quick.started',{from,to}));
+    freight=null;advised=null;wantedPair=[];host.serviceStarted(result.trainId,result.routeId);quickStatus.classList.remove('invalid');
+    // Said once: in free play by the card that changes its face, in the guided ride by the line under the button.
+    put(quickStatus,guided?translate('flow.quick.started',{from,to}):'');
     // Also in free play the first thing to see after buying is the train itself.
-    if(guided){host.closeOffice();host.followTrain(result.trainId);}else {bought={from,to,trainId:result.trainId,owned:Boolean(offer.trainId)};host.showTrain?.(result.trainId);host.toast(translate(host.speed()===0?'flow.quick.started.paused':'flow.quick.started',{from,to}));}
+    if(guided){host.closeOffice();host.followTrain(result.trainId);}else {bought={from,to,trainId:result.trainId,owned:Boolean(offer.trainId)};host.showTrain?.(result.trainId);}
     sync();return true;
   }
   el<HTMLButtonElement>('#quick-service-more').onclick=()=>{bought=null;put(quickStatus,'');sync();quickAction.focus({preventScroll:true});};

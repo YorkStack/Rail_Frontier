@@ -188,6 +188,8 @@ export class FjordRenderer implements WorldRenderer {
     ];
     this.scene.add(markUiLayer(this.overlay));
     this.controls=new OrbitControls(this.camera,canvas);this.controls.enableDamping=true;this.controls.dampingFactor=.075;
+    // The wheel zooms towards what is under the pointer, not towards the middle of the window (blind test 3: the works slid out of view).
+    this.controls.zoomToCursor=true;
     this.controls.minDistance=18;this.controls.maxDistance=terrainSize(terrain)*1.45;this.controls.maxPolarAngle=Math.PI*.475;this.controls.minPolarAngle=.15;this.controls.screenSpacePanning=false;
     this.controls.addEventListener('start',this.controlStart);
     this.entry();this.resize();window.addEventListener('resize',this.onResize);

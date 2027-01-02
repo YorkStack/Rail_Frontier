@@ -1,5 +1,6 @@
 import type {GameState,Id} from '../domain/model.js';
 import {translate} from '../i18n/index.js';
+import {consistFigures} from '../simulation/forecast.js';
 import {quickServicePlan} from './quick-service.js';
 
 export interface NextStepHost {
@@ -21,7 +22,7 @@ export function nextStep(state:Readonly<GameState>):{key:string;town:{id:Id<'tow
   const plan=quickServicePlan(state,[]),running=state.trains.find(item=>item.routeId!==null);
   // The first train is under way but has not earned yet: show it, so that the player sees the railway work.
   // That holds as well while a second pair of stations waits for its own train.
-  if(running)return {key:'next.watch',town:null,action:'watch',trainId:running.id};
+  if(running)return {key:consistFigures(running).seats>0?'next.watch':'next.watch.freight',town:null,action:'watch',trainId:running.id};
   if(plan.kind==='served')return null;
   const open=state.towns.find(town=>!state.stations.some(station=>station.townId===town.id))??null;
   if(plan.kind==='need-stations')return {key:state.stations.length?'next.station.second':'next.station.first',town:open,action:'station'};
