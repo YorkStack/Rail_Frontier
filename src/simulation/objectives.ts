@@ -8,7 +8,10 @@ import { completedBuildings } from './town-development.js';
 const fjordStudy:CampaignDefinition={...norway,id:'fjord-study',title:'The Northern Line'};
 const registry=new Map<string,CampaignDefinition>([norway,fjordStudy,europeCampaigns.rhine,europeCampaigns.tyne].map(campaign=>[`${campaign.id}@${campaign.version}`,campaign]));
 
-function connectedCoveredTowns(state:GameState):number {
+/** The campaign a company plays, or undefined for content this build does not know. */
+export const campaignOf=(state:Pick<GameState,'campaignId'|'campaignVersion'>):CampaignDefinition|undefined=>registry.get(`${state.campaignId}@${state.campaignVersion}`);
+/** Towns with a station in the largest connected part of the railway. */
+export function connectedCoveredTowns(state:Pick<GameState,'towns'|'stations'|'railway'>):number {
   const coverage=townCoverage(state),stationById=new Map(state.stations.map(station=>[station.id,station])),adjacency=new Map<Id<'node'>,Id<'node'>[]>();
   for(const node of state.railway.nodes)adjacency.set(node.id,[]);
   for(const edge of state.railway.edges){adjacency.get(edge.from)?.push(edge.to);adjacency.get(edge.to)?.push(edge.from);}

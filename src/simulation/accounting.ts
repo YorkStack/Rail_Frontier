@@ -50,7 +50,7 @@ const checkedAdd=(left:number,right:number,label:string):number=>{
 };
 
 /** Money that only moves between the company and its lenders: neither revenue nor a cost. */
-const isFinancing=(category:Transaction['category']):boolean=>category==='grant'||category==='loan-draw'||category==='loan-repayment';
+const isFinancing=(category:Transaction['category']):boolean=>category==='grant'||category==='loan-draw'||category==='loan-repayment'||category==='commission'||category==='deposit';
 
 /** Track and overhead line at their historical cost, stations and vehicles at their purchase value. */
 export function ownedAssets(state:Readonly<GameState>):{infrastructureCost:Money;stationValue:Money;vehicleValue:Money;ownedAssetValue:Money} {

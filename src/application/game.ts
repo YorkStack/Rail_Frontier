@@ -8,6 +8,9 @@ import { electrificationCommandHandlers } from './electrification.js';
 import { starterAidCommandHandlers } from './starter-aid.js';
 import { bankCommandHandlers } from './bank.js';
 import { extendTrainCommandHandlers } from './extend-train.js';
+import { careerCommandHandlers } from './career.js';
+import { assertCareerAllows } from '../simulation/career-locks.js';
+import { noteCareerCommand } from '../simulation/career.js';
 import type { CommandEnvelope, CommandResult, GameApplication, WorldRenderer } from './ports.js';
 import { freezeCommittedState,snapshotState } from './snapshot.js';
 import type { GameState, Speed } from '../domain/model.js';
@@ -52,7 +55,7 @@ export class RailFrontierGame implements GameApplication {
     this.terrain=new EngineeredTerrain(baseTerrain,this.state.operations.terrain);
     this.published=snapshotState(this.state);
     this.previousPublished=this.published;
-    this.handlers={...baseCommandHandlers,...constructionCommandHandlers,...stationCommandHandlers,...sidingCommandHandlers,...trainCommandHandlers,...routeCommandHandlers,...electrificationCommandHandlers,...starterAidCommandHandlers,...bankCommandHandlers,...extendTrainCommandHandlers,...options.handlers};
+    this.handlers={...baseCommandHandlers,...constructionCommandHandlers,...stationCommandHandlers,...sidingCommandHandlers,...trainCommandHandlers,...routeCommandHandlers,...electrificationCommandHandlers,...starterAidCommandHandlers,...bankCommandHandlers,...extendTrainCommandHandlers,...careerCommandHandlers,...options.handlers};
     this.stepSystems=options.stepSystems??createSimulationSystems();
     this.runtimeSpeed=options.initialSpeed??1;
     this.clock=new SimulationClock(()=>this.step());
@@ -65,7 +68,9 @@ export class RailFrontierGame implements GameApplication {
     if(!Number.isSafeInteger(envelope.sequence)||envelope.sequence!==expected)return {ok:false,reason:`Expected command sequence ${expected}`};
     try {
       const working=structuredClone(this.state);
+      assertCareerAllows(working,envelope.command);
       const effect=executeCommand(working,envelope.command,{terrain:this.terrain,speed:this.runtimeSpeed},this.handlers);
+      noteCareerCommand(working,envelope.command,this.terrain);
       updateLearningAfterCommand(working,envelope.command,effect.createdIds);
       // Goals such as connecting two towns are met by building, so they are checked without waiting for the clock.
       if(envelope.command.type!=='setSpeed')evaluateObjectives(working);
