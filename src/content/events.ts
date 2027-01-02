@@ -26,7 +26,7 @@ type Band='likely'|'possible';
 const gale=(weather:WeatherDay)=>weather.spell?.kind==='gale'?(weather.spell.severe?3:1):0;
 export const eventDefinitions:Readonly<Record<EventTypeId,EventDefinition>>=Object.freeze({
   // N1. A gale throws a tree across the rails in a forest section.
-  tree:{id:'tree',category:'nature',kind:'negative',class:1,base:.12,hazard:'forest',weather:gale,leadDays:1,band:(weather):Band=>weather.spell?.severe?'likely':'possible',impact:[.03,.1],closure:true,minTrains:1,warningActions:['keep','caution'],responses:[],defaultResponse:''},
+  tree:{id:'tree',category:'nature',kind:'negative',class:1,base:.06,hazard:'forest',weather:gale,leadDays:1,band:(weather):Band=>weather.spell?.severe?'likely':'possible',impact:[.03,.1],closure:true,minTrains:1,warningActions:['keep','caution'],responses:[],defaultResponse:''},
   // N7. Wind packs an open cutting with snow.
   snowdrift:{id:'snowdrift',category:'nature',kind:'negative',class:1,base:8,hazard:'drift',weather:weather=>weather.snowpack>=2&&weather.spell?.kind==='gale'?(weather.spell.severe||weather.snowpack===4?2.5:1):0,leadDays:2,band:(weather):Band=>weather.spell?.severe||weather.snowpack===4?'likely':'possible',impact:[.05,.1],closure:true,minTrains:1,warningActions:['run','hold','plough'],responses:[],defaultResponse:''},
   // N8. The river rises over a low riverside stretch; nothing is destroyed. A serious event always stops the game with a
@@ -74,7 +74,7 @@ export const EVENT_RULES=Object.freeze({
     stuckFares:.5},
   flood:{minDays:3,maxDays:8,fareShare:2/3,walkMps:2.8,afterMps:8.3,slowDays:8,
     /** Carts and boats round the gap per day, repacking by the section's own men, and a ballast train at once, as shares of the stretch's ground cost. */
-    feeShare:.004,ownMenShare:.015,ballastShare:.035,raiseShare:.25},
+    feeShare:.006,ownMenShare:.015,ballastShare:.028,raiseShare:.25},
   grassfire:{scorchedMps:11.1,scorchedDays:3,
     /** The gang with the water wagon in gang days; the farmer's claim when it is put out and when it burns out, as shares of the stretch's ground cost. */
     gangDays:1,claimShare:.004,burntClaimShare:.03,firebreakShare:.02,arresterShare:.02},

@@ -156,3 +156,28 @@ A chronicle entry with `struck: false` can now have the text key `chronicle.<typ
 ### Not done from the review's side notes
 
 The offset of the exposed stretch inside an edge for "show the place", upkeep on fences and firebreaks, and the calendar-month half of check P4.
+
+## Changes after the second review (3 January 2027)
+
+The review is `CORE_REVIEW_2.md`. No command and no snapshot field was renamed. One optional field is new: `operations.events.takings`, per line the takings of each of the last 60 days. `record.data` gained `takings`, `siteRevenue` and `places`.
+
+### No predicted money on a card
+
+A card prints only what the game sets: `course.cost`, `course.capital`, the fee of taking passengers round a gap, days closed, days and speed of a speed order, the stated chance of a risk, and the trains that are held. It prints no forecast of lost revenue and no "what the other answer would have cost". `course.estimate` and `course.estimateStruck` still exist because the simulation and the bots use them; the interface must not show them. Every `{lost}` placeholder is gone from `TEXTS.md`.
+
+In place of a forecast the card states a fact about the past: `record.data.takings` is what the event's line took per day over the last 60 days, already rounded to two digits (`event.takings`). It is absent until the line has run for 30 days; then the sentence is left out. The trains that stand are those whose `trainServices[id].hold.reason` is `closure` (`event.held`).
+
+In the chronicle `revenueLost` is always 0 and `alternativeEstimate` always null. Show the booked cost and the days. `tests/figure-rule.ts` holds the rule under which a predicted figure may come back, and `tests/event-gate2.test.ts` fails if a text uses a placeholder that is neither set by the game nor verified.
+
+### Warnings that do not stop the game
+
+A minor warning (class 1) whose band is "possible" no longer gets a card of its own accord and does not hold the game. `interrupts(record)` in `src/simulation/events.ts` says which kind a record is, and `waitingCards(snapshot)` lists only the interrupting ones. For the others `committedWeather(snapshot)` returns an entry with `card: false`, the day, the type and `siteIds`: show it as a line in the weather strip (`strip.possible`) with a marker on the stretch. A click on the line opens the same warning card with the same actions; `prepareEvent` works as before. If such a warning strikes, the onset card comes as for any event, and where the event has an onset decision it holds the game.
+
+The reviewer asks for one observation in the playtest: whether testers notice the strip line. If they do not, it needs a brief highlight or a sound, not a pause.
+
+Serious events (class 2) are now warned only when they are likely, so every card that stops the game for a warning is of the "likely" kind.
+
+### One weather event, several places
+
+A gale, a blizzard, a flood or a dry spell now reaches up to 3 places on a small company, 6 on a medium one and 10 on a large one. `record.siteIds` lists them, the first being the one the card is anchored to. The card names the places (`event.places`), "show the place" steps through them, the map tints all of them, and a closure or speed order applies to each. The prices on the card are for the whole event.
+
