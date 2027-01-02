@@ -95,7 +95,7 @@ test('a losing freight line is told its freight reason, in both languages, and n
   assert.match(losing(()=>undefined).item.reason.key,/^advisor\.losing-freight\.(thin|store-empty)$/);
   // A passenger line keeps the passenger advice.
   assert.ok(freightTrouble(state,network(),route,state.trains[0]!));
-  const mixed=norway(),coaches=mixed.passenger('Sundvik','Granli').trainId,copy=structuredClone(mixed.state()) as GameState;copy.operations.trainServices[coaches]!.ageDays=90;copy.operations.trainServices[coaches]!.operatingCosts=900_000;
+  const mixed=norway(),coaches=mixed.passenger('Sundvik','Granli').trainId,copy=structuredClone(mixed.state()) as GameState;copy.operations.trainServices[coaches]!.ageDays=90;copy.operations.trainServices[coaches]!.operatingCosts=900_000;copy.operations.trainServices[coaches]!.revenue=300_000;// some fares: a train without a single one gets the "earns nothing" warning with its own reason (after-blind2)
   assert.equal(advise(copy,mixed.game.terrain,8).find(entry=>entry.kind==='losing-line')!.reason.key,'advisor.losing-line');
 });
 

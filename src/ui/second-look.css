@@ -1,0 +1,12 @@
+/* What the second blind playtest asked for: what a station site serves, the freight recommendation, the drawing aid. */
+#station-prospect{margin:8px 0 6px;padding:10px 12px;border:1px solid var(--line,#577465);border-left:3px solid #e0c58d;background:#1e342c;font-size:calc(.8125rem * var(--ui-scale,1));line-height:1.4}
+#station-prospect[data-new=false]{border-left-color:#ffb08c}
+#station-prospect strong{display:block;margin-bottom:4px;color:#e0c58d;font-size:calc(.6875rem * var(--ui-scale,1));font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+#station-prospect ul{margin:0;padding:0;list-style:none}
+#station-prospect li{margin:0;padding:3px 0 3px 18px;position:relative;color:#d4dfcf}
+#station-prospect li::before{content:'·';position:absolute;left:4px;color:#9fb3a3}
+#station-prospect li.good{color:#d3dc9d}#station-prospect li.good::before{content:'✓';left:0;color:#d3dc9d}
+#station-prospect li.warn{color:#ffd9a8}#station-prospect li.warn::before{content:'!';left:3px;font-weight:700;color:#ffb08c}
+.quick-service #quick-service-why{margin:6px 0!important;padding-left:10px;border-left:2px solid #e0c58d;color:#e9e2c6!important}
+#quick-service-other{width:100%;min-height:40px;margin-top:8px;padding:0 12px;border:1px solid var(--line,#577465);border-radius:4px;background:none;color:#d4dfcf;font-size:calc(.8125rem * var(--ui-scale,1));cursor:pointer}
+#quick-service-other:hover{border-color:#e0c58d;color:#f1dfad}

@@ -7,6 +7,13 @@ import {RailNetwork} from '../rail/graph.js';
 import {currentYear} from '../simulation/calendar.js';
 import {previewConsist} from './service-builder.js';
 
+/** The station a new line from `stationId` should go to first: the other end of the train the office recommends from there. */
+export function routePartner(state:Readonly<GameState>,stationId:Id<'station'>):Id<'station'>|null {
+  const plan=quickServicePlan(state,[stationId]);
+  if((plan.kind==='ready'||plan.kind==='blocked')&&(plan.from===stationId||plan.to===stationId))return plan.from===stationId?plan.to:plan.from;
+  return state.stations.find(station=>station.id!==stationId)?.id??null;
+}
+
 /** Two coaches behind the cheapest locomotive is the consist the campaign is balanced for. */
 export const RECOMMENDED_COACHES=2;
 
@@ -23,6 +30,8 @@ export interface QuickServiceOffer {
   seats:number;mail:number;
   /** Why the button cannot work right now, with the amount missing for 'cash'. */
   blocked:null|{reason:'cash';missing:number}|{reason:'platform'}|{reason:'other';detail:string};
+  /** A train runs between the two already: the waiting train will share the track with it. */
+  shared?:boolean;
 }
 export type QuickServicePlan=
   | {kind:'need-stations';stations:number}
@@ -46,16 +55,21 @@ const passengerSeats=(train:Pick<Train,'vehicleIds'>)=>train.vehicleIds.reduce((
  */
 export function quickServicePlan(state:Readonly<GameState>,preferred:readonly Id<'station'>[]=[],network:Pick<RailNetwork,'findPath'>|null=null,another:readonly Id<'station'>[]=[]):QuickServicePlan {
   if(state.stations.length<2)return {kind:'need-stations',stations:state.stations.length};
-  network??=new RailNetwork(state.railway);const pairs:{a:Station;b:Station;rank:number;through:number}[]=[],calls=new Set(state.stations.map(station=>station.nodeId)),edges=new Map(state.railway.edges.map(edge=>[edge.id,edge]));let connected=0;
+  network??=new RailNetwork(state.railway);const pairs:{a:Station;b:Station;rank:number;through:number;served:boolean}[]=[],calls=new Set(state.stations.map(station=>station.nodeId)),edges=new Map(state.railway.edges.map(edge=>[edge.id,edge]));let connected=0;
+  // A passenger train already bought and standing without a line comes before any purchase: it can only start from where it stands.
+  const waiting=state.trains.map(train=>({train,station:restingStation(state,train,state.stations)})).find(item=>item.station!==null&&passengerSeats(item.train)>0)?.station??null;
   for(let i=0;i<state.stations.length;i++)for(let j=i+1;j<state.stations.length;j++) {
     const a=state.stations[i]!,b=state.stations[j]!;const path=network.findPath(a.nodeId,b.nodeId);if(!path)continue;connected++;
-    const served=state.routes.some(route=>route.stops.includes(a.id)&&route.stops.includes(b.id)&&state.trains.some(train=>train.routeId===route.id));if(served&&!(another.includes(a.id)&&another.includes(b.id)))continue;
+    const served=state.routes.some(route=>route.stops.includes(a.id)&&route.stops.includes(b.id)&&state.trains.some(train=>train.routeId===route.id));if(served&&!(another.includes(a.id)&&another.includes(b.id))&&!(waiting&&(a.id===waiting.id||b.id===waiting.id)))continue;
     const rank=preferred.includes(a.id)&&preferred.includes(b.id)?0:a.townId&&b.townId&&a.townId!==b.townId?1:2;
     // Neighbours come before pairs with another station between them.
-    const through=path.slice(0,-1).filter(leg=>{const edge=edges.get(leg.edgeId);return edge&&calls.has(leg.reverse?edge.from:edge.to);}).length;pairs.push({a,b,rank,through});
+    const through=path.slice(0,-1).filter(leg=>{const edge=edges.get(leg.edgeId);return edge&&calls.has(leg.reverse?edge.from:edge.to);}).length;pairs.push({a,b,rank,through,served});
   }
   if(connected===0)return {kind:'need-track'};
-  const pair=pairs.sort((x,y)=>x.rank-y.rank||x.through-y.through)[0];if(!pair)return {kind:'served'};
+  const order=(x:typeof pairs[number],y:typeof pairs[number])=>x.rank-y.rank||x.through-y.through,open=(item:typeof pairs[number])=>!item.served||another.includes(item.a.id)&&another.includes(item.b.id);
+  // The waiting train's own station first, a pair without a train before one that has one; a pair it cannot start on is not offered to it.
+  const own=waiting?pairs.filter(item=>item.a.id===waiting.id||item.b.id===waiting.id).sort((x,y)=>Number(x.served)-Number(y.served)||order(x,y))[0]:undefined;
+  const pair=own??pairs.filter(open).sort(order)[0];if(!pair)return {kind:'served'};
   let [from,to]=[pair.a,pair.b];if(preferred.indexOf(to.id)>=0&&(preferred.indexOf(from.id)<0||preferred.indexOf(to.id)<preferred.indexOf(from.id)))[from,to]=[to,from];
   const routeId=state.routes.find(route=>route.mode==='shuttle'&&route.stops.length===2&&route.stops.includes(from.id)&&route.stops.includes(to.id))?.id??null;
   const shortest=Math.min(stationDefinition(from.classId)?.platformLengthM??0,stationDefinition(to.classId)?.platformLengthM??0);
@@ -63,8 +77,10 @@ export function quickServicePlan(state:Readonly<GameState>,preferred:readonly Id
     const station=restingStation(state,train,[from,to]),length=[train.locomotiveId,...train.vehicleIds].reduce((sum,id)=>sum+(vehicleDefinition(id)?.lengthM??Infinity),0);
     if(!station||passengerSeats(train)===0||length>shortest)continue;
     if(station.id!==from.id)[from,to]=[to,from];
-    return {kind:'ready',from:from.id,to:to.id,trainId:train.id,routeId,locomotiveId:train.locomotiveId,wagonId:train.vehicleIds[0]??'',wagonCount:train.vehicleIds.length,cost:0,seats:passengerSeats(train),mail:train.vehicleIds.reduce((sum,id)=>sum+(vehicleDefinition(id)?.capacity.mail??0),0),blocked:null};
+    return {kind:'ready',from:from.id,to:to.id,trainId:train.id,routeId,locomotiveId:train.locomotiveId,wagonId:train.vehicleIds[0]??'',wagonCount:train.vehicleIds.length,cost:0,seats:passengerSeats(train),mail:train.vehicleIds.reduce((sum,id)=>sum+(vehicleDefinition(id)?.capacity.mail??0),0),blocked:null,...(pair.served?{shared:true}:{})};
   }
+  // The waiting train is too long for this pair's platforms: with no other pair open, nothing is sold on top of it.
+  if(own&&!open(own))return {kind:'served'};
   const year=currentYear(state),locomotive=[...availableVehicles(year,'locomotive',state.campaignId)].filter(item=>item.traction!=='electric').sort((a,b)=>a.purchaseCost-b.purchaseCost||a.id.localeCompare(b.id))[0];
   const wagon=[...availableVehicles(year,'wagon',state.campaignId)].filter(item=>(item.capacity.passengers??0)>0).sort((a,b)=>a.purchaseCost/a.capacity.passengers!-b.purchaseCost/b.capacity.passengers!||a.id.localeCompare(b.id))[0];
   const offer=(count:number)=>{
