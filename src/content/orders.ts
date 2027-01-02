@@ -18,7 +18,7 @@ export type OrderCondition=
   | {kind:'kept';template:string};
 export type TemplateObjective=
   /** `share` of what the region can yield in the period is the least that is asked; `store` counts a full works store on top. */
-  | {type:'deliver';cargo:CargoKind;town:number;share:number;store:boolean;step:number}
+  | {type:'deliver';cargo:CargoKind;town:number;share:number;store:boolean;step:number;/** The most it may ask of the region and the least it must lie above today, where these differ from the class and the rule. */cap?:number;least?:number}
   /** The first town outside the network gets a station, and `quantity` travellers arrive there. */
   | {type:'connect';quantity:number}
   /** A line to the first town outside the network from its nearest neighbour on it. `ceiling` is a multiple of the adviser's estimate. */
@@ -29,13 +29,21 @@ export interface OrderTemplate {
   money:{reward:number;deposit:number;penalty:number};
   /** Rounds before the template may be offered again. Short, because ten templates have to fill a round every 60 days. */
   cooldownRounds:number;
+  /** Standing business that is only drawn when a round would otherwise hold fewer than three offers. */
+  fill?:true;
 }
 
-/** Fractions of the company's operating profit per 30 days when the offer is drawn. A wager has a stake and no further penalty. */
-export const riskClasses:Readonly<Record<RiskClass,{reward:number;deposit:number;penalty:number;/** Target as a multiple of what the company does today. */stretch:readonly [number,number];/** Share of the liquid means the needed purchase may take. */investment:number}>>=Object.freeze({
-  B:Object.freeze({reward:.7,deposit:.1,penalty:.15,stretch:Object.freeze([1.3,1.6] as const),investment:.25}),
-  C:Object.freeze({reward:1.5,deposit:.3,penalty:.4,stretch:Object.freeze([1.7,2.2] as const),investment:.6}),
-  W:Object.freeze({reward:1.5,deposit:.7,penalty:0,stretch:Object.freeze([1.7,2.2] as const),investment:.6})
+/**
+ * What a commission puts at risk and what it pays. `deposit` and `penalty` are shares of the company's liquid means on
+ * the day the offer is drawn, on Rolling Line; Level Line asks for half of the two together, as a deposit alone. A wager
+ * has a stake and no further penalty. `reward` is a multiple of what is at risk, so a commission pays when it is kept more
+ * often than `1/(1+reward)`: 56 % of the time for a solid one, 44 % for a daring one, 40 % for a wager. `rewardFloor` is
+ * the least it pays, in operating profits of 30 days, so that a company short of money is still offered work worth doing.
+ */
+export const riskClasses:Readonly<Record<RiskClass,{reward:number;rewardFloor:number;deposit:number;penalty:number;/** Target as a multiple of what the company does today. */stretch:readonly [number,number];/** Share of the liquid means the needed purchase may take. */investment:number}>>=Object.freeze({
+  B:Object.freeze({reward:.8,rewardFloor:.7,deposit:.04,penalty:.06,stretch:Object.freeze([1.3,1.6] as const),investment:.25}),
+  C:Object.freeze({reward:1.25,rewardFloor:1.5,deposit:.08,penalty:.12,stretch:Object.freeze([1.7,2.2] as const),investment:.6}),
+  W:Object.freeze({reward:1.5,rewardFloor:1.5,deposit:.3,penalty:0,stretch:Object.freeze([1.7,2.2] as const),investment:.6})
 });
 export const orderRules=Object.freeze({
   roundDays:60,offerOpenDays:30,offersPerRound:3,
@@ -45,13 +53,13 @@ export const orderRules=Object.freeze({
   leastStretch:1.15,
   /** Share of a building reward kept back, the days it waits, and the units the new line must carry meanwhile. */
   holdbackShare:.3,holdbackDays:90,holdbackTraffic:300,
-  /** A line's deposit in multiples of the profit per 30 days. */
-  lineDeposit:1.5,
+  /** The share of a new line the company must be able to pay itself; the bank lends the rest of a sound project. */
+  lineOwnShare:.3,
   historyLength:40
 });
 
 const one={reward:1,deposit:1,penalty:1};
-/** Ten commissions for the Norwegian fjords, rewritten from docs/studio/quests/NORWAY.md to windows of economic days. */
+/** Ten commissions for the Norwegian fjords, rewritten from docs/studio/quests/NORWAY.md to windows of economic days, and three that fill a thin round. */
 const norway:readonly OrderTemplate[]=Object.freeze([
   {id:'N01',giver:'granli-parish',riskClass:'B',durationDays:120,objective:{type:'deliver',cargo:'lumber',town:1,share:.18,store:false,step:50},needs:[{kind:'works-served',works:'sawmill'},{kind:'towns-joined',a:0,b:1}],money:one,cooldownRounds:2},
   {id:'N02',giver:'fjellhavn-traders',riskClass:'B',durationDays:30,objective:{type:'deliver',cargo:'passengers',town:2,share:.6,store:false,step:50},needs:[{kind:'town-served',town:2},{kind:'towns-joined',a:1,b:2}],money:one,cooldownRounds:2},
@@ -62,7 +70,13 @@ const norway:readonly OrderTemplate[]=Object.freeze([
   {id:'N09',giver:'consul-rasmussen',riskClass:'W',durationDays:45,objective:{type:'deliver',cargo:'lumber',town:2,share:.88,store:true,step:50},needs:[{kind:'works-served',works:'sawmill'},{kind:'towns-joined',a:0,b:2}],money:one,cooldownRounds:4},
   {id:'N10',giver:'consul-rasmussen',riskClass:'C',durationDays:360,objective:{type:'deliver',cargo:'lumber',town:2,share:.79,store:false,step:100},needs:[{kind:'works-served',works:'sawmill'},{kind:'towns-joined',a:0,b:2},{kind:'kept',template:'N03'}],money:{reward:1.25,deposit:1,penalty:1},cooldownRounds:6},
   {id:'N15',giver:'granli-forest-owners',riskClass:'B',durationDays:60,objective:{type:'deliver',cargo:'timber',town:0,share:.6,store:false,step:50},needs:[{kind:'works-served',works:'forest'},{kind:'works-served',works:'sawmill'},{kind:'towns-joined',a:0,b:1}],money:{reward:1.1,deposit:1,penalty:1},cooldownRounds:2},
-  {id:'N27',giver:'state-timber-office',riskClass:'C',durationDays:360,objective:{type:'deliver',cargo:'timber',town:0,share:.7,store:false,step:100},needs:[{kind:'works-served',works:'forest'},{kind:'works-served',works:'sawmill'},{kind:'towns-joined',a:0,b:1},{kind:'kept',template:'N15'}],money:{reward:1.25,deposit:1,penalty:1},cooldownRounds:6}
+  {id:'N27',giver:'state-timber-office',riskClass:'C',durationDays:360,objective:{type:'deliver',cargo:'timber',town:0,share:.7,store:false,step:100},needs:[{kind:'works-served',works:'forest'},{kind:'works-served',works:'sawmill'},{kind:'towns-joined',a:0,b:1},{kind:'kept',template:'N15'}],money:{reward:1.25,deposit:1,penalty:1},cooldownRounds:6},
+  // Standing business for a map on which every town is joined. A solid commission may ask for six tenths of what the
+  // region yields, which one goods train or one passenger train soon carries; these three may ask for more of it.
+  {id:'N31',giver:'sundvik-yard',riskClass:'B',durationDays:60,objective:{type:'deliver',cargo:'timber',town:0,share:.5,store:false,step:50,cap:.85},needs:[{kind:'works-served',works:'forest'},{kind:'works-served',works:'sawmill'},{kind:'towns-joined',a:0,b:1}],money:one,cooldownRounds:0,fill:true},
+  // A pledge of service: most of all who set out for the town, so a small step above a good service still counts.
+  {id:'N32',giver:'granli-traders',riskClass:'B',durationDays:60,objective:{type:'deliver',cargo:'passengers',town:1,share:.7,store:false,step:10,cap:.85,least:1.05},needs:[{kind:'towns-joined',a:0,b:1}],money:one,cooldownRounds:0,fill:true},
+  {id:'N33',giver:'fjellhavn-builders',riskClass:'B',durationDays:90,objective:{type:'deliver',cargo:'lumber',town:2,share:.25,store:false,step:50,cap:.85},needs:[{kind:'works-served',works:'sawmill'},{kind:'towns-joined',a:0,b:2}],money:{reward:1.1,deposit:1,penalty:1},cooldownRounds:0,fill:true}
 ] satisfies OrderTemplate[]);
 
 const catalogues:Readonly<Record<string,readonly OrderTemplate[]>>=Object.freeze({norway});

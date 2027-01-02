@@ -49,7 +49,7 @@ export function createOrderBook(host:OrderBookHost) {
     line(orderWords(state,order,host.money).objective,'objective');line(translate('orders.term.deadline',{days:order.durationDays}),'deadline');
     line(translate(order.riskClass==='W'?'orders.term.stake':'orders.term.deposit',{amount:host.money(order.deposit)}),'deposit');
     line(objective.type==='line'?translate('orders.term.subsidy',{percent:objective.subsidyPercent,amount:host.money(order.reward),held:Math.round(orderRules.holdbackShare*100),units:orderRules.holdbackTraffic}):translate('orders.term.reward',{amount:host.money(order.reward)}),'reward');
-    line(translate('orders.term.loss',{amount:host.money(loss),share:means>0?Math.max(1,Math.round(loss*100/means)):100}),'loss');
+    line(translate(order.riskClass==='W'?'orders.term.loss.stake':order.penalty>0?'orders.term.loss':'orders.term.loss.deposit',{amount:host.money(loss),penalty:host.money(order.penalty),share:means>0?Math.max(1,Math.round(loss*100/means)):100}),'loss');
     line(translate('orders.term.experience',{weight:commissionWeight[order.riskClass]}),'experience');
     return list;
   };
@@ -70,6 +70,7 @@ export function createOrderBook(host:OrderBookHost) {
     back.onclick=()=>{view={kind:'list'};render();body.querySelector<HTMLElement>(`[data-offer="${offer.index}"]`)?.focus();};
     return [...head(state,offer),make('h4',{},translate('orders.gap.heading')),make('p',{id:'order-gap'},gap),...(objective.type==='deliver'?[make('p',{class:'order-note'},translate('orders.gap.loaded')),make('p',{class:'order-note'},translate('orders.band.share',{share:offer.reach>0?Math.round(objective.quantity*100/offer.reach):0}))]:[]),
       make('h4',{},translate('orders.hazard.heading')),make('p',{id:'order-hazard'},words.hazard),terms(state,offer),
+      make('p',{class:'order-note',id:'order-stake'},translate(objective.type==='line'?'orders.stake.note.line':'orders.stake.note',{amount:host.money(exposureOf(offer)),deposit:host.money(offer.deposit),reward:host.money(offer.reward)})),
       make('p',{class:'order-note',id:'order-exposure'},translate('orders.exposure',{limit:host.money(limit),share:Math.round(difficultyLevels[state.career!.difficulty].exposureLimit*100),means:host.money(means)})),status,make('div',{class:'success-actions'},sign,back)];
   }
   function running(state:Readonly<GameState>,active:Commission):HTMLElement {

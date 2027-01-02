@@ -75,7 +75,7 @@ T = {
  "career.commendation.busy-single-line.name": ("Busy Single Line","Dichter Verkehr"),
  "career.commendation.busy-single-line.text": ("Four trains shared one line for ninety days and each waited less than three days in thirty.","Vier Züge teilten sich neunzig Tage lang eine Strecke, und jeder wartete weniger als drei Tage in dreißig."),
  "career.commendation.below-estimate.name": ("Below the Estimate","Unter Voranschlag"),
- "career.commendation.below-estimate.text": ("A line of three kilometres was built for four fifths of the estimate and has paid its way for a year.","Eine Strecke von drei Kilometern wurde für vier Fünftel des Voranschlags gebaut und trägt sich seit einem Jahr."),
+ "career.commendation.below-estimate.text": ("A line of three kilometres or more was built for four fifths of what the planner quoted for its own suggestion between the same stations, and has paid its way for a year.","Eine Strecke von mindestens drei Kilometern wurde für vier Fünftel dessen gebaut, was der Planer für seinen eigenen Vorschlag zwischen denselben Bahnhöfen veranschlagt hat, und trägt sich seit einem Jahr."),
  # ---- certificate -----------------------------------------------------------------------------------
  "career.certificate.eyebrow": ("Appointment","Ernennung"),
  "career.certificate.day": ("Given on day {day} of your service.","Gegeben am Tag {day} deiner Dienstzeit."),
@@ -125,7 +125,11 @@ T = {
  "orders.term.stake": ("Stake {amount}, returned when won","Einsatz {amount}, bei Gewinn zurück"),
  "orders.term.reward": ("Reward {amount}","Prämie {amount}"),
  "orders.term.subsidy": ("Subsidy: {percent} % of the building cost, {amount} at most. {held} % of it is paid after 90 days, once the line has carried {units} units.","Zuschuss: {percent} % der Baukosten, höchstens {amount}. {held} % davon gibt es nach 90 Tagen, wenn die Strecke {units} Einheiten befördert hat."),
- "orders.term.loss": ("If it fails you lose {amount}: {share} % of your liquid means.","Verfehlst du ihn, verlierst du {amount}: {share} % deiner flüssigen Mittel."),
+ "orders.term.loss": ("If it fails the deposit is gone and you pay a penalty of {penalty}. Together you lose {amount}: {share} % of your liquid means.","Verfehlst du ihn, ist das Pfand weg und du zahlst {penalty} Vertragsstrafe. Zusammen verlierst du {amount}: {share} % deiner flüssigen Mittel."),
+ "orders.term.loss.deposit": ("If it fails the deposit is gone. You lose {amount}: {share} % of your liquid means.","Verfehlst du ihn, ist das Pfand weg. Du verlierst {amount}: {share} % deiner flüssigen Mittel."),
+ "orders.term.loss.stake": ("If you lose the bet the stake is gone. You lose {amount}: {share} % of your liquid means.","Verlierst du die Wette, ist der Einsatz weg. Du verlierst {amount}: {share} % deiner flüssigen Mittel."),
+ "orders.stake.note": ("Sign and change nothing, and you lose {amount}. Keep it, and the {deposit} come back with {reward} on top.","Unterschreibst du und änderst nichts, verlierst du {amount}. Hältst du ihn, kommen die {deposit} zurück und {reward} dazu."),
+ "orders.stake.note.line": ("Sign and build nothing, and you lose {amount}. Keep it, and the {deposit} come back with the subsidy on top.","Unterschreibst du und baust nichts, verlierst du {amount}. Hältst du ihn, kommen die {deposit} zurück und der Zuschuss dazu."),
  "orders.term.experience": ("Experience when kept: {weight}","Erfahrung bei Erfüllung: {weight}"),
  "orders.action.view": ("Read the terms","Bedingungen lesen"),
  "orders.action.accept": ("Sign","Unterschreiben"),
@@ -213,6 +217,19 @@ T = {
  "orders.tpl.N27.giver": ("State timber office","Staatliches Forstamt"),
  "orders.tpl.N27.brief": ("The state has let the year's felling and wants {quantity} logs at the sawmill in {town} within {days} days. The office pays a premium for a railway that keeps pace with the axe.","Der Staat hat den Jahreseinschlag vergeben und will binnen {days} Tagen {quantity} Stämme am Sägewerk in {town} sehen. Das Amt zahlt eine Prämie für eine Bahn, die mit der Axt Schritt hält."),
  "orders.tpl.N27.hazard": ("A year is long and the figure is most of what the forest fells. Every month in which the trains carry something else has to be made up later.","Ein Jahr ist lang, und die Zahl ist der größte Teil dessen, was der Wald schlägt. Jeder Monat, in dem die Züge anderes fahren, muss später aufgeholt werden."),
+ # ---- three that fill a thin round -----------------------------------------------------------------------
+ "orders.tpl.N31.title": ("Logs for the yard","Stämme für den Holzplatz"),
+ "orders.tpl.N31.giver": ("Yard foreman Nils Haugen, Sundvik Sawmill","Platzmeister Nils Haugen, Sägewerk Sundvik"),
+ "orders.tpl.N31.brief": ("The saws stand still two days in the week for want of logs. Bring {quantity} logs to the yard at {town} within {days} days and the mill pays a premium on every one.","Die Sägen stehen zwei Tage in der Woche still, weil Stämme fehlen. Bringen Sie binnen {days} Tagen {quantity} Stämme auf den Holzplatz in {town}, und das Werk zahlt auf jeden eine Prämie."),
+ "orders.tpl.N31.hazard": ("The forest fells 20 logs a day and the yard takes no more than the saws cut. Wagons that wait for boards fetch no logs meanwhile.","Der Wald schlägt 20 Stämme am Tag, und der Holzplatz nimmt nicht mehr, als die Sägen schneiden. Wagen, die auf Bretter warten, holen in der Zeit keine Stämme."),
+ "orders.tpl.N32.title": ("A timetable {town} can rely on","Ein Fahrplan, auf den {town} sich verlässt"),
+ "orders.tpl.N32.giver": ("{town} traders' association","Kaufmannschaft {town}"),
+ "orders.tpl.N32.brief": ("Our customers come by train or they do not come, and too many are left standing on the platform. Carry {quantity} travellers to {town} within {days} days and the association pays for a railway one can rely on.","Unsere Kundschaft kommt mit dem Zug oder gar nicht, und zu viele bleiben am Bahnsteig stehen. Bringen Sie binnen {days} Tagen {quantity} Reisende nach {town}, und die Kaufmannschaft zahlt für eine Bahn, auf die Verlass ist."),
+ "orders.tpl.N32.hazard": ("The figure is most of all who set out for {town} in that time. More seats help only while people are left behind; after that it takes more departures, and a train held before a signal is a departure lost.","Die Zahl ist der größte Teil aller, die in der Zeit nach {town} aufbrechen. Mehr Sitzplätze helfen nur, solange Reisende zurückbleiben; danach braucht es mehr Abfahrten, und ein Zug, der vor einem Signal steht, ist eine verlorene Abfahrt."),
+ "orders.tpl.N33.title": ("Building season at {town}","Bausaison in {town}"),
+ "orders.tpl.N33.giver": ("{town} master builders","Baumeister von {town}"),
+ "orders.tpl.N33.brief": ("The thaw is here and {town} wants roofs before autumn. Bring {quantity} loads of sawn timber within {days} days and the builders will pay above the freight rate.","Das Tauwetter ist da, und {town} will vor dem Herbst Dächer sehen. Bringen Sie binnen {days} Tagen {quantity} Lasten Schnittholz, und die Baumeister zahlen über dem Frachtsatz."),
+ "orders.tpl.N33.hazard": ("It is the longest haul on the map, and every load that goes to {town} is one the other towns do not get. The sawmill cuts only what reaches it in logs.","Es ist der längste Weg auf der Karte, und jede Last für {town} fehlt den anderen Orten. Das Sägewerk schneidet nur, was an Stämmen ankommt."),
 }
 
 BEGIN,END="career.block.begin","career.block.end"

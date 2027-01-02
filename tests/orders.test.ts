@@ -9,6 +9,9 @@ import {companyReport} from '../src/simulation/accounting.js';
 import {experience} from '../src/simulation/career.js';
 import {creditLineLimit} from '../src/simulation/bank-credit-line.js';
 import {abandonCommission,acceptCommission,acceptRefusal,advanceOrders,commissionProgress,drawRound,exposureLimit,exposureOf,hash32,lineFacts,liquidMeans,noteDelivery,orderBuyerRoom,reachOf,rewardBase,tableCost,trailingDeliveries} from '../src/simulation/orders.js';
+import {RailNetwork} from '../src/rail/graph.js';
+import {freightChances} from '../src/simulation/advisor.js';
+import {freightServicePlan,runQuickService} from '../src/ui/quick-service.js';
 import {atDay,openedCareer} from './career-fixture.js';
 
 const goods={vehicleIds:['fjord-freight-wagon','fjord-freight-wagon']};
@@ -44,26 +47,73 @@ test('E: the first round comes on day 60, also at R0, with up to three offers th
   company.run(29);assert.equal(company.state().orders!.round,2);assert.ok(company.state().orders!.offers.every(offer=>offer.round===2));
 });
 
-test('E: the catalogue holds ten Norwegian commissions on three objective types, none shorter than 20 days and none of class A',()=>{
-  const templates=orderTemplates('norwegian-fjords');assert.equal(templates.length,10);assert.deepEqual(templates.map(item=>item.id).sort(),['N01','N02','N03','N06','N07','N08','N09','N10','N15','N27']);
+test('E: the catalogue holds ten Norwegian commissions on three objective types and three that fill a thin round, none shorter than 20 days and none of class A',()=>{
+  const templates=orderTemplates('norwegian-fjords'),fills=templates.filter(item=>item.fill);assert.equal(templates.length,13);assert.deepEqual(templates.map(item=>item.id).sort(),['N01','N02','N03','N06','N07','N08','N09','N10','N15','N27','N31','N32','N33']);
   assert.deepEqual([...new Set(templates.map(item=>item.objective.type))].sort(),['connect','deliver','line']);assert.ok(templates.every(item=>item.durationDays>=20));
   assert.deepEqual([...new Set(templates.map(item=>item.riskClass))].sort(),['B','C','W']);assert.equal(templates.filter(item=>item.riskClass==='W').length,1);
   for(const item of templates)for(const factor of Object.values(item.money))assert.ok(factor>=.75&&factor<=1.25,`${item.id}: ${factor}`);
+  // The fills are solid delivery commissions of 60 to 90 days that may come back every round, each for a cargo and town of its own.
+  assert.deepEqual(fills.map(item=>item.id),['N31','N32','N33']);for(const item of fills){assert.equal(item.riskClass,'B');assert.equal(item.objective.type,'deliver');assert.equal(item.cooldownRounds,0);assert.ok(item.durationDays>=60&&item.durationDays<=90);}
+  assert.equal(new Set(fills.map(item=>item.objective.type==='deliver'?`${item.objective.cargo}|${item.objective.town}`:'')).size,3);assert.equal(new Set(templates.map(item=>item.giver)).size,12,'only the consul gives two');
+  for(const item of fills)assert.ok(item.objective.type==='deliver'&&item.objective.cap===.85,'a fill may ask for more of the region than its class');
   assert.deepEqual(orderTemplates('middle-rhine'),[]);
 });
 
-test('E: targets lie between what the company does today and what the region can yield; rewards scale with the profit of 30 days',()=>{
-  const {state}=firstRound(),orders=state.orders!;
-  for(const offer of orders.offers){if(offer.objective.type!=='deliver')continue;assert.ok(offer.objective.quantity>offer.baseline);assert.ok(offer.objective.quantity<=offer.reach*orderRules.reachShare[offer.riskClass]);}
+test('E: targets lie between what the company does today and what the region can yield; what is at risk is a share of the liquid means and the reward a multiple of it',()=>{
+  const {state}=firstRound(),orders=state.orders!,means=liquidMeans(state),near=(actual:number,expected:number,slack=5_000)=>Math.abs(actual-expected)<=slack;
+  for(const offer of orders.offers){if(offer.objective.type!=='deliver')continue;const spec=orderTemplate(state.campaignId,offer.templateId)!.objective;assert.ok(offer.objective.quantity>offer.baseline);assert.ok(offer.objective.quantity<=offer.reach*(spec.type==='deliver'&&spec.cap||orderRules.reachShare[offer.riskClass]));}
   assert.equal(reachOf(state,'timber',state.towns[0]!.id,120,false),2_400);assert.equal(reachOf(state,'lumber',state.towns[1]!.id,45,true),630+500);
   assert.equal(reachOf(state,'passengers',state.towns[2]!.id,30,false),0,'no traveller reaches a town without rails');
-  // A company that earns twice as much is offered twice the money for the same work.
-  const base=rewardBase(state),rich=structuredClone(state);rich.operations.monthlyAccounts=[{month:0,revenue:base*6,operatingCost:0,capitalCost:0},{month:1,revenue:base*6,operatingCost:0,capitalCost:0}];
-  assert.equal(rewardBase(rich),base*6);rich.orders!.offered={};const again=drawRound(rich,1),plain=drawRound({...state,orders:{...orders,offered:{}}},1);
-  const paired=again.map(offer=>[offer,plain.find(item=>item.templateId===offer.templateId)] as const).filter(([offer,match])=>match&&offer.objective.type==='deliver');assert.ok(paired.length>0);
-  for(const [offer,match] of paired)assert.ok(Math.abs(offer.reward-match!.reward*6)<=60_000,`${offer.templateId}: ${offer.reward} against ${match!.reward}`);
-  // The class table: deposit and reward as fractions of that profit, frozen in the offer.
-  const solid=plain.find(offer=>offer.riskClass==='B'&&offer.objective.type==='deliver');if(solid){const template=orderTemplate(state.campaignId,solid.templateId)!;assert.ok(Math.abs(solid.reward-base*riskClasses.B.reward*template.money.reward)<=5_000);assert.ok(Math.abs(solid.deposit-base*riskClasses.B.deposit*template.money.deposit)<=5_000);}
+  // The class table, pinned: shares of the liquid means on Rolling Line, and the reward as a multiple of what is at risk.
+  assert.deepEqual([riskClasses.B,riskClasses.C,riskClasses.W].map(item=>[item.deposit,item.penalty,item.reward,item.rewardFloor]),[[.04,.06,.8,.7],[.08,.12,1.25,1.5],[.3,0,1.5,1.5]]);
+  assert.deepEqual([difficultyLevels.rolling.stakes,difficultyLevels.level.stakes],[1,.5]);
+  const plain=drawRound({...state,orders:{...orders,offered:{}}},1);assert.ok(plain.length>0);
+  for(const offer of plain) {
+    const template=orderTemplate(state.campaignId,offer.templateId)!,terms=riskClasses[offer.riskClass],share=exposureOf(offer)/means;
+    assert.ok(near(offer.deposit,means*terms.deposit*template.money.deposit),`${offer.templateId}: deposit ${offer.deposit}`);assert.ok(near(offer.penalty,means*terms.penalty*template.money.penalty),`${offer.templateId}: penalty ${offer.penalty}`);
+    if(offer.objective.type!=='line')assert.ok(near(offer.reward,Math.max(exposureOf(offer)*terms.reward,rewardBase(state)*terms.rewardFloor)*template.money.reward,10_000),`${offer.templateId}: reward ${offer.reward}`);
+    // What the owner asked for: a solid commission risks about a tenth of the liquid means, a daring one about a fifth, a wager about three tenths.
+    const [low,high]=offer.riskClass==='B'?[.075,.125]:offer.riskClass==='C'?[.15,.25]:[.25,.35];assert.ok(share>=low-.002&&share<=high+.002,`${offer.templateId}: ${share}`);
+    assert.ok(offer.reward>0&&exposureOf(offer)<=exposureLimit(state));
+  }
+  // A company with twice the liquid means is asked to put twice as much at risk for the same work, and is paid twice as much for it.
+  const rich=structuredClone(state);rich.company.cash+=means;rich.company.openingCash+=means;rich.orders!.offered={};assert.equal(liquidMeans(rich),2*means);
+  const paired=drawRound(rich,1).map(offer=>[offer,plain.find(item=>item.templateId===offer.templateId)] as const).filter(([,match])=>match);assert.ok(paired.length>0);
+  for(const [offer,match] of paired){assert.ok(near(offer.deposit,match!.deposit*2,20_000)&&near(offer.penalty,match!.penalty*2,20_000),`${offer.templateId}: ${offer.deposit} against ${match!.deposit}`);if(offer.objective.type!=='line')assert.ok(near(offer.reward,match!.reward*2,40_000),`${offer.templateId}: ${offer.reward} against ${match!.reward}`);}
+  // A company short of money puts little at risk and is still paid the floor of its class: profits of 30 days, never below a first line's.
+  const poor=structuredClone(state),drop=state.company.cash-5_000_000;poor.company.cash-=drop;poor.company.openingCash-=drop;poor.orders!.offered={};
+  const small=drawRound(poor,1).filter(offer=>offer.objective.type==='deliver');assert.ok(small.length>0);
+  for(const offer of small){const template=orderTemplate(state.campaignId,offer.templateId)!,terms=riskClasses[offer.riskClass];assert.ok(exposureOf(offer)<=liquidMeans(poor)*.35);assert.ok(near(offer.reward,rewardBase(poor)*terms.rewardFloor*template.money.reward,10_000),`${offer.templateId}: ${offer.reward}`);assert.ok(offer.reward>exposureOf(offer));}
+  // Level Line asks for half of deposit and penalty together, as a deposit alone, and pays in proportion.
+  const level=firstRound('level').state,levelMeans=liquidMeans(level);assert.ok(level.orders!.offers.length>0);
+  for(const offer of level.orders!.offers){const template=orderTemplate(level.campaignId,offer.templateId)!,terms=riskClasses[offer.riskClass];assert.equal(offer.penalty,0);assert.ok(near(offer.deposit,levelMeans*.5*(terms.deposit*template.money.deposit+terms.penalty*template.money.penalty)),`${offer.templateId}: ${offer.deposit}`);}
+});
+
+test('D: a thin round is filled to three from the standing business, each offer for a cargo and town of its own',()=>{
+  const {company}=openedCareer();
+  // The company of the bot's day 60: the opening and a goods train between forest and sawmill.
+  const chance=freightChances(company.state(),new RailNetwork(company.state().railway)).find(item=>item.kind==='timber')!,goodsTrain=freightServicePlan(company.state(),chance.from.id,chance.to.id,chance.wagonId,null,2);
+  assert.ok(goodsTrain?.kind==='ready'&&runQuickService(goodsTrain,company.dispatch).ok,'the goods train starts');company.run(30);
+  const measures=(offers:readonly OrderOffer[])=>offers.map(offer=>offer.objective.type==='deliver'?`${offer.objective.cargo}|${offer.objective.townId}`:offer.objective.type);
+  const regular=orderTemplates('norwegian-fjords').filter(item=>!item.fill).map(item=>item.id),fills=['N31','N32','N33'];
+  const check=(state:GameState,offers:readonly OrderOffer[])=>{assert.deepEqual(offers.map(offer=>offer.index),offers.map((_,index)=>index));assert.equal(new Set(measures(offers)).size,offers.length,measures(offers).join());assert.equal(new Set(offers.map(offer=>orderTemplate(state.campaignId,offer.templateId)!.giver)).size,offers.length);for(const offer of offers)assert.ok(exposureOf(offer)<=exposureLimit(state));};
+  // Two towns joined: with everything else resting, the sawmill's yard and the traders' pledge are what is left.
+  const two=structuredClone(company.state()) as GameState;two.orders!.offered=Object.fromEntries(regular.map(id=>[id,1]));
+  const resting=drawRound(two,2);assert.deepEqual(resting.map(offer=>offer.templateId).sort(),['N31','N32']);check(two,resting);
+  // Nothing resting: the ordinary offers come first, and a fill only takes a place they leave empty.
+  two.orders!.offered={};const open=drawRound(two,2);assert.equal(open.length,3);check(two,open);
+  const firstFill=open.findIndex(offer=>fills.includes(offer.templateId));if(firstFill>=0)assert.ok(open.slice(firstFill).every(offer=>fills.includes(offer.templateId)),'fills follow the ordinary offers');
+  // All three towns joined, which is where rounds used to run thin: no town apart, so no line and no connection to ask for.
+  company.world.placeStation(2);assert.ok(company.line(0),'the second line is built');company.run(30);
+  const joined=structuredClone(company.state()) as GameState;assert.equal(Math.floor(joined.tick/1200),90);
+  joined.orders!.offered=Object.fromEntries(regular.map(id=>[id,2]));const three=drawRound(joined,3);assert.deepEqual(three.map(offer=>offer.templateId).sort(),fills);check(joined,three);
+  for(const offer of three){assert.equal(offer.riskClass,'B');assert.ok(offer.objective.type==='deliver'&&offer.objective.quantity>offer.baseline);}
+  // Ten rounds on, with every template resting as the catalogue says, the same company is offered three each time.
+  joined.orders!.offered={};joined.orders!.offers=[];
+  for(let round=2;round<=11;round++){atDay(joined,round*60);const offers=drawRound(joined,round);assert.equal(offers.length,3,`round ${round}: ${offers.map(offer=>offer.templateId).join()}`);check(joined,offers);for(const offer of offers)joined.orders!.offered[offer.templateId]=round;}
+  // A fill that is running is not offered again beside itself.
+  joined.orders!.offered={};const active=drawRound(joined,12).find(offer=>fills.includes(offer.templateId));
+  if(active){joined.orders!.active={...active,acceptedDay:720,acceptedTick:joined.tick,deadlineDay:780,progress:0,status:'running',closedDay:null,entityBaseline:joined.nextEntityId,paid:0,holdback:null};assert.ok(drawRound(joined,12).every(offer=>offer.templateId!==active.templateId));}
 });
 
 test('E: signing takes the deposit and holds it apart; one offer per round and one commission at a time; giving back loses the deposit',()=>{
@@ -87,9 +137,11 @@ test('E: the exposure limit is 35 % of the liquid means on Rolling Line and 20 %
   const {state}=firstRound();
   assert.equal(liquidMeans(state),state.company.cash+creditLineLimit(state));assert.equal(exposureLimit(state),Math.floor(liquidMeans(state)*.35));
   assert.equal(exposureLimit({...state,career:{...state.career!,difficulty:'level'}}),Math.floor(liquidMeans(state)*.2));assert.equal(difficultyLevels.rolling.exposureLimit,.35);assert.equal(difficultyLevels.level.exposureLimit,.2);
-  // Money borrowed in the last 30 days is no cushion.
-  const borrowed=structuredClone(state);borrowed.company.bank.loans.push({id:'loan:999999',kind:'project',principal:50_000_000,balance:50_000_000,interestDue:0,arrears:0,rateBp:600,termMonths:36,instalment:1_500_000,startTick:borrowed.tick-1200,firstDueMonth:3,monthsPaid:0,missedInRow:0,rescue:false,stationIds:[]});
+  // A founder loan of the last 30 days is cash paid out, and no cushion. A project loan is spent by the command that draws it and changes nothing.
+  const loan={id:'loan:999999',kind:'founder',principal:50_000_000,balance:50_000_000,interestDue:0,arrears:0,rateBp:600,termMonths:36,instalment:1_500_000,startTick:state.tick-1200,firstDueMonth:3,monthsPaid:0,missedInRow:0,rescue:false,stationIds:[]} as const;
+  const borrowed=structuredClone(state);borrowed.company.bank.loans.push({...loan,stationIds:[]});
   assert.equal(liquidMeans(borrowed),liquidMeans(state)-50_000_000);borrowed.company.bank.loans[0]!.startTick=0;atDay(borrowed,100);assert.equal(liquidMeans(borrowed),borrowed.company.cash+creditLineLimit(borrowed));
+  const project=structuredClone(state);project.company.bank.loans.push({...loan,kind:'project',stationIds:[]});assert.equal(liquidMeans(project),liquidMeans(state));
   const limit=exposureLimit(state),objective={type:'deliver',cargo:'lumber',townId:state.towns[1]!.id,quantity:100} as const;
   assert.equal(acceptRefusal(state,offered(state,{objective,deposit:limit-100_000,penalty:100_000})),'none');
   assert.equal(acceptRefusal(state,offered(state,{objective,deposit:limit-100_000,penalty:100_001})),'exposure');assert.throws(()=>acceptCommission(state,1,0),/orders\.refused\.exposure/);

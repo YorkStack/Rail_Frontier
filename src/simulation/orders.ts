@@ -81,9 +81,12 @@ function townApart(state:NetworkState,facts:NetworkFacts):{to:Town;from:Town}|nu
 }
 
 // ---- money ----------------------------------------------------------------------------------------
-/** Cash and the unused working-capital line, less any loan paid out in the last 30 days: borrowed money is no cushion. */
+/**
+ * Cash and the unused working-capital line. A founder loan of the last 30 days is taken off: it is paid out as cash and
+ * is no cushion. A project loan is not, because the command that draws it spends it on the line or the train at once.
+ */
 export function liquidMeans(state:Readonly<GameState>):Money {
-  const fresh=state.company.bank.loans.reduce((sum,loan)=>loan.startTick>state.tick-PERIOD_DAYS*ECONOMY_INTERVAL_TICKS?sum+loan.principal:sum,0);
+  const fresh=state.company.bank.loans.reduce((sum,loan)=>loan.kind!=='project'&&loan.startTick>state.tick-PERIOD_DAYS*ECONOMY_INTERVAL_TICKS?sum+loan.principal:sum,0);
   return Math.max(0,state.company.cash+creditLineLimit(state)-fresh);
 }
 /** The most deposit and penalty together a commission may put at risk on this level, today. */
@@ -200,25 +203,27 @@ export const tableCost=(from:Pick<Town,'position'>,to:Pick<Town,'position'>):Mon
 
 function offerFrom(state:Readonly<GameState>,orders:OrdersState,facts:NetworkFacts,template:OrderTemplate,round:number,index:number,templateIndex:number):OrderOffer|null {
   const terms=riskClasses[template.riskClass],level=difficultyLevels[state.career!.difficulty],base=rewardBase(state),means=liquidMeans(state),day=dayOf(state),spec=template.objective;
-  let objective:OrderObjective,baseline=0,reach=0,band:RiskBand,investment=0,deposit=roundMoney(base*terms.deposit*template.money.deposit),reward=roundMoney(base*terms.reward*template.money.reward);
-  const penalty=level.penalties?roundMoney(base*terms.penalty*template.money.penalty):0;
+  // What is at risk is a share of the liquid means of the day: a stake has to be felt by a rich company and a poor one alike.
+  const atRisk=means*level.stakes,depositShare=terms.deposit*template.money.deposit,penaltyShare=terms.penalty*template.money.penalty;
+  const deposit=roundMoney(atRisk*(level.penalties?depositShare:depositShare+penaltyShare)),penalty=level.penalties?roundMoney(atRisk*penaltyShare):0;
+  let objective:OrderObjective,baseline=0,reach=0,band:RiskBand,investment=0,reward=roundMoney(Math.max((deposit+penalty)*terms.reward,base*terms.rewardFloor)*template.money.reward);
   if(spec.type==='deliver') {
     const townId=state.towns[spec.town]?.id;if(!townId)return null;
     baseline=trailingDeliveries(orders,spec.cargo,townId,template.durationDays);reach=reachOf(state,spec.cargo,townId,template.durationDays,spec.store);
-    const [low,high]=terms.stretch,stretch=low+(high-low)*unit(state,orders,round,1,templateIndex),limit=reach*orderRules.reachShare[template.riskClass];
+    const [low,high]=terms.stretch,stretch=low+(high-low)*unit(state,orders,round,1,templateIndex),limit=reach*(spec.cap??orderRules.reachShare[template.riskClass]);
     // The catalogue's share of what the region yields, or a stretch over what the company does today, whichever is more;
     // never above what the class may ask of the region. Where that leaves less than a real stretch, the offer is dropped.
     const quantity=Math.floor(Math.min(Math.max(spec.share*reach,baseline*stretch),limit)/spec.step)*spec.step;
-    if(quantity<spec.step||quantity<baseline*orderRules.leastStretch)return null;
+    if(quantity<spec.step||quantity<baseline*(spec.least??orderRules.leastStretch)||quantity<=baseline)return null;
     objective={type:'deliver',cargo:spec.cargo,townId,quantity};band=bandOf(quantity/reach);investment=trainNeeded(state,spec.cargo);
   } else {
     const apart=townApart(state,facts);if(!apart)return null;
-    const table=tableCost(apart.from,apart.to);investment=table;
+    const table=tableCost(apart.from,apart.to);investment=table*orderRules.lineOwnShare;
     if(spec.type==='connect'){objective={type:'connect',townId:apart.to.id,quantity:spec.quantity};band='medium';}
     else {
       const costCeiling=Math.round(table*spec.ceiling/100_000)*100_000;
       objective={type:'line',fromTownId:apart.from.id,toTownId:apart.to.id,maxGradePermille:spec.maxGradePermille,costCeiling,subsidyPercent:spec.subsidyPercent};
-      reward=roundMoney(costCeiling*spec.subsidyPercent/100);deposit=roundMoney(base*orderRules.lineDeposit*template.money.deposit);band='medium';
+      reward=roundMoney(costCeiling*spec.subsidyPercent/100);band='medium';
     }
   }
   // Never an offer the company could not pay for, and never one that puts more at risk than the level allows.
@@ -233,11 +238,22 @@ export function drawRound(state:Readonly<GameState>,round:number):OrderOffer[] {
   const candidates=templates.map((template,templateIndex)=>({template,templateIndex,order:unit(state,orders,round,0,templateIndex)}))
     .filter(({template})=>{const last=orders.offered[template.id];return (last===undefined||round-last>template.cooldownRounds)&&template.needs.every(condition=>holds(state,facts,condition))&&orders.active?.templateId!==template.id;})
     .sort((a,b)=>a.order-b.order||a.templateIndex-b.templateIndex);
-  for(const {template,templateIndex} of candidates) {
+  const take=(template:OrderTemplate,templateIndex:number):void=>{const offer=offerFrom(state,orders,facts,template,round,offers.length,templateIndex);if(offer)offers.push(offer);};
+  const givers=()=>offers.map(item=>orderTemplate(state.campaignId,item.templateId)?.giver),passed:typeof candidates=[];
+  for(const candidate of candidates) {
+    const {template,templateIndex}=candidate;
     if(offers.length>=orderRules.offersPerRound)break;
-    const givers=offers.map(item=>orderTemplate(state.campaignId,item.templateId)?.giver);
-    if(givers.includes(template.giver)||(template.riskClass==='W'&&offers.some(item=>item.riskClass==='W'))||offers.filter(item=>item.objective.type===template.objective.type).length>=2)continue;
-    const offer=offerFrom(state,orders,facts,template,round,offers.length,templateIndex);if(offer)offers.push(offer);
+    if(template.fill||givers().includes(template.giver)||(template.riskClass==='W'&&offers.some(item=>item.riskClass==='W')))continue;
+    if(offers.filter(item=>item.objective.type===template.objective.type).length>=2){passed.push(candidate);continue;}
+    take(template,templateIndex);
+  }
+  // A thin round is filled: first from the standing business, then from what the two-of-a-kind rule passed over. Never
+  // two offers for the same cargo at the same town, so the three still ask for three different things.
+  const measure=(objective:OrderObjective|OrderTemplate['objective']):string=>objective.type==='deliver'?`${objective.cargo}|${'townId' in objective?objective.townId:state.towns[objective.town]?.id}`:objective.type;
+  for(const {template,templateIndex} of [...candidates.filter(item=>item.template.fill),...passed]) {
+    if(offers.length>=orderRules.offersPerRound)break;
+    if(givers().includes(template.giver)||(template.riskClass==='W'&&offers.some(item=>item.riskClass==='W'))||offers.some(item=>measure(item.objective)===measure(template.objective)))continue;
+    take(template,templateIndex);
   }
   return offers;
 }
