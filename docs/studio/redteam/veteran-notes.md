@@ -1,0 +1,37 @@
+# Veteran red team log (port 5304)
+- 001: title screen. Three regions (Fjorde, Mittelrhein, Tyne/Wear) + "Arizona Landschaftsstudie". Modes: Geführt, Neues Spiel, Bauschule. Picking Tyne (freight promised) + Neues Spiel.
+- 005: free play has a year-length option (epochs/new vehicles 6x faster on short year). Good sign: eras exist.
+- 007: BUG overlap: "Erster Schritt" bar sits on top of "Schau dich um" panel. Start money 10,000,000 £. Even "free play" pushes the guided step bar.
+- 009/010: overview map. Whole world is a patchwork quilt texture, flat-looking, huge empty land; industries and towns clustered on the east coast. Newcastle/Sunderland/Stahlwerk labels missing at this zoom.
+- 012-013: station placement: ghost, rotation slider, earthworks cost live (66k flat vs 283k on slope) -> good feedback. Native dropdown for station type (only "Haltepunkt" reachable).
+- 020: BUG label "Eisenerzbergwerk" overlaps the logo top-left. 024: "Baubereit" but "Zugang: Vorplatz hier nicht möglich" - contradictory, no consequence explained.
+- 028-036: track planner = pick start, pick end, it routes itself. One waypoint I clicked was dropped (034->036 straight line). Variant card with bridge, length 10.8 km, price 2.02M, payback estimate "38k/month, 6 years". Track built instantly, no construction phase.
+- 040: recommended train: costs 139k, "pays back in 4 months". Track 2M vs train 139k earning 40k/month.
+- 046: SURPRISE: pressing Enter inside the loco dropdown bought the train. Could not see other locos (native select).
+- 048-051: line = list of stops + mode (Pendelverkehr). Train left with 80 passengers at once.
+- 054-058: one endless sidebar holds bank, business report, ledger, electrification (available in 1900!), stations (catchment 900 m, storage 0/500), waiting passengers/mail per town, population + economy score, industries: coal, iron ore, steelworks (10 coal+15 ore->12 steel), oil, export harbour (steel+oil), brickworks. BUG 057: "Eisenerzbergwerk60 t Eisenerz" text collision.
+- 060: "Betrieb" has an advisor ranking next investments with cost + payback. Fresh idea.
+- 063-064: clicking an industry label on the map does nothing useful. Goals list ("Industrie-Charta" 5 goals: connect, 100 t freight, 50k profit, 5 new houses, one town levels up) - small.
+- 066-068: stations are only ever "for a town"; no catchment overlay, no hint whether the steelworks next door is served.
+- 080-084: LOST/GIVE UP: hand-drawn route Sunderland->North Shields: "Keine baubare Strecke gefunden" twice, even after dragging the midpoint and "mehr Spielraum". No reason shown (which spot? gradient? curve? station angle?).
+- 088: auto-suggest then produced a snake with ~40 nodes, 3 bridges + tunnel, 14.7 km, 3.55M, payback 9 years. Bridge labels overlap each other (BUG). Built it: money 7.24M -> 3.69M. Track can only go station to station; I found no free track laying, no junction tool, no signals.
+- 094-114: LIMIT OF MY HANDS: every choice that matters (loco, traffic type passenger/freight, wagon type, wagon count, station type, track standard) is a native dropdown; the helper cannot open or change them (arrow keys, typing, enter all fail; Enter buys the train instead - bought an unwanted Zug 2 at 114). So freight wagons, other locos, bigger stations, main-line track are UNTESTED by me. As design note: six native dropdowns stacked in a sidebar is not a vehicle depot.
+- 114-116: second train on a single line: "Platz für 1 Zug"; one-button "Ausweiche bauen 52.337 £". Without it, train 2 waits at the terminus until train 1 frees the whole line. So traffic control = whole-line block + purchased loops, no signals placed by the player.
+- 118, 129: close-up presentation is strong: station building, horse tram, carriages, pedestrians, crane on a house under construction, nice steam loco. Far zoom (036, 090) is a flat patchwork quilt.
+- 122: first ticket: 59,531 £ for one 11 km trip with 80 passengers. Train costs 139k. Economy has no teeth. Station upgrade offers pop up (second platform track 102k / 82k).
+- 124: nag "Strecke fertig, ihr fehlt ein Zug" returns after "Später" and doubles with the top bar.
+- 131: BUG visual: coaches of two trains overlap/clip in Newcastle station. Per-train income/cost listing is good.
+- 136-142: day 150-160: money 3.30M. Report: income 439k, costs 197k, result +242k, company value 10.24M. Advisor one-click "Wagen anhängen 21.000 £" (train 100% full, 126 passengers left behind daily) - good loop of feedback -> action.
+- 144: track tool now lists "Weiche bei North Shields", "Streckenende", "Ausweiche" as start/end nodes -> a node graph, junctions exist but are made by the game, not laid by hand. BUG: label "...le bei Newcastle" overlapped by "Start hier · Newcastle".
+- 146: passing loop preview: "110 m zweites Gleis", named "North Shields West" although text promised "in der Mitte". 52k. One click.
+- 152: GIVE UP: Newcastle->Sunderland direct: again "Keine baubare Strecke gefunden", no reason, while the same panel quotes a level crossing price. Third planner dead end in one session.
+- 157: Tyne, 1901 day 26: money 4.08M (was 3.25M on day 166/1900). Year end passed without any annual report screen that I saw. Goals 3/5 done while I was away from the keyboard.
+- 160-162: map layers: catchments (gold circles; Sunderland's covers the steelworks), industry, rail traffic. BUG text: industry layer subtitle says "Wälder und Sägewerke" in a coal/steel region.
+- 165-169: menu, save on exit, "Weiterspielen" on title. Fine.
+- 171-175: Mittelrhein: river gorge with meanders, half-timbered houses, steamer. 20M Mark start. Same five goals with new labels, same industry set renamed (Kohlekai, Ölumschlag...). BUG: "Boppard" label hidden behind step bar (175).
+- 177-182: default station spots are sensible (Boppard next to oil depot; St. Goar on a ledge by the river, 245k of which 220k earthworks). Two houses under the St. Goar ghost were gone after building, no word about demolition.
+- 185: suggested route hugs the gorge: 15.4 km, 5.64M, bridges 366 m/152 m + tunnels, reason given ("zu steil für 4 %, zu tief für 6 m Damm"). This is the best moment of track laying in the game. Labels stack on each other again.
+- 187: bank: project loan with counter-offer (2.15M, 36 months, 6 % fixed, monthly rate, "after the rate you keep ~19.6k/month"), terms 12/24/36/60. Good. Odd: it lent to me though I had 19.7M cash.
+- 197-201: day 97: first ticket 308,715 Mark - the first 15 km trip took ~95 days. Advisor: "Güterwagen für Baustoffe: Boppard baut, 2 Baustellen warten... Zug kommt an Ziegelei vorbei" -> one click, "kommt beim nächsten Halt". Freight = wagons hung on a passing train; towns order building material for their construction sites. BUG 197: two toasts on top of each other.
+- 206: Rhine, 1901 day 19: 16.58M, goals 4/5 (60/60 freight, 100k profit, 5 houses) with one train and five clicks. No pressure, no rival, no deadline. Could not get anywhere near running out of money in either region.
+- Not tested (hands could not operate dropdowns): other locomotives, freight-only trains, station types, track standard, short-year eras. Did not reach a new era in ~1 game year per map.
