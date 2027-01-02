@@ -37,7 +37,7 @@ P9b: of the pairs of career and type with five or more struck events, how many h
 | all | 836 of 2,984 | 28.0 % |
 | companies without a works | 606 of 1,968 | 30.8 % |
 
-The limit is 40 %. Gentle has 32.7 % (37.0 % without a works). The harsh figure is in the table below.
+The limit is 40 %. Gentle has 32.7 % (37.0 % without a works), harsh 27.9 % (30.0 %).
 
 What makes the answer vary inside one company now: how likely the warning is (read from the weather of the onset day, so a severe gale is "likely" and an ordinary one "possible"), how much of the line a speed order covers, how big the tree is (a small one is cleared the same day, a big one shuts the line), what the stretch cost to build, how far the gang is, how much of the line's traffic is passengers, and how far the nearest train of one's own is from a failed one.
 
@@ -82,6 +82,7 @@ One change of measurement is mine. P1 is now taken per company size and bot, and
 - P9, minor events: 28.0 % have a choice that differs by 30 % of the impact and by 0.02 P30, and 50 % are required. With fees from asset prices most admitted minor events cost between 0.03 and 0.05 P30, so a difference of 0.02 P30 is half the event. The pooled half of P9 and all of P9b pass.
 - P14: repeats on large companies are 21.0 % of consecutive pairs against a limit of 12 %, for the same reason as P1. The type shares, the 180 days and the three in a row pass.
 - P20: the ordinary bot gets 0.82, 1.06 and 0.23 struck events a year against bands of 0.6 to 1.3, 1.5 to 2.5 and 2.1 to 3.4. The small company is inside. The medium one is short and the large one has almost none, which follows from gate 1. A small company sees 2.84 cards a year.
+- P1 and P10 on the other settings: on harsh the prudent small company has a gap variation of 1.45, and its yearly loss is 37.2 % below the absent bot's where 40 % is the floor. On gentle the figures are 1.24 and 41.3 %.
 - P6: the longest gap lies between 2.5 and 8 mean gaps in 86.8 % of careers (90 % required). P4: the fullest gap bin holds 28.8 % (22 % allowed).
 - P17 (share of opportunities) cannot be met with one opportunity type. P3, P16 and the calendar-month half of P4 are not computed.
 - Layer B (section 4): booked costs equal the card in all 35 events. Measured lost revenue is within 15 % of the card in none, rates are 0.2 to 0.6 a year, and five of twelve careers exceed the 30-day limit once the measured revenue loss is counted.
@@ -139,3 +140,69 @@ The worst 30 days on the ledger, with the measured revenue loss included, lie be
 Gate 8 is therefore not met: the cost half of P19 holds, the revenue half, the rates and P13 on the ledger do not.
 
 <!-- tables below are written by tools/event-careers.ts -->
+
+## gentle: 100 seeds × 4 sizes × 3 bots × 50 years (1200 careers, 39670 struck events, 48117 false alarms, 4300 opportunities)
+
+| Check | Result | Figure | What is measured |
+|---|---|---|---|
+| P1 | FAIL | small absent 1.33 (4100); small ordinary 1.29 (2860); small prudent 1.24 (2174); medium absent 1.19 (10382); medium ordinary 1.11 (4268); medium prudent 1.29 (3153); large absent 1.66 (1521); large ordinary 1.33 (962); large prudent 1.60 (341); growing absent 1.23 (3622); growing ordinary 1.14 (2936); growing prudent 1.49 (2256) | coefficient of variation of gaps between struck negative events, per company size and bot (groups with 100 gaps or more): 0.75 to 1.35 for the ordinary and the prudent bot; the absent bot is shown and not judged, because its railway rots and its rate climbs over the career |
+| P2 | pass | largest -0.072 at lag 1 | autocorrelation of events per 30 days, all categories pooled: lags 1 and 2 between -0.20 and +0.12 (a pause after an event is spacing, not a beat), lags 3 to 36 within ±0.12 |
+| P5 | pass | 0.0 % of 951440 (limits 2.5 %, no candidate 74.0 %, lapsed 14.3 %) | share of opening rolls vetoed by the trouble budget: at most 20 % |
+| P8 | pass | warned 100.0 % of 39670, of 17449 serious 100.0 %; badge 100.0 % | forecast at the lead of the class: 100 % of class 2 and higher, 90 % of all; badge raised 30 days before (P7): 95 %, 100 % of class 2 and higher |
+| P9 | FAIL | serious 95.7 %, minor 34.4 %; brokenrail: re-rail 58.2 %, failed: hire 61.7 %, flood: ballast 40.5 %, grassfire: gang 60.0 %, snowdrift: hold 43.2 %, tree: caution 70.2 % | best and worst response differ by 30 % of the impact and a fifth of the minor cap: 80 % of class 2 and higher, 50 % of class 1; pooled over all companies no response best in more than 70 % of a type |
+| P9b | pass | 32.7 % of 2857 pairs; brokenrail 163/313, failed 89/315, flood 246/823, grassfire 54/247, snowdrift 110/356, tree 273/803; companies without a works 37.0 % of 1878 | no reflex answer inside one company: of the pairs of career and type with five or more events, at most 40 % have one response that is best more than 80 % of the time |
+| P11 | pass | 0 in grace, 0 careers with a wrong first event, 0 too early | nothing in grace, first event minor with five days of warning, nothing serious too early: 0 |
+| P12 | pass | 0 | more than two active, three onsets in 60 days, two of class 2 or higher within 45 days, onsets under 5 days apart: 0 |
+| P13 | pass | worst 30 days 0.48 P30, 0 careers over their limit; worst year p95 6.0 % | worst 30 days of event loss inside the stage limit (0.45 P30 small, 1.0 otherwise), duties included; worst year at the 95th percentile under 12 % of a year's operating profit |
+| P18 | pass | longest 1 d over 9769 events, 0 over the limit | days without any service on a section that carries over 60 % of revenue: never more than 3 (1 on gentle) |
+| P14 | FAIL | brokenrail 16.2 %, failed 16.6 %, flood 20.4 %, grassfire 7.4 %, snowdrift 15.3 %, tree 24.0 %; repeats small 12.7 %, medium 3.7 %, large 19.2 %, growing 11.3 %; within 180 days 0; three running 0 | variety, wave 1: no type above 30 % of struck events; the same type twice running in at most 12 % of consecutive pairs per company size, never within 180 days, never three running once a company has had a second type on offer |
+| P6 | FAIL | 92.2 % of 949 careers; under 30 days 2.5 %; warnings of the same type back to back 6.3 % | longest gap of a career between 2.5 and 8 mean gaps (10 on gentle) in 90 % of careers; gaps under 30 days 3 to 15 % |
+| P4 | FAIL | largest bin 29.5 % | gap histogram in bins of a fifth of the mean gap: no bin above 22 % (the calendar-month half of P4 is not computed) |
+| P10 | FAIL | small 42.5 %, medium 79.9 %, large 85.9 %, growing 62.9 % | yearly event loss of the prudent bot against the absent bot on the same seeds: 40 to 85 % lower |
+| P20 | pass | small 0.60, medium 0.89, large 0.21; cards on a small company 2.37 a year | struck events per 360 days with ordinary care on normal: small 0.6 to 1.3, medium 1.5 to 2.5, large 2.1 to 3.4; a small company sees at least 1.0 cards a year (warnings, duties, offers) |
+
+Struck negative events per 360 days after grace: small absent 0.86, ordinary 0.60, prudent 0.46; medium absent 2.14, ordinary 0.89, prudent 0.66; large absent 0.32, ordinary 0.21, prudent 0.08; growing absent 0.76, ordinary 0.62, prudent 0.48.
+
+## normal: 100 seeds × 4 sizes × 3 bots × 50 years (1200 careers, 47667 struck events, 57905 false alarms, 4295 opportunities)
+
+| Check | Result | Figure | What is measured |
+|---|---|---|---|
+| P1 | FAIL | small absent 1.40 (5615); small ordinary 1.27 (3962); small prudent 1.35 (3009); medium absent 1.24 (12177); medium ordinary 1.10 (5129); medium prudent 1.33 (3848); large absent 2.03 (1634); large ordinary 1.36 (1090); large prudent 1.75 (350); growing absent 1.26 (3473); growing ordinary 1.18 (3580); growing prudent 1.61 (2693) | coefficient of variation of gaps between struck negative events, per company size and bot (groups with 100 gaps or more): 0.75 to 1.35 for the ordinary and the prudent bot; the absent bot is shown and not judged, because its railway rots and its rate climbs over the career |
+| P2 | pass | largest -0.078 at lag 1 | autocorrelation of events per 30 days, all categories pooled: lags 1 and 2 between -0.20 and +0.12 (a pause after an event is spacing, not a beat), lags 3 to 36 within ±0.12 |
+| P5 | pass | 0.0 % of 1563531 (limits 2.8 %, no candidate 77.5 %, lapsed 13.0 %) | share of opening rolls vetoed by the trouble budget: at most 20 % |
+| P8 | pass | warned 100.0 % of 47667, of 19689 serious 100.0 %; badge 100.0 % | forecast at the lead of the class: 100 % of class 2 and higher, 90 % of all; badge raised 30 days before (P7): 95 %, 100 % of class 2 and higher |
+| P9 | FAIL | serious 92.3 %, minor 28.0 %; brokenrail: plate 66.7 %, failed: hire 60.9 %, flood: ballast 39.8 %, grassfire: gang 58.4 %, snowdrift: hold 41.9 %, tree: caution 71.0 % | best and worst response differ by 30 % of the impact and a fifth of the minor cap: 80 % of class 2 and higher, 50 % of class 1; pooled over all companies no response best in more than 70 % of a type |
+| P9b | pass | 28.0 % of 2984 pairs; brokenrail 83/365, failed 90/308, flood 249/853, grassfire 77/294, snowdrift 113/350, tree 224/814; companies without a works 30.8 % of 1968 | no reflex answer inside one company: of the pairs of career and type with five or more events, at most 40 % have one response that is best more than 80 % of the time |
+| P11 | pass | 0 in grace, 0 careers with a wrong first event, 0 too early | nothing in grace, first event minor with five days of warning, nothing serious too early: 0 |
+| P12 | pass | 0 | more than two active, three onsets in 60 days, two of class 2 or higher within 45 days, onsets under 5 days apart: 0 |
+| P13 | pass | worst 30 days 0.48 P30, 0 careers over their limit; worst year p95 6.5 % | worst 30 days of event loss inside the stage limit (0.45 P30 small, 1.0 otherwise), duties included; worst year at the 95th percentile under 12 % of a year's operating profit |
+| P18 | pass | longest 3 d over 13485 events, 0 over the limit | days without any service on a section that carries over 60 % of revenue: never more than 3 (1 on gentle) |
+| P14 | FAIL | brokenrail 16.5 %, failed 15.1 %, flood 20.2 %, grassfire 7.4 %, snowdrift 15.1 %, tree 25.7 %; repeats small 10.9 %, medium 4.2 %, large 21.0 %, growing 11.0 %; within 180 days 0; three running 0 | variety, wave 1: no type above 30 % of struck events; the same type twice running in at most 12 % of consecutive pairs per company size, never within 180 days, never three running once a company has had a second type on offer |
+| P6 | FAIL | 86.8 % of 949 careers; under 30 days 3.6 %; warnings of the same type back to back 5.5 % | longest gap of a career between 2.5 and 8 mean gaps (10 on gentle) in 90 % of careers; gaps under 30 days 3 to 15 % |
+| P4 | FAIL | largest bin 28.8 % | gap histogram in bins of a fifth of the mean gap: no bin above 22 % (the calendar-month half of P4 is not computed) |
+| P10 | pass | small 43.1 %, medium 79.4 %, large 84.9 %, growing 53.7 % | yearly event loss of the prudent bot against the absent bot on the same seeds: 40 to 85 % lower |
+| P20 | FAIL | small 0.82, medium 1.06, large 0.23; cards on a small company 2.84 a year | struck events per 360 days with ordinary care on normal: small 0.6 to 1.3, medium 1.5 to 2.5, large 2.1 to 3.4; a small company sees at least 1.0 cards a year (warnings, duties, offers) |
+
+Struck negative events per 360 days after grace: small absent 1.15, ordinary 0.82, prudent 0.63; medium absent 2.48, ordinary 1.06, prudent 0.80; large absent 0.34, ordinary 0.23, prudent 0.08; growing absent 0.72, ordinary 0.74, prudent 0.56.
+
+## harsh: 100 seeds × 4 sizes × 3 bots × 50 years (1200 careers, 51315 struck events, 63233 false alarms, 4289 opportunities)
+
+| Check | Result | Figure | What is measured |
+|---|---|---|---|
+| P1 | FAIL | small absent 1.49 (5886); small ordinary 1.34 (4418); small prudent 1.45 (3422); medium absent 1.32 (12920); medium ordinary 1.08 (5598); medium prudent 1.30 (4176); large absent 2.20 (1670); large ordinary 1.38 (1112); large prudent 1.79 (339); growing absent 1.46 (3665); growing ordinary 1.16 (3963); growing prudent 1.82 (3033) | coefficient of variation of gaps between struck negative events, per company size and bot (groups with 100 gaps or more): 0.75 to 1.35 for the ordinary and the prudent bot; the absent bot is shown and not judged, because its railway rots and its rate climbs over the career |
+| P2 | pass | largest -0.084 at lag 1 | autocorrelation of events per 30 days, all categories pooled: lags 1 and 2 between -0.20 and +0.12 (a pause after an event is spacing, not a beat), lags 3 to 36 within ±0.12 |
+| P5 | pass | 0.0 % of 2148129 (limits 3.1 %, no candidate 79.6 %, lapsed 12.0 %) | share of opening rolls vetoed by the trouble budget: at most 20 % |
+| P8 | pass | warned 100.0 % of 51315, of 21000 serious 100.0 %; badge 100.0 % | forecast at the lead of the class: 100 % of class 2 and higher, 90 % of all; badge raised 30 days before (P7): 95 %, 100 % of class 2 and higher |
+| P9 | FAIL | serious 92.3 %, minor 28.4 %; brokenrail: plate 65.4 %, failed: hire 60.1 %, flood: ballast 40.2 %, grassfire: gang 57.7 %, snowdrift: hold 42.2 %, tree: caution 70.7 % | best and worst response differ by 30 % of the impact and a fifth of the minor cap: 80 % of class 2 and higher, 50 % of class 1; pooled over all companies no response best in more than 70 % of a type |
+| P9b | pass | 27.9 % of 3030 pairs; brokenrail 80/367, failed 89/322, flood 258/877, grassfire 90/289, snowdrift 111/352, tree 216/823; companies without a works 30.0 % of 2004 | no reflex answer inside one company: of the pairs of career and type with five or more events, at most 40 % have one response that is best more than 80 % of the time |
+| P11 | pass | 0 in grace, 0 careers with a wrong first event, 0 too early | nothing in grace, first event minor with five days of warning, nothing serious too early: 0 |
+| P12 | pass | 0 | more than two active, three onsets in 60 days, two of class 2 or higher within 45 days, onsets under 5 days apart: 0 |
+| P13 | pass | worst 30 days 0.47 P30, 0 careers over their limit; worst year p95 6.8 % | worst 30 days of event loss inside the stage limit (0.45 P30 small, 1.0 otherwise), duties included; worst year at the 95th percentile under 12 % of a year's operating profit |
+| P18 | pass | longest 3 d over 14725 events, 0 over the limit | days without any service on a section that carries over 60 % of revenue: never more than 3 (1 on gentle) |
+| P14 | FAIL | brokenrail 16.1 %, failed 14.9 %, flood 20.2 %, grassfire 7.2 %, snowdrift 14.7 %, tree 26.9 %; repeats small 10.9 %, medium 4.4 %, large 21.1 %, growing 11.5 %; within 180 days 0; three running 0 | variety, wave 1: no type above 30 % of struck events; the same type twice running in at most 12 % of consecutive pairs per company size, never within 180 days, never three running once a company has had a second type on offer |
+| P6 | FAIL | 85.7 % of 960 careers; under 30 days 4.0 %; warnings of the same type back to back 5.4 % | longest gap of a career between 2.5 and 8 mean gaps (10 on gentle) in 90 % of careers; gaps under 30 days 3 to 15 % |
+| P4 | FAIL | largest bin 26.3 % | gap histogram in bins of a fifth of the mean gap: no bin above 22 % (the calendar-month half of P4 is not computed) |
+| P10 | FAIL | small 37.2 %, medium 78.9 %, large 84.9 %, growing 49.2 % | yearly event loss of the prudent bot against the absent bot on the same seeds: 40 to 85 % lower |
+| P20 | pass | small 0.91, medium 1.15, large 0.24; cards on a small company 3.05 a year | struck events per 360 days with ordinary care on normal: small 0.6 to 1.3, medium 1.5 to 2.5, large 2.1 to 3.4; a small company sees at least 1.0 cards a year (warnings, duties, offers) |
+
+Struck negative events per 360 days after grace: small absent 1.21, ordinary 0.91, prudent 0.71; medium absent 2.62, ordinary 1.15, prudent 0.86; large absent 0.35, ordinary 0.24, prudent 0.08; growing absent 0.76, ordinary 0.82, prudent 0.63.
