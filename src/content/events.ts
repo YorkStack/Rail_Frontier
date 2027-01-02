@@ -1,0 +1,76 @@
+import type {EventCategory,EventKind,EventTypeId,SeverityClass} from '../domain/events.js';
+import type {HazardKind} from '../simulation/hazard.js';
+import type {WeatherDay} from '../simulation/weather.js';
+
+/** The eight events of wave 1 as data the director and the harness share (`docs/studio/events/SELECTION.md` 2). */
+export interface EventDefinition {
+  id:EventTypeId;category:EventCategory;kind:EventKind;class:SeverityClass;
+  /** Base rate b of the type: tuned with `tools/event-careers.ts` until no type exceeds its share of struck events. */
+  base:number;
+  hazard:HazardKind|null;
+  /** W: 0 while the weather does not enable the type, else 1 to 3. */
+  weather:(weather:WeatherDay)=>number;
+  /** The type's own lead in days where that is longer than the lead of its class. */
+  leadDays:number;band:'likely'|'possible';
+  /** Loss with the default response as shares of P30 on normal difficulty, mildest and worst. */
+  impact:readonly [number,number];
+  /** The default response shuts track. */
+  closure:boolean;
+  /** The event needs this many trains, so that every response on its card exists. */
+  minTrains:number;
+  warningActions:readonly string[];responses:readonly string[];defaultResponse:string;
+}
+const gale=(weather:WeatherDay)=>weather.spell?.kind==='gale'?(weather.spell.severe?3:1):0;
+export const eventDefinitions:Readonly<Record<EventTypeId,EventDefinition>>=Object.freeze({
+  // N1. A gale throws a tree across the rails in a forest section.
+  tree:{id:'tree',category:'nature',kind:'negative',class:1,base:.22,hazard:'forest',weather:gale,leadDays:1,band:'likely',impact:[.04,.1],closure:true,minTrains:1,warningActions:['keep','caution'],responses:[],defaultResponse:''},
+  // N7. Wind packs an open cutting with snow.
+  snowdrift:{id:'snowdrift',category:'nature',kind:'negative',class:1,base:8,hazard:'drift',weather:weather=>weather.snowpack>=2&&weather.spell?.kind==='gale'?(weather.spell.severe||weather.snowpack===4?2.5:1):0,leadDays:2,band:'likely',impact:[.05,.1],closure:true,minTrains:1,warningActions:['run','hold','plough'],responses:[],defaultResponse:''},
+  // N8. The river rises over a low riverside stretch; nothing is destroyed.
+  flood:{id:'flood',category:'nature',kind:'negative',class:2,base:.2,hazard:'flood',weather:weather=>weather.wetness>=4?3:weather.wetness===3?1:0,leadDays:5,band:'likely',impact:[.12,.35],closure:true,minTrains:1,warningActions:[],responses:['transfer','ballast','suspend','raise'],defaultResponse:'transfer'},
+  // N5 stage one. A hard-working steam engine, or lightning, sets a dry bank alight.
+  grassfire:{id:'grassfire',category:'nature',kind:'negative',class:1,base:6,hazard:'fire',weather:weather=>weather.dryness>=4?2:weather.dryness===3?1:0,leadDays:2,band:'possible',impact:[.04,.1],closure:true,minTrains:1,warningActions:['carry-on','ease'],responses:['gang','burn-out'],defaultResponse:'gang'},
+  // M2. A worn locomotive fails between two stations.
+  failed:{id:'failed',category:'machine',kind:'negative',class:2,base:.08,hazard:null,weather:()=>1,leadDays:3,band:'likely',impact:[.1,.3],closure:true,minTrains:3,warningActions:['keep','repair'],responses:['relief','fetch','hire','wait'],defaultResponse:'hire'},
+  // M4. A rail breaks on badly worn track; frost doubles the chance.
+  brokenrail:{id:'brokenrail',category:'machine',kind:'negative',class:1,base:1.5,hazard:null,weather:weather=>weather.spell?.kind==='frost'||weather.snowpack>=3?2:1,leadDays:1,band:'likely',impact:[.04,.1],closure:false,minTrains:1,warningActions:[],responses:['plate','re-rail'],defaultResponse:'plate'},
+  // M14. A duty: every steam boiler is certified for eight years. Scheduled, never rolled.
+  boiler:{id:'boiler',category:'machine',kind:'duty',class:0,base:0,hazard:null,weather:()=>1,leadDays:90,band:'likely',impact:[.03,.03],closure:false,minTrains:1,warningActions:[],responses:['overhaul','extend','lay-up'],defaultResponse:'extend'},
+  // H6. An opportunity: a town holds the district's exhibition and everyone wants to go there.
+  exhibition:{id:'exhibition',category:'people',kind:'good',class:0,base:1,hazard:null,weather:()=>1,leadDays:300,band:'likely',impact:[0,0],closure:false,minTrains:1,warningActions:[],responses:[],defaultResponse:''}
+});
+export const NEGATIVE_TYPES=Object.freeze(['tree','snowdrift','flood','grassfire','failed','brokenrail'] as const);
+/** Condition factor C of `DIRECTOR.md` 2.2: 1 when new, 1.75 at one half, 2.9 at one fifth. */
+export const conditionFactor=(condition:number):number=>1+3*(1-condition)*(1-condition);
+/** Standing risk at which a site's badge reads "raised" and "high". */
+export const BADGE=Object.freeze({raised:.5,high:1.5});
+/** Standing nature risk an ordinary kilometre of line carries, and the weight of a kilometre of track beside a train, for the
+ * company's risk index R. Measured on the beginner's networks; see CAREER_RESULTS.md. */
+export const RISK_REFERENCE=Object.freeze({naturePerKm:.9,trackPerKm:.15});
+/**
+ * Figures the cards of the eight events share. A fee is a share of the event's damage (the committed impact less the
+ * revenue lost), so it follows the company's size, never an absolute sum. Where a response sends a gang, the works' own
+ * costs a fifth to a third of what a contractor charges: that difference is what a works in reach is worth on the day.
+ */
+export const EVENT_RULES=Object.freeze({
+  /** The floor of P30 for sizing: about the first train's forecast, so a young company is not hit by a share of nothing. */
+  p30Floor:3_300_000,
+  caution:{speedMps:11.1},
+  tree:{hitChance:.2,hitOutDays:3,hitConditionLoss:.1,stripShare:.03,gangShare:{works:.2},crewShare:.6},
+  snowdrift:{stuckChance:.4,digDays:2,crawlMps:5.6,crawlDays:2,fenceShare:.02,stuckShare:.3,gangShare:{works:.3},holdShare:.6,ploughShare:.25},
+  flood:{minDays:3,maxDays:8,fareShare:2/3,walkMps:2.8,
+    /** Share of the impact the transfer's fees take over the whole flood. */
+    feeShare:.05,afterMps:8.3,slowDays:8,
+    /** Shares of the repair: the section's own men, and a ballast train from a works in reach (a contractor's costs all of it). */
+    ownMenShare:.6,ballastShare:{works:.2},raiseShare:.25},
+  grassfire:{scorchedMps:11.1,scorchedDays:3,gangShare:{works:.2},burnShare:.6,firebreakShare:.02,arresterShare:.02},
+  failed:{hireDays:3,waitDays:8,mendDays:3,
+    /** Days of its own trips the fetching train loses per day of fetching. */
+    fetchTrips:4,repairShare:.04,repairCondition:.5,
+    /** Shares of the impact. */
+    runningRepairShare:.15,waitShare:.1,refundAfterDays:2},
+  brokenrail:{plateShare:.1,
+    /** Share of the damage a plate costs where that is more than its share of the re-railing price. */
+    plateDamage:.5,spotMps:5.6,spotDays:60,engineLoss:.1},
+  exhibition:{days:35,factor:3,leadShortDays:50,cooldownDays:5_400,leftBehindShare:.3,after:{factor:.05,days:360}}
+});

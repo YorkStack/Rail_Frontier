@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {migratedTo19,withoutSchema19} from './legacy-save.js';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {RailFrontierGame} from '../src/application/game.js';
@@ -45,13 +46,13 @@ test('station ballast, sleepers and rails clear actual ground along the complete
 });
 
 test('schema 10 station ground migrates once without moving rails, spending money or losing drafts',()=>{
- const game=placed(Math.PI/4),current=structuredClone(game.snapshot()) as GameState,legacy=JSON.parse(serialize(current));
+ const game=placed(Math.PI/4),current=structuredClone(game.snapshot()) as GameState,legacy=withoutSchema19(JSON.parse(serialize(current)));
  delete legacy.state.operations.townDevelopment;delete legacy.state.daysPerYear;delete legacy.state.company.bank;delete legacy.state.operations.network;delete legacy.state.operations.lineStats;delete legacy.state.operations.stationStats;delete legacy.state.operations.advice;legacy.schemaVersion=10;legacy.gameVersion='0.10.0';
  for(const op of legacy.state.operations.terrain.operations)if(op.kind==='station-pad')op.targetElevationM=op.center.y;
  const point=current.railway.nodes[0]!.position;legacy.planning={version:1,current:{points:[point],complete:false,trackClassId:'local',design:null},past:[],future:[]};
  const original=JSON.stringify(legacy),loaded=deserializeDocument(original);
- assert.deepEqual(loaded.state,current);assert.deepEqual(loaded.planning,legacy.planning);assert.equal(JSON.stringify(legacy),original);
- assert.deepEqual(deserialize(serialize(loaded.state)),current,'new-format reload must not lower the ground twice');
+ assert.deepEqual(loaded.state,migratedTo19(current));assert.deepEqual(loaded.planning,legacy.planning);assert.equal(JSON.stringify(legacy),original);
+ assert.deepEqual(deserialize(serialize(loaded.state)),migratedTo19(current),'new-format reload must not lower the ground twice');
  legacy.state.operations.terrain.operations[0].targetElevationM+=10;
  assert.throws(()=>deserialize(JSON.stringify(legacy)),/Invalid legacy station/);
 });

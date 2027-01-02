@@ -1,4 +1,5 @@
 import {lineDelay,passingLoopProposal} from './dispatch-stats.js';
+import {edgeSpeedMps} from './wear.js';
 import {ADVICE_THRESHOLDS,freightLeftBehind,goodsShedGain,platformWait,routeIncomePerDay,stationTrackBenefit,stationTrackGain,TICKS_PER_MONTH} from './station-advice.js';
 import {FREIGHT_PER_STOP} from '../content/station-modules.js';
 import {SIDING_RULES} from '../content/sidings.js';
@@ -159,7 +160,7 @@ function runLines(context:Context):Opportunity[] {
       const edges=path.map(leg=>state.railway.edges.find(edge=>edge.id===leg.edgeId)!),ends=path.map((leg,index)=>leg.reverse?edges[index]!.from:edges[index]!.to);
       if(ends.slice(0,-1).some(node=>stops.has(node)))return [];
       const consist=recommendedConsist(state,shortestPlatformM([end.station,other.station]));if(!consist)return [];
-      const sections=edges.map(edge=>({lengthM:network.geometry.get(edge.id)!.lengthM,speedLimitMps:edge.speedLimitMps})),lengthM=sections.reduce((sum,section)=>sum+section.lengthM,0),train=consistFigures(consist);
+      const sections=edges.map(edge=>({lengthM:network.geometry.get(edge.id)!.lengthM,speedLimitMps:edgeSpeedMps(state,edge)})),lengthM=sections.reduce((sum,section)=>sum+section.lengthM,0),train=consistFigures(consist);
       const forecast=forecastRun(state,{origins:[end.town],destinations:[other.town],lengthM,seconds:runSeconds(sections,consist),consist,upkeepPerDay:train.maintenancePerDay});
       return [{other,cost:train.purchaseCost,forecast}];
     }).sort((a,b)=>b.forecast.profit-a.forecast.profit||a.other.station.id.localeCompare(b.other.station.id))[0];
@@ -180,7 +181,7 @@ const DAY_SECONDS=60;
 /** How full a route's trains are on its busiest section, from the daily demand between all its stops. */
 function routeLoad(context:Context,stops:readonly Station[],trains:readonly Consist[]):{lengthM:number;seconds:number;seatsPerDay:number;busiest:number;left:number;fare:Money}|null {
   const {state,network,coverage}=context,legs:number[]=[],sections:{lengthM:number;speedLimitMps:number}[]=[];
-  for(let index=0;index<stops.length-1;index++){const path=network.findPath(stops[index]!.nodeId,stops[index+1]!.nodeId);if(!path)return null;let length=0;for(const leg of path){const lengthM=network.geometry.get(leg.edgeId)!.lengthM;length+=lengthM;sections.push({lengthM,speedLimitMps:state.railway.edges.find(edge=>edge.id===leg.edgeId)!.speedLimitMps});}legs.push(length);}
+  for(let index=0;index<stops.length-1;index++){const path=network.findPath(stops[index]!.nodeId,stops[index+1]!.nodeId);if(!path)return null;let length=0;for(const leg of path){const lengthM=network.geometry.get(leg.edgeId)!.lengthM;length+=lengthM;sections.push({lengthM,speedLimitMps:edgeSpeedMps(state,state.railway.edges.find(edge=>edge.id===leg.edgeId)!)});}legs.push(length);}
   const lengthM=legs.reduce((sum,leg)=>sum+leg,0),seconds=runSeconds(sections,trains[0]!)+(stops.length-2)*3,seatsPerDay=trains.reduce((sum,train)=>sum+consistFigures(train).seats,0)*DAY_SECONDS/(2*seconds);
   const townsAt=stops.map(station=>state.towns.filter(town=>coverage.get(town.id)===station.id)),daily=(a:readonly Town[],b:readonly Town[])=>a.reduce((sum,town)=>{const need=context.needs.find(item=>item.townId===town.id);return sum+b.reduce((part,other)=>part+(need?.passengers.find(item=>item.destinationTownId===other.id)?.perDay??0),0);},0);
   const forward=legs.map(()=>0),backward=legs.map(()=>0);let people=0,fares=0;
@@ -329,7 +330,7 @@ function supplyTowns(context:Context):Opportunity[] {
           const start=supply.station,end=source.station,running=state.trains.filter(train=>onLine(start.id,end.id,train)).sort((x,y)=>x.id.localeCompare(y.id));
           // It is on its way already.
           if(running.some(train=>trainCarries(train,raw)))continue;
-          const way=network.findPath(start.nodeId,end.nodeId)!,wayM=way.reduce((sum,leg)=>sum+network.geometry.get(leg.edgeId)!.lengthM,0),limit=Math.min(...way.map(leg=>state.railway.edges.find(edge=>edge.id===leg.edgeId)!.speedLimitMps));
+          const way=network.findPath(start.nodeId,end.nodeId)!,wayM=way.reduce((sum,leg)=>sum+network.geometry.get(leg.edgeId)!.lengthM,0),limit=Math.min(...way.map(leg=>edgeSpeedMps(state,state.railway.edges.find(edge=>edge.id===leg.edgeId)!)));
           const host=running.find(train=>hasRun(state,train.id,wayM)&&consistFigures(train).lengthM+rawWagon.lengthM<=shortestPlatformM(state.routes.find(route=>route.id===train.routeId)!.stops.map(id=>context.station(id)!)));
           if(running.length&&!running.some(train=>hasRun(state,train.id,wayM)))continue;
           const engine=cheapestEngine(state),own:Consist|null=host||!engine?null:{locomotiveId:engine.id,vehicleIds:[rawWagon.id,rawWagon.id]};if(!host&&!own)continue;
@@ -340,7 +341,7 @@ function supplyTowns(context:Context):Opportunity[] {
             action:host?{type:'extend-train',trainId:host.id,vehicleId:rawWagon.id}:{type:'buy-train',stationIds:[start.id,end.id],wagonId:rawWagon.id},funding:profit?funding(context,summary(cost,profit,forecast.cost)):'unknown'});continue;
         }
       } else if(state.trains.some(train=>onLine(source.station!.id,target.id,train)&&trainCarries(train,kind)))continue;
-      const lengthM=path.reduce((sum,leg)=>sum+network.geometry.get(leg.edgeId)!.lengthM,0),speed=Math.min(...path.map(leg=>state.railway.edges.find(edge=>edge.id===leg.edgeId)!.speedLimitMps));
+      const lengthM=path.reduce((sum,leg)=>sum+network.geometry.get(leg.edgeId)!.lengthM,0),speed=Math.min(...path.map(leg=>edgeSpeedMps(state,state.railway.edges.find(edge=>edge.id===leg.edgeId)!)));
       // A train that already calls at both stations only needs the wagon; the real coupling rules decide whether it fits.
       const train=[...state.trains].sort((x,y)=>x.id.localeCompare(y.id)).find(item=>{const route=state.routes.find(candidate=>candidate.id===item.routeId);return route!==undefined&&route.stops.includes(source.station!.id)&&route.stops.includes(target.id)&&consistFigures(item).lengthM+wagon.lengthM<=shortestPlatformM(route.stops.map(id=>context.station(id)!));});
       if(train&&!hasRun(state,train.id,lengthM))continue;

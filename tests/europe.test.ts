@@ -1,4 +1,5 @@
 import {retiredStandIns} from '../src/rendering/works/works-catalogue.js';
+import {migratedTo19,withoutSchema19} from './legacy-save.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {europeCampaigns} from '../src/content/europe.js';
@@ -63,5 +64,5 @@ test('Tyne freight charter progresses from delivered industrial cargo',()=>{
  assert.equal(state.objectiveProgress['tyne-freight'],100);assert.ok(state.operations.completedObjectives.includes('tyne-freight'));assert.equal(state.objectiveProgress['first-passengers'],undefined);
 });
 test('v11 companies migrate without inventing freight or changing their balances',()=>{
- const s=createInitialState(),doc=JSON.parse(serialize(s));delete doc.state.operations.townDevelopment;delete doc.state.daysPerYear;delete doc.state.company.bank;delete doc.state.operations.network;delete doc.state.operations.lineStats;delete doc.state.operations.stationStats;delete doc.state.operations.advice;doc.schemaVersion=11;doc.gameVersion='0.11.0';assert.deepEqual(deserialize(JSON.stringify(doc)),s);
+ const s=createInitialState(),doc=withoutSchema19(JSON.parse(serialize(s)));delete doc.state.operations.townDevelopment;delete doc.state.daysPerYear;delete doc.state.company.bank;delete doc.state.operations.network;delete doc.state.operations.lineStats;delete doc.state.operations.stationStats;delete doc.state.operations.advice;doc.schemaVersion=11;doc.gameVersion='0.11.0';assert.deepEqual(deserialize(JSON.stringify(doc)),migratedTo19(s));
 });

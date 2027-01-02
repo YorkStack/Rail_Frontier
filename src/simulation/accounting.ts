@@ -72,7 +72,7 @@ function accountReport(transactions:readonly Transaction[]):AccountReport {
     const amount=Math.abs(transaction.amount);
     if(transaction.category==='interest'){interestCost=checkedAdd(interestCost,amount,'Interest');continue;}
     if(transaction.category==='passenger'||transaction.category==='mail'||transaction.category==='freight')revenue=checkedAdd(revenue,transaction.amount,'Revenue');
-    else if(transaction.category==='maintenance')operatingCost=checkedAdd(operatingCost,amount,'Operating cost');
+    else if(transaction.category==='maintenance'||transaction.category==='incident')operatingCost=checkedAdd(operatingCost,amount,'Operating cost');
     else capitalCost=checkedAdd(capitalCost,amount,'Capital cost');
   }
   return {revenue,operatingCost,capitalCost,operatingProfit:checkedAdd(revenue,-operatingCost,'Operating profit'),interestCost};
@@ -107,7 +107,7 @@ export function rebuildMonthlyAccounts(state:GameState):void {
     if(isFinancing(transaction.category)||transaction.category==='interest')continue;
     const month=accountingMonth(state,transaction.tick),entry=accounts.get(month)??{month,revenue:0,operatingCost:0,capitalCost:0},amount=Math.abs(transaction.amount);
     if(transaction.category==='passenger'||transaction.category==='mail'||transaction.category==='freight')entry.revenue+=transaction.amount;
-    else if(transaction.category==='maintenance')entry.operatingCost+=amount;
+    else if(transaction.category==='maintenance'||transaction.category==='incident')entry.operatingCost+=amount;
     else entry.capitalCost+=amount;
     if(!Number.isSafeInteger(entry.revenue)||!Number.isSafeInteger(entry.operatingCost)||!Number.isSafeInteger(entry.capitalCost))throw new Error('Monthly accounts exceed finance range');
     accounts.set(month,entry);

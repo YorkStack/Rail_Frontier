@@ -5,6 +5,8 @@ import { emptyBank, type GameState } from '../domain/model.js';
 import { bankTerms } from '../content/bank.js';
 import { compileGraph } from '../rail/graph.js';
 import { emptyOperations,initialTownDevelopment,initialTownEconomy } from '../domain/operations.js';
+import { CHRONICLE_LIMIT,DIFFICULTIES,EVENT_TYPES,MODIFIER_LIMIT,RECORD_LIMIT,UPKEEP_LEVELS,emptyEvents,emptyWear } from '../domain/events.js';
+import { BOILER_TERM_YEARS } from '../content/wear.js';
 import { FIRST_SERVICE_POINTS,MAX_ACTIVE_SITES } from '../content/town-growth.js';
 import { industryDefinition } from '../content/industries.js';
 import { stationDefinition } from '../content/stations.js';
@@ -176,17 +178,60 @@ const crossingSchema=z.strictObject({key:z.string().min(1).max(80),position:vec,
 const stationedStateSchema=networkedStateSchema.extend({
   stations:z.array(stationV15.extend({layout:z.discriminatedUnion('kind',[layoutV15.options[0],platformV15.extend({tracks:z.array(stationTrackSchema).max(3).optional(),freight:stationFreightSchema.nullable().optional()})])})),
   operations:operationsV15.extend({stationStats:stationStatsSchema,advice:z.strictObject({dismissedUntilDay:z.record(z.string().min(1).max(120),nonnegative)}),network:operationsV15.shape.network.extend({crossings:z.array(crossingSchema).max(2_000)})})
-}) satisfies z.ZodType<GameState>;
+});
 const stationedEnvelope=networkedEnvelope.extend({schemaVersion:z.literal(16),gameVersion:z.literal('0.16.0'),state:stationedStateSchema});
 // Schema 17: the loading point of a private siding as a third station layout.
 const sidingLayoutSchema=z.strictObject({kind:z.literal('works-siding'),version:z.literal(1),industryId:id('industry'),stopNodeId:id('node'),throatNodeId:id('node'),edgeIds:z.array(id('edge')).min(1).max(16),usableLengthM:finite.positive().max(1_000),turnoutNodeId:id('node').nullable(),seat:z.strictObject({x:finite,z:finite,yaw:finite}),builtYear:integer});
 const stationV16=stationedStateSchema.shape.stations.element;
-const sidingStateSchema=stationedStateSchema.extend({stations:z.array(stationV16.extend({layout:z.discriminatedUnion('kind',[...stationV16.shape.layout.options,sidingLayoutSchema])}))}) satisfies z.ZodType<GameState>;
+const sidingStateSchema=stationedStateSchema.extend({stations:z.array(stationV16.extend({layout:z.discriminatedUnion('kind',[...stationV16.shape.layout.options,sidingLayoutSchema])}))});
 const sidingEnvelope=stationedEnvelope.extend({schemaVersion:z.literal(17),gameVersion:z.literal('0.17.0'),state:sidingStateSchema});
 // Schema 18: wagons ordered for a moving train, coupled and paid at its next stop.
 const serviceV17=sidingStateSchema.shape.operations.shape.trainServices.valueType;
-const orderedStateSchema=sidingStateSchema.extend({operations:sidingStateSchema.shape.operations.extend({trainServices:z.record(id('train'),serviceV17.extend({orderedVehicleIds:z.array(z.string().min(1).max(120)).min(1).max(SAVE_LIMITS.orderedVehiclesPerTrain).optional()}))})}) satisfies z.ZodType<GameState>;
+const orderedStateSchema=sidingStateSchema.extend({operations:sidingStateSchema.shape.operations.extend({trainServices:z.record(id('train'),serviceV17.extend({orderedVehicleIds:z.array(z.string().min(1).max(120)).min(1).max(SAVE_LIMITS.orderedVehiclesPerTrain).optional()}))})});
 const orderedEnvelope=sidingEnvelope.extend({schemaVersion:z.literal(18),gameVersion:z.literal('0.18.0'),state:orderedStateSchema});
+
+// Schema 19: wear and condition, the railway works, hazards of the ground, timed modifiers, event records, chronicle, director state and difficulty.
+const unit=finite.min(0).max(1),day=nonnegative,eventId=z.string().regex(/^event:[1-9][0-9]*$/).max(40),textKey=z.string().min(1).max(80),u32=integer.min(0).max(4294967295);
+const hazardSchema=z.strictObject({version:z.literal(1),lengthM:finite.nonnegative(),groundM:finite.nonnegative(),forestM:finite.nonnegative(),openCutM:finite.nonnegative(),cutDepthM:finite.nonnegative(),lowM:finite.nonnegative(),aboveWaterM:finite.nullable(),fireM:finite.nonnegative(),gradePermille:finite.nonnegative(),minRadiusM:finite.positive(),elevationM:finite});
+const edgeWearSchema=z.strictObject({builtDay:day,condition:unit,tonnes:finite.nonnegative(),upkeep:z.enum(UPKEEP_LEVELS),structures:z.array(unit).max(SAVE_LIMITS.spansPerEdge),felledDay:day.optional(),snowFence:z.literal(true).optional(),firebreak:z.literal(true).optional(),raised:z.literal(true).optional()});
+const worksSchema=z.strictObject({level:z.literal(1),builtDay:day,constructionCost:nonnegative,stalls:z.array(id('train')).max(8),reliefTrainId:id('train').nullable(),gangBusyUntilDay:day.nullable()});
+const wearSchema=z.strictObject({version:z.literal(1),edges:z.record(id('edge'),edgeWearSchema),turnouts:z.record(id('node'),z.strictObject({condition:unit,passes:nonnegative})),hazards:z.record(id('edge'),hazardSchema),works:z.record(id('station'),worksSchema),
+  traffic:z.record(id('edge'),finite.nonnegative()),passes:z.record(id('node'),nonnegative),surcharge:z.array(z.strictObject({month:nonnegative,amount:finite.nonnegative()})).max(24),policy:z.strictObject({overhaulAt:z.enum(['worn','poor','never'])})});
+const modifierBase={id:integer.positive(),eventId:eventId.nullable(),fromDay:day,untilDay:day.nullable()};
+const modifierSchema=z.discriminatedUnion('kind',[
+  z.strictObject({...modifierBase,kind:z.literal('town-demand'),townId:id('town'),factor:finite.min(0).max(10)}),
+  z.strictObject({...modifierBase,kind:z.literal('edge-speed'),edgeId:id('edge'),speedMps:finite.positive()}),
+  z.strictObject({...modifierBase,kind:z.literal('edge-closed'),edgeId:id('edge'),state:z.enum(['closed','out'])}),
+  z.strictObject({...modifierBase,kind:z.literal('edge-provisional'),edgeId:id('edge'),speedMps:finite.positive(),fareShare:unit,feePerDay:nonnegative}),
+  z.strictObject({...modifierBase,kind:z.literal('train-speed'),trainId:id('train'),speedMps:finite.positive()}),
+  z.strictObject({...modifierBase,kind:z.literal('train-force'),trainId:id('train'),factor:finite.min(.1).max(1)})]);
+const eventType=z.enum(EVENT_TYPES),eventCategory=z.enum(['nature','machine','people']),eventKind=z.enum(['negative','duty','good']),severity=z.union([z.literal(0),z.literal(1),z.literal(2),z.literal(3),z.literal(4)]),siteKind=z.enum(['edge','train','town','company']);
+const siteIds=z.array(z.string().min(1).max(40)).max(64);
+const eventRecordSchema=z.strictObject({id:eventId,type:eventType,category:eventCategory,kind:eventKind,class:severity,state:z.enum(['pending','active']),siteKind,siteIds,lineId:id('route').nullable(),warnedDay:day,onsetDay:day,endDay:day.nullable(),
+  band:z.enum(['certain','likely','possible']),strikeU:finite.min(0).lt(1),magnitudeU:finite.min(0).lt(1),riskU:finite.min(0).lt(1),p30:nonnegative,plannedImpact:finite.nonnegative(),
+  prepared:z.array(textKey).max(8),choice:textKey.nullable(),decisions:z.record(z.string().min(1).max(40),textKey),defaultUsed:z.boolean(),needsDecision:z.boolean(),decideByDay:day.nullable(),costBooked:nonnegative,revenueLost:nonnegative,
+  data:z.record(z.string().min(1).max(40),finite),factors:z.array(textKey).max(4),weather:textKey.nullable()});
+const chronicleSchema=z.strictObject({id:eventId,type:eventType,category:eventCategory,kind:eventKind,class:severity,siteKind,siteIds,siteName:z.string().max(160),year:integer,dayOfYear:integer.positive(),weather:textKey.nullable(),
+  warnedDay:day,onsetDay:day,endDay:day,struck:z.boolean(),choice:textKey.nullable(),defaultUsed:z.boolean(),costBooked:nonnegative,revenueLost:nonnegative,alternativeEstimate:nonnegative.nullable(),mitigations:z.array(textKey).max(8),
+  titleKey:textKey,textKey,params:z.record(z.string().min(1).max(40),z.union([z.string().max(160),finite])),position:vec.nullable()});
+const typeDays=z.partialRecord(eventType,day);
+const directorSchema=z.strictObject({budget:finite.min(0).max(10),graceEndedDay:day.nullable(),
+  onsets:z.array(z.strictObject({day,class:severity,type:eventType,category:eventCategory,lineId:z.string().max(40).nullable(),struck:z.boolean().nullable(),id:eventId,impact:finite.nonnegative(),siteId:z.string().min(1).max(40)})).max(400),
+  typeDay:typeDays,siteDay:z.record(z.string().min(1).max(40),day),lineDay:z.record(z.string().min(1).max(40),day),lastCategories:z.array(eventCategory).max(2),lastType:eventType.nullable(),firstNegativeSeen:z.boolean(),firstS1Day:day.nullable(),
+  badgeDays:z.record(z.string().min(1).max(60),nonnegative),lastGoodDay:day.nullable(),goodDay:typeDays,p30Marks:z.array(z.strictObject({day,p30:finite.nonnegative()})).max(8),
+  counters:z.strictObject({rolls:nonnegative,opened:nonnegative,struck:nonnegative,falseAlarms:nonnegative,vetoBudget:nonnegative,vetoLimits:nonnegative,vetoNoCandidate:nonnegative,lapsed:nonnegative,good:nonnegative})});
+const contractSchema=z.strictObject({id:integer.positive(),eventId:eventId.nullable(),cargo:cargoKinds,fromStationId:id('station').nullable(),toStationId:id('station').nullable(),quantity:nonnegative,progress:nonnegative,startDay:day,deadlineDay:day,premium:nonnegative,state:z.enum(['open','met','missed'])});
+const eventsSchema=z.strictObject({version:z.literal(1),difficulty:z.enum(DIFFICULTIES),nextDifficulty:z.enum(DIFFICULTIES).nullable(),seed:u32,nextId:integer.positive(),revision:nonnegative,
+  records:z.array(eventRecordSchema).max(RECORD_LIMIT),modifiers:z.array(modifierSchema).max(MODIFIER_LIMIT),contracts:z.array(contractSchema).max(64),calendar:z.array(z.strictObject({day,kind:z.enum(['boiler','exhibition']),refId:z.string().min(1).max(40),eventId:eventId.nullable()})).max(256),
+  chronicle:z.array(chronicleSchema).max(CHRONICLE_LIMIT),director:directorSchema,gaveUp:z.record(id('town'),nonnegative)});
+const serviceV18=orderedStateSchema.shape.operations.shape.trainServices.valueType,ledgerV18=orderedStateSchema.shape.company.shape.ledger.element;
+const eventfulStateSchema=orderedStateSchema.extend({
+  company:orderedStateSchema.shape.company.extend({ledger:z.array(ledgerV18.extend({category:z.enum([...ledgerV18.shape.category.options,'overhaul','renewal','incident'])}))}),
+  operations:orderedStateSchema.shape.operations.extend({wear:wearSchema,events:eventsSchema,
+    trainServices:z.record(id('train'),serviceV18.extend({hold:trainHoldSchema.extend({reason:z.enum(['line','platform','loop','closure'])}).nullable().optional(),stockCondition:unit.optional(),status:z.enum(['failed','overhaul','reserve']).optional(),outUntilDay:day.optional(),overhaulOrdered:z.enum(['works','contract']).optional(),boilerOverhaul:z.literal(true).optional(),
+      certifiedUntilDay:day.optional(),boilerExtended:z.literal(true).optional(),sparkArrester:z.literal(true).optional(),wearM:finite.nonnegative().optional(),stockWearM:finite.nonnegative().optional(),fareShare:unit.optional()}))})
+}) satisfies z.ZodType<GameState>;
+const eventfulEnvelope=orderedEnvelope.extend({schemaVersion:z.literal(19),gameVersion:z.literal('0.19.0'),state:eventfulStateSchema});
 export interface SaveDocument {state:GameState;planning:PlanningDraft|null}
 function validatePlanning(value:unknown,state:GameState):PlanningDraft|null {
  const planning=planningSchema.parse(value);if(!planning)return null;
@@ -202,7 +247,7 @@ const versionThreeEnvelope=z.strictObject({schemaVersion:z.literal(3),gameVersio
 const versionTwoEnvelope=z.strictObject({schemaVersion:z.literal(2),gameVersion:z.literal('0.2.0'),state:stateV2Schema});
 const legacyEnvelope=z.strictObject({schemaVersion:z.literal(1),gameVersion:z.literal('0.1.0'),state:stateV3Schema.omit({operations:true})});
 export function validateState(value: unknown): GameState {
-  const state=orderedStateSchema.parse(value), geometry=compileGraph(state.railway);
+  const state=eventfulStateSchema.parse(value), geometry=compileGraph(state.railway);
   const entities=[...state.railway.nodes,...state.railway.edges,...state.stations,...state.trains,...state.routes,...state.towns,...state.industries,state.company,...state.company.ledger,...state.company.bank.loans];
   const ids=new Set<string>(entities.map(e=>e.id));
   if(ids.size!==entities.length || entities.some(e=>Number(e.id.split(':')[1])>=state.nextEntityId)) throw new Error('Duplicate ID or stale ID counter');
@@ -305,9 +350,22 @@ export function validateState(value: unknown): GameState {
   for(const loop of state.operations.network.loops){requireRef(loop.nodeA);requireRef(loop.nodeB);requireRef(loop.townId);if(loop.nodeA===loop.nodeB||loopKeys.has(loop.key)||loop.clearM*2+loop.usableLengthM>1e6)throw new Error('Invalid passing loop');loopKeys.add(loop.key);}
   for(const routeId of Object.keys(state.operations.lineStats))requireRef(routeId);
   for(const [trainId,service] of Object.entries(state.operations.trainServices)){const hold=service.hold;if(hold){requireRef(hold.stationId);requireRef(hold.otherTrainId);if(hold.loopKey!==null&&!loopKeys.has(hold.loopKey))throw new Error(`Unknown loop in hold of ${trainId}`);}if(service.waitingSinceTick!=null&&service.waitingSinceTick>state.tick)throw new Error('Train waits from the future');}
+  const {wear,events}=state.operations,today=Math.floor(state.tick/1200);
+  for(const [edgeId,item] of Object.entries(wear.edges)){requireRef(edgeId);const spans=state.operations.infrastructure[edgeId as keyof typeof wear.edges]?.spans;if(!spans||spans.length!==item.structures.length||item.builtDay>today||(item.felledDay??0)>today)throw new Error(`Invalid wear record: ${edgeId}`);}
+  for(const edgeId of [...Object.keys(wear.hazards),...Object.keys(wear.traffic)])requireRef(edgeId);
+  for(const nodeId of [...Object.keys(wear.turnouts),...Object.keys(wear.passes)])requireRef(nodeId);
+  const relief=new Set<string>();
+  for(const [stationId,works] of Object.entries(wear.works)){requireRef(stationId);works.stalls.forEach(requireRef);requireRef(works.reliefTrainId);if(state.stations.find(station=>station.id===stationId)?.layout.kind!=='single-platform'||works.builtDay>today||new Set(works.stalls).size!==works.stalls.length)throw new Error('Invalid railway works');if(works.reliefTrainId){if(relief.has(works.reliefTrainId)||state.operations.trainServices[works.reliefTrainId]?.status!=='reserve')throw new Error('Invalid relief engine');relief.add(works.reliefTrainId);}}
+  const modifierIds=new Set<number>(),recordIds=new Set<string>();
+  for(const record of events.records){if(recordIds.has(record.id)||Number(record.id.split(':')[1])>=events.nextId||record.warnedDay>today||record.onsetDay<record.warnedDay||(record.state==='pending'&&record.endDay!==null))throw new Error(`Invalid event record: ${record.id}`);recordIds.add(record.id);if(record.siteKind!=='company')record.siteIds.forEach(requireRef);requireRef(record.lineId);}
+  for(const modifier of events.modifiers){if(modifierIds.has(modifier.id)||modifier.id>=events.nextId||(modifier.untilDay!==null&&modifier.untilDay<modifier.fromDay)||(modifier.eventId!==null&&modifier.untilDay===null&&!recordIds.has(modifier.eventId)))throw new Error('Invalid timed modifier');modifierIds.add(modifier.id);requireRef('townId' in modifier?modifier.townId:'edgeId' in modifier?modifier.edgeId:modifier.trainId);}
+  for(const contract of events.contracts){requireRef(contract.fromStationId);requireRef(contract.toStationId);if(contract.id>=events.nextId||contract.deadlineDay<contract.startDay)throw new Error('Invalid contract record');}
+  const chronicleIds=new Set<string>();for(const entry of events.chronicle){if(chronicleIds.has(entry.id)||recordIds.has(entry.id)||Number(entry.id.split(':')[1])>=events.nextId||entry.endDay>today||entry.onsetDay<entry.warnedDay)throw new Error('Invalid chronicle entry');chronicleIds.add(entry.id);}
+  for(const townId of Object.keys(events.gaveUp))requireRef(townId);
+  for(const onset of events.director.onsets)if(!recordIds.has(onset.id)&&!chronicleIds.has(onset.id))throw new Error('Director remembers an unknown event');
   return state;
 }
-const emptyVersionTwoOperations=()=>{const {townEconomy:_,townDevelopment:____,terrain:___,network:_____,lineStats:______,stationStats:_______,advice:________,delivered,...previous}=emptyOperations();const {mail:__,...legacyDelivered}=delivered;return {...previous,delivered:legacyDelivered};};
+const emptyVersionTwoOperations=()=>{const {wear:_w,events:_e,townEconomy:_,townDevelopment:____,terrain:___,network:_____,lineStats:______,stationStats:_______,advice:________,delivered,...previous}=emptyOperations();const {mail:__,...legacyDelivered}=delivered;return {...previous,delivered:legacyDelivered};};
 export const migrations=new Map<number,(value:unknown)=>unknown>([
   [1,(value)=>{const legacy=legacyEnvelope.parse(value);return {schemaVersion:2,gameVersion:'0.2.0',state:{...legacy.state,operations:emptyVersionTwoOperations()}};}],
   [2,(value)=>{const previous=versionTwoEnvelope.parse(value);return {schemaVersion:3,gameVersion:'0.3.0',state:{...previous.state,operations:{...previous.state.operations,townEconomy:initialTownEconomy(previous.state.towns)}}};}],
@@ -336,9 +394,19 @@ export const migrations=new Map<number,(value:unknown)=>unknown>([
   // Private sidings: nothing to add. No works of an older company has a loading point; every station keeps its layout.
   [16,(value)=>({...stationedEnvelope.parse(value),schemaVersion:17,gameVersion:'0.17.0'})],
   // Ordered wagons: nothing to add. Until now an order lived only in the interface and was gone after loading.
-  [17,(value)=>({...sidingEnvelope.parse(value),schemaVersion:18,gameVersion:'0.18.0'})]
+  [17,(value)=>({...sidingEnvelope.parse(value),schemaVersion:18,gameVersion:'0.18.0'})],
+  // Wear, works, hazards and events. Every track and turnout starts as new, nothing is worn and nothing is pending. Hazards of the
+  // ground need the terrain, which a migration does not have: they stay empty here and the game surveys them once when the save is opened.
+  // Steam engines get a boiler certificate counted from the day they were bought, and at least one year from today.
+  [18,(value)=>{
+    const previous=orderedEnvelope.parse(value),{state}=previous,today=Math.floor(state.tick/1200),wear=emptyWear();
+    for(const [edgeId,item] of Object.entries(state.operations.infrastructure))wear.edges[edgeId as keyof typeof wear.edges]={builtDay:0,condition:1,tonnes:0,upkeep:'standard',structures:item.spans.map(()=>1)};
+    for(const nodeId of Object.keys(state.operations.network.turnouts))wear.turnouts[nodeId as keyof typeof wear.turnouts]={condition:1,passes:0};
+    const trainServices=Object.fromEntries(Object.entries(state.operations.trainServices).map(([trainId,service])=>{const train=state.trains.find(item=>item.id===trainId),steam=train&&vehicleDefinition(train.locomotiveId)?.traction==='steam';return [trainId,steam?{...service,certifiedUntilDay:Math.max(today+state.daysPerYear,today-service.ageDays+BOILER_TERM_YEARS*state.daysPerYear)}:service];}));
+    return {...previous,schemaVersion:19,gameVersion:'0.19.0',state:{...state,operations:{...state.operations,trainServices,wear,events:emptyEvents(state.world.seed,'gentle')}}};
+  }]
 ]);
-export function serialize(state:GameState,planning:PlanningDraft|null=null):string { return JSON.stringify({schemaVersion:18,gameVersion:'0.18.0',state:validateState(state),planning:validatePlanning(planning,state)}); }
+export function serialize(state:GameState,planning:PlanningDraft|null=null):string { return JSON.stringify({schemaVersion:19,gameVersion:'0.19.0',state:validateState(state),planning:validatePlanning(planning,state)}); }
 export function deserialize(json:string):GameState {return deserializeDocument(json).state;}
 export function deserializeDocument(json:string):SaveDocument {
   if(json.length>SAVE_LIMITS.bytes||new TextEncoder().encode(json).byteLength>SAVE_LIMITS.bytes) throw new Error('Save exceeds 20 MB limit');
@@ -346,7 +414,7 @@ export function deserializeDocument(json:string):SaveDocument {
   preflightEnvelope(value);
   const header=z.object({schemaVersion:integer.positive()});
   let version=header.parse(value).schemaVersion;
-  if(version>18) throw new Error('Save was created by a newer game');
-  while(version<18) {const migrate=migrations.get(version);if(!migrate)throw new Error('Missing migration');value=migrate(value);const next=header.parse(value).schemaVersion;if(next!==version+1)throw new Error('Migration must advance exactly one schema version');version=next;}
-  const parsed=orderedEnvelope.parse(value),state=validateState(parsed.state);return {state,planning:validatePlanning(parsed.planning,state)};
+  if(version>19) throw new Error('Save was created by a newer game');
+  while(version<19) {const migrate=migrations.get(version);if(!migrate)throw new Error('Missing migration');value=migrate(value);const next=header.parse(value).schemaVersion;if(next!==version+1)throw new Error('Migration must advance exactly one schema version');version=next;}
+  const parsed=eventfulEnvelope.parse(value),state=validateState(parsed.state);return {state,planning:validatePlanning(parsed.planning,state)};
 }

@@ -1,4 +1,5 @@
 import {forecastRules} from '../content/bank.js';
+import {edgeSpeedMps} from './wear.js';
 import {industryDefinition} from '../content/industries.js';
 import {unitFare} from '../content/tariffs.js';
 import {dailyMaterialUse,LOCAL_SUPPLY_PER_DAY,MATERIAL_BONUS_PER_UNIT,STAGE_MATERIALS,townPlan} from '../content/town-growth.js';
@@ -87,7 +88,7 @@ export function forecastFreightService(state:Readonly<GameState>,network:Pick<Ra
   const stations=stops as Station[],edges=new Map(state.railway.edges.map(edge=>[edge.id,edge])),used=new Set<Id<'edge'>>(),offsets=[0];let seconds=0;
   for(let index=0;index<stations.length-1;index++) {
     const path=network.findPath(stations[index]!.nodeId,stations[index+1]!.nodeId);if(!path||path.length===0)return null;
-    const sections=path.map(leg=>{used.add(leg.edgeId);return {lengthM:network.geometry.get(leg.edgeId)!.lengthM,speedLimitMps:edges.get(leg.edgeId)!.speedLimitMps};});
+    const sections=path.map(leg=>{used.add(leg.edgeId);return {lengthM:network.geometry.get(leg.edgeId)!.lengthM,speedLimitMps:edgeSpeedMps(state,edges.get(leg.edgeId)!)};});
     seconds+=runSeconds(sections,input.consist);offsets.push(offsets[index]!+sections.reduce((sum,section)=>sum+section.lengthM,0));
   }
   const lengthM=offsets.at(-1)!,figures=consistFigures(input.consist),others=state.trains.filter(train=>train.id!==except&&routeOf(state,train)!==undefined);

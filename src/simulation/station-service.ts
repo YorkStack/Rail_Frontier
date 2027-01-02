@@ -4,6 +4,7 @@ import { serviceStop } from './transfer.js';
 import { departurePath } from './departure.js';
 import { vehicleDefinition } from '../content/vehicles.js';
 import { pathIsElectrified } from './electrification.js';
+import { beginOrderedOverhaul } from './works.js';
 
 export const DWELL_TICKS=60;
 
@@ -19,6 +20,8 @@ export function advanceDwell(state:GameState,train:Train,network:RailNetwork):vo
     else if(current===0)service.direction=1;
   } else service.direction=1;
   serviceStop(state,train,route.stops[current]!);
+  // With an overhaul on order the train leaves traffic here instead of departing.
+  if(beginOrderedOverhaul(state,train,route.stops[current]!))return;
   const next=(current+service.direction+route.stops.length)%route.stops.length;
   const stationNode=(index:number):Id<'node'>=>state.stations.find(station=>station.id===route.stops[index])!.nodeId;
   // The train leaves from the platform track it stands on, which need not be the first.

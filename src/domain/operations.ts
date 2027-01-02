@@ -1,4 +1,5 @@
 import type { CargoKind,CubicCurve,Id,Money,Town,Vec3 } from './model.js';
+import {emptyEvents,emptyWear,type EventsState,type WearState} from './events.js';
 /** Persistent content and operating contracts shared by simulation, saves and UI. */
 export interface VehicleDefinition {
   id:string;name:string;kind:'locomotive'|'wagon';traction:'steam'|'diesel'|'electric'|'none';availableYear:number;
@@ -34,7 +35,8 @@ export type TerrainOperation=
   | {id:string;kind:'alignment';version:1|2;sequence:number;sourceId:string;curve:CubicCurve;formationWidthM:number;shoulderWidthM:number;sections:EarthworkSection[];bounds:{minX:number;minZ:number;maxX:number;maxZ:number}};
 export interface TerrainEngineeringState {revision:number;patchGeneratorVersion:1;operations:TerrainOperation[]}
 /** Why a train stands still although it has a route. `stationId`/`loopKey` say where it waits. */
-export interface TrainHold {reason:'line'|'platform'|'loop';stationId:Id<'station'>|null;loopKey:string|null;otherTrainId:Id<'train'>|null}
+/** `closure`: the track ahead is shut by an event or by renewal work. */
+export interface TrainHold {reason:'line'|'platform'|'loop'|'closure';stationId:Id<'station'>|null;loopKey:string|null;otherTrainId:Id<'train'>|null}
 export type TurnoutTemplateId='T190'|'T300';
 export interface TurnoutRecord {template:TurnoutTemplateId;hand:'left'|'right';builtYear:number;constructionCost:Money}
 /** A passing loop between two turnouts. Its two tracks are the edge chains from nodeA to nodeB. */
@@ -59,7 +61,23 @@ export interface OperationsState {
   demand:{originTownId:Id<'town'>;destinationTownId:Id<'town'>;quantity:number;generatedTick:number}[];
   trainServices:Record<Id<'train'>,{nextStopIndex:number;direction:1|-1;ageDays:number;condition:number;distanceM:number;revenue:Money;operatingCosts:Money;costRemainder:number;hold?:TrainHold|null|undefined;waitingSinceTick?:number|null|undefined;passUntilLeg?:number|null|undefined;
     /** Wagons ordered while the train was moving, in order. They are coupled and paid at its next stop. */
-    orderedVehicleIds?:string[]|undefined}>;
+    orderedVehicleIds?:string[]|undefined;
+    /** The wagons as a set, 1 new to 0 worn out; absent reads as 1. `condition` above is the locomotive. */
+    stockCondition?:number|undefined;
+    /** Absent while the train is in service. A train out of service does not move; in the works or in reserve it
+     * also holds no track. `outUntilDay` is the first day it runs again (absent: until an event or a command ends it). */
+    status?:'failed'|'overhaul'|'reserve'|undefined;outUntilDay?:number|undefined;
+    /** An overhaul on order: the train goes in at its next stop. */
+    overhaulOrdered?:'works'|'contract'|undefined;
+    /** The ordered overhaul is the general one with new tubes that renews the boiler certificate. */
+    boilerOverhaul?:true|undefined;
+    /** Steam only: the day the boiler certificate runs out, and whether it runs on an extension at reduced pressure. */
+    certifiedUntilDay?:number|undefined;boilerExtended?:true|undefined;
+    sparkArrester?:true|undefined;
+    /** Wear-weighted metres run since the last day boundary, for the locomotive and for the wagons. */
+    wearM?:number|undefined;stockWearM?:number|undefined;
+    /** The train's last run crossed a gap where passengers were taken round: fares on arrival are multiplied by this. */
+    fareShare?:number|undefined}>;
   reservations:{edgeId:Id<'edge'>;trainId:Id<'train'>}[];
   infrastructure:Record<Id<'edge'>,{spans:{startM:number;endM:number;kind:'ground'|'bridge'|'tunnel'|'station'}[];constructionCost:Money;maintenancePerDay:Money;electrified:boolean;electrificationCost:Money;electrificationMaintenancePerDay:Money}>;
   terrain:TerrainEngineeringState;
@@ -75,6 +93,10 @@ export interface OperationsState {
   stationStats:Record<Id<'station'>,StationStats>;
   /** Suggestion cards the player sent away, by key, with the day they may return. */
   advice:{dismissedUntilDay:Record<string,number>};
+  /** Condition of track, structures and turnouts, hazards of the ground, and the railway works. */
+  wear:WearState;
+  /** Difficulty, event records, timed modifiers, contracts, calendar, chronicle and the director's memory. */
+  events:EventsState;
   lastCommandSequence:number;
 }
 /** Building material a town can hold, in units. Its order (`lumberDemand`) is the free space. */
@@ -85,4 +107,4 @@ export const initialTownEconomy=(towns:readonly Pick<Town,'id'|'population'>[]):
 export const TOWN_PHASE_RESIDENTS=Object.freeze([1_500,3_000,6_000] as const);
 export const townPhaseFor=(population:number):TownPhase=>(1+TOWN_PHASE_RESIDENTS.filter(residents=>population>=residents).length) as TownPhase;
 export const initialTownDevelopment=(towns:readonly Pick<Town,'id'|'population'>[]):OperationsState['townDevelopment']=>Object.fromEntries(towns.map(town=>[town.id,{growthPoints:0,materialStock:0,materialReceived:0,satisfaction:0,boardedToday:0,phase:townPhaseFor(town.population),sites:[],buildings:[]}])) as OperationsState['townDevelopment'];
-export const emptyOperations=(towns:readonly Pick<Town,'id'|'population'>[]=[]):OperationsState=>({demand:[],trainServices:{},reservations:[],infrastructure:{},terrain:{revision:0,patchGeneratorVersion:1,operations:[]},industryCycleTicks:{},townEconomy:initialTownEconomy(towns),townDevelopment:initialTownDevelopment(towns),delivered:{passengers:0,mail:0,timber:0,lumber:0},completedObjectives:[],monthlyAccounts:[],network:emptyNetwork(),lineStats:{},stationStats:{},advice:{dismissedUntilDay:{}},lastCommandSequence:0});
+export const emptyOperations=(towns:readonly Pick<Town,'id'|'population'>[]=[]):OperationsState=>({demand:[],trainServices:{},reservations:[],infrastructure:{},terrain:{revision:0,patchGeneratorVersion:1,operations:[]},industryCycleTicks:{},townEconomy:initialTownEconomy(towns),townDevelopment:initialTownDevelopment(towns),delivered:{passengers:0,mail:0,timber:0,lumber:0},completedObjectives:[],monthlyAccounts:[],network:emptyNetwork(),lineStats:{},stationStats:{},advice:{dismissedUntilDay:{}},wear:emptyWear(),events:emptyEvents(),lastCommandSequence:0});

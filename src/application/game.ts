@@ -8,6 +8,9 @@ import { electrificationCommandHandlers } from './electrification.js';
 import { starterAidCommandHandlers } from './starter-aid.js';
 import { bankCommandHandlers } from './bank.js';
 import { extendTrainCommandHandlers } from './extend-train.js';
+import { eventCommandHandlers } from './events.js';
+import { reconcileWear } from '../simulation/wear.js';
+import { surveyMissingHazards } from '../simulation/hazard.js';
 import type { CommandEnvelope, CommandResult, GameApplication, WorldRenderer } from './ports.js';
 import { freezeCommittedState,snapshotState } from './snapshot.js';
 import type { GameState, Speed } from '../domain/model.js';
@@ -45,14 +48,17 @@ export class RailFrontierGame implements GameApplication {
   private runtimeSpeed:Speed;
   readonly terrain:EngineeredTerrain;
 
+  /** The natural ground, before any earthwork: hazards of new track are measured against it. */
+  private readonly ground:GridTerrain;
   constructor(initialState:GameState,baseTerrain:GridTerrain,options:GameOptions={}) {
-    this.state=validateState(structuredClone(initialState));
+    this.ground=baseTerrain;
+    this.state=this.surveyed(validateState(structuredClone(initialState)));
     updateLearningFromSimulation(this.state);
     this.state=freezeCommittedState(validateState(this.state));
     this.terrain=new EngineeredTerrain(baseTerrain,this.state.operations.terrain);
     this.published=snapshotState(this.state);
     this.previousPublished=this.published;
-    this.handlers={...baseCommandHandlers,...constructionCommandHandlers,...stationCommandHandlers,...sidingCommandHandlers,...trainCommandHandlers,...routeCommandHandlers,...electrificationCommandHandlers,...starterAidCommandHandlers,...bankCommandHandlers,...extendTrainCommandHandlers,...options.handlers};
+    this.handlers={...baseCommandHandlers,...constructionCommandHandlers,...stationCommandHandlers,...sidingCommandHandlers,...trainCommandHandlers,...routeCommandHandlers,...electrificationCommandHandlers,...starterAidCommandHandlers,...bankCommandHandlers,...extendTrainCommandHandlers,...eventCommandHandlers,...options.handlers};
     this.stepSystems=options.stepSystems??createSimulationSystems();
     this.runtimeSpeed=options.initialSpeed??1;
     this.clock=new SimulationClock(()=>this.step());
@@ -69,6 +75,8 @@ export class RailFrontierGame implements GameApplication {
       updateLearningAfterCommand(working,envelope.command,effect.createdIds);
       // Goals such as connecting two towns are met by building, so they are checked without waiting for the clock.
       if(envelope.command.type!=='setSpeed')evaluateObjectives(working);
+      // New track gets its wear record and its hazards, measured on the natural ground.
+      this.surveyed(working);
       working.operations.lastCommandSequence=envelope.sequence;
       const committed=freezeCommittedState(validateState(working));
       this.terrain.publish(committed.operations.terrain);
@@ -81,6 +89,9 @@ export class RailFrontierGame implements GameApplication {
       return {ok:false,reason:error instanceof Error?error.message:String(error)};
     }
   }
+
+  /** Wear records for all track, and hazards for track that has none: new track, and the whole railway of an older save once. */
+  private surveyed(state:GameState):GameState {reconcileWear(state);surveyMissingHazards(state,this.ground);return state;}
 
   snapshot():Readonly<GameState> {return this.published;}
 
@@ -96,7 +107,7 @@ export class RailFrontierGame implements GameApplication {
   pauseForVisibility():void {this.runtimeSpeed=0;}
 
   replaceState(nextState:GameState):void {
-    this.state=validateState(structuredClone(nextState));updateLearningFromSimulation(this.state);this.state=freezeCommittedState(validateState(this.state));this.terrain.publish(this.state.operations.terrain);
+    this.state=this.surveyed(validateState(structuredClone(nextState)));updateLearningFromSimulation(this.state);this.state=freezeCommittedState(validateState(this.state));this.terrain.publish(this.state.operations.terrain);
     this.published=snapshotState(this.state);
     this.previousPublished=this.published;
     this.runtimeSpeed=0;

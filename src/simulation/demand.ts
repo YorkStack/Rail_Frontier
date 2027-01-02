@@ -1,5 +1,6 @@
 import type { GameState, Id, Town } from '../domain/model.js';
 import { distance } from '../rail/geometry.js';
+import { townDemandFactor } from './modifiers.js';
 
 interface Allocation {destination:Town;quantity:number;remainder:number}
 
@@ -15,11 +16,15 @@ export function dailyPassengerAllocations(origin:Town,towns:Town[]):Map<Id<'town
 
 /** Generate one dated OD batch and expire oldest excess beyond seven current days. */
 export function generateDailyDemand(state:GameState):void {
-  for(const origin of [...state.towns].sort((a,b)=>a.id.localeCompare(b.id)))for(const [destinationTownId,quantity] of dailyPassengerAllocations(origin,state.towns)) {
+  for(const origin of [...state.towns].sort((a,b)=>a.id.localeCompare(b.id)))for(const [destinationTownId,normal] of dailyPassengerAllocations(origin,state.towns)) {
+    // A timed demand factor on either town (an exhibition, a town that was let down) scales the day's travellers.
+    const factor=townDemandFactor(state,origin.id)*townDemandFactor(state,destinationTownId),quantity=factor===1?normal:Math.round(normal*factor),counted=state.operations.events.gaveUp;
     if(quantity>0)state.operations.demand.push({originTownId:origin.id,destinationTownId,quantity,generatedTick:state.tick});
     const matching=state.operations.demand.filter(item=>item.originTownId===origin.id&&item.destinationTownId===destinationTownId).sort((a,b)=>a.generatedTick-b.generatedTick);
     let excess=matching.reduce((sum,item)=>sum+item.quantity,0)-quantity*7;
-    for(const item of matching) {if(excess<=0)break;const removed=Math.min(excess,item.quantity);item.quantity-=removed;excess-=removed;}
+    for(const item of matching) {if(excess<=0)break;const removed=Math.min(excess,item.quantity);item.quantity-=removed;excess-=removed;
+      // Travellers who waited a week and gave up are counted for a town while an event asks for it.
+      for(const townId of [origin.id,destinationTownId])if(counted[townId]!==undefined)counted[townId]+=removed;}
   }
   state.operations.demand=state.operations.demand.filter(item=>item.quantity>0).sort((a,b)=>a.generatedTick-b.generatedTick||a.originTownId.localeCompare(b.originTownId)||a.destinationTownId.localeCompare(b.destinationTownId));
 }

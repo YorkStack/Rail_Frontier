@@ -5,6 +5,8 @@ import { vehicleDefinition } from '../content/vehicles.js';
 import { RailNetwork } from '../rail/graph.js';
 import { ECONOMY_INTERVAL_TICKS } from './clock.js';
 import { SERVICE_BRAKE_MPS2 } from './traction.js';
+import { closedEdges } from './modifiers.js';
+import { inService,onTrack } from './wear.js';
 
 /** `authority` is how far each train may run this tick, in metres ahead of its head; `toEnd` is
  * true when that reaches the end of its path. */
@@ -75,7 +77,8 @@ const blockMapFor=(state:GameState,network:RailNetwork):BlockMap=>{let map=block
 export function updateReservations(state:GameState,network:RailNetwork=new RailNetwork(state.railway)):OccupancyResult {
   const allowed=new Set<Id<'train'>>(),reservedNext=new Set<Id<'train'>>(),authority=new Map<Id<'train'>,{distanceM:number;toEnd:boolean}>();
   const map=blockMapFor(state,network),lengthOf=(edgeId:Id<'edge'>)=>network.geometry.get(edgeId)?.lengthM??0;
-  const trains=[...state.trains].sort((a,b)=>a.id.localeCompare(b.id)),trainIds=new Set(trains.map(train=>train.id)),byId=new Map(trains.map(train=>[train.id,train]));
+  // A train in the works or in reserve stands on no track and holds none.
+  const trains=state.trains.filter(train=>onTrack(state.operations.trainServices[train.id])).sort((a,b)=>a.id.localeCompare(b.id)),shut=closedEdges(state),trainIds=new Set(trains.map(train=>train.id)),byId=new Map(trains.map(train=>[train.id,train]));
   const owner=new Map<Id<'edge'>,Id<'train'>>();
   for(const item of state.operations.reservations)if(trainIds.has(item.trainId)&&network.geometry.has(item.edgeId)&&!owner.has(item.edgeId))owner.set(item.edgeId,item.trainId);
   const current=(train:Train)=>train.motion.path[train.motion.leg]?.edgeId,standing=(train:Train)=>train.motion.arrived||train.phase==='idle'||train.phase==='dwelling';
@@ -101,11 +104,12 @@ export function updateReservations(state:GameState,network:RailNetwork=new RailN
 
   // Requests for more track.
   const day=Math.floor(state.tick/ECONOMY_INTERVAL_TICKS),waiting:{train:Train;blocker:Id<'train'>|null;until:number}[]=[];
-  const active=trains.filter(train=>(train.phase==='running'||train.phase==='blocked')&&!train.motion.arrived&&current(train)!==undefined);
+  const active=trains.filter(train=>(train.phase==='running'||train.phase==='blocked')&&!train.motion.arrived&&current(train)!==undefined&&inService(state.operations.trainServices[train.id]));
   const since=(train:Train)=>state.operations.trainServices[train.id]?.waitingSinceTick??Infinity;
   for(const train of [...active].sort((a,b)=>since(a)-since(b)||a.id.localeCompare(b.id))) {
     const path=train.motion.path,last=path.length-1,leg=train.motion.leg,service=state.operations.trainServices[train.id];
-    const frontier=()=>{let k=leg-1;while(k<last&&owner.get(path[k+1]!.edgeId)===train.id)k++;return k;};
+    // A grant ends in front of track that has been shut since it was given; a train already on shut track runs out of it.
+    const frontier=()=>{let k=leg-1;while(k<last&&owner.get(path[k+1]!.edgeId)===train.id&&(k+1<=leg||!shut.has(path[k+1]!.edgeId)))k++;return k;};
     const distanceTo=(k:number)=>{if(k<leg)return 0;let result=lengthOf(path[leg]!.edgeId)-train.motion.distanceM;for(let position=leg+1;position<=k;position++)result+=lengthOf(path[position]!.edgeId);return result;};
     const usable=(k:number)=>k<leg?0:k>=last?distanceTo(k):Math.max(0,distanceTo(k)-(map.slotOf.get(path[k]!.edgeId)?.stopMarginM??PLATFORM_STOP_MARGIN_M));
     let k=frontier(),hold:TrainHold|null=null,blocker:Id<'train'>|null=null,until=last;
@@ -118,7 +122,9 @@ export function updateReservations(state:GameState,network:RailNetwork=new RailN
       }
       const wanted=new Set<Id<'edge'>>();for(let position=k+1;position<=until;position++)for(const edgeId of withSlot(path[position]!.edgeId))wanted.add(edgeId);
       const taken=[...wanted].find(edgeId=>{const holder=owner.get(edgeId);return holder!==undefined&&holder!==train.id;});
-      if(taken===undefined){for(const edgeId of wanted)owner.set(edgeId,train.id);k=until;}
+      // Track shut by an event or by renewal work is granted to nobody: the train waits where it can stand.
+      if([...wanted].some(edgeId=>shut.has(edgeId)))hold={reason:'closure',stationId:here?.stationId??null,loopKey:here?.loopKey??null,otherTrainId:null};
+      else if(taken===undefined){for(const edgeId of wanted)owner.set(edgeId,train.id);k=until;}
       else {
         blocker=owner.get(taken)!;const slot=map.slotOf.get(taken);
         // The platform track the train was heading for is taken: another free one at the same station will do.
@@ -129,7 +135,7 @@ export function updateReservations(state:GameState,network:RailNetwork=new RailN
         if(slot?.kind==='platform'&&slot.stationId&&train.speedMps<=EPSILON)stationStatsFor(state.operations,slot.stationId,day).platformWaitTicks[0]!++;
       }
     }
-    if(service?.passUntilLeg!=null&&service.passUntilLeg>k){k=Math.min(last,service.passUntilLeg);hold=null;}
+    if(service?.passUntilLeg!=null&&service.passUntilLeg>k&&hold?.reason!=='closure'){k=Math.min(last,service.passUntilLeg);hold=null;}
     // A train that has not started and cannot leave its platform or loop track stays at its stop.
     const parked=hold!==null&&train.speedMps<=EPSILON&&train.motion.distanceM<=EPSILON&&k>=leg&&k<last&&map.slotOf.get(path[k]!.edgeId)!==undefined&&map.slotOf.get(path[k]!.edgeId)===map.slotOf.get(path[leg]!.edgeId);
     const distanceM=parked?0:usable(k),toEnd=k>=last;

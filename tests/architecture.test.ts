@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import {migratedTo19} from './legacy-save.js';
 import assert from 'node:assert/strict';
 import { certifyCurve,tangentCompatible } from '../src/rail/constraints.js';
 import { Heightfield } from '../src/world/terrain.js';
@@ -14,7 +15,7 @@ import { RailNetwork } from '../src/rail/graph.js';
 import { snapshotState } from '../src/application/snapshot.js';
 import { emptyOperations,initialTownEconomy } from '../src/domain/operations.js';
 
-const withoutTerrain=<T extends ReturnType<typeof emptyOperations>>(operations:T)=>{const {terrain:_,townDevelopment:__,network:_n,lineStats:_l,stationStats:_s,advice:_a,...legacy}=operations;return legacy;};
+const withoutTerrain=<T extends ReturnType<typeof emptyOperations>>(operations:T)=>{const {terrain:_,townDevelopment:__,network:_n,lineStats:_l,stationStats:_s,advice:_a,wear:_w,events:_e,...legacy}=operations;return legacy;};
 /** Saves older than schema 14 have no bank record. */
 const withoutBank=<T extends {company:{bank:unknown}}>(state:T)=>{const {bank:_,...company}=state.company;return {...state,company};};
 const schemaSixState=(state:ReturnType<typeof createStudyState>)=>{const {learning:_,daysPerYear:____,...legacy}=withoutBank(state);return {...legacy,operations:withoutTerrain(state.operations),stations:state.stations.map(({layout:__,constructionCost:___,...station})=>station)};};
@@ -52,20 +53,20 @@ test('cubic root isolation includes tangent contact with a boundary',()=>{
 });
 test('schema 1 migrates without mutating legacy state; nonadvancing migrations fail',()=>{
   const state=createStudyState(),historical=schemaSixState(state),{operations,startingYear:_,...legacyState}=historical,legacy={schemaVersion:1,gameVersion:'0.1.0',state:legacyState},json=JSON.stringify(legacy);
-  const loaded=deserialize(json);assert.deepEqual(loaded,{...state,operations:emptyOperations(state.towns)});assert.equal(JSON.stringify(legacy),json);
+  const loaded=deserialize(json);assert.deepEqual(loaded,migratedTo19({...state,operations:emptyOperations(state.towns)}));assert.equal(JSON.stringify(legacy),json);
   const migrate=migrations.get(1)!;migrations.set(1,value=>value);try{assert.throws(()=>deserialize(json),/advance/);}finally{migrations.set(1,migrate);}
 });
 test('schema 2 adds deterministic town economies without changing prior operations',()=>{
-  const state=createStudyState(),{startingYear:_,...historicalState}=schemaSixState(state),{terrain:__,townDevelopment,townEconomy,delivered,network,lineStats,stationStats,advice,...rest}=state.operations,{mail,...legacyDelivered}=delivered,operations={...rest,delivered:legacyDelivered},legacy={schemaVersion:2,gameVersion:'0.2.0',state:{...historicalState,operations}},json=JSON.stringify(legacy),loaded=deserialize(json);
-  assert.deepEqual(loaded,{...state,operations:{...operations,townEconomy:initialTownEconomy(state.towns),townDevelopment,delivered:{...legacyDelivered,mail:0},terrain:state.operations.terrain,network,lineStats,stationStats,advice}});assert.equal(JSON.stringify(legacy),json);assert.equal(townEconomy!==undefined&&mail===0,true);
+  const state=createStudyState(),{startingYear:_,...historicalState}=schemaSixState(state),{terrain:__,townDevelopment,townEconomy,delivered,network,lineStats,stationStats,advice,wear:_w,events:_e,...rest}=state.operations,{mail,...legacyDelivered}=delivered,operations={...rest,delivered:legacyDelivered},legacy={schemaVersion:2,gameVersion:'0.2.0',state:{...historicalState,operations}},json=JSON.stringify(legacy),loaded=deserialize(json);
+  assert.deepEqual(loaded,migratedTo19({...state,operations:{...state.operations,...operations,townEconomy:initialTownEconomy(state.towns),townDevelopment,delivered:{...legacyDelivered,mail:0},terrain:state.operations.terrain,network,lineStats,stationStats,advice}}));assert.equal(JSON.stringify(legacy),json);assert.equal(townEconomy!==undefined&&mail===0,true);
 });
 test('schema 3 adds mail delivery totals without changing prior town economy',()=>{
   const state=createStudyState(),{startingYear:_,...historicalState}=schemaSixState(state),{mail,...legacyDelivered}=state.operations.delivered,legacy={schemaVersion:3,gameVersion:'0.3.0',state:{...historicalState,operations:{...withoutTerrain(state.operations),delivered:legacyDelivered}}},json=JSON.stringify(legacy),loaded=deserialize(json);
-  assert.deepEqual(loaded,{...state,operations:{...state.operations,delivered:{...legacyDelivered,mail:0}}});assert.equal(JSON.stringify(legacy),json);assert.equal(mail,0);
+  assert.deepEqual(loaded,migratedTo19({...state,operations:{...state.operations,delivered:{...legacyDelivered,mail:0}}}));assert.equal(JSON.stringify(legacy),json);assert.equal(mail,0);
 });
 test('schema 4 adds the campaign starting year without changing operational state',()=>{
   const state=createStudyState(),{startingYear,...historicalState}=schemaSixState(state),legacy={schemaVersion:4,gameVersion:'0.4.0',state:historicalState},json=JSON.stringify(legacy),loaded=deserialize(json);
-  assert.deepEqual(loaded,state);assert.equal(loaded.startingYear,1900);assert.equal(JSON.stringify(legacy),json);assert.equal(startingYear,1900);
+  assert.deepEqual(loaded,migratedTo19(state));assert.equal(loaded.startingYear,1900);assert.equal(JSON.stringify(legacy),json);assert.equal(startingYear,1900);
 });
 test('schema 5 adds authoritative unelectrified infrastructure records',()=>{
   const state=createStudyState(),infrastructure=Object.fromEntries(state.railway.edges.map(edge=>{const length=compileCurve(edge.curve).lengthM;return [edge.id,{spans:[{startM:0,endM:length,kind:'ground'}],constructionCost:1000,maintenancePerDay:10}];})),legacy={schemaVersion:5,gameVersion:'0.5.0',state:{...schemaSixState(state),operations:{...withoutTerrain(state.operations),infrastructure}}},json=JSON.stringify(legacy),loaded=deserialize(json);
@@ -80,8 +81,8 @@ test('schema 7 migrates to empty semantic terrain state without changing railway
   assert.equal(JSON.stringify(legacy),json);assert.deepEqual(loaded.railway,state.railway);assert.deepEqual(loaded.operations.infrastructure,state.operations.infrastructure);assert.deepEqual(loaded.operations.terrain,{revision:0,patchGeneratorVersion:1,operations:[]});
 });
 test('schema 8 adds no active tutorial to existing companies',()=>{
-  const state=createStudyState(),{learning:_,daysPerYear:___,...historical}=withoutBank(state),{townDevelopment:__,network:_n,lineStats:_l,stationStats:_s,advice:_a,...operations}=state.operations,legacy={schemaVersion:8,gameVersion:'0.8.0',state:{...historical,operations}},json=JSON.stringify(legacy),loaded=deserialize(json);
-  assert.equal(JSON.stringify(legacy),json);assert.deepEqual(loaded,{...state,learning:null});
+  const state=createStudyState(),{learning:_,daysPerYear:___,...historical}=withoutBank(state),{townDevelopment:__,network:_n,lineStats:_l,stationStats:_s,advice:_a,wear:_w,events:_e,...operations}=state.operations,legacy={schemaVersion:8,gameVersion:'0.8.0',state:{...historical,operations}},json=JSON.stringify(legacy),loaded=deserialize(json);
+  assert.equal(JSON.stringify(legacy),json);assert.deepEqual(loaded,migratedTo19({...state,learning:null}));
 });
 test('save validation rejects conflicting edge reservations',()=>{
   const state=createStudyState();state.operations.reservations=[{edgeId:'edge:9',trainId:'train:15'},{edgeId:'edge:9',trainId:'train:15'}];assert.throws(()=>serialize(state),/Conflicting/);

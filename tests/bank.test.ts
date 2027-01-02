@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {migratedTo19,withoutSchema19} from './legacy-save.js';
 import assert from 'node:assert/strict';
 import {planSummary} from '../src/application/bank.js';
 import {planFigures} from '../src/application/bank-plan.js';
@@ -243,11 +244,11 @@ test('the credit line grows with the railway, never falls below the floor, and c
 
 test('schema 13 saves gain an empty bank: no loans, the neutral grade, the same credit line',()=>{
   const state=createNorwayGameState();state.company.cash-=900;state.company.openingCash-=900;
-  const old=JSON.parse(serialize(state));delete old.state.company.bank;delete old.state.operations.network;delete old.state.operations.lineStats;delete old.state.operations.stationStats;delete old.state.operations.advice;old.schemaVersion=13;old.gameVersion='0.13.0';const json=JSON.stringify(old),loaded=deserialize(json);
-  assert.deepEqual(loaded,state);assert.equal(JSON.stringify(old),json);assert.deepEqual(loaded.company.bank,{loans:[],loansRepaid:0,lastMissedMonth:null,onTimeStreak:0,founderLoanUsed:false});
+  const old=withoutSchema19(JSON.parse(serialize(state)));delete old.state.company.bank;delete old.state.operations.network;delete old.state.operations.lineStats;delete old.state.operations.stationStats;delete old.state.operations.advice;old.schemaVersion=13;old.gameVersion='0.13.0';const json=JSON.stringify(old),loaded=deserialize(json);
+  assert.deepEqual(loaded,migratedTo19(state));assert.equal(JSON.stringify(old),json);assert.deepEqual(loaded.company.bank,{loans:[],loansRepaid:0,lastMissedMonth:null,onTimeStreak:0,founderLoanUsed:false});
   assert.equal(creditRating(loaded).grade,'B');assert.equal(financeStatus(loaded).overdraftLimit,2_500_000);
   // Schema 13 itself still refuses the new ledger categories and a bank record.
-  const withBank=JSON.parse(serialize(state));withBank.schemaVersion=13;withBank.gameVersion='0.13.0';assert.throws(()=>deserialize(JSON.stringify(withBank)));
+  const withBank=withoutSchema19(JSON.parse(serialize(state)));withBank.schemaVersion=13;withBank.gameVersion='0.13.0';assert.throws(()=>deserialize(JSON.stringify(withBank)));
 });
 
 test('strict validation rejects loans that do not add up',()=>{

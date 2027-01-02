@@ -32,7 +32,28 @@ export type GameCommand =
   /** Signs the bank's offer and makes the planned purchase in the same step; see application/bank.ts. */
   | { type:'acceptLoan'; plan:import('./bank-plan.js').PurchasePlan; amount:number; termMonths:number; expectedInstalment:number }
   | { type:'repayLoan'; loanId:Id<'loan'>; amount:number }
-  | { type:'dismissTutorial' };
+  | { type:'dismissTutorial' }
+  /** Events on or off and how hard. At the founding it applies at once, later from the next calendar year. */
+  | { type:'setDifficulty'; difficulty:import('../domain/events.js').Difficulty }
+  /** Upkeep level of the whole section (station to station) that contains the edge. */
+  | { type:'setUpkeepLevel'; edgeId:Id<'edge'>; level:import('../domain/events.js').UpkeepLevel }
+  /** Company rule: order an overhaul by itself when a train reaches this band. */
+  | { type:'setOverhaulPolicy'; overhaulAt:'worn'|'poor'|'never' }
+  /** Orders an overhaul; the train goes in at its next stop (at the works: its next stop at the works station). `cancel` withdraws the order. */
+  | { type:'overhaulTrain'; trainId:Id<'train'>; by:'works'|'contract'|'cancel'; expectedCost:number }
+  /** Renews the track of the section that contains the edge: shut while the gang works, or under traffic for 40 % more. */
+  | { type:'renewSection'; edgeId:Id<'edge'>; mode:'closed'|'traffic'; expectedCost:number }
+  /** Builds a railway works (engine shed, level 1) at a station with a platform. */
+  | { type:'buildWorks'; stationId:Id<'station'>; quotedCost:number }
+  /** Holds a locomotive in reserve at a works as its relief engine, or releases it with `trainId: null`. */
+  | { type:'assignReliefEngine'; stationId:Id<'station'>; trainId:Id<'train'>|null }
+  /** A lasting measure against one hazard on the section that contains the edge, or a spark arrester on one steam engine. */
+  | { type:'buyMeasure'; measure:'felled-strip'|'snow-fence'|'firebreak'; edgeId:Id<'edge'>; expectedCost:number }
+  | { type:'buyMeasure'; measure:'spark-arrester'; trainId:Id<'train'>; expectedCost:number }
+  /** An action on a warning card. */
+  | { type:'prepareEvent'; eventId:string; actionId:string }
+  /** A response on the card of a running event; `subjectId` names the engine on the boiler card. */
+  | { type:'answerEvent'; eventId:string; choiceId:string; subjectId?:string };
 export interface CommandEnvelope {sequence:number;command:GameCommand}
 export type CommandResult={ok:true;createdIds:string[]}|{ok:false;reason:string};
 export interface GameApplication {

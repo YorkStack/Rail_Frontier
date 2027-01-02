@@ -9,6 +9,8 @@ import { anticipatorySpeedLimit, consistPhysics, SERVICE_BRAKE_MPS2, tractionAcc
 import { serviceStop } from './transfer.js';
 import { coupleOrderedWagons } from '../application/extend-train.js';
 import { updateReservations } from './occupancy.js';
+import { edgeSpeedMps,inService,recordRun,recordSurcharge,trainLimits } from './wear.js';
+import { fareShares } from './modifiers.js';
 
 function remainingDistance(train:Train,network:RailNetwork):number {
   let result=network.geometry.get(train.motion.path[train.motion.leg]!.edgeId)!.lengthM-train.motion.distanceM;
@@ -32,13 +34,19 @@ function stepTrain(state:GameState,train:Train,network:RailNetwork,authority:{di
   const geometry=network.geometry.get(traversal.edgeId);if(!geometry)throw new Error('Train path uses missing track');
   // The train may run to the end of the track it was granted: the whole leg, or a waiting place on the way.
   const currentRemaining=geometry.lengthM-train.motion.distanceM,stopDistance=authority.toEnd?remainingDistance(train,network):authority.distanceM;
-  const physics=consistPhysics(train),edgeLimit=(edgeId:Id<'edge'>)=>state.railway.edges.find(edge=>edge.id===edgeId)!.speedLimitMps,limit=Math.min(physics.maxSpeedMps,edgeLimit(traversal.edgeId)),restrictions:{distanceM:number;limitMps:number}[]=[];
+  const base=consistPhysics(train),worn=trainLimits(state,train.id),physics=worn.speed===1&&worn.force===1&&worn.speedCapMps===Infinity?base:{...base,maxSpeedMps:Math.min(base.maxSpeedMps*worn.speed,worn.speedCapMps),tractiveForceN:base.tractiveForceN*worn.force};
+  const edgeLimit=(edgeId:Id<'edge'>)=>edgeSpeedMps(state,state.railway.edges.find(edge=>edge.id===edgeId)!),limit=Math.min(physics.maxSpeedMps,edgeLimit(traversal.edgeId)),restrictions:{distanceM:number;limitMps:number}[]=[];
   {let distanceM=currentRemaining;for(let index=train.motion.leg+1;index<train.motion.path.length&&distanceM<stopDistance;index++){const leg=train.motion.path[index]!,nextLimit=Math.min(physics.maxSpeedMps,edgeLimit(leg.edgeId));if(nextLimit<limit)restrictions.push({distanceM,limitMps:nextLimit});distanceM+=network.geometry.get(leg.edgeId)!.lengthM;}}
   const target=anticipatorySpeedLimit(limit,restrictions,stopDistance);
   const acceleration=train.speedMps>target? -SERVICE_BRAKE_MPS2:tractionAcceleration(physics,train.speedMps,signedGrade(train,network));
   const nextSpeed=Math.max(0,Math.min(target,train.speedMps+acceleration*FIXED_DT)),travelLimit=authority.toEnd?stopDistance:Math.max(0,stopDistance-1e-6),distanceM=Math.min(travelLimit,(train.speedMps+nextSpeed)*.5*FIXED_DT);
-  accrueRunningCost(state,train.id,distanceM,physics.runningCostPerKm);
+  // Worn stock costs more to run; the surcharge is also kept apart for the monthly report.
+  const costPerKm=worn.cost===1?physics.runningCostPerKm:Math.round(physics.runningCostPerKm*worn.cost);
+  accrueRunningCost(state,train.id,distanceM,costPerKm);if(costPerKm>physics.runningCostPerKm)recordSurcharge(state,distanceM/1000*(costPerKm-physics.runningCostPerKm));
+  const legBefore=train.motion.leg;
   advanceMotion(train.motion,distanceM,network.geometry);train.speedMps=nextSpeed;
+  // Each edge the head has left counts once for wear, and a gap worked provisionally marks the run.
+  for(let leg=legBefore;leg<train.motion.leg+(train.motion.arrived?1:0);leg++){const done=train.motion.path[leg]!,edge=state.railway.edges.find(item=>item.id===done.edgeId)!;recordRun(state,train,done.edgeId,network.geometry.get(done.edgeId)!.lengthM,done.reverse?edge.from:edge.to);const share=fareShares(state).get(done.edgeId);if(share!==undefined){const service=state.operations.trainServices[train.id];if(service)service.fareShare=Math.min(service.fareShare??1,share);}}
   for(const lot of train.cargo)lot.distanceM+=distanceM;
   if(train.motion.arrived){train.speedMps=0;train.phase='dwelling';train.dwellTicks=0;const service=state.operations.trainServices[train.id],route=train.routeId===null?null:state.routes.find(candidate=>candidate.id===train.routeId);if(service&&route)serviceStop(state,train,route.stops[service.nextStopIndex]!);coupleOrderedWagons(state,train);}
 }
@@ -49,7 +57,7 @@ export function createTrainSimulation():(state:GameState)=>void {
   return state=>{
     if(network===null||revision!==state.railway.revision){network=new RailNetwork(state.railway);revision=state.railway.revision;}
     const occupancy=updateReservations(state,network);
-    for(const train of [...state.trains].sort((a,b)=>a.id.localeCompare(b.id)))if(train.phase==='dwelling'||(train.phase==='blocked'&&train.motion.arrived)||occupancy.allowed.has(train.id))stepTrain(state,train,network,occupancy.authority.get(train.id));
+    for(const train of [...state.trains].sort((a,b)=>a.id.localeCompare(b.id)))if(inService(state.operations.trainServices[train.id])&&(train.phase==='dwelling'||(train.phase==='blocked'&&train.motion.arrived)||occupancy.allowed.has(train.id)))stepTrain(state,train,network,occupancy.authority.get(train.id));
   };
 }
 

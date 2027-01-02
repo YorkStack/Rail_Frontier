@@ -10,6 +10,8 @@ import {currentYear} from './calendar.js';
 import {ECONOMY_INTERVAL_TICKS,FIXED_DT} from './clock.js';
 import {townCoverage} from './coverage.js';
 import {dailyPassengerAllocations} from './demand.js';
+import {townDemandFactor} from './modifiers.js';
+import {edgeSpeedMps,trainLimits} from './wear.js';
 
 const DAY_SECONDS=ECONOMY_INTERVAL_TICKS*FIXED_DT;
 /** Every forecast is for this many economic days: a month of the 360-day calendar. */
@@ -68,10 +70,12 @@ export interface RunInput {
   consist:Consist;upkeepPerDay:Money;
   /** Seats and mail space per day and direction that trains already running between the two ends offer. */
   takenSeats?:number;takenMail?:number;
+  /** Factor on running cost for a worn train; 1 when absent. */
+  costFactor?:number;
 }
 /** Seconds for one run over sections of the given length and speed limit, with this train. */
-export function runSeconds(sections:readonly {lengthM:number;speedLimitMps:number}[],consist:Consist):number {
-  const top=consistFigures(consist).maxSpeedMps;
+export function runSeconds(sections:readonly {lengthM:number;speedLimitMps:number}[],consist:Consist,/** Top speed a worn or restricted train still reaches. */topSpeedMps=Infinity):number {
+  const top=Math.min(consistFigures(consist).maxSpeedMps,topSpeedMps);
   return sections.reduce<number>((sum,section)=>sum+section.lengthM/(forecastRules.cruiseShare*Math.min(top,section.speedLimitMps)),forecastRules.turnaroundSeconds);
 }
 
@@ -84,14 +88,15 @@ export function forecastRun(state:Readonly<GameState>,input:RunInput):ShuttleFor
   const train=consistFigures(input.consist),{lengthM,origins,destinations}=input,seconds=input.seconds,takenSeats=input.takenSeats??0,takenMail=input.takenMail??0;
   // Forecasts are stated per 30 days in every calendar, like the bank's instalments.
   const tripsPerMonth=FORECAST_DAYS*DAY_SECONDS/seconds,gapDays=Math.min(forecastRules.queueDays,2*seconds/DAY_SECONDS),runsPerDay=DAY_SECONDS/(2*seconds);
-  const daily=(a:readonly Town[],b:readonly Town[])=>a.reduce((sum,origin)=>{const allocation=dailyPassengerAllocations(origin,[...state.towns]);return sum+b.reduce((part,town)=>part+(allocation.get(town.id)??0),0);},0);
+  // Timed demand factors (an exhibition, a town that was let down) count here as they do in the daily demand.
+  const daily=(a:readonly Town[],b:readonly Town[])=>a.reduce((sum,origin)=>{const allocation=dailyPassengerAllocations(origin,[...state.towns]),from=townDemandFactor(state,origin.id);return sum+b.reduce((part,town)=>part+(allocation.get(town.id)??0)*from*townDemandFactor(state,town.id),0);},0);
   const dailyMail=(a:readonly Town[],b:readonly Town[])=>b.length===0?0:a.reduce((sum,town)=>sum+dailyMailDemand(town.population),0);
   const left=(demand:number,capacity:number)=>Math.max(0,demand-capacity),load=(demand:number,capacity:number,space:number)=>Math.min(space,left(demand,capacity)*gapDays);
   const out=daily(origins,destinations),back=daily(destinations,origins);
   const passengersPerTrip=(load(out,takenSeats,train.seats)+load(back,takenSeats,train.seats))/2;
   const mailPerTrip=(load(dailyMail(origins,destinations),takenMail,train.mail)+load(dailyMail(destinations,origins),takenMail,train.mail))/2;
   const income=Math.round(tripsPerMonth*(passengersPerTrip*unitFare('passengers',lengthM,state.campaignId)+mailPerTrip*unitFare('mail',lengthM,state.campaignId)));
-  const runningCost=Math.round(tripsPerMonth*lengthM/1000*train.runningCostPerKm),upkeep=FORECAST_DAYS*input.upkeepPerDay,cost=runningCost+upkeep;
+  const runningCost=Math.round(tripsPerMonth*lengthM/1000*train.runningCostPerKm*(input.costFactor??1)),upkeep=FORECAST_DAYS*input.upkeepPerDay,cost=runningCost+upkeep;
   const dailyPassengers=left(out,takenSeats)+left(back,takenSeats),dailyLeftBehind=left(out,takenSeats+train.seats*runsPerDay)+left(back,takenSeats+train.seats*runsPerDay);
   return {lengthM,runSeconds:seconds,tripsPerMonth,passengersPerTrip,mailPerTrip,dailyPassengers,dailyLeftBehind,income,runningCost,upkeep,cost,profit:Math.round(forecastRules.incomeCaution*income)-cost,towns:new Set([...origins,...destinations].map(town=>town.id)).size};
 }
@@ -109,9 +114,11 @@ export function forecastShuttle(state:Readonly<GameState>,network:Pick<RailNetwo
   const from=state.stations.find(station=>station.id===input.from),to=state.stations.find(station=>station.id===input.to);
   if(!from||!to||from.id===to.id)return null;
   const path=network.findPath(from.nodeId,to.nodeId);if(!path||path.length===0)return null;
-  const sections=path.map(leg=>({lengthM:network.geometry.get(leg.edgeId)!.lengthM,speedLimitMps:state.railway.edges.find(edge=>edge.id===leg.edgeId)!.speedLimitMps})),seconds=runSeconds(sections,input.consist);
+  const sections=path.map(leg=>({lengthM:network.geometry.get(leg.edgeId)!.lengthM,speedLimitMps:edgeSpeedMps(state,state.railway.edges.find(edge=>edge.id===leg.edgeId)!)}));
+  // Worn track, speed orders and work on the line slow the run; asked about a running train, its own condition counts too.
+  const worn=except?trainLimits(state,except):null,seconds=runSeconds(sections,input.consist,worn?Math.min(consistFigures(input.consist).maxSpeedMps*worn.speed,worn.speedCapMps):Infinity);
   const coverage=townCoverage(state),townsAt=(station:Station)=>state.towns.filter(town=>coverage.get(town.id)===station.id),taken=servedCapacity(state,from.id,to.id,seconds,except);
-  return forecastRun(state,{origins:townsAt(from),destinations:townsAt(to),lengthM:sections.reduce((sum,section)=>sum+section.lengthM,0),seconds,consist:input.consist,upkeepPerDay:input.upkeepPerDay,takenSeats:taken.seats,takenMail:taken.mail});
+  return forecastRun(state,{origins:townsAt(from),destinations:townsAt(to),lengthM:sections.reduce((sum,section)=>sum+section.lengthM,0),seconds,consist:input.consist,upkeepPerDay:input.upkeepPerDay,takenSeats:taken.seats,takenMail:taken.mail,costFactor:worn?.cost??1});
 }
 
 export interface FreightInput {

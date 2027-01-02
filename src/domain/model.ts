@@ -46,7 +46,7 @@ export interface Station { id: Id<'station'>; nodeId: Id<'node'>; townId: Id<'to
 export interface Route { id: Id<'route'>; stops: Id<'station'>[]; mode: 'shuttle' | 'loop' }
 export interface Town { id: Id<'town'>; name: string; position: Vec3; population: number }
 export interface Industry { id: Id<'industry'>; definitionId: string; position: Vec3; inventory: Partial<Record<CargoKind, number>> }
-export interface Transaction { id: Id<'transaction'>; tick: number; category: 'construction' | 'vehicle' | 'passenger' | 'mail' | 'freight' | 'maintenance' | 'grant' | 'loan-draw' | 'loan-repayment' | 'interest'; amount: Money; entityId: string; description: string }
+export interface Transaction { id: Id<'transaction'>; tick: number; category: 'construction' | 'vehicle' | 'passenger' | 'mail' | 'freight' | 'maintenance' | 'grant' | 'loan-draw' | 'loan-repayment' | 'interest' | 'overhaul' | 'renewal' | 'incident'; amount: Money; entityId: string; description: string }
 /** A running bank loan. Money is in minor units; instalments fall due every 30 economic days, in every calendar. */
 export interface Loan {
   id: Id<'loan'>; kind: 'project' | 'founder';

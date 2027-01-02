@@ -10,6 +10,7 @@ import type { CargoKind, GameState, Id, Industry, Money, Station, Train } from '
 import { industryCoverage, townCoverage } from './coverage.js';
 import { postIncome } from './finance.js';
 import { inputRoom } from './industry.js';
+import { countDelivered } from './events.js';
 
 const passengerCapacity=(train:Train)=>train.vehicleIds.reduce((sum,id)=>sum+(vehicleDefinition(id)?.capacity.passengers??0),0);
 const mailCapacity=(train:Train)=>train.vehicleIds.reduce((sum,id)=>sum+(vehicleDefinition(id)?.capacity.mail??0),0);
@@ -38,10 +39,13 @@ export function servicePassengers(state:GameState,train:Train,stationId:Id<'stat
     fare+=amount;quantity+=lot.quantity;
   }
   const service=state.operations.trainServices[train.id];if(!service)throw new Error('Train service state is missing');
+  // Passengers who were taken round a gap paid for the whole journey; the company keeps the stated share.
+  if(service.fareShare!==undefined){fare=Math.round(fare*service.fareShare);delete service.fareShare;}
   if(!Number.isSafeInteger(service.revenue+fare)||!Number.isSafeInteger(state.operations.delivered.passengers+quantity))throw new Error('Passenger totals exceed range');
   if(fare>0)postIncome(state,'passenger',fare,train.id,`Passenger fares at ${stationId}`);
   if(delivered.length>0)train.cargo=train.cargo.filter(lot=>!delivered.includes(lot));
   service.revenue+=fare;state.operations.delivered.passengers+=quantity;
+  if(quantity>0&&state.operations.events.contracts.length>0)countDelivered(state,stationId,quantity);
 
   let free=passengerCapacity(train)-train.cargo.filter(lot=>lot.kind==='passengers').reduce((sum,lot)=>sum+lot.quantity,0);
   if(free<=0)return;

@@ -1,4 +1,5 @@
 import type { CommandHandler, CommandHandlers } from './commands.js';
+import {splitEdgeRecords} from '../simulation/wear.js';
 import type { GameCommand, RailAnchor } from './ports.js';
 import { allocateId, type CubicCurve, type GameState, type Id, type RailEdge, type Vec3 } from '../domain/model.js';
 import { certifyCurve, tangentCompatible } from '../rail/constraints.js';
@@ -94,6 +95,7 @@ function splitInfrastructure(state:GameState,oldEdge:RailEdge,left:RailEdge,righ
   delete state.operations.infrastructure[oldEdge.id];
   state.operations.infrastructure[left.id]={spans:map('left'),constructionCost:leftCost,maintenancePerDay:leftUpkeep,electrified:infrastructure.electrified,electrificationCost:leftElectrificationCost,electrificationMaintenancePerDay:leftElectrificationUpkeep};
   state.operations.infrastructure[right.id]={spans:map('right'),constructionCost:infrastructure.constructionCost-leftCost,maintenancePerDay:infrastructure.maintenancePerDay-leftUpkeep,electrified:infrastructure.electrified,electrificationCost:infrastructure.electrificationCost-leftElectrificationCost,electrificationMaintenancePerDay:infrastructure.electrificationMaintenancePerDay-leftElectrificationUpkeep};
+  splitEdgeRecords(state,oldEdge.id,left.id,right.id);
 }
 
 export function commitAnchor(state:GameState,plan:AnchorPlan,createdIds:string[]):Id<'node'> {

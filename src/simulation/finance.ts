@@ -40,14 +40,14 @@ export function postTransaction(state:GameState,post:TransactionPost):Id<'transa
   const cash=state.company.cash+post.amount;
   if(!Number.isSafeInteger(cash))throw new Error('Transaction exceeds finance range');
   // Only running costs and interest on the credit line itself may use the line.
-  if(post.amount<0&&cash<(post.category==='maintenance'||post.category==='interest'?-creditLineLimit(state):0))throw new Error('Insufficient funds');
+  if(post.amount<0&&cash<(post.category==='maintenance'||post.category==='interest'||post.category==='incident'?-creditLineLimit(state):0))throw new Error('Insufficient funds');
   const id=allocateId(state,'transaction');
   state.company.ledger.push(Object.freeze({id,tick:state.tick,...post}));
   state.company.cash=cash;
   return id;
 }
 
-export function postExpense(state:GameState,category:'construction'|'vehicle'|'maintenance',amount:Money,entityId:string,description:string):Id<'transaction'> {
+export function postExpense(state:GameState,category:'construction'|'vehicle'|'maintenance'|'overhaul'|'renewal'|'incident',amount:Money,entityId:string,description:string):Id<'transaction'> {
   requirePositiveMoney(amount,'Expense');
   return postTransaction(state,{category,amount:-amount,entityId,description});
 }
@@ -57,6 +57,14 @@ export function postOperatingCost(state:GameState,amount:Money,entityId:string,d
   requirePositiveMoney(amount,'Expense');
   const payable=Math.min(amount,Math.max(0,state.company.cash+creditLineLimit(state)));
   if(payable>0)postExpense(state,'maintenance',payable,entityId,description);
+  return payable;
+}
+
+/** Post as much of an incident's cost as the working-capital line allows, like upkeep: an event never takes what is not there. */
+export function postIncidentCost(state:GameState,amount:Money,entityId:string,description:string):Money {
+  if(amount<=0)return 0;
+  const payable=Math.min(Math.round(amount),Math.max(0,state.company.cash+creditLineLimit(state)));
+  if(payable>0)postExpense(state,'incident',payable,entityId,description);
   return payable;
 }
 
