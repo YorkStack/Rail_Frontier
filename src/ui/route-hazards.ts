@@ -14,21 +14,21 @@ export interface RouteHazardsHost {
 type Measure='felled-strip'|'snow-fence'|'firebreak'|'raise';
 const MEASURE:Readonly<Record<HazardKind,Measure>>={forest:'felled-strip',drift:'snow-fence',fire:'firebreak',flood:'raise'};
 const AVOID_KEY:Readonly<Record<Measure,string>>={'felled-strip':'hazard.avoid.felled-strip','snow-fence':'hazard.avoid.snow-fence',firebreak:'hazard.avoid.firebreak',raise:'hazard.avoid.raise'};
-export interface HazardOffer {kind:HazardKind;measure:Measure;text:string;price:number;offer:string}
+export interface HazardOffer {kind:HazardKind;measure:Measure;text:string;/** Kind and length only, for a narrow panel. */short:string;price:number;offer:string}
 /** The hazard lines of a planned line, worst first, each with what protecting it costs when it is built with the line.
  * The price follows the rule the ledger uses after building: a share of the ground cost of every curve that is exposed. */
 export function hazardOffers(hazards:readonly HazardAttributes[],campaignId:string,groundCostPerM:number,money:(amount:number)=>string):HazardOffer[] {
   return hazardLines(hazards,campaignId,groundCostPerM).map(line=>{
     const measure=MEASURE[line.kind],exposed=hazards.filter(hazard=>exposure(line.kind,hazard,campaignId)>0||(line.kind==='forest'?hazard.forestM:line.kind==='drift'?hazard.openCutM:line.kind==='fire'?hazard.fireM:hazard.lowM)>0);
     const price=Math.max(10_000,Math.round(exposed.reduce((sum,hazard)=>sum+hazard.groundM*groundCostPerM,0)*MEASURE_SHARE[measure]));
-    return {kind:line.kind,measure,price,text:translate(`hazard.${line.kind}`,{m:Math.round(line.lengthM),figure:line.figure===null?'':Math.round(line.figure*10)/10}),offer:translate(AVOID_KEY[measure],{cost:money(price)})};
+    return {kind:line.kind,measure,price,short:`${translate(`badge.${line.kind}`)} · ${translate('hazard.length',{m:Math.round(line.lengthM)})}`,text:translate(`hazard.${line.kind}`,{m:Math.round(line.lengthM),figure:line.figure===null?'':Math.round(line.figure*10)/10}),offer:translate(AVOID_KEY[measure],{cost:money(price)})};
   });
 }
 
 /** Hazard lines under the price of a planned line. A ticked line is bought for the new track right after it is built. */
 export function createRouteHazardsUi(host:RouteHazardsHost,body:HTMLElement,commit:HTMLElement) {
-  // The lines stand at the top of the scrolling part of the planner; price and button below keep their place.
-  const box=document.createElement('div');box.id='quote-hazards';box.dataset.noTranslate='';box.hidden=true;body.prepend(box);
+  // One short line per hazard above the button, where the price is; the whole sentence is the line's tooltip.
+  void body;const box=document.createElement('div');box.id='quote-hazards';box.dataset.noTranslate='';box.hidden=true;commit.before(box);
   const total=document.createElement('p');total.id='quote-hazard-total';total.dataset.noTranslate='';total.hidden=true;commit.before(total);
   const chosen=new Set<HazardKind>();let seen:object|null=null,offers:HazardOffer[]=[],key='';
   function render():void {
@@ -40,7 +40,7 @@ export function createRouteHazardsUi(host:RouteHazardsHost,body:HTMLElement,comm
     const heading=document.createElement('strong');heading.textContent=translate('hazard.heading');
     const rows=offers.map(offer=>{const row=document.createElement('label'),input=document.createElement('input'),text=document.createElement('span'),price=document.createElement('b');row.className='hazard-line';row.dataset.kind=offer.kind;
       input.type='checkbox';input.checked=chosen.has(offer.kind);input.onchange=()=>{if(input.checked)chosen.add(offer.kind);else chosen.delete(offer.kind);key='';render();};
-      text.textContent=offer.text;price.textContent=`${offer.offer} · ${translate('hazard.apply')}`;row.append(input,text,price);return row;});
+      row.title=offer.text;text.textContent=offer.short;price.textContent=`${offer.offer} · ${translate('hazard.apply')}`;row.append(input,text,price);return row;});
     const extra=offers.filter(offer=>chosen.has(offer.kind)).reduce((sum,offer)=>sum+offer.price,0);total.textContent=translate('hazard.total',{cost:host.money(preview.cost+extra)});total.hidden=extra===0;
     box.replaceChildren(heading,...rows);
   }

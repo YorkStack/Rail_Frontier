@@ -1908,6 +1908,9 @@
     "difficulty.offer.later": "You can change this at any time in the settings.",
     "event.held": "The game waits for your decision.",
     "event.aside": "Go on without preparing",
-    "measure.in-place": "Measure built: it happens half as often here."
+    "measure.in-place": "Measure built: it happens half as often here.",
+    "hazard.length": "{m} m",
+    "event.run-state.held": "WAITING FOR YOU",
+    "badge.forest.short": "Forest"
   }
 }

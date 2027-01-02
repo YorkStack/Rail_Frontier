@@ -1,6 +1,6 @@
 /* Wear, railway works and events: card, strip, markers, condition bars, weather line, chronicle. */
 #event-card[hidden],#event-strip[hidden],#weather-line[hidden],#quote-hazards[hidden],#chronicle[hidden]{display:none!important}
-#event-card{position:fixed;z-index:9;left:50%;top:max(84px,10vh);transform:translateX(-50%);width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - max(84px,10vh) - var(--clock-deck-height,84px) - 40px);overflow:auto;padding:22px 26px 0;border:1px solid #e0c58d99;border-radius:8px;background:#243e33;color:var(--ink);box-shadow:0 28px 90px #10251ec0}
+#event-card{position:fixed;z-index:9;left:50%;top:max(72px,8vh);transform:translateX(-50%);width:min(580px,calc(100vw - 32px));max-height:calc(100dvh - max(72px,8vh) - 96px);overflow:auto;padding:22px 26px 0;border:1px solid #e0c58d99;border-radius:8px;background:#243e33;color:var(--ink);box-shadow:0 28px 90px #10251ec0}
 /* "Show the place" moves the card out of the middle, where the camera now looks. */
 #event-card.aside{left:auto;right:24px;transform:none;top:84px;width:min(450px,calc(100vw - 32px));max-height:calc(100dvh - 84px - var(--clock-deck-height,84px) - 40px);padding:16px 20px 0}
 #event-card footer{position:sticky;bottom:0;margin:0 -26px;padding:2px 26px 12px;background:#243e33;border-top:1px solid #d6dfc92e}
@@ -16,9 +16,9 @@ body.event-card-open #event-strip,body.event-card-aside .objective-card,body.eve
 #event-card dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:10px 0 12px;padding:10px 14px;border:1px solid #d6dfc92e;border-radius:4px;background:#1d342b;font-size:calc(.875rem * var(--ui-scale))}
 #event-card dt{color:#b9c8b5}#event-card dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 #event-card #event-card-prompt{margin-top:12px;color:#e0c58d;font-weight:600}
-#event-card-choices{display:grid;gap:8px;margin:6px 0 10px}
+#event-card-choices{display:grid;gap:6px;margin:6px 0 8px}
 /* Every answer looks the same: none is the yellow one. */
-#event-card-choices button{display:grid;gap:4px;min-height:48px;padding:10px 14px;border:1px solid var(--line-strong,#8fa58c);border-radius:4px;background:#304e3f;color:var(--ink);font-size:calc(.9375rem * var(--ui-scale));font-weight:500;line-height:1.4;text-align:left;text-transform:none;letter-spacing:0;cursor:pointer}
+#event-card-choices button{display:grid;gap:3px;min-height:44px;padding:8px 12px;border:1px solid var(--line-strong,#8fa58c);border-radius:4px;background:#304e3f;color:var(--ink);font-size:calc(.875rem * var(--ui-scale));font-weight:500;line-height:1.38;text-align:left;text-transform:none;letter-spacing:0;cursor:pointer}
 #event-card-choices button:hover:not(:disabled){background:#3a5b4a}
 #event-card-choices button:disabled{opacity:.6;cursor:not-allowed}
 #event-card-choices button small{color:#f3b49c;font-size:calc(.8125rem * var(--ui-scale))}
@@ -99,3 +99,5 @@ body.event-deciding #advisor-hint,body.event-deciding .growth-card,body.event-de
 @media(prefers-reduced-motion:no-preference){#event-card{animation:flow-pop .35s ease-out}}
 /* Five overlays in the room of four. */
 #overlay-panel .overlay-options{gap:5px}#overlay-panel .overlay-options button{min-height:50px;padding-top:6px;padding-bottom:6px}
+
+#quote-hazards{max-height:132px;overflow:auto}

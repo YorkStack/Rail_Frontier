@@ -1908,6 +1908,9 @@
     "difficulty.offer.later": "Du kannst das jederzeit in den Einstellungen ändern.",
     "event.held": "Das Spiel wartet auf deine Entscheidung.",
     "event.aside": "Ohne Vorbereitung weiter",
-    "measure.in-place": "Maßnahme gebaut: hier passiert es halb so oft."
+    "measure.in-place": "Maßnahme gebaut: hier passiert es halb so oft.",
+    "hazard.length": "{m} m",
+    "event.run-state.held": "WARTET AUF DICH",
+    "badge.forest.short": "Wald"
   }
 }
