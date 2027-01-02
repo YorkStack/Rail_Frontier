@@ -65,7 +65,7 @@ test('a line drawn by hand down the Rhine valley shows its price while drawing a
   const priced=()=>page.waitForFunction(()=>document.querySelector('#route-choices')!.getAttribute('aria-busy')!=='true'&&document.querySelector<HTMLElement>('#planner')!.dataset.phase==='review'&&/\d/.test(document.querySelector('#quote-cost')!.textContent??''),null,{timeout:150_000});
   await priced();await expect(page.locator('#draw-aid')).toBeHidden();
   const price=async()=>Number((await page.locator('#quote-cost').textContent())!.replace(/\D/g,''));const drawn=await price();
-  const fit=page.locator('#fit-to-ground');await expect(fit).toBeVisible();await expect(page.locator('#fit-to-ground-note')).toContainText(/grob [\d.]+\sMark statt [\d.]+\sMark/);
+  const fit=page.locator('#fit-to-ground');await expect(fit).toBeVisible();await expect(page.locator('#fit-to-ground-note')).toContainText(/danach grob [\d.]+\sMark/);
   // The sentence that calls the draft dear and the button that mends it stand together over the map.
   await expect(page.locator('#fit-to-ground-why')).toContainText(/machen den Entwurf teuer|macht den Entwurf teuer/);await expect(page.locator('#fit-to-ground-why')).toContainText('An das Gelände anpassen');await expect(page.locator('#route-why')).toBeHidden();
   await expect(page.locator('.route-choice').first().locator('.route-choice-price')).toBeInViewport();

@@ -1633,7 +1633,7 @@
     "draw.aid.key.tunnel": "Rot gestrichelt: wird ein Tunnel",
     "draw.aid.warn": "Blau wird Brücke, Rot wird Tunnel, beides ist teuer. Setz den nächsten Punkt dorthin, wo die Linie zum Zeiger golden bleibt.",
     "draw.fit.action": "An das Gelände anpassen",
-    "draw.fit.offer": "grob {after} statt {before}; der genaue Preis folgt.",
+    "draw.fit.offer": "danach grob {after}; der genaue Preis folgt.",
     "draw.fit.done": "An das Gelände angepasst, höchstens {off} m neben deiner Zeichnung. „Rückgängig“ holt deine Zeichnung zurück.",
     "route.why.more-points.fit": "Setze mehr Punkte, dicht nacheinander am Ufer oder im Tal, oder drück „An das Gelände anpassen“: Dann folgt das Gleis dem Gelände.",
     "route.why.move-points.fit": "Ziehe die Punkte neben den Tunnel- und Brückenstücken auf flaches Gelände, oder drück „An das Gelände anpassen“.",

@@ -1633,7 +1633,7 @@
     "draw.aid.key.tunnel": "Red dashes: becomes a tunnel",
     "draw.aid.warn": "Blue becomes a bridge, red a tunnel, and both are dear. Put the next point where the line to the pointer stays gold.",
     "draw.fit.action": "Adapt to the ground",
-    "draw.fit.offer": "roughly {after} instead of {before}; the exact price follows.",
+    "draw.fit.offer": "then roughly {after}; the exact price follows.",
     "draw.fit.done": "Adapted to the ground, at most {off} m beside your drawing. “Undo” brings your drawing back.",
     "route.why.more-points.fit": "Set more points, close together along the bank or in the valley, or press “Adapt to the ground”: then the track follows the land.",
     "route.why.move-points.fit": "Drag the points beside the tunnels and bridges onto flat ground, or press “Adapt to the ground”.",
