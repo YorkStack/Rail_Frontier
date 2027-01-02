@@ -42,7 +42,7 @@ export const LIMITS=Object.freeze({minGapDays:5,windowDays:60,perWindow:2,s2GapD
 /** Wave 1 ships six negative types, and a small company can meet only two or three of them. The 360-day hard cooldown per
  * type of `DIRECTOR.md` 2.6 then sets the rhythm by itself (gap variation 0.48 on a one-line company), so the hard part is
  * 90 days until wave 2 is in; the soft ramp over the following 360 days is unchanged. */
-export const COOLDOWN=Object.freeze({typeHardDays:90,typeSoftDays:360,siteDays:180,categorySoft:.25,categorySoftDays:120,lineFactor:.5,lineDays:90});
+export const COOLDOWN=Object.freeze({typeHardDays:90,typeSoftDays:360,siteDays:180,categorySoft:.25,categorySoftDays:120,lineFactor:.5,lineDays:90,machineDays:90});
 export const WARRANTY_DAYS=90,BADGE_DAYS=30,S2_FROM_DAY=360,S2_AFTER_FIRST_S1=60,S3_FROM_DAY=1_080,GOOD_FROM_DAY=90,NO_GOOD_AFTER_S2_DAYS=30;
 /** Wave 1 has six negative types, so no type may exceed this share of struck events (12 % once wave 2 is in). */
 export const VARIETY_CEILING=.3;

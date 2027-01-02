@@ -89,7 +89,7 @@ export function runCareer(options:CareerOptions):CareerResult {
       const ctx=context(commitment),share=ctx.share,hit=struck&&course.risk!==null&&commitment.riskU<course.risk.chance,ahead=item.course?preLoss(item.course,ctx)+(item.course.flags.includes('paid-ahead')?item.course.cost:0):0;
       const loss=(ahead+(!struck?0:(course===item.course&&course.flags.includes('paid-ahead')?0:course.cost)+lostRevenue(course,ctx)+(hit?riskLoss(course,ctx):0)))/p30;
       const estimates=decision.map(entry=>entry.estimateStruck),best=[...decision].sort((a,b)=>a.estimate-b.estimate||a.id.localeCompare(b.id))[0]!,spread=Math.max(...estimates)-Math.min(...estimates);
-      const active=Math.max(1,course.closedDays+(course.provisional?.days??0)+Math.min(course.slowDays,5)+(hit?course.risk!.closedDays:0)),endDay=day+(struck?active:0);
+      const active=Math.max(1,course.closedDays+(course.provisional?.days??0)+(course.flags.includes('spot')?0:Math.min(course.slowDays,5))+(hit?course.risk!.closedDays:0)),endDay=day+(struck?active:0);
       result.events.push({id:item.id,type:commitment.type,category:commitment.category,class:commitment.class,siteId:commitment.siteId,lineId:commitment.lineId,warnedDay:commitment.warnedDay,onsetDay:day,endDay,struck,first:commitment.first,stage:item.stage,badgeDays:item.badgeDays,leadRequired:leadDays(difficulty,commitment.class,commitment.first),impact:commitment.impact,loss,choice:course.id,best:best.id,margin:spread/(commitment.impact*p30),marginP30:spread/p30,share,shutDays:shutDays(course,hit),closure:commitment.closure,lines});
       if(struck){model.running.push({id:item.id,class:commitment.class,closure:course.closedDays>0,endDay});if(onset)model.cardOpenDay=day;}
     }

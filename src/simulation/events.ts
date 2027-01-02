@@ -170,9 +170,12 @@ function applyCourse(state:GameState,record:EventRecord,course:Course,day:number
     if(service){service.status='failed';delete service.outUntilDay;record.data.clearDay=day+closed;record.data.backDay=day+Math.max(closed,course.trainOutDays);service.condition=Math.max(service.condition,EVENT_RULES.failed.repairCondition);}
   }
   record.revenueLost+=Math.round(lostRevenue(course,context)-(course.provisional?course.provisional.days*course.provisional.feePerDay:0)+(hit?riskLoss(course,context)-course.risk!.cost:0));
-  record.endDay=day+Math.max(1,closed+across+Math.min(slow,5),record.siteKind==='train'?course.trainOutDays:0);
+  // The event is over when the line is open again and the first days of a speed order have passed; a plated spot is not an event.
+  record.endDay=day+Math.max(1,closed+across+(course.flags.includes('spot')?0:Math.min(slow,5)),record.siteKind==='train'?course.trainOutDays:0);
   record.needsDecision=false;record.decideByDay=null;
 }
+/** Commit an incident the director opened, or one a test or a scenario places by hand. */
+export const commitIncident=(state:GameState,commitment:Commitment):EventRecord=>commit(state,commitment,riskInput(state));
 /** Take an action on a warning card. One action per warning; it cannot be taken back. */
 export function prepareEvent(state:GameState,id:string,actionId:string):void {
   const {events}=state.operations,record=events.records.find(item=>item.id===id),day=dayOf(state);
@@ -225,7 +228,9 @@ function boilerDuties(state:GameState,day:number):void {
   // A new steam engine is certified for eight years from the day it first runs.
   for(const train of state.trains){const service=state.operations.trainServices[train.id];if(service&&isSteam(train)&&service.certifiedUntilDay===undefined)service.certifiedUntilDay=day-service.ageDays+8*years;}
   const due=state.trains.filter(train=>{const service=state.operations.trainServices[train.id];return service!==undefined&&isSteam(train)&&service.certifiedUntilDay!==undefined&&!service.boilerOverhaul&&service.status!=='overhaul';});
-  events.calendar=[...events.calendar.filter(entry=>entry.kind!=='boiler'),...due.map(train=>({day:state.operations.trainServices[train.id]!.certifiedUntilDay!,kind:'boiler' as const,refId:train.id,eventId:open?.siteIds.includes(train.id)?open.id:null}))].sort((a,b)=>a.day-b.day||a.refId.localeCompare(b.refId));
+  // The calendar lists every certificate with its date, years ahead.
+  const list=(card:EventRecord|undefined)=>{events.calendar=[...events.calendar.filter(entry=>entry.kind!=='boiler'),...due.map(train=>({day:state.operations.trainServices[train.id]!.certifiedUntilDay!,kind:'boiler' as const,refId:train.id,eventId:card?.siteIds.includes(train.id)?card.id:null}))].sort((a,b)=>a.day-b.day||a.refId.localeCompare(b.refId));};
+  list(open);
   if(open) {
     // On its date an engine without a decision runs on at reduced pressure: the extension is the default.
     for(const trainId of open.siteIds){const service=state.operations.trainServices[trainId as Id<'train'>];if(!service){open.decisions={...open.decisions,[trainId]:'gone'};continue;}if(!open.decisions[trainId]&&(service.certifiedUntilDay??Infinity)<=day)decideBoiler(state,open,trainId,'extend',true);}
@@ -236,7 +241,8 @@ function boilerDuties(state:GameState,day:number):void {
   const yearEnd=(Math.floor(day/years)+1)*years,soon=due.filter(train=>{const until=state.operations.trainServices[train.id]!.certifiedUntilDay!;return until-day<=BOILER_NOTICE_DAYS;}),listed=soon.length?due.filter(train=>{const until=state.operations.trainServices[train.id]!.certifiedUntilDay!;return until-day<=BOILER_NOTICE_DAYS||until<yearEnd;}):[];
   if(listed.length===0)return;
   const first=Math.min(...listed.map(train=>state.operations.trainServices[train.id]!.certifiedUntilDay!)),p30=sizingProfit(state);
-  events.records=[...events.records,{id:eventId(state),type:'boiler',category:'machine',kind:'duty',class:0,state:'active',siteKind:'train',siteIds:listed.map(train=>train.id),lineId:null,warnedDay:day,onsetDay:Math.max(day,first),endDay:null,band:'certain',strikeU:0,magnitudeU:0,riskU:0,p30,plannedImpact:listed.reduce((sum,train)=>sum+extensionCost(train),0)/p30,prepared:[],choice:null,decisions:{},defaultUsed:false,needsDecision:true,decideByDay:Math.max(day,first),costBooked:0,revenueLost:0,data:{},factors:['factor.certificate'],weather:null}];
+  const card:EventRecord={id:eventId(state),type:'boiler',category:'machine',kind:'duty',class:0,state:'active',siteKind:'train',siteIds:listed.map(train=>train.id),lineId:null,warnedDay:day,onsetDay:Math.max(day,first),endDay:null,band:'certain',strikeU:0,magnitudeU:0,riskU:0,p30,plannedImpact:listed.reduce((sum,train)=>sum+extensionCost(train),0)/p30,prepared:[],choice:null,decisions:{},defaultUsed:false,needsDecision:true,decideByDay:Math.max(day,first),costBooked:0,revenueLost:0,data:{},factors:['factor.certificate'],weather:null};
+  events.records=[...events.records,card];list(card);
 }
 
 // ---- The regional exhibition: an announced opportunity. ----

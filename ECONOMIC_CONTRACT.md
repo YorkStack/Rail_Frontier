@@ -112,6 +112,18 @@ Result on the beginner's network, following the adviser for eight months and mea
 
 The first offers are vans for building material to the two outer towns (Tyne +3,300 to +3,400 a month each for 21,000). Mineral wagons for coal and ore and the van's return load of steel follow on the line to the steelworks; in the Rhine valley a tank wagon carries oil to the harbour as well. Still weak: a dedicated freight train on a line that carries passenger trains, with or without a siding, loses money until the line has passing loops, and the adviser does not offer one there; the oil terminal on the Tyne has no station within reach.
 
+## Wear, works and events
+
+Numbers are in `src/content/wear.ts`, `src/content/director.ts` and `src/content/events.ts`; the design is in `docs/studio/events/`.
+
+Condition runs from 1 to 0 in four bands (good from 0.7, worn from 0.5, poor from 0.3, bad below). A locomotive loses 3.0, 2.0 or 1.5 points per 100 km by traction, wagons 1.0, everything 1 point per 360 days; track loses 0.15, 0.11 or 0.08 points per 1,000 gross tonnes by class and half a point per 360 days. Worn stock costs 10, 25 or 50 % more per kilometre and loses 10 or 25 % of its top speed; poor and bad track allow 75 and 50 % of line speed. Wear never closes a line or stops a train. With difficulty "off", and during the guided introduction, nothing wears, and a company then earns and spends what it did before schema 19, to the cent.
+
+Upkeep level of a section scales its daily track upkeep by 0.6, 1 or 1.4 and its wear by 1.6, 1 or 0.7. An overhaul costs 8 % of the train's purchase price and 5 days at its home works, 14 % and 14 days by contract, booked as `overhaul`. Renewing a section costs 15 % of what its ground spans cost to build, booked as `renewal`; both are capital and need the cash. A railway works costs 6,000,000 and 6,000 a day; trains whose route calls there wear at 60 %.
+
+Event costs are booked as `incident`. That is an operating cost: it lowers the operating profit the bank reads, and like upkeep it may use the working-capital line and is waived beyond it, so an event never takes what is not there. Every fee on an event card is a share of the event's committed impact, which is a share of P30 (operating profit per 30 days over the last 90, at least 3,300,000). Lasting improvements chosen on a card (re-railing, raising a stretch) are `renewal` and need the cash.
+
+`forecastRun`, `forecastShuttle`, the adviser and the freight forecast read the speed each edge allows today (`speedCaps`: worn track, speed orders, work on the line) and the timed demand factors on towns. Asked about a running train, `forecastShuttle` also counts that train's own band. With nothing worn and no modifier in force every forecast is what it was.
+
 ## Atomic commands
 
 GameApplication receives CommandEnvelope, sequence exactly lastCommandSequence+1. Validate prerequisites, IDs, availability, capacity, graph revision and cash on a working copy; commit state and sequence only on success. Failed commands leave the live state byte-equivalent. Retry of an already successful sequence cannot charge again. Success returns allocated IDs for follow-up UI selection. Handler allocates ownership/entity IDs; UI rail anchors express existing nodes or new positions, not arbitrary entity ownership.

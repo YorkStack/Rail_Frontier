@@ -10,13 +10,13 @@ import { bankCommandHandlers } from './bank.js';
 import { extendTrainCommandHandlers } from './extend-train.js';
 import { eventCommandHandlers } from './events.js';
 import { reconcileWear } from '../simulation/wear.js';
-import { surveyMissingHazards } from '../simulation/hazard.js';
+import { hazardLines,surveyHazard,surveyMissingHazards,type HazardLine } from '../simulation/hazard.js';
 import type { CommandEnvelope, CommandResult, GameApplication, WorldRenderer } from './ports.js';
 import { freezeCommittedState,snapshotState } from './snapshot.js';
 import type { GameState, Speed } from '../domain/model.js';
 import { validateState } from '../persistence/save.js';
 import { compileCurve } from '../rail/geometry.js';
-import { quoteTrack, type EngineeringQuote } from '../rail/planner.js';
+import { engineeringSpans,quoteTrack, type EngineeringQuote } from '../rail/planner.js';
 import { SimulationClock } from '../simulation/clock.js';
 import type { GridTerrain } from '../world/terrain.js';
 import {EngineeredTerrain} from '../world/engineered-terrain.js';
@@ -97,6 +97,13 @@ export class RailFrontierGame implements GameApplication {
 
   previewTrack(curve:Parameters<typeof compileCurve>[0]):EngineeringQuote {
     return quoteTrack(compileCurve(curve),this.terrain);
+  }
+
+  /** Hazard lines for a planned line, measured on the natural ground, each with the price of avoiding it when building.
+   * `groundCostPerM` is the quoted price of a metre of ground track on this line. */
+  previewHazards(curves:readonly Parameters<typeof compileCurve>[0][],groundCostPerM:number):HazardLine[] {
+    const campaignId=this.state.campaignId;
+    return hazardLines(curves.map(curve=>surveyHazard(curve,engineeringSpans(quoteTrack(compileCurve(curve),this.terrain)).map(({startM,endM,kind})=>({startM,endM,kind})),this.ground,campaignId)),campaignId,groundCostPerM);
   }
 
   advance(realSeconds:number,maxSteps=240):FrameState {

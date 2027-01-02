@@ -20,7 +20,9 @@ export function createSimulationSystems():(state:GameState)=>void {
     advanceIndustries(state);
     if(state.tick%ECONOMY_INTERVAL_TICKS===0){advanceTownEconomies(state);generateDailyDemand(state);postDailyMaintenance(state);advanceBank(state);compactLedger(state);rebuildMonthlyAccounts(state);
       // Wear of the day, trains due back from the works, then the events: always in this order, after the accounts.
-      advanceWear(state);advanceWorks(state);advanceEvents(state);}
+      const entries=state.company.ledger.length,cash=state.company.cash;advanceWear(state);advanceWorks(state);advanceEvents(state);
+      // The events read the accounts as they stood; what they booked today belongs in them too.
+      if(state.company.ledger.length!==entries||state.company.cash!==cash)rebuildMonthlyAccounts(state);}
     evaluateObjectives(state);
   };
 }

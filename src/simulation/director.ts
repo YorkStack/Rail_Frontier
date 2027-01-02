@@ -83,6 +83,8 @@ function cooldown(director:DirectorState,candidate:RiskCandidate,day:number,choi
   const {last}=choice;
   if(director.lastCategories.length===2&&director.lastCategories.every(category=>category===candidate.category)&&choice.categories>1)return 0;
   if(last&&last.category===candidate.category){const since=day-last.day;if(since<COOLDOWN.categorySoftDays)weight*=COOLDOWN.categorySoft+(1-COOLDOWN.categorySoft)*since/COOLDOWN.categorySoftDays;}
+  // Two technical incidents are at least 90 days apart (`SELECTION.md` 4.5).
+  if(candidate.category==='machine'&&director.onsets.some(onset=>onset.category==='machine'&&onset.struck!==false&&Math.abs(day+candidate.leadDays-onset.day)<COOLDOWN.machineDays))return 0;
   if(candidate.lineId!==null){const line=director.lineDay[candidate.lineId];if(line!==undefined&&day-line<COOLDOWN.lineDays)weight*=COOLDOWN.lineFactor;}
   return weight;
 }

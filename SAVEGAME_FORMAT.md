@@ -2,7 +2,7 @@
 
 **Construction extension, 2026-09-15:** CON-01 implements the first [station-first construction migration](docs/construction/STATION_TRACK_DESIGN.md). Later alignment schemas remain staged behind their implementation slices.
 
-Current experimental format: `{ "schemaVersion": 13, "gameVersion": "0.13.0", "state": GameState, "planning": PlanningDraft | null }`. Schema 7 records station layout, orientation, platform pad, stable connection ports, station-owned internal edges and historical station construction cost. See src/persistence/save.ts for exact runtime validation and src/domain/model.ts + operations.ts for records.
+Current format: `{ "schemaVersion": 19, "gameVersion": "0.19.0"` (see the last section). The first experimental format with planning was `{ "schemaVersion": 13, "gameVersion": "0.13.0", "state": GameState, "planning": PlanningDraft | null }`. Schema 7 records station layout, orientation, platform pad, stable connection ports, station-owned internal edges and historical station construction cost. See src/persistence/save.ts for exact runtime validation and src/domain/model.ts + operations.ts for records.
 
 Authoritative state includes tick/start year/ID counter/RNG, campaign/content/generator versions, rail graph, stations, trains/cargo/route state, towns, industries, finance ledger, objectives and **operations**. Operations holds OD demand, service direction/stop cursor/condition/cost remainder, exclusive reservations, built engineering spans/base costs/upkeep, edge electrification status/historical cost/upkeep, industry cycles, per-town economy state, delivered totals, completed objectives, monthly accounts and command sequence.
 
@@ -118,3 +118,34 @@ Format `{ "schemaVersion": 18, "gameVersion": "0.18.0", ... }`. The migration ch
 New optional field, absent when nothing is on order: `operations.trainServices[trainId].orderedVehicleIds`, 1 to 8 vehicle IDs in the order they were placed. The command `orderWagon {trainId, vehicleId}` writes it; no money is taken. When the train stops at a station, the simulation couples the wagons and posts one `vehicle` expense each. A wagon that no longer fits the platforms of the line, or that the company cannot pay at that moment, is dropped from the list without a charge.
 
 Validation: every ordered ID is a wagon on sale in the campaign's region.
+
+### Schema 18 → 19: wear, railway works, hazards, events
+
+Format `{ "schemaVersion": 19, "gameVersion": "0.19.0", ... }`. Types are in `src/domain/events.ts`.
+
+The migration adds two records to `operations` and one field to steam trains. Rails, trains, routes, reservations and cash stay as they are.
+
+`operations.wear` is `{version: 1, edges, turnouts, hazards, works, traffic, passes, surcharge, policy}`.
+
+- `edges[edgeId]` is `{builtDay, condition, tonnes, upkeep, structures, felledDay?, snowFence?, firebreak?, raised?}`. `condition` runs from 1 (new) to 0. `upkeep` is `sparse`, `standard` or `thorough`. `structures` holds one condition per engineering span of the edge, in order; only bridge and tunnel spans age. The optional fields are measures against hazards.
+- `turnouts[nodeId]` is `{condition, passes}`.
+- `hazards[edgeId]` holds what the natural ground does to the edge: length in forest, length and depth of open cutting, length of track low above the water and the lowest rail height above it, length of bank that can burn, steepest grade, tightest radius, mean height. It is measured once from the terrain when the edge is built.
+- `works[stationId]` is `{level: 1, builtDay, constructionCost, stalls, reliefTrainId, gangBusyUntilDay}`.
+- `traffic` and `passes` count gross tonnes per edge and passes per turnout since the last day boundary. `surcharge` keeps what worn stock added to running cost for the last 24 accounting months. `policy.overhaulAt` is the company rule `worn`, `poor` or `never`.
+
+`operations.events` is `{version: 1, difficulty, nextDifficulty, seed, nextId, revision, records, modifiers, contracts, calendar, chronicle, director, gaveUp}`.
+
+- `difficulty` is `off`, `gentle`, `normal` or `harsh`. `nextDifficulty` is a change that waits for the next calendar year.
+- `seed` is derived once from the world seed. Events and weather draw no number from a stream. Each draw is a hash of seed, day, channel and index, and `rngState` is not touched.
+- `records[]` are events that are warned (`pending`) or running (`active`). A record carries the onset day and the three draws that were fixed when the warning went out (`strikeU`, `magnitudeU`, `riskU`), the profit it was sized against (`p30`), the planned impact, the action taken on the warning, the response, and in `data` the figures its card shows.
+- `modifiers[]` are timed modifiers: `town-demand`, `edge-speed`, `edge-closed`, `edge-provisional`, `train-speed`, `train-force`, each with `fromDay` and `untilDay`. The state of a span (open, slowed, provisional working, closed, out) is derived from them and not stored a second time.
+- `contracts[]`, `calendar[]` and `chronicle[]` hold traffic with a deadline, dated entries and past events. A chronicle entry keeps text keys and the names as they were on the day.
+- `director` holds the trouble budget, the day grace ended, the onsets of the last 400 days, cooldown days per type, site and line, badge days of machine sites and counters.
+
+New optional fields on `operations.trainServices[trainId]`: `stockCondition`, `status` (`failed`, `overhaul`, `reserve`), `outUntilDay`, `overhaulOrdered`, `boilerOverhaul`, `certifiedUntilDay`, `boilerExtended`, `sparkArrester`, `wearM`, `stockWearM`, `fareShare`. A train hold may have the reason `closure`. The ledger gains the categories `overhaul` and `renewal` (capital) and `incident` (operating cost, so the bank's coverage rule reads it).
+
+What an older save receives: every edge and turnout as new with `builtDay` 0, standard upkeep, no works, no events, difficulty `gentle`, and for each steam engine a boiler certificate of eight years from its purchase and at least one year from today. A migration has no terrain, so `hazards` stays empty; `RailFrontierGame` surveys every edge without a hazard record when it is given the state, which is once for an older save and once for each new edge.
+
+Validation: wear records belong to existing edges and match their span count; works stand at stations with a platform; a relief engine has the status `reserve`; modifier, record and chronicle IDs are unique and below `nextId`; an open-ended modifier belongs to a record; the director remembers only events that are in `records` or `chronicle`. Limits: 64 records, 512 modifiers, 2,000 chronicle entries.
+
+A schema-18 reader rejects a schema-19 save.

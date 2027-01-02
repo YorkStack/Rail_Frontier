@@ -1,0 +1,103 @@
+# Interface handover: wear, works, weather and events
+
+The simulation side is on branch `studio/events-core`. It did not touch `src/main.ts`, `src/ui/**`, `src/rendering/**` or the locale files. This page lists what the interface has to show, which fields of the snapshot it reads and which commands it sends. All wording is in `TEXTS.md` as key, German, English; copy it into the locale files.
+
+Everything below reads `game.snapshot()`. The two records are `snapshot.operations.wear` and `snapshot.operations.events` (types in `src/domain/events.ts`). Helper functions are pure and take the snapshot. Days are economic days: `Math.floor(tick / 1200)`.
+
+## 1. Difficulty setting
+
+Read `events.difficulty` and `events.nextDifficulty`. Send `{type: 'setDifficulty', difficulty}` with `off`, `gentle`, `normal` or `harsh`. Before the first tick it applies at once, later at the next calendar year, and `nextDifficulty` holds the pending value until then (show `difficulty.next-year`). New companies start on gentle. The new-game dialog should offer the four settings with their notes.
+
+With "off" nothing wears and nothing happens, so the condition bars, the weather strip and the event strip can hide.
+
+## 2. Event cards
+
+`events.records` holds every event that is warned or running. The interface decides which card to show from `record.kind`, `record.state` and `record.needsDecision`.
+
+| Record | Card |
+|---|---|
+| `kind: 'negative'`, `state: 'pending'` | Warning card. Opens when the record appears. Optional actions. |
+| `kind: 'negative'`, `state: 'active'`, `needsDecision: true` | Onset card with responses. The default applies on `decideByDay`. |
+| `kind: 'negative'`, `state: 'active'`, `needsDecision: false` | No card. One line in the event strip until `endDay`. |
+| `type: 'boiler'` | Duty card: one row per engine in `siteIds`, decided rows are in `decisions`. |
+| `type: 'exhibition'`, `state: 'pending'` | Announcement, shown once, then a calendar entry and a countdown. |
+| `type: 'exhibition'`, `state: 'active'` | Strip line with visitors carried and given up. |
+
+For a negative record call `eventCourses(snapshot, record)` from `src/simulation/events.ts`. It returns the courses with their figures: `id`, `stage` (`warning` or `onset`), `available`, `cost` (booked as event cost), `capital` (a lasting improvement, booked as renewal), `closedDays`, `provisional` (`days`, `fareShare`, `feePerDay`), `slowDays` and `slowMps`, `risk` (`chance` and what it adds), `trainOutDays`, `estimate`. Show the courses of the current stage as equal buttons, and put cost, duration and result on each button from these figures. An unavailable course stays visible with its `*.unavailable` text. The figure on a button is the figure the ledger books: the tests check it.
+
+The default is `defaultCourse(courses, record.type, stage)` from `src/simulation/event-plans.ts`. On a warning it is the first course, which is to do nothing special. Name it on the card with `event.default` and `record.decideByDay` (onset) or `record.onsetDay` (warning).
+
+Other fields the card needs: `record.onsetDay` and `record.warnedDay`, `record.band` (on gentle show `bandChance(record.band)` as a percentage), `record.factors` (two text keys for "why here"), `record.plannedImpact * record.p30` as the expected loss with the default, `record.siteIds` and `record.siteKind` for "show the place", `record.weather`.
+
+Commands:
+
+- `{type: 'prepareEvent', eventId, actionId}` takes a warning action. One action per warning. It cannot be taken back.
+- `{type: 'answerEvent', eventId, choiceId}` answers an onset card.
+- `{type: 'answerEvent', eventId, choiceId, subjectId}` decides one engine on the boiler card; `choiceId` is `overhaul`, `extend` or `lay-up`, `subjectId` the train.
+
+"Show the place": for `siteKind: 'edge'` fly to the middle of the first edge in `siteIds`, for `train` follow the train, for `town` go to the town. Tint the site edges on the map while the record is active.
+
+Pause rules from `DIRECTOR.md` 4.1 are the interface's job: pause on a warning or onset of class 2 and higher, drop to 1x on class 1, and keep the adviser silent while a card with `needsDecision` is open. The simulation does not pause itself. If nobody answers, the default applies on the stated day.
+
+Show one card at a time and queue the rest. While a misfortune waits for a decision the director opens no other, so the queue holds at most that card plus a boiler card or an exhibition announcement.
+
+## 3. Event strip and span states
+
+Running events: `events.records` with `state: 'active'`, at most three lines. Days left are `endDay - today`, cost so far is `record.costBooked`.
+
+The state of a piece of track comes from `spanState(events, edgeId, today)` in `src/simulation/modifiers.ts`: `open`, `slowed` (with `speedMps`), `provisional` (passengers taken round a gap, with `fareShare`), `closed` or `out`, each with `untilDay` and the `eventId` that caused it. Draw closed spans red, provisional ones blue, slowed ones amber. `closedEdges(snapshot)` and `speedCaps(snapshot)` (in `wear.ts`) give the same for all edges at once.
+
+A train that waits in front of shut track has `trainServices[id].hold.reason === 'closure'`. The train card needs the text `hold.closure`. A train with `status: 'failed'` stands where it failed; `overhaul` and `reserve` mean it is in the works or held in reserve and should be drawn at its station or hidden.
+
+## 4. Chronicle and calendar
+
+`events.chronicle` is the list of past events, oldest first. Each entry has `titleKey`, `textKey` and `params`, plus `year`, `siteName`, `struck`, `choice`, `defaultUsed`, `costBooked`, `revenueLost`, `alternativeEstimate` (what the best other response would have cost by the same estimate) and `position` for the camera. Compose title and text from the keys; the names in `params` are frozen as they were on the day. Entries with `struck: false` are warnings that came to nothing and belong at the lowest rank. The year report lists the year's entries.
+
+`events.calendar` holds dated entries, soonest first: `{day, kind: 'boiler' | 'exhibition', refId, eventId}`. `refId` is the train or the town. Each entry gets a "show" button. `events.contracts` holds the exhibition's traffic: `quantity` is the expected number of extra visitors, `progress` those carried so far. `events.gaveUp[townId]` counts those who gave up.
+
+## 5. Condition bars and map tint
+
+Trains: `trainServices[id].condition` is the locomotive, `stockCondition` the wagons (absent means 1). `bandOf(value)` in `src/simulation/wear.ts` gives `good`, `worn`, `poor` or `bad`. Show a bar under the train's name in the band colour (none, yellow, orange, red) with the `condition.train.*` line. `trainLimits(snapshot, trainId)` gives the factors in force on running cost, top speed and tractive force.
+
+Overhaul: `worksVisit(snapshot, train)` in `src/simulation/works.ts` gives `by`, `worksId`, `cost`, `days` and `stallsFull`. Send `{type: 'overhaulTrain', trainId, by: 'works' | 'contract', expectedCost}`; `by: 'cancel'` withdraws the order. The train goes in at its next stop, at the works only when that stop is the works station. While `overhaulOrdered` is set show `overhaul.ordered`. The company rule is `wear.policy.overhaulAt`, set with `{type: 'setOverhaulPolicy', overhaulAt}`.
+
+Track: `wear.edges[edgeId]` has `condition`, `tonnes`, `upkeep` and `structures` (one value per span of `infrastructure[edgeId].spans`, meaningful for bridges and tunnels). One overlay "Risiko und Zustand" with two modes serves both this and the hazards. In condition mode tint each edge by `bandOf(Math.min(condition, ...structures))`. Outside the overlay draw only orange and red, as a thin line under the rails.
+
+A section is the track between two stations or junctions: `sectionOf(snapshot, edgeId)`. On the track card offer:
+
+- upkeep level: `{type: 'setUpkeepLevel', edgeId, level}` with `sparse`, `standard`, `thorough`;
+- renewal: `renewalQuote(snapshot, edgeId, 'closed' | 'traffic')` gives `cost`, `days`, `lengthM`, `byWorks` and the section's mean `condition`; send `{type: 'renewSection', edgeId, mode, expectedCost}`.
+
+The monthly report gets one line, `report.wear-cost`, from `wearCostThisMonth(snapshot)`. The ledger has three new categories: `overhaul`, `renewal`, `incident`. `src/ui/ledger-rows.ts` shows unknown categories by their description today; give them the titles `ledger.*`.
+
+## 6. Works module on the station card
+
+`wear.works[stationId]` exists when the station has a works: `level`, `stalls` (train IDs under overhaul, two at most), `reliefTrainId`. Without one, a station with a platform offers `{type: 'buildWorks', stationId, quotedCost}`; price and upkeep are `WORKS.price` and `WORKS.maintenancePerDay` in `src/content/wear.ts`.
+
+Relief engine: `{type: 'assignReliefEngine', stationId, trainId}` while that train stands at the works station, and `trainId: null` to release it. The command fails with a reason when the engine is elsewhere or the platform is taken.
+
+Reach: `worksInReach(snapshot, edgeId)` returns the nearest works and the distance along the track, or null. In the overlay draw each works' 12 km reach (`WORKS.reachM`) as an outline and hatch track outside every reach. `gangDays(snapshot, edgeId)` gives the days until a gang is on site and whether it is the works' own.
+
+## 7. Hazard lines in the route quote, and badges
+
+Before building: `game.previewHazards(curves, groundCostPerM)` returns the hazard lines of the planned line, worst first. Each has `kind` (`forest`, `drift`, `flood`, `fire`), `lengthM`, `figure` (metres above water, cutting depth, grade in per mille), and `avoid` with `measure` and `cost`. Show them under the price with the `hazard.*` and `hazard.avoid.*` texts. `groundCostPerM` is the quote's ground cost divided by its ground length; 17,500 is the usual figure on easy ground.
+
+The avoidance prices are shares of the ground cost of the exposed stretch (`AVOID_SHARE` in `src/simulation/hazard.ts`). Building the line higher or with a shed is not a build option yet, so for now the line says what the protection would cost and the measures below can be bought after building.
+
+After building: `riskBadges(snapshot)` in `src/simulation/events.ts` returns the company's risk index and, per edge, the hazards whose badge stands with `level` `raised` or `high`. These are the numbers the director uses. Show them on the track card and in the hazard mode of the overlay. `wear.hazards[edgeId]` has the raw measurements.
+
+Measures: `measureQuote(snapshot, measure, target)` in `src/application/events.ts` gives the price and the edges it covers. Send `{type: 'buyMeasure', measure: 'felled-strip' | 'snow-fence' | 'firebreak', edgeId, expectedCost}` or `{type: 'buyMeasure', measure: 'spark-arrester', trainId, expectedCost}`. A measure halves its risk. Two on the same hazard reach a quarter, which is the floor.
+
+## 8. Weather and forecast line
+
+`weatherAt(weatherKey(snapshot), today)` in `src/simulation/weather.ts` (the key comes from `src/simulation/events.ts`) returns `wetness`, `snowpack`, `dryness` from 0 to 4, the running `spell` (`kind`, `severe`, `day`, `lengthDays`) and a `level`. `forecast(key, today, 3)` returns the next three days: tomorrow exact, the two after as a band of one step, each with the spell that will run. `seasonOutlook(key, today)` gives one sentence a quarter.
+
+Show one strip: three small bars, the current spell, the forecast line. The function is pure, so the interface may call it every frame.
+
+## 9. What is not there yet
+
+- Hiring stock for the exhibition, and the class raise during a renewal.
+- A plough as an object: the plough is the course `plough` on the snowdrift card, available with a works in reach.
+- Works levels 2 and 3, the crane, and the electric shop.
+- `works-output` and `build-cost` modifiers. No wave-1 event needs them.
+- The "out" and "temporary" span states are stored and read (`edge-closed` with `state: 'out'`), and no wave-1 event sets them.
