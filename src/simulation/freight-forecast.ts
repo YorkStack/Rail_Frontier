@@ -47,6 +47,9 @@ export interface FreightServiceForecast {
   flows:FreightFlow[];
   /** Modelled income of 30 days before the caution factor, all costs, and the cautious result. */
   income:Money;cost:Money;profit:Money;
+  /** Upkeep per 30 days of the track the train runs on. The line costs it whether this train runs or not, so it is
+   * no part of `cost`; but a train that is alone on its track and earns less than this leaves the line in the red. */
+  trackUpkeep:Money;
   problem:FreightProblem|null;
   /** Goods the works at the line sell, for the messages about a problem. */
   offered:FreightKind[];
@@ -171,7 +174,8 @@ export function forecastFreightService(state:Readonly<GameState>,network:Pick<Ra
   const income=flows.reduce((sum,flow)=>sum+flow.income,0);
   const runsPerMonth=FORECAST_DAYS*DAY_SECONDS/seconds*pace,cost=Math.round(runsPerMonth*lengthM/1000*figures.runningCostPerKm)+FORECAST_DAYS*(figures.maintenancePerDay+(input.extraUpkeepPerDay??0));
   const problem:FreightProblem|null=offered.size===0?'no-works':!carriable?'wrong-wagon':!buyable?'no-buyer':flows.every(flow=>flow.sourcePerDay<=0)?flows.some(flow=>flow.madePerDay>0)?'source-taken':'source-idle':null;
-  return {lengthM,runSeconds:seconds,sharedWith:sharing,flows,income,cost,profit:Math.round(forecastRules.incomeCaution*income)-cost,problem,offered:[...offered]};
+  const trackUpkeep=FORECAST_DAYS*[...used].reduce((sum,edgeId)=>{const item=state.operations.infrastructure[edgeId];return sum+(item?item.maintenancePerDay+item.electrificationMaintenancePerDay:0);},0);
+  return {lengthM,runSeconds:seconds,sharedWith:sharing,flows,income,cost,profit:Math.round(forecastRules.incomeCaution*income)-cost,trackUpkeep,problem,offered:[...offered]};
 }
 
 /** Why a freight line that has run for a while loses money, most basic reason first. */

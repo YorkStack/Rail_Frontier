@@ -12,7 +12,7 @@ import {planStationTrack} from '../rail/station-tracks.js';
 import {currentYear} from '../simulation/calendar.js';
 import {ECONOMY_INTERVAL_TICKS} from '../simulation/clock.js';
 import {slopedAlignmentOperation} from '../world/earthwork-surface.js';
-import {commitAnchor,markTurnout,planAnchor} from './construction.js';
+import {commitAnchor,forgetWaiting,markTurnout,planAnchor} from './construction.js';
 import { distance } from '../rail/geometry.js';
 import { straightCurve,surveyStationSite } from '../rail/station-layout.js';
 import { postExpense } from '../simulation/finance.js';
@@ -123,6 +123,7 @@ export const expandStationHandler:CommandHandler<ExpandStation>=(state,command,c
   markTurnout(state,throats[0]!,{template:plan.template,hand},year);if(throats[1])markTurnout(state,throats[1],{template:plan.template,hand:hand==='right'?'left':'right'},year);
   (station.layout.tracks??=[]).push({index:2,stopNodeId:nodes[plan.stopAfter+1]!,edgeIds,offsetM:STATION_TRACK.offsetM,bay:plan.bay,builtYear:year,constructionCost:quote.cost});
   postExpense(state,'construction',quote.cost,station.id,'Second platform track');
+  forgetWaiting(state,state.routes.filter(route=>route.stops.includes(station.id)).map(route=>route.id));
   state.operations.terrain.revision=terrainSequence;state.railway.revision++;
   return {createdIds};
 };

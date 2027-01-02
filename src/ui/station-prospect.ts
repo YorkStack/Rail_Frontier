@@ -23,7 +23,7 @@ export function prospectLines(prospect:StationProspect,words:ProspectWords):Pros
   for(const item of prospect.works) {
     const name=works(item.definitionId),goods=item.sells.map(sale=>cargo(sale.kind)).join(', ')||item.needs.map(cargo).join(', ');
     if(item.servedBy!==null) {
-      lines.push({tone:'warn',text:translate(item.comesHere?'station.prospect.works.taken':'station.prospect.works.already',{works:name,station:words.stationName(item.servedBy),cargo:goods,distance:metres(item.distanceM)})});continue;
+      lines.push({tone:'warn',text:translate(item.comesHere?'station.prospect.works.taken':'station.prospect.works.already',{works:name,station:words.stationName(item.servedBy),cargo:goods,distance:metres(item.distanceM),held:Math.ceil((item.heldAtM??item.distanceM)/10)*10})});continue;
     }
     if(item.sells.length===0){lines.push({tone:'good',text:translate('station.prospect.works.buys',{works:name,cargo:goods})});continue;}
     for(const sale of item.sells) {

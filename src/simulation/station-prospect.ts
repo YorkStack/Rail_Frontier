@@ -29,6 +29,8 @@ export interface ProspectWorks {industryId:Id<'industry'>;definitionId:string;di
   servedBy:Id<'station'>|null;
   /** True when the works would load here once the site has track. */
   comesHere:boolean;
+  /** Metres from the works to the station it loads at today; a site farther away than this leaves it there. */
+  heldAtM:number|null;
   sells:ProspectCargo[];
   /** What the works needs delivered to run. */
   needs:CargoKind[]}
@@ -60,7 +62,7 @@ export function stationProspect(state:Readonly<GameState>,position:{x:number;z:n
   };
   const works=state.industries.map(industry=>({industry,distanceM:far(industry.position)})).filter(item=>item.distanceM<=worksReach).sort((a,b)=>a.distanceM-b.distanceM||a.industry.id.localeCompare(b.industry.id)).flatMap(({industry,distanceM}):ProspectWorks[]=>{
     const recipe=industryDefinition(industry.definitionId);if(!recipe)return [];
-    const siding=sidingStation(state,industry.id)?.id??null,covered=industries.get(industry.id)??null,servedBy=siding??covered,comesHere=siding===null&&nearer(covered,industry.position,distanceM);
+    const siding=sidingStation(state,industry.id)?.id??null,covered=industries.get(industry.id)??null,servedBy=siding??covered,comesHere=siding===null&&nearer(covered,industry.position,distanceM),holder=covered?nodeOf(covered):undefined,heldAtM=holder?Math.hypot(holder.x-industry.position.x,holder.z-industry.position.z):null;
     const sells=(Object.entries(recipe.outputs) as [CargoKind,number][]).map(([kind,units]):ProspectCargo=>{
       const perDay=units*ECONOMY_INTERVAL_TICKS/recipe.cycleTicks;
       // The nearest buyer with a station first, then the nearest at all: a works that takes the cargo, or a town that builds with it.
@@ -71,7 +73,7 @@ export function stationProspect(state:Readonly<GameState>,position:{x:number;z:n
       const at=best.station?nodeOf(best.station):undefined;
       return {kind,buyer:best.buyer,buyerStation:best.station,monthly:at?earn(kind,perDay,best.perDay,at):null};
     });
-    return [{industryId:industry.id,definitionId:industry.definitionId,distanceM,servedBy,comesHere,sells,needs:Object.keys(recipe.inputs) as CargoKind[]}];
+    return [{industryId:industry.id,definitionId:industry.definitionId,distanceM,servedBy,comesHere,heldAtM,sells,needs:Object.keys(recipe.inputs) as CargoKind[]}];
   });
   const nothingNew=!prospectTowns.some(town=>town.servedBy===null)&&!works.some(item=>item.servedBy===null);
   return {townReachM:townReach,worksReachM:worksReach,towns:prospectTowns,works,nothingNew};

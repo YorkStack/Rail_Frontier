@@ -25,7 +25,7 @@ import {createCoupler} from './bank-coupler.js';
 import {cargoSummary} from './cargo-summary.js';
 import {sidingStopName} from './siding.js';
 import {stationTownOrdinal} from '../domain/names.js';
-import {flowLine,resultLine} from './freight-outlook.js';
+import {flowLine,resultLine,starvedLine} from './freight-outlook.js';
 import {forecastFreightService,type FreightServiceForecast} from '../simulation/freight-forecast.js';
 import type {CargoKind} from '../domain/model.js';
 import './studio-flow.css';
@@ -177,7 +177,7 @@ export function createStudioFlow(host:StudioFlowHost) {
     // What it carries from where to where, then the monthly result on the same model the trains run on.
     const lines=forecast.flows.map(flow=>flowLine(state,flow));
     if(list.dataset.lines!==lines.join('|')){list.dataset.lines=lines.join('|');list.replaceChildren(...lines.map(line=>make('li',{},line)));}
-    put(result,resultLine(forecast,host.money));
+    {const starved=starvedLine(state,forecast);put(result,resultLine(forecast,host.money)+(starved?` ${starved}`:''));result.classList.toggle('warn',starved!==null);}
     result.classList.toggle('weak',forecast.problem!==null||forecast.profit<=0);
   }
   customize.querySelector('summary')!.addEventListener('click',()=>{customizeChosen=true;});
@@ -264,7 +264,7 @@ export function createStudioFlow(host:StudioFlowHost) {
     openForms();const select=el<HTMLSelectElement>('#assign-train');if([...select.options].some(option=>option.value===trainId)){select.value=trainId;select.dispatchEvent(new Event('change',{bubbles:true}));}host.focusOffice();};
   installTrainForm(el('#app'),{recommended:()=>{const offer=offerOf(plan);return offer?{from:offer.from,to:offer.to}:null;}});
   const advisor=createAdvisorFlow({...host,offerTrain,assignTrain},()=>bank.words(),coupler);
-  const bank=createBankFlow({...host,advice:()=>advisor.current(),trainOffer:()=>!office.hidden&&office.dataset.mode!=='office'&&!quick.hidden&&freight===null?offerOf(plan):null,advisedProfit:()=>{const offer=offerOf(plan);return advised&&offer&&advised.pair.includes(offer.from)&&advised.pair.includes(offer.to)?advised.profit:null;},startService:startOffer});
+  const bank=createBankFlow({...host,advice:()=>advisor.current(),trainOffer:()=>!office.hidden&&office.dataset.mode!=='office'&&!quick.hidden&&freight===null&&bought===null?offerOf(plan):null,advisedProfit:()=>{const offer=offerOf(plan);return advised&&offer&&advised.pair.includes(offer.from)&&advised.pair.includes(offer.to)?advised.profit:null;},startService:startOffer});
 
   // ---- a finished line without a train ------------------------------------------------------------
   const lineNote=make('aside',{id:'line-needs-train',role:'status','data-no-translate':'',hidden:''},make('p'),make('div',{},make('button',{type:'button',class:'gold'}),make('button',{type:'button'})));

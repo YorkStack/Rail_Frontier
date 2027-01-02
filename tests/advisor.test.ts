@@ -62,7 +62,7 @@ test('the cost estimate from the map is close to the certified quote of the firs
 test('the Norway preview company: its one train is full, so a coach is the tip, and the rules allow it',t=>{
   const state=createNorwayPreviewState(terrain);assert.ok(!advise(state,terrain).some(item=>item.action.type==='extend-train'),'no wagon is advised before the first trip');
   // Blind test 1: "100 % full" right after a first arrival with 21 of 96 seats taken. The tip waits until the train has been there, back and out again.
-  state.operations.trainServices[state.trains[0]!.id]!.revenue=1;assert.ok(!advise(state,terrain).some(item=>item.action.type==='extend-train'),'no wagon is advised right after the first arrival');
+  state.operations.trainServices[state.trains[0]!.id]!.revenue=1;assert.ok(!advise(state,terrain).some(item=>item.kind==='strengthen-line'),'no coach is advised right after the first arrival');
   state.operations.trainServices[state.trains[0]!.id]!.distanceM=1_000_000;const list=advise(state,terrain);for(const item of list)t.diagnostic(say(item));
   assertAllowed(state,list);const top=list[0]!;
   assert.deepEqual([top.kind,top.action.type,top.cost,top.estimated],['strengthen-line','extend-train',3_000_000,false]);assert.ok(top.monthlyProfit!>0&&top.paybackMonths!<=12);

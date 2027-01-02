@@ -7,7 +7,7 @@ import {constructionCommandHandlers} from './construction.js';
 import {purchaseTrainHandler} from './trains.js';
 
 /** The part of a priced plan the bank decides on. */
-export const planSummary=(figures:PlanFigures):PlanSummary=>({cost:figures.cost,paidShare:figures.paidShare,monthlyProfit:figures.monthlyProfit,monthlyCost:figures.monthlyCost,hasService:figures.forecast!==null,towns:figures.forecast?.towns??0});
+export const planSummary=(figures:PlanFigures):PlanSummary=>({cost:figures.cost,paidShare:figures.paidShare,monthlyProfit:figures.monthlyProfit,monthlyCost:figures.monthlyCost,hasService:figures.forecast!==null||figures.goods!==null,towns:figures.forecast?.towns??0});
 
 /**
  * `acceptLoan` signs an offer and makes the purchase in one atomic command: the plan is priced and

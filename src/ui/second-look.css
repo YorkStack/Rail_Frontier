@@ -42,6 +42,12 @@ body:has(#fit-to-ground-box:not([hidden])):has(#planner[data-phase=review]:not([
 #station-tint-key i{display:inline-block;width:11px;height:11px;margin-right:5px;border-radius:2px;vertical-align:-1px}
 #station-tint-key i.cheap{background:#58c46b}#station-tint-key i.dear{background:#e0603f}#station-tint-key i.blocked{background:#5a2a22;border:1px solid #a86d5f}
 #station-rings-key{margin:0 0 8px!important;color:#c7d1c0;font-size:calc(.75rem * var(--ui-scale,1))!important;line-height:1.5}#station-rings-key[hidden]{display:none}
+#station-own-key{margin:0 0 8px!important;color:#e6ece0;font-size:calc(.75rem * var(--ui-scale,1))!important;line-height:1.5}#station-own-key[hidden]{display:none}
+#station-own-signs{position:fixed;z-index:4;left:0;top:0;pointer-events:none}#station-own-signs[hidden],.station-own-sign[hidden]{display:none}
+.station-own-sign{position:absolute;left:0;top:0}
+.station-own-sign::before{content:'';position:absolute;left:-7px;top:-7px;width:10px;height:10px;border:2px solid #fff;border-radius:50%;background:#294238;box-shadow:0 0 0 3px #10251e66}
+.station-own-sign b,.station-own-sign span{position:absolute;left:0;transform:translateX(-50%);white-space:nowrap;padding:2px 8px;background:#f4f1e6;color:#20382f;font-size:.75rem;box-shadow:0 3px 10px #10251e66}
+.station-own-sign b{top:-52px;border-radius:3px 3px 0 0;font-weight:700}.station-own-sign span{top:-32px;border-radius:0 0 3px 3px;max-width:260px;overflow:hidden;text-overflow:ellipsis}
 /* A place that serves nothing new can still be built, but its button is not the one the panel recommends. */
 #station-planner #commit-station.pointless:not(:disabled){background:none!important;color:#f1dfad!important;border:1px solid #e0c58d99!important;box-shadow:none!important;animation:none!important}
 /* While "adapt to the ground" is offered, that is the gold button; a loan for the dear draft is not. */

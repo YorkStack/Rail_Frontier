@@ -92,6 +92,8 @@ export function createBankFlow(host:BankFlowHost) {
 
   // ---- forecast beside the price ------------------------------------------------------------------
   const forecastText=(figures:PlanFigures):string=>{
+    if(figures.goods){const values={amount:money(Math.abs(figures.monthlyProfit)),per:per(),cargo:t(`advisor.cargo.${figures.goods.cargo}`),units:figures.goods.unitsPerMonth};
+      return figures.monthlyProfit<=0?t('bank.forecast.goods.loss',values):(figures.paybackMonths??Infinity)>600?t('bank.forecast.goods.slow',values):t('bank.forecast.goods',{...values,term:monthly()&&figures.paybackMonths!>36?t('bank.term.years',{count:Math.round(figures.paybackMonths!/12)}):monthly()?t('bank.payback',{count:figures.paybackMonths!}):t('bank.term.days',{count:figures.paybackMonths!*30})});}
     if(!figures.forecast)return t('bank.forecast.none',{amount:money(figures.monthlyCost),per:per()});
     if(figures.monthlyProfit<=0)return t('bank.forecast.loss',{amount:money(-figures.monthlyProfit),per:per()});
     const payback=figures.paybackMonths!,amount=money(figures.monthlyProfit);
@@ -120,7 +122,8 @@ export function createBankFlow(host:BankFlowHost) {
       const told=host.advisedProfit?.()??null,cautious=told!==null&&told<train.figures.monthlyProfit;
       // A train that is full earns the same on a short line as on a long one: fewer trips, dearer tickets. Said, so that three equal figures are not taken for a broken forecast.
       const left=Math.round(train.figures.forecast?.dailyLeftBehind??0),full=train.figures.monthlyProfit>0&&left>=1?' '+t('bank.forecast.full',{left}):'';
-      put(quickForecast,(cautious?t('bank.forecast.shared',{amount:money(told),alone:money(train.figures.monthlyProfit),per:per()}):forecastText(train.figures))+full);quickForecast.classList.toggle('weak',train.figures.monthlyProfit<=0);
+      const said=cautious?t('bank.forecast.shared',{amount:money(told),alone:money(train.figures.monthlyProfit),per:per()}):forecastText(train.figures);
+      put(quickForecast,said+(full&&!/[.!?]$/.test(said)?'.':'')+full);quickForecast.classList.toggle('weak',train.figures.monthlyProfit<=0);
     }
     const trainShort=train!==null&&offer?.blocked?.reason==='cash',trainDecision=train&&open()&&trainShort?decide(train):null;
     lends.set('office',trainDecision!==null&&trainDecision.kind!=='rejected');

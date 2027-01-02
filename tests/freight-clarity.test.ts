@@ -7,7 +7,7 @@ import {lineName,lineNumber,stationNearTown,trainNumber} from '../src/domain/nam
 import type {GameState,Id} from '../src/domain/model.js';
 import {languages,setLanguage} from '../src/i18n/index.js';
 import {RailNetwork} from '../src/rail/graph.js';
-import {advise,FREIGHT_MAX_PAYBACK_MONTHS,type Opportunity} from '../src/simulation/advisor.js';
+import {advise,FREIGHT_MAX_PAYBACK_MONTHS,FREIGHT_START_DAYS,type Opportunity} from '../src/simulation/advisor.js';
 import {lineDelay} from '../src/simulation/dispatch-stats.js';
 import {consistFigures,FORECAST_DAYS,paybackMonths} from '../src/simulation/forecast.js';
 import {forecastFreightService,freightOutlets,freightTrouble,townMaterialPerDay} from '../src/simulation/freight-forecast.js';
@@ -92,7 +92,12 @@ test('a losing freight line is told its freight reason, in both languages, and n
   const idle=losing(next=>{next.industries=next.industries.filter(industry=>industry.definitionId==='sawmill');});
   assert.equal(idle.item.reason.key,'advisor.losing-freight.source-idle');assert.match(idle.text,/Sägewerk Sundvik steht still und hat nichts zu verladen/);
   // Everything works, the stores are empty and the forest makes less than the train could take: a plain running train names what limits it.
-  assert.match(losing(()=>undefined).item.reason.key,/^advisor\.losing-freight\.(thin|store-empty)$/);
+  // Fix round 3: while the forecast of the card still calls the young train profitable, its thin start is not called a loss; after half a year it is.
+  {state=structuredClone(world.state()) as GameState;const service=state.operations.trainServices[train]!;service.ageDays=90;service.operatingCosts=service.revenue+900_000;
+    const outlook=forecastFreightService(state,network(),{stops:route.stops,consist:state.trains[0]!},train)!,early=advise(state,world.game.terrain,8).find(entry=>entry.kind==='losing-line');
+    if(outlook.profit>0)assert.equal(early,undefined,'a forecast in the black and a warning of loss do not go together');else assert.match(early!.reason.key,/^advisor\.losing-freight\.(thin|store-empty)$/);
+    service.ageDays=FREIGHT_START_DAYS+20;service.operatingCosts=service.revenue+900_000*(FREIGHT_START_DAYS+20)/90;
+    assert.match(advise(state,world.game.terrain,8).find(entry=>entry.kind==='losing-line')!.reason.key,/^advisor\.losing-freight\.(thin|store-empty)$/);}
   // A passenger line keeps the passenger advice.
   assert.ok(freightTrouble(state,network(),route,state.trains[0]!));
   const mixed=norway(),coaches=mixed.passenger('Sundvik','Granli').trainId,copy=structuredClone(mixed.state()) as GameState;copy.operations.trainServices[coaches]!.ageDays=90;copy.operations.trainServices[coaches]!.operatingCosts=900_000;copy.operations.trainServices[coaches]!.revenue=300_000;// some fares: a train without a single one gets the "earns nothing" warning with its own reason (after-blind2)

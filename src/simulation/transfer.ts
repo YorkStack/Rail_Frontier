@@ -9,7 +9,7 @@ import { MATERIAL_BONUS_PER_UNIT,townPlan } from '../content/town-growth.js';
 import type { CargoKind, GameState, Id, Industry, Money, Station, Train } from '../domain/model.js';
 import { industryCoverage, townCoverage } from './coverage.js';
 import { postIncome } from './finance.js';
-import { inputRoom } from './industry.js';
+import { inputRoom, isSink } from './industry.js';
 
 const passengerCapacity=(train:Train)=>train.vehicleIds.reduce((sum,id)=>sum+(vehicleDefinition(id)?.capacity.passengers??0),0);
 const mailCapacity=(train:Train)=>train.vehicleIds.reduce((sum,id)=>sum+(vehicleDefinition(id)?.capacity.mail??0),0);
@@ -156,23 +156,39 @@ export function serviceFreight(state:GameState,train:Train,stationId:Id<'station
   }
   train.cargo=retained;
 
+  // One train often brings a works two of its inputs, coal and ore for a steelworks. Loaded one after the other, the
+  // first cargo filled the wagons and the works stood still until its store of that one was full (blind test 3: three
+  // trips of coal before the first ore). Each such cargo first gets its share of the wagon space by the works' recipe;
+  // whatever space is left after that goes to the cargo that still waits.
+  const shares=new Map<FreightKind,number>(),together=new Map<Id<'industry'>,FreightKind[]>();
   for(const kind of freightKinds) {
+    if(freightRoom(train,kind)<=0||!local.some(industry=>(industry.inventory[kind]??0)>0&&(industryDefinition(industry.definitionId)?.outputs[kind]??0)>0))continue;
+    const destination=freightDestination(state,route.stops,stationId,kind),receiver=destination?industriesAtStation(state,destination).find(industry=>(industryDefinition(industry.definitionId)?.inputs[kind]??0)>0):undefined;
+    if(receiver&&!isSink(industryDefinition(receiver.definitionId)!))together.set(receiver.id,[...(together.get(receiver.id)??[]),kind]);
+  }
+  for(const [receiverId,kinds] of together) {
+    if(kinds.length<2)continue;
+    const inputs=industryDefinition(state.industries.find(industry=>industry.id===receiverId)!.definitionId)!.inputs,total=kinds.reduce((sum,kind)=>sum+(inputs[kind]??0),0);
+    for(const kind of kinds)shares.set(kind,Math.ceil(freightRoom(train,kind)*(inputs[kind]??0)/total));
+  }
+  const aboardOnArrival=new Map<FreightKind,number>();
+  for(const shared of shares.size?[true,false]:[false])for(const kind of freightKinds) {
     const free=freightRoom(train,kind);if(free<=0)continue;
     const source=local.find(industry=>(industryDefinition(industry.definitionId)?.outputs[kind]??0)>0);
     const destination=freightDestination(state,route.stops,stationId,kind),available=source?.inventory[kind]??0;
     if(!source||!destination||available<=0)continue;
     // What was loaded on arrival counts toward the same stop when the train loads again before it leaves.
     const existing=train.cargo.find(lot=>lot.kind===kind&&lot.destinationId===destination&&lot.originId===stationId&&lot.distanceM===0),before=train.cargo.filter(lot=>lot.kind===kind&&lot.originId===stationId&&lot.distanceM===0).reduce((sum,lot)=>sum+lot.quantity,0);
+    if(!aboardOnArrival.has(kind))aboardOnArrival.set(kind,before);
     // Nothing is loaded that the works at the other end has no room for: it would ride back and forth in the wagons
     // and keep the cargo out that the works is waiting for.
-    const wanted=Math.min(free,available,buyerRoom(state,train,destination,kind)),loaded=Math.min(wanted,Math.max(0,limit-before));
-    if(before===0&&wanted>loaded)stats().freightLeftBehind[0]!+=wanted-loaded;
+    const wanted=Math.min(free,available,buyerRoom(state,train,destination,kind)),share=shared&&shares.has(kind)?Math.max(0,shares.get(kind)!-before):Infinity,loaded=Math.min(wanted,share,Math.max(0,limit-before));
+    if(!shared&&aboardOnArrival.get(kind)===0&&wanted>loaded)stats().freightLeftBehind[0]!+=wanted-loaded;
     if(loaded<=0)continue;
     stats().freightHandled[0]!+=loaded;source.inventory[kind]=available-loaded;
     if(source.inventory[kind]===0)delete source.inventory[kind];
     if(existing)existing.quantity+=loaded;
     else train.cargo.push({kind,quantity:loaded,destinationId:destination,originId:stationId,loadedTick:state.tick,distanceM:0});
-
   }
 }
 

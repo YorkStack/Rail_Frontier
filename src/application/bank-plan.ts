@@ -7,6 +7,7 @@ import {industryCoverage,townCoverage} from '../simulation/coverage.js';
 import {townNeeds} from '../simulation/town-needs.js';
 import {availableVehicles,vehicleDefinition} from '../content/vehicles.js';
 import {townMaterialPerDay} from '../simulation/freight-forecast.js';
+import {freightChances} from '../simulation/advisor.js';
 import {forecastFreight,industryOutputPerDay,consistFigures,FORECAST_DAYS,forecastShuttle,paybackMonths,recommendedConsist,shortestPlatformM,type Consist,type ShuttleForecast} from '../simulation/forecast.js';
 import {validateCommand,type CommandContext} from './commands.js';
 import {constructionCommandHandlers} from './construction.js';
@@ -35,6 +36,9 @@ export interface PlanFigures {
   forecast:ShuttleForecast|null;
   /** Building material the line can carry from a producer at one stop to a town at the other, with one freight wagon. Its result and the wagon's price are part of the totals. */
   freight:{kind:CargoKind;wagonId:string;unitsPerDay:number;profit:Money}|null;
+  /** A new line that is worth more to a goods train than to coaches: the train the office would recommend for it, what it
+   * carries most of, and the result of 30 days with the line's own upkeep taken off. `forecast` is null then. */
+  goods:{cargo:CargoKind;wagons:number;unitsPerMonth:number;profit:Money}|null;
   /** Daily upkeep the plan adds. */
   upkeepPerDay:Money;
   /** Cautious result of the plan per 30 days; negative when it only costs upkeep. */
@@ -64,7 +68,7 @@ export function planFigures(state:Readonly<GameState>,plan:PurchasePlan,context:
   const network=new RailNetwork(trial.railway),station=(id:Id<'station'>)=>trial.stations.find(item=>item.id===id);
   const fresh=(item:Station)=>{const before=state.stations.find(other=>other.id===item.id);return before!==undefined&&!stationHasExternalConnection(state,before);};
   const stationUpkeep=(stops:readonly Station[])=>stops.filter(fresh).reduce((sum,item)=>sum+(stationDefinition(item.classId)?.maintenancePerDay??0),0);
-  let consist:Consist|null=null,trainCost=0,stops:Station[]=[],forecast:ShuttleForecast|null=null;
+  let consist:Consist|null=null,trainCost=0,stops:Station[]=[],forecast:ShuttleForecast|null=null,goods:PlanFigures['goods']=null,goodsCost:Money=0;
   if(plan.train) {
     const train=plan.train,[from,to]=train.stops.map(station);if(!from||!to)throw new Error('Unknown route stop');
     consist={locomotiveId:train.locomotiveId,vehicleIds:[...train.vehicleIds]};
@@ -83,6 +87,14 @@ export function planFigures(state:Readonly<GameState>,plan:PurchasePlan,context:
       if(result&&(!forecast||result.profit>forecast.profit)){forecast=result;consist=candidate;stops=[a,b];upkeepPerDay=upkeep;}
     }
     if(consist)trainCost=consistFigures(consist).purchaseCost;
+    // A line between works is a goods line: it is judged with the goods train the office recommends for it, where
+    // that earns more than coaches would (blind test 3: "costs 14,435 a month more than it earns" for a colliery
+    // line, and a goods train for +5,597 on the very next card).
+    const chance=freightChances(trial,network).filter(item=>!networkBefore!.findPath(item.from.nodeId,item.to.nodeId)).sort((a,b)=>b.forecast.profit-a.forecast.profit||a.from.id.localeCompare(b.from.id))[0];
+    if(chance) {
+      const upkeep=base+consistFigures(chance.consist).maintenancePerDay+stationUpkeep([chance.from,chance.to]),profit=chance.forecast.profit-FORECAST_DAYS*(upkeep-consistFigures(chance.consist).maintenancePerDay);
+      if(!forecast||profit>forecast.profit){goods={cargo:chance.kind,wagons:chance.consist.vehicleIds.length,unitsPerMonth:Math.round(chance.flow.unitsPerDay*FORECAST_DAYS),profit};goodsCost=chance.forecast.cost+FORECAST_DAYS*(upkeep-consistFigures(chance.consist).maintenancePerDay);forecast=null;consist=chance.consist;stops=[chance.from,chance.to];upkeepPerDay=upkeep;trainCost=consistFigures(consist).purchaseCost;}
+    }
   }
   // Passengers and mail are the base. Where a producer of building material sits at one stop and the town at
   // the other still takes it, one freight wagon behind the same train is counted too.
@@ -100,6 +112,6 @@ export function planFigures(state:Readonly<GameState>,plan:PurchasePlan,context:
     if(freight){const wagon=vehicleDefinition(freight.wagonId)!;trainCost+=wagon.purchaseCost;upkeepPerDay+=wagon.maintenancePerDay;}
   }
   const cost=buildCost+trainCost,paidShare=stops.filter(fresh).reduce((sum,item)=>sum+item.constructionCost,0),projectCost=cost+paidShare;
-  const monthlyCost=(forecast?.cost??FORECAST_DAYS*upkeepPerDay)+(freight?FORECAST_DAYS*vehicleDefinition(freight.wagonId)!.maintenancePerDay:0),monthlyProfit=(forecast?.profit??-monthlyCost)+(freight?.profit??0);
-  return {buildCost,trainCost,cost,paidShare,projectCost,stationIds:stops.map(item=>item.id),consist,forecast,freight,upkeepPerDay,monthlyProfit,monthlyCost,paybackMonths:paybackMonths(projectCost,monthlyProfit)};
+  const found=goods as PlanFigures['goods'],monthlyCost=found?goodsCost:(forecast?.cost??FORECAST_DAYS*upkeepPerDay)+(freight?FORECAST_DAYS*vehicleDefinition(freight.wagonId)!.maintenancePerDay:0),monthlyProfit=found?found.profit:(forecast?.profit??-monthlyCost)+(freight?.profit??0);
+  return {buildCost,trainCost,cost,paidShare,projectCost,stationIds:stops.map(item=>item.id),consist,forecast,freight,goods:found,upkeepPerDay,monthlyProfit,monthlyCost,paybackMonths:paybackMonths(projectCost,monthlyProfit)};
 }

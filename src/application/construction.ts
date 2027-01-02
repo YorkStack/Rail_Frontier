@@ -10,7 +10,7 @@ import {currentYear} from '../simulation/calendar.js';
 import {requireEngineeringRulesVersion} from '../content/engineering-rules.js';
 import {slopedAlignmentOperation} from '../world/earthwork-surface.js';
 import type {Terrain} from '../world/terrain.js';
-import {compileGraph} from '../rail/graph.js';
+import {compileGraph,RailNetwork} from '../rail/graph.js';
 import {planBranch,planPassingLoop,turnoutConstraints,type BranchPlan,type Geometry} from '../rail/turnout.js';
 import {TURNOUT_RULES,turnoutFor} from '../content/turnouts.js';
 import {loopTracks} from '../simulation/occupancy.js';
@@ -280,6 +280,16 @@ export function quotePassingLoop(state:GameState,terrain:Terrain,request:{edgeId
   return planPassingLoop(state,compileGraph(state.railway),terrain,request,request.side,request.usableLengthM,request.trackClassId??classOfEdge(edge.speedLimitMps),slideM);
 }
 
+/** Routes whose trains run over an edge between two of their stops. */
+export function routesOver(state:GameState,edgeId:Id<'edge'>):Id<'route'>[] {
+  const network=new RailNetwork(state.railway),node=(id:Id<'station'>)=>state.stations.find(station=>station.id===id)?.nodeId;
+  return state.routes.filter(route=>route.stops.some((stop,index)=>{const from=node(stop),to=node(route.stops[(index+1)%route.stops.length]!);return from!==undefined&&to!==undefined&&from!==to&&Boolean(network.findPath(from,to)?.some(leg=>leg.edgeId===edgeId));})).map(route=>route.id);
+}
+/** What the trains of these routes waited before a passing loop or a second platform track was built says nothing
+ * about the line as it is now (blind test 3: "trains wait 678 hours" right after the purchase, and the next loop offered
+ * the moment the first was paid). The count starts again; offers wait until there is waiting on the new layout. */
+export function forgetWaiting(state:GameState,routeIds:readonly Id<'route'>[]):void {for(const routeId of routeIds)delete state.operations.lineStats[routeId];}
+
 export const buildPassingLoopHandler:CommandHandler<BuildPassingLoop>=(state,command,context)=>{
   requireEngineeringRulesVersion(command.rulesVersion);
   const host=state.railway.edges.find(edge=>edge.id===command.edgeId);if(!host)throw new Error('Unknown track');
@@ -290,6 +300,7 @@ export const buildPassingLoopHandler:CommandHandler<BuildPassingLoop>=(state,com
   if(plan.cost!==command.quotedCost)throw new Error('Track quote has changed');
   if(state.company.cash<plan.cost)throw new Error('Insufficient funds');
   if(state.nextEntityId+plan.curves.length*2+12>Number.MAX_SAFE_INTEGER)throw new Error('Invalid ID counter');
+  forgetWaiting(state,routesOver(state,command.edgeId));
   const createdIds:string[]=[],year=currentYear(state);
   const nodeA=commitAnchor(state,planAnchor(state,{position:plan.nodeA.position},plan.nodeA.position),createdIds),nodeB=commitAnchor(state,planAnchor(state,{position:plan.nodeB.position},plan.nodeB.position),createdIds);
   if(nodeA===nodeB)throw new Error('Passing loop is too short');
