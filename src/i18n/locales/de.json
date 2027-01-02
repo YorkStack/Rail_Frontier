@@ -722,6 +722,7 @@
     "next.watch": "Dein Zug ist unterwegs. Sieh ihm zu, bis die ersten Fahrgäste ankommen.",
     "next.watch.freight": "Dein Zug ist unterwegs. Sieh ihm zu, bis die erste Fracht ankommt.",
     "next.watch.action": "Zug zeigen",
+    "next.watch.freight.action": "Zug zeigen",
     "station.apart": "{name} liegt {metres} m entfernt am Hang. Du kannst den Bahnhof auch selbst setzen: Klicke auf die Karte.",
     "route.all-joined": "Alle deine Bahnhöfe sind verbunden.",
     "route.all-joined.more": "Alle deine Bahnhöfe sind verbunden. Für eine neue Strecke fehlt noch ein Bahnhof, zum Beispiel in {town}.",

@@ -722,6 +722,7 @@
     "next.watch": "Your train is on its way. Watch it until the first passengers arrive.",
     "next.watch.freight": "Your train is on its way. Watch it until the first freight arrives.",
     "next.watch.action": "Show the train",
+    "next.watch.freight.action": "Show the train",
     "station.apart": "{name} lies {metres} m away on the slope. You can also place the station yourself: click on the map.",
     "route.all-joined": "All your stations are joined.",
     "route.all-joined.more": "All your stations are joined. A new line needs another station, for example in {town}.",
