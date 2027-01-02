@@ -1,4 +1,5 @@
 import {bankTerms,baseRateBp,type BankTerms,type CreditGrade} from '../content/bank.js';
+import {projectLoanSlots} from './career-locks.js';
 import {stationDefinition} from '../content/stations.js';
 import {vehicleDefinition} from '../content/vehicles.js';
 import {allocateId,type GameState,type Id,type Loan,type Money} from '../domain/model.js';
@@ -90,7 +91,7 @@ export function bankApplicant(state:Readonly<GameState>):BankApplicant {
   return {
     cash,grossValue:cash+ownedAssets(state).ownedAssetValue,openDebt:companyDebt(state),debtService:bank.loans.reduce((sum,loan)=>sum+loan.instalment,0),
     monthlyProfit:Math.round(recentPeriodProfit(state)??0),monthlyOperatingCost:Math.round(recentPeriodAverage(state,account=>account.operatingCost)??PERIOD_DAYS*runningUpkeepPerDay(state)),
-    projectLoans:bank.loans.filter(loan=>loan.kind==='project').length,grade:rating.grade,rateBp:loanRateBp(state),
+    projectLoans:bank.loans.filter(loan=>loan.kind==='project').length+terms.maxProjectLoans-projectLoanSlots(state,terms.maxProjectLoans),grade:rating.grade,rateBp:loanRateBp(state),
     blocked:bank.loans.some(loan=>loan.rescue)?'rescue':bank.loans.some(loan=>loan.missedInRow>=terms.rescueAfterMissed-1)?'arrears':null
   };
 }

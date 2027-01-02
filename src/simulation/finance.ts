@@ -35,12 +35,14 @@ export function postTransaction(state:GameState,post:TransactionPost):Id<'transa
   requireMoney(post.amount,'Transaction amount');
   if(post.entityId.length===0||post.description.length===0)throw new Error('Transaction metadata is required');
   const income=post.category==='passenger'||post.category==='mail'||post.category==='freight'||post.category==='grant'||post.category==='loan-draw';
-  if(income!==post.amount>0)throw new Error('Transaction amount has the wrong sign for its category');
+  // Commission money moves both ways: deposits out and back, rewards in, penalties out.
+  const eitherWay=post.category==='commission'||post.category==='deposit';
+  if(!eitherWay&&income!==post.amount>0)throw new Error('Transaction amount has the wrong sign for its category');
   if(reconcileCash(state)!==state.company.cash)throw new Error('Ledger does not reconcile');
   const cash=state.company.cash+post.amount;
   if(!Number.isSafeInteger(cash))throw new Error('Transaction exceeds finance range');
   // Only running costs and interest on the credit line itself may use the line.
-  if(post.amount<0&&cash<(post.category==='maintenance'||post.category==='interest'?-creditLineLimit(state):0))throw new Error('Insufficient funds');
+  if(post.amount<0&&cash<(post.category==='maintenance'||post.category==='interest'||post.category==='commission'?-creditLineLimit(state):0))throw new Error('Insufficient funds');
   const id=allocateId(state,'transaction');
   state.company.ledger.push(Object.freeze({id,tick:state.tick,...post}));
   state.company.cash=cash;

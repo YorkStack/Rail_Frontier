@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {documentBeforeCareers,SAVE_GAME_VERSION,SAVE_SCHEMA_VERSION} from './career-fixture.js';
 import assert from 'node:assert/strict';
 import {connectSiding,guidePath,sidingEligible,sidingProposal,sidingServiceStops,sidingSite,type SidingProposal} from '../src/application/siding.js';
 import {RailFrontierGame} from '../src/application/game.js';
@@ -184,12 +185,12 @@ test('freight limit: 240 units per stop and cargo at the loading point, 80 at th
 });
 
 test('schema 17: a save of schema 16 loads unchanged, a siding survives the round trip, a broken loading point is refused',()=>{
-  const world=opening('norway'),old=world.snapshot() as GameState,document=JSON.parse(serialize(old));assert.equal(document.schemaVersion,18);assert.equal(document.gameVersion,'0.18.0');
-  const sixteen=JSON.stringify({...document,schemaVersion:16,gameVersion:'0.16.0'});assert.deepEqual(deserialize(sixteen),old);assert.equal(JSON.parse(sixteen).schemaVersion,16,'the old document is not rewritten');
-  assert.throws(()=>deserialize(JSON.stringify({...document,schemaVersion:19})),/newer game/);
+  const world=opening('norway'),old=world.snapshot() as GameState,document=JSON.parse(serialize(old));assert.equal(document.schemaVersion,SAVE_SCHEMA_VERSION);assert.equal(document.gameVersion,SAVE_GAME_VERSION);
+  const sixteen=JSON.stringify({...documentBeforeCareers(document),schemaVersion:16,gameVersion:'0.16.0'});assert.deepEqual(deserialize(sixteen),old);assert.equal(JSON.parse(sixteen).schemaVersion,16,'the old document is not rewritten');
+  assert.throws(()=>deserialize(JSON.stringify({...document,schemaVersion:SAVE_SCHEMA_VERSION+1})),/newer game/);
   const service=sawmillService(),state=service.snapshot() as GameState,loaded=deserialize(serialize(state));assert.deepEqual(loaded,state);assert.equal(sidingStation(loaded,industryOf(loaded,'sawmill').id)!.id,service.sidingId);
   // A schema-16 reader could not hold this layout: the kind is new in 17.
-  assert.throws(()=>deserialize(JSON.stringify({...JSON.parse(serialize(state)),schemaVersion:16,gameVersion:'0.16.0'})));
+  assert.throws(()=>deserialize(JSON.stringify({...documentBeforeCareers(JSON.parse(serialize(state))),schemaVersion:16,gameVersion:'0.16.0'})));
   const broken=(change:(state:GameState)=>void)=>{const copy=structuredClone(state);change(copy);assert.throws(()=>validateState(copy));};
   const siding=(copy:GameState)=>copy.stations.find(station=>station.id===service.sidingId)!;
   broken(copy=>{siding(copy).classId='rural-halt';});

@@ -16,7 +16,7 @@ import { emptyOperations,initialTownEconomy } from '../src/domain/operations.js'
 
 const withoutTerrain=<T extends ReturnType<typeof emptyOperations>>(operations:T)=>{const {terrain:_,townDevelopment:__,network:_n,lineStats:_l,stationStats:_s,advice:_a,...legacy}=operations;return legacy;};
 /** Saves older than schema 14 have no bank record. */
-const withoutBank=<T extends {company:{bank:unknown}}>(state:T)=>{const {bank:_,...company}=state.company;return {...state,company};};
+const withoutBank=<T extends {company:{bank:unknown};career:unknown;orders:unknown}>(state:T)=>{const {bank:_,...company}=state.company,{career:_c,orders:_o,...rest}=state;return {...rest,company};};
 const schemaSixState=(state:ReturnType<typeof createStudyState>)=>{const {learning:_,daysPerYear:____,...legacy}=withoutBank(state);return {...legacy,operations:withoutTerrain(state.operations),stations:state.stations.map(({layout:__,constructionCost:___,...station})=>station)};};
 
 test('terrain diagonal interpolation matches triangles rather than bilinear saddle',()=>{

@@ -6,7 +6,7 @@ import {createInitialState,norway} from '../src/content/norway.js';
 import {campaignContentRegistry} from '../src/content/registry.js';
 import {stationDefinition} from '../src/content/stations.js';
 import {trackClasses} from '../src/content/track-classes.js';
-import type {Vec3} from '../src/domain/model.js';
+import type {GameState,Vec3} from '../src/domain/model.js';
 import {suggestStation} from '../src/ui/suggest-station.js';
 import {suggestedStationOrientation,surveyStationSite} from '../src/rail/station-layout.js';
 import {surveyStationForecourt} from '../src/world/station-forecourt.js';
@@ -15,9 +15,10 @@ import {suggestRoute,suggestSketch} from '../src/ui/suggest-route.js';
 import {planLikeInterface,type openingWorld} from './opening-fixture.js';
 
 export type Region='norway'|'rhine'|'tyne';
-export function firstNetwork(region:Region,siting:'centre'|'suggested',maxLines=2,order:'stations-first'|'one-by-one'='stations-first'){
+export function firstNetwork(region:Region,siting:'centre'|'suggested',maxLines=2,order:'stations-first'|'one-by-one'|'none'='stations-first',/** Changes the new company before the game takes it, for example to found a career. */prepare:(state:GameState)=>void=()=>{}){
   const campaign=region==='norway'?norway:europeCampaigns[region],terrain=campaignContentRegistry.resolve({campaignId:campaign.id,campaignVersion:campaign.version,world:campaign.world}).worldGenerator.generate(campaign.world);
-  const game=new RailFrontierGame(region==='norway'?createNorwayGameState(campaign):addRegionalIndustries(createInitialState(campaign),terrain),terrain,{initialSpeed:0}),halt=stationDefinition('rural-halt')!;
+  const initial=region==='norway'?createNorwayGameState(campaign):addRegionalIndustries(createInitialState(campaign),terrain);prepare(initial);
+  const game=new RailFrontierGame(initial,terrain,{initialSpeed:0}),halt=stationDefinition('rural-halt')!;
   const dispatch=(command:Parameters<typeof game.dispatch>[0]['command'])=>game.dispatch({sequence:game.snapshot().operations.lastCommandSequence+1,command});
   const stations:{town:string;price:number;forecourt:boolean;offM:number;ms:number}[]=[];
   const placeStation=(index:number)=>{const town=game.snapshot().towns[index]!;
@@ -41,6 +42,6 @@ export function firstNetwork(region:Region,siting:'centre'|'suggested',maxLines=
   };
   const towns=game.snapshot().towns.length;
   if(order==='stations-first'){for(let i=0;i<towns;i++)placeStation(i);for(let i=0;i<maxLines&&buildLine();i++);}
-  else for(let i=0;i<towns;i++){placeStation(i);if(i>0&&i<=maxLines&&!buildLine())break;}
-  return {game,stations,lines};
+  else if(order==='one-by-one')for(let i=0;i<towns;i++){placeStation(i);if(i>0&&i<=maxLines&&!buildLine())break;}
+  return {game,stations,lines,placeStation,buildLine,dispatch};
 }

@@ -170,11 +170,11 @@ test('schema 14 saves gain an empty network and keep running, two trains on one 
   const world=builtOpening();world.startTrain();addTrain(world,1);
   const state=structuredClone(world.snapshot()) as GameState;run(state,2*DAY);
   for(const service of Object.values(state.operations.trainServices)){delete service.hold;delete service.waitingSinceTick;delete service.passUntilLeg;}state.operations.lineStats={};state.operations.stationStats={};
-  const old=JSON.parse(serialize(state));delete old.state.operations.network;delete old.state.operations.lineStats;delete old.state.operations.stationStats;delete old.state.operations.advice;old.schemaVersion=14;old.gameVersion='0.14.0';
+  const old=JSON.parse(serialize(state));delete old.state.career;delete old.state.orders;delete old.state.operations.network;delete old.state.operations.lineStats;delete old.state.operations.stationStats;delete old.state.operations.advice;old.schemaVersion=14;old.gameVersion='0.14.0';
   const json=JSON.stringify(old),loaded=deserialize(json);assert.equal(JSON.stringify(old),json);
   assert.deepEqual(loaded,state);assert.deepEqual(loaded.operations.network,{version:1,turnouts:{},loops:[],crossings:[]});
   const earned=revenue(loaded);run(loaded,10*DAY);assert.ok(revenue(loaded)>earned);assert.ok(Object.values(loaded.operations.trainServices).every(service=>service.revenue>0));
-  assert.throws(()=>deserialize(json.replace('"schemaVersion":14','"schemaVersion":19')),/newer/);
+  assert.throws(()=>deserialize(json.replace('"schemaVersion":14','"schemaVersion":99')),/newer/);
   const broken=JSON.parse(serialize(state));broken.state.operations.network.turnouts['node:999999']={template:'T190',hand:'left',builtYear:1900,constructionCost:1};assert.throws(()=>deserialize(JSON.stringify(broken)));
 });
 

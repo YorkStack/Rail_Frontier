@@ -13,6 +13,7 @@ import { vehicleDefinition,vehicleInCampaign } from '../content/vehicles.js';
 import { currentYear } from '../simulation/calendar.js';
 import {compileCurve} from '../rail/geometry.js';
 import {RAIL_TO_FORMATION_M,STATION_MAX_RELIEF_M} from '../rail/station-layout.js';
+import {careerSchema,ordersSchema,validateCareerBlocks,withoutCareer} from './career-schema.js';
 
 export const SAVE_LIMITS=Object.freeze({
   bytes:20_000_000,nodes:25_000,edges:25_000,stations:5_000,trains:2_000,routes:5_000,towns:5_000,industries:5_000,ledger:160_000,loans:16,
@@ -176,17 +177,23 @@ const crossingSchema=z.strictObject({key:z.string().min(1).max(80),position:vec,
 const stationedStateSchema=networkedStateSchema.extend({
   stations:z.array(stationV15.extend({layout:z.discriminatedUnion('kind',[layoutV15.options[0],platformV15.extend({tracks:z.array(stationTrackSchema).max(3).optional(),freight:stationFreightSchema.nullable().optional()})])})),
   operations:operationsV15.extend({stationStats:stationStatsSchema,advice:z.strictObject({dismissedUntilDay:z.record(z.string().min(1).max(120),nonnegative)}),network:operationsV15.shape.network.extend({crossings:z.array(crossingSchema).max(2_000)})})
-}) satisfies z.ZodType<GameState>;
+}) satisfies z.ZodType<Omit<GameState,'career'|'orders'>>;
 const stationedEnvelope=networkedEnvelope.extend({schemaVersion:z.literal(16),gameVersion:z.literal('0.16.0'),state:stationedStateSchema});
 // Schema 17: the loading point of a private siding as a third station layout.
 const sidingLayoutSchema=z.strictObject({kind:z.literal('works-siding'),version:z.literal(1),industryId:id('industry'),stopNodeId:id('node'),throatNodeId:id('node'),edgeIds:z.array(id('edge')).min(1).max(16),usableLengthM:finite.positive().max(1_000),turnoutNodeId:id('node').nullable(),seat:z.strictObject({x:finite,z:finite,yaw:finite}),builtYear:integer});
 const stationV16=stationedStateSchema.shape.stations.element;
-const sidingStateSchema=stationedStateSchema.extend({stations:z.array(stationV16.extend({layout:z.discriminatedUnion('kind',[...stationV16.shape.layout.options,sidingLayoutSchema])}))}) satisfies z.ZodType<GameState>;
+const sidingStateSchema=stationedStateSchema.extend({stations:z.array(stationV16.extend({layout:z.discriminatedUnion('kind',[...stationV16.shape.layout.options,sidingLayoutSchema])}))}) satisfies z.ZodType<Omit<GameState,'career'|'orders'>>;
 const sidingEnvelope=stationedEnvelope.extend({schemaVersion:z.literal(17),gameVersion:z.literal('0.17.0'),state:sidingStateSchema});
 // Schema 18: wagons ordered for a moving train, coupled and paid at its next stop.
 const serviceV17=sidingStateSchema.shape.operations.shape.trainServices.valueType;
-const orderedStateSchema=sidingStateSchema.extend({operations:sidingStateSchema.shape.operations.extend({trainServices:z.record(id('train'),serviceV17.extend({orderedVehicleIds:z.array(z.string().min(1).max(120)).min(1).max(SAVE_LIMITS.orderedVehiclesPerTrain).optional()}))})}) satisfies z.ZodType<GameState>;
+const orderedStateSchema=sidingStateSchema.extend({operations:sidingStateSchema.shape.operations.extend({trainServices:z.record(id('train'),serviceV17.extend({orderedVehicleIds:z.array(z.string().min(1).max(120)).min(1).max(SAVE_LIMITS.orderedVehiclesPerTrain).optional()}))})}) satisfies z.ZodType<Omit<GameState,'career'|'orders'>>;
 const orderedEnvelope=sidingEnvelope.extend({schemaVersion:z.literal(18),gameVersion:z.literal('0.18.0'),state:orderedStateSchema});
+// Schema 19: career mode (difficulty, rank, service record, board) and its order book; two ledger categories for commissions.
+const companyV18=orderedStateSchema.shape.company;
+const careerStateSchema=orderedStateSchema.extend({career:careerSchema.nullable(),orders:ordersSchema.nullable(),company:companyV18.extend({ledger:z.array(companyV18.shape.ledger.element.extend({category:z.enum([...companyV18.shape.ledger.element.shape.category.options,'commission','deposit'])}))})}) satisfies z.ZodType<GameState>;
+const careerEnvelope=orderedEnvelope.extend({schemaVersion:z.literal(19),gameVersion:z.literal('0.19.0'),state:careerStateSchema});
+/** The schema this build writes. */
+export const SAVE_SCHEMA_VERSION=19,SAVE_GAME_VERSION='0.19.0';
 export interface SaveDocument {state:GameState;planning:PlanningDraft|null}
 function validatePlanning(value:unknown,state:GameState):PlanningDraft|null {
  const planning=planningSchema.parse(value);if(!planning)return null;
@@ -202,7 +209,7 @@ const versionThreeEnvelope=z.strictObject({schemaVersion:z.literal(3),gameVersio
 const versionTwoEnvelope=z.strictObject({schemaVersion:z.literal(2),gameVersion:z.literal('0.2.0'),state:stateV2Schema});
 const legacyEnvelope=z.strictObject({schemaVersion:z.literal(1),gameVersion:z.literal('0.1.0'),state:stateV3Schema.omit({operations:true})});
 export function validateState(value: unknown): GameState {
-  const state=orderedStateSchema.parse(value), geometry=compileGraph(state.railway);
+  const state=careerStateSchema.parse(value), geometry=compileGraph(state.railway);
   const entities=[...state.railway.nodes,...state.railway.edges,...state.stations,...state.trains,...state.routes,...state.towns,...state.industries,state.company,...state.company.ledger,...state.company.bank.loans];
   const ids=new Set<string>(entities.map(e=>e.id));
   if(ids.size!==entities.length || entities.some(e=>Number(e.id.split(':')[1])>=state.nextEntityId)) throw new Error('Duplicate ID or stale ID counter');
@@ -305,6 +312,7 @@ export function validateState(value: unknown): GameState {
   for(const loop of state.operations.network.loops){requireRef(loop.nodeA);requireRef(loop.nodeB);requireRef(loop.townId);if(loop.nodeA===loop.nodeB||loopKeys.has(loop.key)||loop.clearM*2+loop.usableLengthM>1e6)throw new Error('Invalid passing loop');loopKeys.add(loop.key);}
   for(const routeId of Object.keys(state.operations.lineStats))requireRef(routeId);
   for(const [trainId,service] of Object.entries(state.operations.trainServices)){const hold=service.hold;if(hold){requireRef(hold.stationId);requireRef(hold.otherTrainId);if(hold.loopKey!==null&&!loopKeys.has(hold.loopKey))throw new Error(`Unknown loop in hold of ${trainId}`);}if(service.waitingSinceTick!=null&&service.waitingSinceTick>state.tick)throw new Error('Train waits from the future');}
+  validateCareerBlocks(state);
   return state;
 }
 const emptyVersionTwoOperations=()=>{const {townEconomy:_,townDevelopment:____,terrain:___,network:_____,lineStats:______,stationStats:_______,advice:________,delivered,...previous}=emptyOperations();const {mail:__,...legacyDelivered}=delivered;return {...previous,delivered:legacyDelivered};};
@@ -336,9 +344,11 @@ export const migrations=new Map<number,(value:unknown)=>unknown>([
   // Private sidings: nothing to add. No works of an older company has a loading point; every station keeps its layout.
   [16,(value)=>({...stationedEnvelope.parse(value),schemaVersion:17,gameVersion:'0.17.0'})],
   // Ordered wagons: nothing to add. Until now an order lived only in the interface and was gone after loading.
-  [17,(value)=>({...sidingEnvelope.parse(value),schemaVersion:18,gameVersion:'0.18.0'})]
+  [17,(value)=>({...sidingEnvelope.parse(value),schemaVersion:18,gameVersion:'0.18.0'})],
+  // Careers: an older company continues as free play, without rank, locks or offers.
+  [18,(value)=>{const previous=orderedEnvelope.parse(value);return {...previous,schemaVersion:SAVE_SCHEMA_VERSION,gameVersion:SAVE_GAME_VERSION,state:withoutCareer(previous.state)};}]
 ]);
-export function serialize(state:GameState,planning:PlanningDraft|null=null):string { return JSON.stringify({schemaVersion:18,gameVersion:'0.18.0',state:validateState(state),planning:validatePlanning(planning,state)}); }
+export function serialize(state:GameState,planning:PlanningDraft|null=null):string { return JSON.stringify({schemaVersion:SAVE_SCHEMA_VERSION,gameVersion:SAVE_GAME_VERSION,state:validateState(state),planning:validatePlanning(planning,state)}); }
 export function deserialize(json:string):GameState {return deserializeDocument(json).state;}
 export function deserializeDocument(json:string):SaveDocument {
   if(json.length>SAVE_LIMITS.bytes||new TextEncoder().encode(json).byteLength>SAVE_LIMITS.bytes) throw new Error('Save exceeds 20 MB limit');
@@ -346,7 +356,7 @@ export function deserializeDocument(json:string):SaveDocument {
   preflightEnvelope(value);
   const header=z.object({schemaVersion:integer.positive()});
   let version=header.parse(value).schemaVersion;
-  if(version>18) throw new Error('Save was created by a newer game');
-  while(version<18) {const migrate=migrations.get(version);if(!migrate)throw new Error('Missing migration');value=migrate(value);const next=header.parse(value).schemaVersion;if(next!==version+1)throw new Error('Migration must advance exactly one schema version');version=next;}
-  const parsed=orderedEnvelope.parse(value),state=validateState(parsed.state);return {state,planning:validatePlanning(parsed.planning,state)};
+  if(version>SAVE_SCHEMA_VERSION) throw new Error('Save was created by a newer game');
+  while(version<SAVE_SCHEMA_VERSION) {const migrate=migrations.get(version);if(!migrate)throw new Error('Missing migration');value=migrate(value);const next=header.parse(value).schemaVersion;if(next!==version+1)throw new Error('Migration must advance exactly one schema version');version=next;}
+  const parsed=careerEnvelope.parse(value),state=validateState(parsed.state);return {state,planning:validatePlanning(parsed.planning,state)};
 }

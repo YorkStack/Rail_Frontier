@@ -1,4 +1,5 @@
 import type { OperationsState } from './operations.js';
+import type { CareerState, OrdersState } from './career.js';
 /** Canonical simulation coordinates: metres, right handed, X east, Y up, Z south. */
 export interface Vec3 { x: number; y: number; z: number }
 export type EntityKind = 'node' | 'edge' | 'station' | 'train' | 'route' | 'town' | 'industry' | 'company' | 'transaction' | 'loan';
@@ -46,7 +47,7 @@ export interface Station { id: Id<'station'>; nodeId: Id<'node'>; townId: Id<'to
 export interface Route { id: Id<'route'>; stops: Id<'station'>[]; mode: 'shuttle' | 'loop' }
 export interface Town { id: Id<'town'>; name: string; position: Vec3; population: number }
 export interface Industry { id: Id<'industry'>; definitionId: string; position: Vec3; inventory: Partial<Record<CargoKind, number>> }
-export interface Transaction { id: Id<'transaction'>; tick: number; category: 'construction' | 'vehicle' | 'passenger' | 'mail' | 'freight' | 'maintenance' | 'grant' | 'loan-draw' | 'loan-repayment' | 'interest'; amount: Money; entityId: string; description: string }
+export interface Transaction { id: Id<'transaction'>; tick: number; category: 'construction' | 'vehicle' | 'passenger' | 'mail' | 'freight' | 'maintenance' | 'grant' | 'loan-draw' | 'loan-repayment' | 'interest' | 'commission' | 'deposit'; amount: Money; entityId: string; description: string }
 /** A running bank loan. Money is in minor units; instalments fall due every 30 economic days, in every calendar. */
 export interface Loan {
   id: Id<'loan'>; kind: 'project' | 'founder';
@@ -79,6 +80,8 @@ export interface GameState {
   routes: Route[]; towns: Town[]; industries: Industry[];
   company: { id: Id<'company'>; cash: Money; openingCash: Money; ledger: Transaction[]; bank: BankState };
   objectiveProgress: Record<string, number>;learning:LearningState|null;
+  /** Career mode: rank, service record and board; and its order book. Both null in free play and in saves from before careers. */
+  career:CareerState|null;orders:OrdersState|null;
 }
 export function allocateId<K extends EntityKind>(state: Pick<GameState, 'nextEntityId'>, kind: K): Id<K> {
   if (!Number.isSafeInteger(state.nextEntityId) || state.nextEntityId < 1 || state.nextEntityId >= Number.MAX_SAFE_INTEGER) throw new Error('Invalid ID counter');

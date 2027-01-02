@@ -112,11 +112,11 @@ test('a stop loads 80 units of a cargo, 160 with a goods shed; what stays behind
 
 test('schema 15 saves gain empty station counters and keep their single-track stations',()=>{
   const world=builtOpening();world.startTrain();const state=run(structuredClone(world.snapshot()) as GameState,2*DAY);state.operations.stationStats={};
-  const old=JSON.parse(serialize(state));delete old.state.operations.stationStats;delete old.state.operations.advice;delete old.state.operations.network.crossings;old.schemaVersion=15;old.gameVersion='0.15.0';
+  const old=JSON.parse(serialize(state));delete old.state.career;delete old.state.orders;delete old.state.operations.stationStats;delete old.state.operations.advice;delete old.state.operations.network.crossings;old.schemaVersion=15;old.gameVersion='0.15.0';
   const json=JSON.stringify(old),loaded=deserialize(json);assert.equal(JSON.stringify(old),json);assert.deepEqual(loaded,state);
   assert.deepEqual(loaded.operations.advice,{dismissedUntilDay:{}});assert.deepEqual(loaded.operations.network.crossings,[]);
   const earned=revenue(loaded);run(loaded,5*DAY);assert.ok(revenue(loaded)>earned);
-  assert.throws(()=>deserialize(json.replace('"schemaVersion":15','"schemaVersion":19')),/newer/);
+  assert.throws(()=>deserialize(json.replace('"schemaVersion":15','"schemaVersion":99')),/newer/);
 });
 
 test('720 days with three trains, second tracks at both halts and a loop: no deadlock, identical after reload',()=>{

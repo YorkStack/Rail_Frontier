@@ -32,7 +32,11 @@ export type GameCommand =
   /** Signs the bank's offer and makes the planned purchase in the same step; see application/bank.ts. */
   | { type:'acceptLoan'; plan:import('./bank-plan.js').PurchasePlan; amount:number; termMonths:number; expectedInstalment:number }
   | { type:'repayLoan'; loanId:Id<'loan'>; amount:number }
-  | { type:'dismissTutorial' };
+  | { type:'dismissTutorial' }
+  /** Career mode: take one offer of the current round, give the running commission back, put a certificate away. */
+  | { type:'acceptCommission'; round:number; index:number }
+  | { type:'abandonCommission' }
+  | { type:'putAwayCertificate' };
 export interface CommandEnvelope {sequence:number;command:GameCommand}
 export type CommandResult={ok:true;createdIds:string[]}|{ok:false;reason:string};
 export interface GameApplication {

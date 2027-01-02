@@ -1,4 +1,5 @@
 import {advisorActions} from './advisor-actions.js';
+import {adviserSells} from '../simulation/career-locks.js';
 import type {CommandResult,GameCommand} from '../application/ports.js';
 import type {GameState,Id,Vec3} from '../domain/model.js';
 import {translate,translateSource} from '../i18n/index.js';
@@ -86,7 +87,9 @@ export function createAdvisorFlow(host:AdvisorHost,words:()=>AdvisorWords,couple
     put(office.querySelector('.office-heading')!,t('advisor.heading'));put(el('#advisor-intro'),t(top?'advisor.intro':'advisor.empty'));
     show(el('#advisor-top'),top!==null);const rest=list.slice(1);show(el('#advisor-more'),rest.length>0);
     const describe=(item:Opportunity,text:HTMLElement,funding:HTMLElement,button:HTMLButtonElement)=>{put(text,opportunityText(item,host.money,words()));text.classList.toggle('warning',item.warning);
-      put(funding,item.funding==='unknown'||item.cost===0?'':t(`advisor.funding.${item.funding}`));funding.dataset.funding=item.funding;put(button,actionLabel(item));button.disabled=item.action.type==='extend-train'&&coupler.waiting(item.action.trainId,item.action.vehicleId);button.onclick=()=>{act(item);render();};};
+      put(funding,item.funding==='unknown'||item.cost===0?'':t(`advisor.funding.${item.funding}`));funding.dataset.funding=item.funding;put(button,actionLabel(item));button.disabled=item.action.type==='extend-train'&&coupler.waiting(item.action.trainId,item.action.vehicleId);button.onclick=()=>{act(item);render();};
+      // On Rolling Line the adviser names the chance; once a train has earned, the buying is the player's own.
+      show(button,adviserSells(state)||item.action.type==='open-office'||item.action.type==='assign-train');};
     if(top)describe(top,el('#advisor-top-text'),el('#advisor-top-funding'),el<HTMLButtonElement>('#advisor-top-action'));
     put(el('#advisor-more>button'),t('advisor.more',{count:rest.length}));
     el('#advisor-list').replaceChildren(...rest.map(item=>{const text=make('p'),funding=make('small'),button=make('button',{type:'button'}),row=make('li',{'data-kind':item.kind},text,funding,button);describe(item,text,funding,button);return row;}));
@@ -94,5 +97,5 @@ export function createAdvisorFlow(host:AdvisorHost,words:()=>AdvisorWords,couple
   bulb.onclick=()=>{el<HTMLButtonElement>('#company-office').click();office.scrollIntoView({block:'start'});el<HTMLButtonElement>('#advisor-top-action').focus({preventScroll:true});};
   return {sync:render,current:()=>{refresh();return list;},
     /** The best tip as the office shows it: its sentence, the words on its button, and the button's deed. */
-    best:():{text:string;label:string;act():void}|null=>{refresh();const top=list.find(item=>!(item.action.type==='extend-train'&&coupler.waiting(item.action.trainId,item.action.vehicleId)))??null;return top?{text:opportunityText(top,host.money,words()),label:actionLabel(top),act:()=>act(top)}:null;}};
+    best:():{text:string;label:string;act():void}|null=>{refresh();if(!adviserSells(host.state()))return null;const top=list.find(item=>!(item.action.type==='extend-train'&&coupler.waiting(item.action.trainId,item.action.vehicleId)))??null;return top?{text:opportunityText(top,host.money,words()),label:actionLabel(top),act:()=>act(top)}:null;}};
 }

@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {documentBeforeCareers,SAVE_GAME_VERSION,SAVE_SCHEMA_VERSION} from './career-fixture.js';
 import assert from 'node:assert/strict';
 import {orderedWagons} from '../src/application/extend-train.js';
 import {RailFrontierGame} from '../src/application/game.js';
@@ -44,10 +45,10 @@ test('two different wagons may be on order together; an order the company can no
 
 test('schema 18: a save of schema 17 loads unchanged; a broken order is refused; schema 17 cannot hold an order',()=>{
   const world=play(createNorwayPreviewState(terrain) as GameState),old=structuredClone(world.state()) as GameState,document=JSON.parse(serialize(old));
-  assert.equal(document.schemaVersion,18);assert.equal(document.gameVersion,'0.18.0');
-  const seventeen=JSON.stringify({...document,schemaVersion:17,gameVersion:'0.17.0'});assert.deepEqual(deserialize(seventeen),old);assert.equal(JSON.parse(seventeen).schemaVersion,17,'the old document is not rewritten');
-  assert.throws(()=>deserialize(JSON.stringify({...document,schemaVersion:19})),/newer game/);
+  assert.equal(document.schemaVersion,SAVE_SCHEMA_VERSION);assert.equal(document.gameVersion,SAVE_GAME_VERSION);
+  const seventeen=JSON.stringify({...documentBeforeCareers(document),schemaVersion:17,gameVersion:'0.17.0'});assert.deepEqual(deserialize(seventeen),old);assert.equal(JSON.parse(seventeen).schemaVersion,17,'the old document is not rewritten');
+  assert.throws(()=>deserialize(JSON.stringify({...document,schemaVersion:SAVE_SCHEMA_VERSION+1})),/newer game/);
   world.depart();world.coupler.request(world.train().id,coach);const ordered=structuredClone(world.state()) as GameState,json=serialize(ordered);assert.deepEqual(deserialize(json),ordered);
-  assert.throws(()=>deserialize(JSON.stringify({...JSON.parse(json),schemaVersion:17,gameVersion:'0.17.0'})));
+  assert.throws(()=>deserialize(JSON.stringify({...documentBeforeCareers(JSON.parse(json)),schemaVersion:17,gameVersion:'0.17.0'})));
   for(const wrong of [['rhine-coach'],['nord-2-6-0'],['nothing'],[],Array<string>(9).fill(coach)]){const copy=structuredClone(ordered);copy.operations.trainServices[copy.trains[0]!.id]!.orderedVehicleIds=wrong;assert.throws(()=>validateState(copy),JSON.stringify(wrong));}
 });

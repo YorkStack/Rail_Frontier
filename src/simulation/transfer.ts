@@ -10,6 +10,7 @@ import type { CargoKind, GameState, Id, Industry, Money, Station, Train } from '
 import { industryCoverage, townCoverage } from './coverage.js';
 import { postIncome } from './finance.js';
 import { inputRoom, isSink } from './industry.js';
+import { noteDelivery, orderBuyerRoom } from './orders.js';
 
 const passengerCapacity=(train:Train)=>train.vehicleIds.reduce((sum,id)=>sum+(vehicleDefinition(id)?.capacity.passengers??0),0);
 const mailCapacity=(train:Train)=>train.vehicleIds.reduce((sum,id)=>sum+(vehicleDefinition(id)?.capacity.mail??0),0);
@@ -42,6 +43,7 @@ export function servicePassengers(state:GameState,train:Train,stationId:Id<'stat
   if(fare>0)postIncome(state,'passenger',fare,train.id,`Passenger fares at ${stationId}`);
   if(delivered.length>0)train.cargo=train.cargo.filter(lot=>!delivered.includes(lot));
   service.revenue+=fare;state.operations.delivered.passengers+=quantity;
+  for(const lot of delivered)noteDelivery(state,train,stationId,lot,lot.quantity);
 
   let free=passengerCapacity(train)-train.cargo.filter(lot=>lot.kind==='passengers').reduce((sum,lot)=>sum+lot.quantity,0);
   if(free<=0)return;
@@ -77,6 +79,7 @@ export function serviceMail(state:GameState,train:Train,stationId:Id<'station'>)
   if(fare>0)postIncome(state,'mail',fare,train.id,`Mail delivery at ${stationId}`);
   if(delivered.length>0)train.cargo=train.cargo.filter(lot=>!delivered.includes(lot));
   service.revenue+=fare;state.operations.delivered.mail+=quantity;
+  for(const lot of delivered)noteDelivery(state,train,stationId,lot,lot.quantity);
 
   let free=mailCapacity(train)-train.cargo.filter(lot=>lot.kind==='mail').reduce((sum,lot)=>sum+lot.quantity,0);
   if(free<=0)return;
@@ -106,7 +109,7 @@ export function freightDestination(state:Readonly<GameState>,routeStops:readonly
   for(const stationId of routeStops) {
     if(stationId===current)continue;
     const station=state.stations.find(candidate=>candidate.id===stationId),own=station?sidingIndustryId(station):null;
-    if(state.industries.some(industry=>(industryDefinition(industry.definitionId)?.inputs[kind]??0)>0&&(own?industry.id===own:coverage.get(industry.id)===stationId)))return stationId;if(kind===townPlan(state.world.biomeId).material&&station?.townId!=null&&(anyDay||(state.operations.townEconomy[station.townId]?.lumberDemand??0)>0))return stationId;
+    if(state.industries.some(industry=>(industryDefinition(industry.definitionId)?.inputs[kind]??0)>0&&(own?industry.id===own:coverage.get(industry.id)===stationId)))return stationId;if(kind===townPlan(state.world.biomeId).material&&station?.townId!=null&&(anyDay||(state.operations.townEconomy[station.townId]?.lumberDemand??0)>0||orderBuyerRoom(state,stationId,kind)>0))return stationId;
   }
   return undefined;
 }
@@ -152,6 +155,10 @@ export function serviceFreight(state:GameState,train:Train,stationId:Id<'station
       const development=state.operations.townDevelopment[station.townId]!;development.materialStock+=delivered;development.materialReceived+=delivered;
     }
     if(delivered>0){postFreightDelivery(state,train,stationId,lot.kind,delivered,lot.distanceM,bonus);stats().freightHandled[0]!+=delivered;}
+    // What the town's own builders do not take, the giver of a running delivery commission buys at the plain freight rate.
+    const yard=receiver?0:Math.min(lot.quantity-delivered,orderBuyerRoom(state,stationId,lot.kind));
+    if(yard>0){postFreightDelivery(state,train,stationId,lot.kind,yard,lot.distanceM);stats().freightHandled[0]!+=yard;delivered+=yard;}
+    noteDelivery(state,train,stationId,lot,delivered);
     if(delivered<lot.quantity)retained.push({...lot,quantity:lot.quantity-delivered});
   }
   train.cargo=retained;
