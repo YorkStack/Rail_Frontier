@@ -76,8 +76,8 @@ export function boardGrade(year:{profit30:Money;gate:Money;kept:number;failed:nu
   const ratio=year.gate>0?year.profit30/year.gate:1,due=year.kept+year.failed,share=due?year.kept/due:null;
   const points={profit:ratio>=1?3:ratio>=.75?2:ratio>=.5?1:0,commissions:share===null?2:share>=.75?3:share>=.5?2:share>0?1:0,waiting:year.waitingPercent<=10?3:year.waitingPercent<=20?2:year.waitingPercent<=35?1:0};
   const sum=points.profit+points.commissions+points.waiting,graded:BoardGrade=sum>=8?'A':sum>=6?'B':sum>=4?'C':'D';
-  // A year that lost money is never better than a C, whatever else went well.
-  const grade:BoardGrade=year.profit30<=0&&(graded==='A'||graded==='B')?'C':graded;
+  // A year that lost money is never better than a C, whatever else went well; nor is a year in which more commissions were broken than kept.
+  const grade:BoardGrade=(year.profit30<=0||share!==null&&share<.5)&&(graded==='A'||graded==='B')?'C':graded;
   const order:BoardTarget['kind'][]=['profit','commissions','waiting'],weakest=order.reduce((worst,kind)=>points[kind]<points[worst]?kind:worst);
   return {grade,weakest,points};
 }

@@ -61,15 +61,15 @@ test('B: R1 needs an earning train, two towns joined, a full period in profit an
   const poor=openedCareer().state;poor.career!.marks=[poor.career!.marks[0]!,{...poor.career!.marks[1]!,revenue:0,operatingCost:10}];commend(poor,'first-goods-train');atDay(poor,31);advanceCareer(poor);assert.equal(poor.career!.rank,0);
 });
 
-test('B: R2 needs 1.5 first lines of profit over three periods and experience 3; R3 needs 2.1, experience 7, a year graded B, and a board meeting',()=>{
+test('B: R2 needs 1.5 first lines of profit over three periods and experience 3; R3 needs 1.9, experience 7, a year graded B, and a board meeting',()=>{
   const at=(rank:1|2,day:number,profit:number,entries:number,sittings:BoardSitting[]=[])=>{const {state}=openedCareer();state.career!.rank=rank;state.career!.promotions=rank===1?[40]:[40,150];withProfit(state,day,profit);commend(state,...(['region-opened','town-market','crossing-place','loan-repaid','busy-single-line','below-estimate','first-goods-train'] as const).slice(0,entries));state.career!.sittings=sittings;advanceCareer(state);return state.career!;};
-  assert.equal(rankGates[2].profit,1.5);assert.equal(rankGates[3].profit,2.1);assert.equal(rankGates[2].experience,3);assert.equal(rankGates[3].experience,7);
+  assert.equal(rankGates[2].profit,1.5);assert.equal(rankGates[3].profit,1.9);assert.equal(rankGates[2].experience,3);assert.equal(rankGates[3].experience,7);
   assert.equal(at(1,125,1.5*P0,3).rank,2,'gate and experience met on an ordinary day');
   assert.equal(at(1,125,1.49*P0,3).rank,1,'profit short');assert.equal(at(1,125,3*P0,2).rank,1,'experience short');
   // R3: only when the board meets (every 180 days), and only after a year it graded B or better.
   assert.equal(at(2,545,2.6*P0,7,[sitting('B')]).rank,2,'day 545 is no meeting');
   assert.equal(at(2,540,2.6*P0,7,[sitting('B')]).rank,3);assert.equal(at(2,540,2.6*P0,7,[sitting('A')]).rank,3);
-  assert.equal(at(2,540,2.6*P0,7,[sitting('C')]).rank,2,'a C year does not carry a promotion');assert.equal(at(2,540,2.09*P0,7,[sitting('B')]).rank,2);assert.equal(at(2,540,2.6*P0,6,[sitting('B')]).rank,2);
+  assert.equal(at(2,540,2.6*P0,7,[sitting('C')]).rank,2,'a C year does not carry a promotion');assert.equal(at(2,540,1.89*P0,7,[sitting('B')]).rank,2);assert.equal(at(2,540,2.6*P0,6,[sitting('B')]).rank,2);
   // A B given at this very sitting counts from the next meeting on: the board promotes before it grades.
   const fresh=at(2,360,2.6*P0,7);assert.equal(fresh.sittings.length,1);assert.equal(fresh.rank,2);
   const done=at(2,540,2.6*P0,7,[sitting('B')]);assert.equal(done.certificate,3);assert.deepEqual(done.promotions,[40,150,540]);
@@ -173,6 +173,8 @@ test('D: the board grades profit against the next gate, commissions kept and wai
   assert.equal(boardGrade({profit30:60,gate:100,kept:1,failed:2,waitingPercent:30}).grade,'D');assert.equal(boardGrade({profit30:60,gate:100,kept:1,failed:1,waitingPercent:15}).grade,'C');
   assert.equal(boardGrade({profit30:10,gate:100,kept:0,failed:3,waitingPercent:50}).grade,'D');
   assert.equal(boardGrade({profit30:-1,gate:0,kept:0,failed:0,waitingPercent:0}).grade,'C','a year that lost money is never better than C');
+  // Nor is a year in which more commissions were broken than kept, however well the trains ran and earned.
+  assert.equal(boardGrade({profit30:100,gate:100,kept:0,failed:3,waitingPercent:0}).grade,'C');assert.equal(boardGrade({profit30:100,gate:100,kept:1,failed:2,waitingPercent:0}).grade,'C');assert.equal(boardGrade({profit30:100,gate:100,kept:1,failed:1,waitingPercent:0}).grade,'A','half kept is not more broken than kept');
   assert.equal(boardGrade({profit30:40,gate:100,kept:3,failed:0,waitingPercent:5}).weakest,'profit');assert.equal(boardGrade({profit30:100,gate:100,kept:0,failed:2,waitingPercent:5}).weakest,'commissions');assert.equal(boardGrade({profit30:100,gate:100,kept:2,failed:0,waitingPercent:40}).weakest,'waiting');
   // The sitting: every 360 days over the trailing 360, with kept and failed commissions of that year only.
   const {state}=openedCareer();withProfit(state,359,P0);advanceCareer(state);assert.equal(state.career!.sittings.length,0);

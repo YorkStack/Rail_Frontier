@@ -41,7 +41,7 @@ export interface OrderTemplate {
  * the least it pays, in operating profits of 30 days, so that a company short of money is still offered work worth doing.
  */
 export const riskClasses:Readonly<Record<RiskClass,{reward:number;rewardFloor:number;deposit:number;penalty:number;/** Target as a multiple of what the company does today. */stretch:readonly [number,number];/** Share of the liquid means the needed purchase may take. */investment:number}>>=Object.freeze({
-  B:Object.freeze({reward:.8,rewardFloor:.7,deposit:.04,penalty:.06,stretch:Object.freeze([1.3,1.6] as const),investment:.25}),
+  B:Object.freeze({reward:.8,rewardFloor:.7,deposit:.04,penalty:.06,stretch:Object.freeze([1.3,1.6] as const),investment:.4}),
   C:Object.freeze({reward:1.25,rewardFloor:1.5,deposit:.08,penalty:.12,stretch:Object.freeze([1.7,2.2] as const),investment:.6}),
   W:Object.freeze({reward:1.5,rewardFloor:1.5,deposit:.3,penalty:0,stretch:Object.freeze([1.7,2.2] as const),investment:.6})
 });
@@ -51,6 +51,8 @@ export const orderRules=Object.freeze({
   reachShare:Object.freeze({B:.6,C:.85,W:.9}),
   /** The least a figure must lie above what the company does today. */
   leastStretch:1.15,
+  /** What a fill may ask of the region, and the least it must lie above today. A thin round offers the solid deliveries on these terms too. */
+  fillShare:.95,fillStretch:1.05,
   /** Share of a building reward kept back, the days it waits, and the units the new line must carry meanwhile. */
   holdbackShare:.3,holdbackDays:90,holdbackTraffic:300,
   /** The share of a new line's table rate the company must hold in liquid means; the bank lends the rest of a sound project. */

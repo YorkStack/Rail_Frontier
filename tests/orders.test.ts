@@ -191,6 +191,20 @@ test('E: a commission that runs out costs the deposit and, on Rolling Line, the 
   atDay(state,180);const drop=state.company.cash+creditLineLimit(state)-40_000;state.company.cash-=drop;state.company.openingCash-=drop;advanceOrders(state);assert.equal(state.company.cash,-creditLineLimit(state));validateState(state);
 });
 
+test('A: a failed daring commission or wager on Rolling Line costs what the dialog said, a fifth to three tenths of the liquid means, and leaves the company solvent',()=>{
+  const {state}=firstRound(),means=liquidMeans(state);state.orders!.offered={};
+  const daring=drawRound(state,1).find(offer=>offer.riskClass==='C');assert.ok(daring,'a daring offer is drawn on day 60');
+  // The wager as its template would offer it today: the stake is three tenths of the liquid means and there is no further penalty.
+  const stake=Math.round(means*riskClasses.W.deposit/10_000)*10_000,wager:OrderOffer={templateId:'N09',round:1,index:0,riskClass:'W',objective:{type:'deliver',cargo:'timber',townId:state.towns[0]!.id,quantity:800},durationDays:45,deposit:stake,reward:Math.round(stake*riskClasses.W.reward),penalty:0,baseline:0,reach:1_400,band:'medium',expiresDay:90};
+  for(const offer of [daring!,wager]) {
+    const copy=structuredClone(state);copy.orders!.offers=[{...offer,index:0}];copy.orders!.acceptedRound=null;const cash=copy.company.cash,share=exposureOf(offer)/means;
+    assert.equal(acceptRefusal(copy,copy.orders!.offers[0]!),'none',`${offer.templateId} is inside the exposure limit`);acceptCommission(copy,1,0);
+    atDay(copy,60+offer.durationDays);advanceOrders(copy);const closed=copy.orders!.history.at(-1)!;assert.equal(closed.status,'failed');
+    assert.equal(cash-copy.company.cash,exposureOf(offer),'deposit and penalty, nothing else');assert.ok(share>=(offer.riskClass==='W'?.25:.15)&&share<=.35,`${offer.templateId}: ${share}`);
+    assert.ok(copy.company.cash>0&&liquidMeans(copy)>=means*.65,'two thirds of the liquid means are still there');assert.equal(copy.company.bank.loans.length,0);validateState(copy);
+  }
+});
+
 test('E: a line commission reads gradient and cost of the track laid since signing, pays 70 % at once and holds 30 % for 90 days of traffic',()=>{
   const {state}=firstRound(),[sundvikTown,granliTown]=state.towns.map(town=>town.id) as [GameState['towns'][number]['id'],GameState['towns'][number]['id']],granli=state.stations.find(station=>station.townId===granliTown)!.id,sundvik=state.stations.find(station=>station.townId===sundvikTown)!.id;
   const built=lineFacts(state,sundvikTown,granliTown,1);assert.equal(built.joined,true);assert.equal(built.cost,state.career!.lines[0]!.cost);assert.ok(Math.abs(built.lengthM-state.career!.lines[0]!.lengthM)<1);assert.ok(built.gradePermille>0&&built.gradePermille<=40.5,`steepest ${built.gradePermille}`);

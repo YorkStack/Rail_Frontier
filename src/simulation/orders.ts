@@ -201,7 +201,8 @@ const bandOf=(share:number):RiskBand=>share<.45?'low':share<.7?'medium':'high';
 /** The county's table rate for a line between two towns: flat ground, the usual detour. No survey is involved. */
 export const tableCost=(from:Pick<Town,'position'>,to:Pick<Town,'position'>):Money=>Math.round(Math.hypot(to.position.x-from.position.x,to.position.z-from.position.z)*ESTIMATE_DETOUR*ESTIMATE_GROUND_PER_M/100_000)*100_000;
 
-function offerFrom(state:Readonly<GameState>,orders:OrdersState,facts:NetworkFacts,template:OrderTemplate,round:number,index:number,templateIndex:number):OrderOffer|null {
+/** `stretched` lets a delivery ask for as much of the region as a fill may: the last resort for a round that is still thin. */
+function offerFrom(state:Readonly<GameState>,orders:OrdersState,facts:NetworkFacts,template:OrderTemplate,round:number,index:number,templateIndex:number,stretched=false):OrderOffer|null {
   const terms=riskClasses[template.riskClass],level=difficultyLevels[state.career!.difficulty],base=rewardBase(state),means=liquidMeans(state),day=dayOf(state),spec=template.objective;
   // What is at risk is a share of the liquid means of the day: a stake has to be felt by a rich company and a poor one alike.
   const atRisk=means*level.stakes,depositShare=terms.deposit*template.money.deposit,penaltyShare=terms.penalty*template.money.penalty;
@@ -210,11 +211,11 @@ function offerFrom(state:Readonly<GameState>,orders:OrdersState,facts:NetworkFac
   if(spec.type==='deliver') {
     const townId=state.towns[spec.town]?.id;if(!townId)return null;
     baseline=trailingDeliveries(orders,spec.cargo,townId,template.durationDays);reach=reachOf(state,spec.cargo,townId,template.durationDays,spec.store);
-    const [low,high]=terms.stretch,stretch=low+(high-low)*unit(state,orders,round,1,templateIndex),limit=reach*(spec.cap??orderRules.reachShare[template.riskClass]);
+    const [low,high]=terms.stretch,stretch=low+(high-low)*unit(state,orders,round,1,templateIndex),limit=reach*(stretched?Math.max(orderRules.fillShare,spec.cap??0):spec.cap??orderRules.reachShare[template.riskClass]);
     // The catalogue's share of what the region yields, or a stretch over what the company does today, whichever is more;
     // never above what the class may ask of the region. Where that leaves less than a real stretch, the offer is dropped.
     const quantity=Math.floor(Math.min(Math.max(spec.share*reach,baseline*stretch),limit)/spec.step)*spec.step;
-    if(quantity<spec.step||quantity<baseline*(spec.least??orderRules.leastStretch)||quantity<=baseline)return null;
+    if(quantity<spec.step||quantity<baseline*(stretched?orderRules.fillStretch:spec.least??orderRules.leastStretch)||quantity<=baseline)return null;
     objective={type:'deliver',cargo:spec.cargo,townId,quantity};band=bandOf(quantity/reach);investment=trainNeeded(state,spec.cargo);
   } else {
     const apart=townApart(state,facts);if(!apart)return null;
@@ -235,12 +236,13 @@ function offerFrom(state:Readonly<GameState>,orders:OrdersState,facts:NetworkFac
 export function drawRound(state:Readonly<GameState>,round:number):OrderOffer[] {
   const orders=state.orders;if(!orders||!state.career)return [];
   const facts=networkFacts(state),templates=orderTemplates(state.campaignId),offers:OrderOffer[]=[];
-  const candidates=templates.map((template,templateIndex)=>({template,templateIndex,order:unit(state,orders,round,0,templateIndex)}))
-    .filter(({template})=>{const last=orders.offered[template.id];return (last===undefined||round-last>template.cooldownRounds)&&template.needs.every(condition=>holds(state,facts,condition))&&orders.active?.templateId!==template.id;})
+  const standing=templates.map((template,templateIndex)=>({template,templateIndex,order:unit(state,orders,round,0,templateIndex)}))
+    .filter(({template})=>template.needs.every(condition=>holds(state,facts,condition))&&orders.active?.templateId!==template.id)
     .sort((a,b)=>a.order-b.order||a.templateIndex-b.templateIndex);
+  const candidates=standing.filter(({template})=>{const last=orders.offered[template.id];return last===undefined||round-last>template.cooldownRounds;});
   /** What an offer is about: a cargo at a town, or building. Two offers of a round name the same thing only as a last resort. */
   const measure=(objective:OrderObjective|OrderTemplate['objective']):string=>objective.type==='deliver'?`${objective.cargo}|${'townId' in objective?objective.townId:state.towns[objective.town]?.id}`:objective.type;
-  const take=(template:OrderTemplate,templateIndex:number):void=>{const offer=offerFrom(state,orders,facts,template,round,offers.length,templateIndex);if(offer)offers.push(offer);};
+  const take=(template:OrderTemplate,templateIndex:number,stretched=false):void=>{const offer=offerFrom(state,orders,facts,template,round,offers.length,templateIndex,stretched);if(offer)offers.push(offer);};
   const givers=()=>offers.map(item=>orderTemplate(state.campaignId,item.templateId)?.giver),passed:typeof candidates=[];
   for(const candidate of candidates) {
     const {template,templateIndex}=candidate;
@@ -257,6 +259,14 @@ export function drawRound(state:Readonly<GameState>,round:number):OrderOffer[] {
     if(offers.length>=orderRules.offersPerRound)break;
     if(offers.some(item=>item.templateId===template.id)||givers().includes(template.giver)||(template.riskClass==='W'&&offers.some(item=>item.riskClass==='W'))||distinct&&offers.some(item=>measure(item.objective)===measure(template.objective)))continue;
     take(template,templateIndex);
+  }
+  // Still thin: the solid deliveries of the catalogue that a developed company has outgrown (they may ask for six tenths
+  // of the region, and it carries more) are offered with the fills' reach instead, also those that would still be resting.
+  // Wagers and daring ones keep their terms and their rest.
+  for(const distinct of [true,false])for(const {template,templateIndex} of standing) {
+    if(offers.length>=orderRules.offersPerRound)break;
+    if(template.fill||template.riskClass!=='B'||template.objective.type!=='deliver'||offers.some(item=>item.templateId===template.id)||givers().includes(template.giver)||distinct&&offers.some(item=>measure(item.objective)===measure(template.objective)))continue;
+    take(template,templateIndex,true);
   }
   return offers;
 }
