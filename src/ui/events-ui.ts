@@ -162,7 +162,7 @@ export function createEventsUi(host:EventsUiHost,app:HTMLElement,storage:Prefere
   function renderWeather(state:GameState):void {
     // Weather matters once there is a railway it can reach; a landscape study has none.
     const shown=host.playing()&&wearRuns(state)&&state.railway.edges.length>0;if(weather.hidden===shown)weather.hidden=!shown;if(!shown)return;
-    const key=`${dayOf(state)}|${document.documentElement.lang}`;if(key===weatherKeyText)return;weatherKeyText=key;
+    const key=`${dayOf(state)}|${document.documentElement.lang}|${state.operations.events.records.map(item=>item.id+item.state).join()}`;if(key===weatherKeyText)return;weatherKeyText=key;
     const line=weatherLine(state);weather.querySelector('.weather-text')!.textContent=line.text;weather.dataset.level=line.level;
     weather.title=line.bars.map(bar=>translate('weather.level',{name:bar.name,level:String(bar.level)})).join(' · ');
     weather.querySelectorAll<HTMLElement>('.weather-bars i').forEach((bar,index)=>{bar.style.setProperty('--level',String(line.bars[index]!.level/4));});
