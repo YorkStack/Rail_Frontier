@@ -44,12 +44,12 @@ let box:HTMLElement|null=null;
 export function renderStationProspect(state:Readonly<GameState>|null,position:{x:number;z:number}|null,classId:string,words:ProspectWords):StationProspect|null {
   const anchor=document.querySelector('#station-valid');if(!anchor)return null;
   // In the scrolling part of the panel: the foot with price and button keeps its room on a small screen.
-  if(!box){box=document.createElement('div');box.id='station-prospect';box.dataset.noTranslate='';box.setAttribute('role','status');const body=document.querySelector('.station-planner-body');if(body)body.append(box);else anchor.before(box);}
+  if(!box){box=document.createElement('div');box.id='station-prospect';box.dataset.noTranslate='';box.setAttribute('role','status');const body=document.querySelector('.station-planner-body');if(body)body.prepend(box);else anchor.before(box);}
   if(!state||!position){box.hidden=true;box.dataset.text='';box.replaceChildren();return null;}
   const prospect=stationProspect(state,position,classId),lines=prospectLines(prospect,words),title=document.createElement('strong');title.textContent=translate('station.prospect.title');
   const list=document.createElement('ul');list.append(...lines.map(line=>{const item=document.createElement('li');item.className=line.tone;item.textContent=line.text;return item;}));
   const text=lines.map(line=>line.text).join('|'),changed=box.dataset.text!==text;
   box.hidden=false;box.dataset.new=String(!prospect.nothingNew);box.dataset.text=text;box.replaceChildren(title,list);
-  // A new place has a new answer: it is brought into view, the controls above it can be scrolled back.
-  if(changed)box.scrollIntoView({block:'nearest'});return prospect;
+  // First in the panel, and a new place has a new answer: the panel shows it; the controls below stay a scroll away.
+  if(changed&&box.parentElement?.classList.contains('station-planner-body'))box.parentElement.scrollTop=0;return prospect;
 }
