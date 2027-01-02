@@ -144,8 +144,14 @@ The migration adds two records to `operations` and one field to steam trains. Ra
 
 New optional fields on `operations.trainServices[trainId]`: `stockCondition`, `status` (`failed`, `overhaul`, `reserve`), `outUntilDay`, `overhaulOrdered`, `boilerOverhaul`, `certifiedUntilDay`, `boilerExtended`, `sparkArrester`, `wearM`, `stockWearM`, `fareShare`. A train hold may have the reason `closure`. The ledger gains the categories `overhaul` and `renewal` (capital) and `incident` (operating cost, so the bank's coverage rule reads it).
 
-What an older save receives: every edge and turnout as new with `builtDay` 0, standard upkeep, no works, no events, difficulty `gentle`, and for each steam engine a boiler certificate of eight years from its purchase and at least one year from today. A migration has no terrain, so `hazards` stays empty; `RailFrontierGame` surveys every edge without a hazard record when it is given the state, which is once for an older save and once for each new edge.
+What an older save receives (see also the note after the core review below): every edge and turnout as new, standard upkeep, no works, no events, and for each steam engine a boiler certificate of eight years from its purchase and at least one year from today. A migration has no terrain, so `hazards` stays empty; `RailFrontierGame` surveys every edge without a hazard record when it is given the state, which is once for an older save and once for each new edge.
 
 Validation: wear records belong to existing edges and match their span count; works stand at stations with a platform; a relief engine has the status `reserve`; modifier, record and chronicle IDs are unique and below `nextId`; an open-ended modifier belongs to a record; the director remembers only events that are in `records` or `chronicle`. Limits: 64 records, 512 modifiers, 2,000 chronicle entries.
 
 A schema-18 reader rejects a schema-19 save.
+
+#### Schema 19 after the core review
+
+The schema number did not change; every addition is optional, so a schema-19 save written before it still loads. `operations.events` may carry `offer`, `enabledDay` and `pauseOnCards`; an event record `acknowledged`; the director `typeRun`, `otherTypeDay`, `struckType` and `struckRun`, and an onset entry `sites`.
+
+The migration from schema 18 changed. An older company is no longer put on gentle: it receives `difficulty: "off"` and `offer: true`, and the interface asks the player. Its track records carry `builtDay` as the day of the migration, so wear and the badges count from the day the player can see them.

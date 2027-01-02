@@ -8,15 +8,21 @@ Cards follow `DIRECTOR.md` 4.2: two sentences, then the figures. Every button st
 
 | Key | Deutsch | English |
 |---|---|---|
-| `difficulty.title` | Ereignisse | Events |
-| `difficulty.off` | Aus | Off |
-| `difficulty.off.note` | Kein Verschleiß, kein Wetter mit Folgen, keine Ereignisse. Die Bahn läuft wie bisher. | No wear, no weather with consequences, no events. The railway runs as before. |
+| `difficulty.title` | Verschleiß und Ereignisse | Wear and events |
+| `difficulty.off` | Verschleiß und Ereignisse: aus | Wear and events: off |
+| `difficulty.off.note` | Loks und Gleise altern nicht, das Wetter hat keine Folgen, nichts passiert. Die Bahn läuft wie bisher. | Engines and track do not age, the weather has no consequences, nothing happens. The railway runs as before. |
 | `difficulty.gentle` | Sanft | Gentle |
 | `difficulty.gentle.note` | Seltene, kleine Ereignisse mit langer Vorwarnung. Ein Jahr Schonfrist. | Rare, small events with long warnings. One year of grace. |
 | `difficulty.normal` | Normal | Normal |
 | `difficulty.normal.note` | Etwa zwei Ereignisse im Jahr bei einer mittleren Bahn. | About two events a year on a railway of medium size. |
 | `difficulty.harsh` | Hart | Harsh |
 | `difficulty.harsh.note` | Häufiger und teurer. Warnungen, Schonfrist und Notbetrieb bleiben. | More often and dearer. Warnings, grace and provisional working stay. |
+| `difficulty.offer.title` | Neu: Verschleiß und Ereignisse | New: wear and events |
+| `difficulty.offer.text` | Dieser Spielstand stammt aus einer älteren Version. Loks und Gleise können jetzt altern, und Sturm, Hochwasser oder ein Liegenbleiber können den Betrieb stören. Beides ist bei dieser Bahn ausgeschaltet, bis du es einschaltest. | This save comes from an older version. Engines and track can now age, and a gale, a flood or a failed engine can disturb the service. Both are switched off for this railway until you switch them on. |
+| `difficulty.offer.on` | Einschalten (sanft): ein halbes Jahr Schonfrist ab heute | Switch on (gentle): half a year of grace from today |
+| `difficulty.offer.off` | Ausgeschaltet lassen | Leave switched off |
+| `difficulty.pause` | Bei jeder Entscheidungskarte anhalten | Stop at every decision card |
+| `difficulty.pause.off.note` | Ohne Anhalten gilt nach drei Tagen die Vorgabe der Karte. | Without stopping, the card's default applies after three days. |
 | `difficulty.next-year` | Gilt ab dem 1. Januar {year}. | Applies from 1 January {year}. |
 
 ## Condition and upkeep
@@ -81,6 +87,9 @@ Cards follow `DIRECTOR.md` 4.2: two sentences, then the figures. Every button st
 | `weather.spell.heat` | Hitze | Heat |
 | `weather.spell.fog` | Nebel | Fog |
 | `weather.severe` | schwer | severe |
+| `weather.committed` | {weather} erwartet am {day} | {weather} expected on {day} |
+| `weather.committed.river` | Hochwasser | High water |
+| `weather.committed.dry` | Brandgefahr | Fire danger |
 | `weather.forecast` | Morgen {tomorrow}. In zwei bis drei Tagen {later}. | Tomorrow {tomorrow}. In two to three days {later}. |
 | `weather.outlook.snow.more` | Es wird ein schneereicher Winter erwartet. | A winter with much snow is expected. |
 | `weather.outlook.snow.less` | Es wird ein milder Winter erwartet. | A mild winter is expected. |
@@ -101,10 +110,12 @@ Cards follow `DIRECTOR.md` 4.2: two sentences, then the figures. Every button st
 | `hazard.avoid.firebreak` | Brandschutzstreifen: {cost} | Firebreak: {cost} |
 | `badge.raised` | Risiko erhöht | Risk raised |
 | `badge.high` | Risiko hoch | Risk high |
-| `measure.felled-strip` | Schneise fällen: {cost}. Halbiert das Risiko, wächst in zehn Jahren wieder zu. | Fell a strip: {cost}. Halves the risk and grows back in ten years. |
-| `measure.snow-fence` | Schneezäune: {cost}. Halbieren das Risiko. | Snow fences: {cost}. They halve the risk. |
-| `measure.firebreak` | Brandschutzstreifen: {cost}. Halbiert das Risiko. | Firebreak: {cost}. Halves the risk. |
-| `measure.spark-arrester` | Funkenfänger für {train}: {cost}, 5 % weniger Zugkraft. Mit allen Dampfloks der Linie halbiert er das Brandrisiko. | Spark arrester for {train}: {cost}, 5 % less tractive force. With every steam engine of the line fitted it halves the fire risk. |
+| `measure.felled-strip` | Schneise fällen: {cost}. Ein Baum fällt hier dann halb so oft aufs Gleis wie an einer gleich bewaldeten Stelle ohne Schneise. Sie wächst in zehn Jahren wieder zu. | Fell a strip: {cost}. A tree then falls on the track here half as often as at an equally wooded place without one. It grows back in ten years. |
+| `measure.felled-strip.lapsed` | Die Schneise auf der Strecke {site} ist zugewachsen. Das Risiko ist wieder wie vorher. | The strip on the {site} line has grown back. The risk is what it was before. |
+| `measure.snow-fence` | Schneezäune: {cost}. Der Einschnitt weht dann halb so oft zu wie ein gleicher ohne Zäune. | Snow fences: {cost}. The cutting then drifts shut half as often as one like it without fences. |
+| `measure.firebreak` | Brandschutzstreifen: {cost}. Die Böschung brennt dann halb so oft wie eine gleiche ohne Streifen. | Firebreak: {cost}. The bank then burns half as often as one like it without a break. |
+| `measure.note` | Das Schild am Gleis zeigt weiter, wie gefährdet die Stelle von Natur aus ist. Eine Maßnahme steht daneben. | The badge on the track still shows how exposed the place is by nature. A measure is listed beside it. |
+| `measure.spark-arrester` | Funkenfänger für {train}: {cost}, 5 % weniger Zugkraft. Sind alle Dampfloks der Linie ausgerüstet, brennen ihre Böschungen halb so oft. | Spark arrester for {train}: {cost}, 5 % less tractive force. With every steam engine of the line fitted, its banks burn half as often. |
 
 ## Event cards
 
@@ -141,8 +152,9 @@ Cards follow `DIRECTOR.md` 4.2: two sentences, then the figures. Every button st
 | Key | Deutsch | English |
 |---|---|---|
 | `event.tree.warning` | Für {day} ist Sturm angesagt. Im Wald auf der Strecke {site} können Bäume aufs Gleis fallen ({band}). | A gale is forecast for {day}. In the forest on the {site} line trees may fall on the track ({band}). |
-| `event.tree.keep` | Fahrplan halten. Fällt ein Baum: Strecke {days} Tag gesperrt, Räumen {cost}. Mit {percent} trifft ihn ein Zug, die Lok steht dann {out} Tage im Werk. | Keep the timetable. If a tree falls: line shut for {days} day, clearing {cost}. At {percent} a train meets it and its engine is in the works for {out} days. |
-| `event.tree.caution` | Vorsichtig fahren: 40 km/h in allen Waldstücken bis {day}. Fällt ein Baum, räumt ihn die Zugmannschaft für {cost}, die Strecke bleibt offen. | Run at caution: 40 km/h in every forest section until {day}. If a tree falls the train crew clears it for {cost} and the line stays open. |
+| `event.tree.keep` | Fahrplan halten. Fällt ein Baum: Strecke {days} Tag gesperrt, der Bautrupp räumt für {cost}. Mit {percent} trifft ihn ein Zug: Reparatur {repair}, die Lok steht {out} Tage im Werk. | Keep the timetable. If a tree falls: line shut for {days} day, the gang clears it for {cost}. At {percent} a train meets it: repair {repair}, and its engine is in the works for {out} days. |
+| `event.tree.keep.open` | Fahrplan halten. Fällt ein Baum, räumt ihn der Bautrupp noch am selben Tag für {cost}. Züge fahren dort einen Tag Schritt. Mit {percent} trifft ihn ein Zug: Reparatur {repair}, die Lok steht {out} Tage im Werk. | Keep the timetable. If a tree falls, the gang clears it the same day for {cost}. Trains pass at walking pace for a day. At {percent} a train meets it: repair {repair}, and its engine is in the works for {out} days. |
+| `event.tree.caution` | Vorsichtig fahren: 40 km/h in allen Waldstücken dieser Linie ab dem {from} bis {day}, das kostet etwa {lost} Fahrgeld. Fällt ein Baum, räumt ihn die Zugmannschaft für {cost}, die Strecke bleibt offen. | Run at caution: 40 km/h in every forest section of this line from {from} until {day}, which costs about {lost} in fares. If a tree falls the train crew clears it for {cost} and the line stays open. |
 | `event.tree.struck` | Der Sturm hat auf der Strecke {site} an {places} Stellen Bäume aufs Gleis geworfen. | The gale has thrown trees across the track at {places} places on the {site} line. |
 | `chronicle.tree.title` | Der Sturm von {year} auf der Strecke {site} | The gale of {year} on the {site} line |
 | `chronicle.tree.keep` | Der Fahrplan wurde gehalten. Die Strecke war {days} Tage gesperrt, das Räumen kostete {cost}. | The timetable was kept. The line was shut for {days} days and clearing cost {cost}. |
@@ -188,7 +200,7 @@ Cards follow `DIRECTOR.md` 4.2: two sentences, then the figures. Every button st
 |---|---|---|
 | `event.grassfire.warning` | Brandgefahr hoch. An der Steigung auf der Strecke {site} kann Funkenflug oder ein Blitz die Böschung anzünden ({band}). | Fire danger high. On the grade on the {site} line sparks or lightning may set the bank alight ({band}). |
 | `event.grassfire.carry-on` | Weiterfahren wie bisher. | Carry on as before. |
-| `event.grassfire.ease` | Loks an der Steigung schonen: 40 km/h bis {day}. Halbiert die Gefahr. | Ease the engines on the grade: 40 km/h until {day}. Halves the danger. |
+| `event.grassfire.ease` | Loks an der Steigung schonen: 40 km/h ab dem {from} bis {day}. Halbiert die Gefahr. | Ease the engines on the grade: 40 km/h from {from} until {day}. Halves the danger. |
 | `event.grassfire.struck` | Die Böschung auf der Strecke {site} brennt. Die Strecke ist gesperrt. | The bank on the {site} line is burning. The line is shut. |
 | `event.grassfire.gang` | Bautrupp mit Wasserwagen schicken: {cost}. {days} Tag gesperrt, danach 1 Tag mit 40 km/h. | Send the gang with the water wagon: {cost}. Shut for {days} day, then 1 day at 40 km/h. |
 | `event.grassfire.burn-out` | Ausbrennen lassen: Entschädigung {cost}. {days} Tag gesperrt, danach {slow} Tage mit 20 km/h über verkohlte Schwellen. | Let it burn out: compensation {cost}. Shut for {days} day, then {slow} days at 20 km/h over scorched sleepers. |
@@ -204,6 +216,7 @@ Cards follow `DIRECTOR.md` 4.2: two sentences, then the figures. Every button st
 | `event.failed.warning` | Der Werkmeister meldet: {train} hält nicht mehr lange durch. Ein Ausfall auf der Strecke um den {day} ist {band}. | The foreman reports that {train} will not last much longer. A failure on the road around {day} is {band}. |
 | `event.failed.keep` | Weiterfahren lassen. | Keep it running. |
 | `event.failed.repair` | Laufende Reparatur: {cost} jetzt. Senkt die Gefahr von wahrscheinlich auf möglich. | Running repair: {cost} now. Lowers the danger from likely to possible. |
+| `event.failed.overhaul` | Jetzt zur Überholung schicken: {cost}, {days} Tage. Eine Lok im Werk bleibt nicht auf der Strecke liegen. | Send it for overhaul now: {cost}, {days} days. An engine in the works does not fail on the road. |
 | `event.failed.struck` | {train} ist auf der Strecke {site} liegen geblieben. Der Abschnitt ist besetzt, kein Zug kommt vorbei. | {train} has failed on the {site} line. The section is occupied and no train can pass. |
 | `event.failed.relief` | Reservelok schicken: Strecke in {days} Tagen frei, Reparatur {cost}. | Send the relief engine: line clear in {days} days, repair {cost}. |
 | `event.failed.relief.unavailable` | Keine Reservelok in Reichweite. | No relief engine in reach. |
@@ -217,6 +230,7 @@ Cards follow `DIRECTOR.md` 4.2: two sentences, then the figures. Every button st
 | `chronicle.failed.hire` | Eine Mietlok räumte die Strecke. Kosten {cost}. | A hired engine cleared the line. Cost {cost}. |
 | `chronicle.failed.wait` | Die Strecke blieb {days} Tage besetzt. Kosten {cost}, entgangene Einnahmen etwa {lost}. | The line stayed blocked for {days} days. Cost {cost}, revenue lost about {lost}. |
 | `chronicle.failed.spared` | Die Lok hielt durch. | The engine held out. |
+| `chronicle.failed.overhauled` | Die Lok kam rechtzeitig ins Werk. | The engine went into the works in time. |
 
 ### Broken rail
 
@@ -239,7 +253,7 @@ Cards follow `DIRECTOR.md` 4.2: two sentences, then the figures. Every button st
 | `event.boiler.card` | Diese Kesselfristen laufen ab. Für jede Lok ist eine Entscheidung nötig. | These boiler certificates run out. Each engine needs a decision. |
 | `event.boiler.line` | {train}: Frist bis {day} | {train}: certified until {day} |
 | `event.boiler.overhaul` | Hauptuntersuchung mit neuen Rohren: {cost}, {days} Tage. Neue Frist von acht Jahren, Lok wie neu. | General overhaul with new tubes: {cost}, {days} days. A new certificate for eight years and the engine as new. |
-| `event.boiler.extend` | Verlängerung mit weniger Druck: {cost}, zwei Jahre, 20 % weniger Zugkraft. | Extension at reduced pressure: {cost}, two years, 20 % less tractive force. |
+| `event.boiler.extend` | Verlängerung mit weniger Druck: {cost}, 20 % weniger Zugkraft. In zwei Jahren kommt diese Karte für die Lok wieder. | Extension at reduced pressure: {cost}, 20 % less tractive force. In two years this card comes back for the engine. |
 | `event.boiler.lay-up` | Abstellen: kostet nichts, die Lok fährt nicht, bis sie untersucht ist. | Lay up: costs nothing, and the engine does not run until it has been overhauled. |
 | `calendar.boiler` | Kesselfrist {train} | Boiler certificate {train} |
 | `chronicle.boiler.title` | {year}: Kesselfristen | {year}: boiler certificates |
@@ -257,3 +271,11 @@ Cards follow `DIRECTOR.md` 4.2: two sentences, then the figures. Every button st
 | `chronicle.exhibition.title` | Die Gewerbeausstellung {year} in {site} | The trade exhibition of {year} at {site} |
 | `chronicle.exhibition.carried` | Die Bahn brachte {carried} Besucher hin, nur {leftBehind} gaben auf. Die Stadt fährt seither lieber Bahn. | The railway carried {carried} visitors and only {leftBehind} gave up. The town has travelled by rail more gladly since. |
 | `chronicle.exhibition.left-behind` | {carried} Besucher kamen mit der Bahn, {leftBehind} bekamen keinen Platz. Die Stadt hat es sich gemerkt. | {carried} visitors came by rail and {leftBehind} found no seat. The town has not forgotten. |
+
+### Withdrawn warnings
+
+A warning is withdrawn when the company goes into a rescue plan at the bank or falls back below two earning trains. One line serves every type: the keys are `chronicle.<type>.withdrawn`.
+
+| Key | Deutsch | English |
+|---|---|---|
+| `chronicle.*.withdrawn` | Die Warnung wurde zurückgenommen. Die Bahn hatte gerade andere Sorgen. | The warning was withdrawn. The railway had other worries at the time. |
