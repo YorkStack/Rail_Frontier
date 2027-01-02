@@ -26,21 +26,23 @@ export function hazardOffers(hazards:readonly HazardAttributes[],campaignId:stri
 }
 
 /** Hazard lines under the price of a planned line. A ticked line is bought for the new track right after it is built. */
-export function createRouteHazardsUi(host:RouteHazardsHost,anchor:HTMLElement) {
-  const box=document.createElement('div');box.id='quote-hazards';box.dataset.noTranslate='';box.hidden=true;anchor.before(box);
+export function createRouteHazardsUi(host:RouteHazardsHost,body:HTMLElement,commit:HTMLElement) {
+  // The lines stand at the top of the scrolling part of the planner; price and button below keep their place.
+  const box=document.createElement('div');box.id='quote-hazards';box.dataset.noTranslate='';box.hidden=true;body.prepend(box);
+  const total=document.createElement('p');total.id='quote-hazard-total';total.dataset.noTranslate='';total.hidden=true;commit.before(total);
   const chosen=new Set<HazardKind>();let seen:object|null=null,offers:HazardOffer[]=[],key='';
   function render():void {
     const preview=host.preview(),state=host.state();
-    if(!preview||!preview.buildable||state.operations.events.difficulty==='off'||state.learning?.status==='active'){if(!box.hidden){box.hidden=true;box.replaceChildren();}seen=null;offers=[];key='';if(!preview)chosen.clear();return;}
+    if(!preview||!preview.buildable||state.operations.events.difficulty==='off'||state.learning?.status==='active'){if(!box.hidden){box.hidden=true;box.replaceChildren();}total.hidden=true;seen=null;offers=[];key='';if(!preview)chosen.clear();return;}
     if(seen!==preview){seen=preview;const survey=host.survey(preview.curves);offers=survey.weightedM>0?hazardOffers(survey.hazards,state.campaignId,preview.cost/survey.weightedM,host.money):[];for(const kind of [...chosen])if(!offers.some(offer=>offer.kind===kind))chosen.delete(kind);}
     const next=JSON.stringify([offers,[...chosen],document.documentElement.lang,preview.cost]);if(next===key)return;key=next;
-    box.hidden=offers.length===0;if(box.hidden){box.replaceChildren();return;}
+    box.hidden=offers.length===0;if(box.hidden){box.replaceChildren();total.hidden=true;return;}
     const heading=document.createElement('strong');heading.textContent=translate('hazard.heading');
     const rows=offers.map(offer=>{const row=document.createElement('label'),input=document.createElement('input'),text=document.createElement('span'),price=document.createElement('b');row.className='hazard-line';row.dataset.kind=offer.kind;
       input.type='checkbox';input.checked=chosen.has(offer.kind);input.onchange=()=>{if(input.checked)chosen.add(offer.kind);else chosen.delete(offer.kind);key='';render();};
       text.textContent=offer.text;price.textContent=`${offer.offer} · ${translate('hazard.apply')}`;row.append(input,text,price);return row;});
-    const extra=offers.filter(offer=>chosen.has(offer.kind)).reduce((sum,offer)=>sum+offer.price,0),total=document.createElement('p');total.className='hazard-total';total.textContent=translate('hazard.total',{cost:host.money(preview.cost+extra)});total.hidden=extra===0;
-    box.replaceChildren(heading,...rows,total);
+    const extra=offers.filter(offer=>chosen.has(offer.kind)).reduce((sum,offer)=>sum+offer.price,0);total.textContent=translate('hazard.total',{cost:host.money(preview.cost+extra)});total.hidden=extra===0;
+    box.replaceChildren(heading,...rows);
   }
   return {
     sync:render,
