@@ -4,7 +4,7 @@ import {FREIGHT_PER_STOP} from '../content/station-modules.js';
 import {SIDING_RULES} from '../content/sidings.js';
 import {sidingEligible,sidingProposal} from '../application/siding.js';
 import {trainStation} from '../application/routes.js';
-import {stationNearTown,trainNumber} from '../domain/names.js';
+import {stationNearTown,stationTownOrdinal,trainNumber} from '../domain/names.js';
 import {sidingStation} from '../rail/station-layout.js';
 import {bankTerms} from '../content/bank.js';
 import {industryDefinition} from '../content/industries.js';
@@ -21,7 +21,7 @@ import {ECONOMY_INTERVAL_TICKS} from './clock.js';
 import {industryCoverage,stationWithoutTrack,townCoverage} from './coverage.js';
 import {consistFigures,FORECAST_DAYS,forecastFreight,forecastRun,industryOutputPerDay,paybackMonths,recommendedConsist,runSeconds,shortestPlatformM,type Consist} from './forecast.js';
 import {forecastFreightService,freightTrouble,isFreightTrain,townMaterialPerDay,type FreightServiceForecast} from './freight-forecast.js';
-import {freightKinds} from './transfer.js';
+import {freightKinds,industriesAtStation} from './transfer.js';
 import {townNeeds,type TownNeeds} from './town-needs.js';
 
 /**
@@ -256,13 +256,20 @@ export const FREIGHT_MAX_PAYBACK_MONTHS=84;
 const worthIt=(cost:Money,profit:Money):boolean=>profit>0&&(paybackMonths(cost,profit)??Infinity)<=FREIGHT_MAX_PAYBACK_MONTHS;
 /** The forecast of a whole freight train between stations that track already joins, on the rules of the simulation. */
 const freightTrain=(context:Context,stops:Id<'station'>[],consist:Consist):FreightServiceForecast|null=>forecastFreightService(context.state,context.network,{stops,consist});
+export {cheapestEngine as cheapestFreightEngine,cheapestWagon as cheapestWagonFor};
 
-/** Works and buyers that track already joins and no train serves well: a freight train between them, when it pays. */
-function runFreight(context:Context):Opportunity[] {
-  const {state,network}=context,engine=cheapestEngine(state),covered=industryCoverage(state),result:Opportunity[]=[];
-  if(!engine||state.learning?.status==='active')return result;
+/** A freight train between a works and a buyer of its goods that track already joins. */
+export interface FreightChance {from:Station;to:Station;industry:Industry;kind:CargoKind;wagonId:string;consist:Consist;forecast:FreightServiceForecast;flow:FreightServiceForecast['flows'][number];cost:Money}
+/**
+ * For every works with a station and every cargo it sells that no train loads there yet: the best freight train to a
+ * buyer on the same track, sized by the simulation's own forecast. All of them, whether they pay or not; the adviser
+ * keeps those that earn their price back, the railway office shows what the train at a player's own station would do.
+ */
+export function freightChances(state:Readonly<GameState>,network:RailNetwork):FreightChance[] {
+  const engine=cheapestEngine(state),covered=industryCoverage(state),result:FreightChance[]=[];
+  if(!engine)return result;
   for(const industry of [...state.industries].sort((a,b)=>a.id.localeCompare(b.id))) {
-    const recipe=industryDefinition(industry.definitionId),from=sidingStation(state,industry.id)??context.station(covered.get(industry.id));if(!recipe||!from)continue;
+    const recipe=industryDefinition(industry.definitionId),from=sidingStation(state,industry.id)??state.stations.find(station=>station.id===covered.get(industry.id));if(!recipe||!from)continue;
     for(const kind of Object.keys(recipe.outputs) as CargoKind[]) {
       const wagon=cheapestWagon(state,kind);if(!wagon)continue;
       // A train that already carries this cargo from here is strengthened with wagons, not doubled on the same track.
@@ -274,20 +281,27 @@ function runFreight(context:Context):Opportunity[] {
         if(lengthM>SECOND_TRAIN_LINE_M&&state.trains.some(train=>{const route=state.routes.find(item=>item.id===train.routeId);return route!==undefined&&route.stops.includes(from.id)&&route.stops.includes(to.id);}))return [];
         // As many wagons as pay: the train is as long as what the works sells per round trip, a stop loads and the platforms hold.
         const platform=shortestPlatformM([from,to]),sized=Array.from({length:MAX_FREIGHT_WAGONS},(_,index)=>index+1).filter(wagons=>engine.lengthM+wagons*wagon.lengthM<=platform).flatMap(wagons=>{
-          const consist:Consist={locomotiveId:engine.id,vehicleIds:Array<string>(wagons).fill(wagon.id)},forecast=freightTrain(context,[from.id,to.id],consist),flow=forecast?.flows.find(item=>item.kind===kind&&item.sourceId===industry.id&&item.unitsPerDay>0);
+          const consist:Consist={locomotiveId:engine.id,vehicleIds:Array<string>(wagons).fill(wagon.id)},forecast=forecastFreightService(state,network,{stops:[from.id,to.id],consist}),flow=forecast?.flows.find(item=>item.kind===kind&&item.sourceId===industry.id&&item.unitsPerDay>0);
           return forecast&&flow?[{to,consist,forecast,flow}]:[];});
         // Two wagons are the usual train; another count has to earn more.
         const usual=sized.find(item=>item.consist.vehicleIds.length===2)??sized[0],better=usual&&[...sized].sort((a,b)=>b.forecast.profit-a.forecast.profit||a.consist.vehicleIds.length-b.consist.vehicleIds.length)[0]!;
         return usual?[better!.forecast.profit>usual.forecast.profit?better!:usual]:[];
       }).sort((a,b)=>b.forecast.profit-a.forecast.profit||a.to.id.localeCompare(b.to.id))[0];
-      if(!best)continue;const cost=consistFigures(best.consist).purchaseCost;if(!worthIt(cost,best.forecast.profit))continue;
-      const payback=paybackMonths(cost,best.forecast.profit),buyer=best.flow.buyer;
-      result.push({id:`run-freight:${from.id}:${best.to.id}:${kind}`,kind:'run-freight',warning:false,monthlyProfit:best.forecast.profit,cost,estimated:false,paybackMonths:payback,
-        reason:{key:'advisor.run-freight',params:{cargo:kind,source:industry.definitionId,units:Math.round(best.flow.unitsPerDay*FORECAST_DAYS),...('townId' in buyer?{buyer:context.townName(buyer.townId)}:{buyer:buyer.definitionId,buyerWorks:buyer.definitionId})},money:{cost,profit:best.forecast.profit}},
-        action:{type:'buy-train',stationIds:[from.id,best.to.id],wagonId:wagon.id,...(best.consist.vehicleIds.length===2?{}:{wagons:best.consist.vehicleIds.length})},funding:funding(context,summary(cost,best.forecast.profit,best.forecast.cost)),score:scoreOf(best.forecast.profit,payback)*.9});
+      if(best)result.push({from,industry,kind,wagonId:wagon.id,...best,cost:consistFigures(best.consist).purchaseCost});
     }
   }
   return result;
+}
+/** Works and buyers that track already joins and no train serves well: a freight train between them, when it pays. */
+function runFreight(context:Context):Opportunity[] {
+  const {state,network}=context;
+  if(state.learning?.status==='active')return [];
+  return freightChances(state,network).filter(best=>worthIt(best.cost,best.forecast.profit)).map(best=>{
+    const {from,industry,kind,cost}=best,payback=paybackMonths(cost,best.forecast.profit),buyer=best.flow.buyer;
+    return {id:`run-freight:${from.id}:${best.to.id}:${kind}`,kind:'run-freight',warning:false,monthlyProfit:best.forecast.profit,cost,estimated:false,paybackMonths:payback,
+      reason:{key:'advisor.run-freight',params:{cargo:kind,source:industry.definitionId,units:Math.round(best.flow.unitsPerDay*FORECAST_DAYS),...('townId' in buyer?{buyer:context.townName(buyer.townId)}:{buyer:buyer.definitionId,buyerWorks:buyer.definitionId})},money:{cost,profit:best.forecast.profit}},
+      action:{type:'buy-train',stationIds:[from.id,best.to.id],wagonId:best.wagonId,...(best.consist.vehicleIds.length===2?{}:{wagons:best.consist.vehicleIds.length})},funding:funding(context,summary(cost,best.forecast.profit,best.forecast.cost)),score:scoreOf(best.forecast.profit,payback)*.9} satisfies Opportunity;
+  });
 }
 
 /** On a single line longer than this a second train waits so long for the first that both lose more trips than the
@@ -403,6 +417,36 @@ function connectIndustries(context:Context):Opportunity[] {
   return result;
 }
 
+/** A line is called a loss once it has lost more than this share of what it cost to run. */
+export const LOSS_WORTH_TELLING=.05;
+/** After this many days without a single fare a train is named, with the reason. */
+export const EARNS_NOTHING_DAYS=60;
+/** Why a passenger train has earned nothing, most basic reason first, and the remedy with it. */
+function earnsNothing(context:Context,route:GameState['routes'][number],train:GameState['trains'][number]):Opportunity|null {
+  const {state,network,coverage}=context,service=state.operations.trainServices[train.id];
+  if(!service||service.ageDays<EARNS_NOTHING_DAYS||service.revenue>0||consistFigures(train).seats===0)return null;
+  const stops=route.stops.map(id=>context.station(id)).filter((station):station is Station=>station!==undefined),name=(station:Station)=>{if(!station.townId)return stationNearTown(state,station.id)?.townName??station.id.replace(':',' ');const nth=stationTownOrdinal(state,station.id);return nth>1?`${context.townName(station.townId)} ${nth}`:context.townName(station.townId);};
+  let lengthM=0;for(let index=0;index<stops.length-1;index++)lengthM+=network.findPath(stops[index]!.nodeId,stops[index+1]!.nodeId)?.reduce((sum,leg)=>sum+network.geometry.get(leg.edgeId)!.lengthM,0)??0;
+  const covered=new Set(coverage.values()),empty=stops.filter(station=>!covered.has(station.id)),loss=Math.round(service.operatingCosts*FORECAST_DAYS/service.ageDays);
+  const base={id:`earns-nothing:${train.id}`,kind:'losing-line' as const,warning:true,monthlyProfit:-loss,cost:0,estimated:false,paybackMonths:null,funding:'unknown' as const,score:5.5};
+  const params={number:trainNumber(state,train.id),from:name(stops[0]!),to:name(stops.at(-1)!),days:service.ageDays};
+  // It never reached the other end: something stands in its way.
+  if(service.distanceM<lengthM) {
+    const blocker=state.trains.find(other=>other.id!==train.id&&other.routeId===null&&stops.some(station=>trainStation(state,other)===station.id));
+    if(blocker)return {...base,reason:{key:'advisor.earns-nothing.blocked-idle',params:{...params,other:trainNumber(state,blocker.id)},money:{loss}},action:{type:'assign-train',trainId:blocker.id}};
+    return {...base,reason:{key:'advisor.earns-nothing.stuck',params,money:{loss}},action:{type:'build-loop',routeId:route.id}};
+  }
+  // A stop where nobody gets on: the place belongs to a nearer station, or there is none in reach.
+  if(stops.length-empty.length<2&&empty[0]) {
+    const stop=empty[0],town=state.towns.find(item=>item.id===stop.townId),holder=town?context.station(coverage.get(town.id)):undefined;
+    const works=industriesAtStation(state,stop.id).find(industry=>Object.keys(industryDefinition(industry.definitionId)?.outputs??{}).length>0),chance=works?freightChances(state,network).find(item=>item.industry.id===works.id):undefined;
+    const why=town&&holder&&holder.id!==stop.id?{key:'elsewhere',extra:{town:town.name}}:{key:'nobody',extra:{}};
+    if(chance)return {...base,reason:{key:`advisor.earns-nothing.${why.key}.freight`,params:{...params,stop:name(stop),...why.extra,works:chance.industry.definitionId,cargo:chance.kind,buyer:'townId' in chance.flow.buyer?context.townName(chance.flow.buyer.townId):chance.flow.buyer.definitionId,...('townId' in chance.flow.buyer?{}:{buyerWorks:chance.flow.buyer.definitionId})},money:{loss}},action:{type:'buy-train',stationIds:[chance.from.id,chance.to.id],wagonId:chance.wagonId,...(chance.consist.vehicleIds.length===2?{}:{wagons:chance.consist.vehicleIds.length})}};
+    return {...base,reason:{key:`advisor.earns-nothing.${why.key}`,params:{...params,stop:name(stop),...why.extra},money:{loss}},action:{type:'open-office'}};
+  }
+  return {...base,reason:{key:'advisor.earns-nothing',params,money:{loss}},action:{type:'open-office'}};
+}
+
 /** Trains that have cost more than they earned after a fair start. Freight trains are judged apart from the
  * passenger trains of the same line, and their loss gets its freight reason. */
 function losingLines(context:Context):Opportunity[] {
@@ -413,6 +457,11 @@ function losingLines(context:Context):Opportunity[] {
       const services=trains.map(train=>state.operations.trainServices[train.id]).filter(service=>service!==undefined),freight=trains.length>0&&trains.every(isFreightTrain);
       if(trains.length===0||services.some(service=>service.ageDays<FORECAST_DAYS))continue;
       const loss=services.reduce((sum,service)=>sum+service.operatingCosts-service.revenue,0);if(loss<=0)continue;
+      // A passenger train that has earned nothing at all in two months is told by its number, with the reason and what helps.
+      const nothing=!freight&&trains.map(train=>earnsNothing(context,route,train)).find(item=>item!==null);
+      if(nothing){result.push(nothing);continue;}
+      // A few crowns under zero are no warning: the line carries itself, and the next tip says how it earns more.
+      if(!freight&&loss<LOSS_WORTH_TELLING*services.reduce((sum,service)=>sum+service.operatingCosts,0))continue;
       const days=Math.max(...services.map(service=>service.ageDays)),works=(id:Id<'station'>|undefined)=>{const layout=context.station(id)?.layout;return layout?.kind==='works-siding'?state.industries.find(item=>item.id===layout.industryId)?.definitionId:undefined;},fromWorks=works(route.stops[0]),toWorks=works(route.stops.at(-1)),names=route.stops.map(id=>{const station=context.station(id);return station?.townId?context.townName(station.townId):stationNearTown(state,id)?.townName??id.replace(':',' ');});
       const trouble=freight?freightTrouble(state,context.network,route,trains[0]!):null,monthly=Math.round(loss*FORECAST_DAYS/days);
       const why:Record<string,string|number>=!trouble?{}:trouble.reason==='waiting'?{}:trouble.reason==='thin'?{units:trouble.unitsPerMonth,km:Math.round(trouble.lengthM/100)/10}:trouble.reason==='store-empty'?{cargo:trouble.cargo,works:trouble.works,units:trouble.unitsPerDay}
@@ -519,6 +568,9 @@ export function advise(state:Readonly<GameState>,terrain:Pick<Terrain,'sample'>,
   // Nor is a wagon offered for a pair of stations the adviser offers a freight train of its own for.
   const freightTrains=all.flatMap(item=>item.action.type==='buy-train'&&item.action.wagonId?[item.action.stationIds]:[]);
   for(let index=all.length-1;index>=0;index--){const item=all[index]!;if(!item.id.startsWith('freight-wagon:')||item.action.type!=='extend-train')continue;const trainId=item.action.trainId,stops=state.routes.find(route=>route.id===state.trains.find(train=>train.id===trainId)?.routeId)?.stops??[];if(freightTrains.some(pair=>pair.every(id=>stops.includes(id))))all.splice(index,1);}
+  // One line, one verdict: where a wagon more is the advice, "fewer wagons" is not said beside it.
+  const strengthened=new Set(all.flatMap(item=>{if(item.kind!=='strengthen-line')return [];const action=item.action;return action.type==='extend-train'?[state.trains.find(train=>train.id===action.trainId)?.routeId??'']:[item.id.replace('strengthen-line:train:','')];}));
+  for(let index=all.length-1;index>=0;index--){const item=all[index]!;if(item.reason.key==='advisor.losing-line'&&strengthened.has(item.id.replace('losing-line:','')))all.splice(index,1);}
   const places=new Set<string>();
   return all.sort((a,b)=>Number(b.warning)-Number(a.warning)||b.score-a.score||a.id.localeCompare(b.id)).filter(item=>{const place=placeOf(item,context);if(place===null)return true;if(places.has(place))return false;places.add(place);return true;}).slice(0,limit);
 }

@@ -13,6 +13,9 @@ export interface TerrainSketchRequest {
   maxGrade:number;minRadiusM:number;
   /** Points along existing track, at most about 20 m apart. */
   track?:readonly {x:number;z:number}[];
+  /** A line the walk shall keep to, such as the player's own drawing: free within `freeM` of it, and beyond that each
+   * metre of way weighs `perKm` more per kilometre of distance (in units of plain ground track). */
+  keepNear?:{points:readonly {x:number;z:number}[];freeM:number;perKm:number};
 }
 export interface TerrainSketch {
   points:Vec3[];lengthM:number;
@@ -74,7 +77,9 @@ export function terrainFollowingSketch(request:TerrainSketchRequest):TerrainSket
   // Existing track is a wall for the walk, except right at the two ends: a new line may not cross it at the same height.
   const blocked=new Set<string>(),cellOf=(v:number)=>Math.floor(v/TRACK_CELL_M);
   for(const p of request.track??[])if(Math.min(horizontalDistance({...p,y:0},from),horizontalDistance({...p,y:0},to))>TRACK_FREE_M)for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)blocked.add(`${cellOf(p.x)+dx}:${cellOf(p.z)+dz}`);
-  const weightAt=(x:number,z:number)=>ground(x,z)+(blocked.size&&blocked.has(`${cellOf(x)}:${cellOf(z)}`)?TRACK_WEIGHT:0);
+  const keep=request.keepNear&&request.keepNear.points.length>1?request.keepNear:null,guideLine=keep?keep.points.map(p=>({x:p.x,y:0,z:p.z})):[];
+  const astray=(x:number,z:number):number=>{if(!keep)return 0;let nearest=Infinity;for(let i=1;i<guideLine.length&&nearest>keep.freeM;i++)nearest=Math.min(nearest,distanceToSegment({x,y:0,z},guideLine[i-1]!,guideLine[i]!));return nearest>keep.freeM?(nearest-keep.freeM)/1000*keep.perKm:0;};
+  const weightAt=(x:number,z:number)=>ground(x,z)+(blocked.size&&blocked.has(`${cellOf(x)}:${cellOf(z)}`)?TRACK_WEIGHT:0)+astray(x,z);
   const margin=Math.max(1500,direct*.45),box={minX:Math.max(0,Math.min(a.x,b.x)-margin),minZ:Math.max(0,Math.min(a.z,b.z)-margin),maxX:Math.min(terrain.widthM,Math.max(a.x,b.x)+margin),maxZ:Math.min(terrain.depthM,Math.max(a.z,b.z)+margin)};
   const coarseCell=Math.max(FINE_CELL_M,Math.sqrt((box.maxX-box.minX)*(box.maxZ-box.minZ)/COARSE_CELLS)),sub=coarseCell>FINE_CELL_M*1.5?3:1;
   const coarse=walkGrid(box,coarseCell,a,b,(x,z)=>{let best=Infinity;for(let j=0;j<sub;j++)for(let i=0;i<sub;i++)best=Math.min(best,weightAt(x+((i+.5)/sub-.5)*coarseCell,z+((j+.5)/sub-.5)*coarseCell));return best;},null);

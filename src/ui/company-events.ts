@@ -65,3 +65,6 @@ export function nextOffers(state:Readonly<GameState>):NextOffer[] {
   offers.push({kind:'region'});
   return offers;
 }
+
+/** The sentence that offers another region names the other two, never the one the player is in. */
+export const regionOfferKey=(state:Pick<GameState,'world'>):string=>`event.offer.region.${state.world.biomeId==='rhine'||state.world.biomeId==='tyne'?state.world.biomeId:'norway'}`;

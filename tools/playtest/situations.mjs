@@ -5,11 +5,13 @@
  * tool is opened once and photographed. The pictures get neutral numbers; `key.json` says what each one is
  * and stays with the examiner. Judges see a picture only and answer "what would you do next?".
  *
- *   node tools/playtest/situations.mjs <folder> <norway|rhine|tyne> [game url]
+ *   node tools/playtest/situations.mjs <folder> <norway|rhine|tyne> [game url] [blind2]
+ *
+ * With `blind2` as the last word only the situations of the second blind test are photographed.
  */
 import {createRequire} from 'node:module';import {mkdirSync,writeFileSync} from 'node:fs';import {join} from 'node:path';
 const {chromium}=createRequire(process.cwd()+'/')('@playwright/test');
-const [folder,region='norway',url='http://127.0.0.1:5193/']=process.argv.slice(2);mkdirSync(folder,{recursive:true});
+const [folder,region='norway',url='http://127.0.0.1:5193/',only='']=process.argv.slice(2);mkdirSync(folder,{recursive:true});
 const browser=await chromium.launch({channel:'chrome',headless:true}),page=await browser.newPage({viewport:{width:1440,height:900}});
 await page.goto(url+'?lang=de',{timeout:120000});await page.waitForFunction(()=>window.__railProbe?.ready,null,{timeout:120000});
 const key=[];let n=0;
@@ -17,6 +19,7 @@ const shoot=async(stage,tool)=>{await page.waitForTimeout(1500);const name=`${re
 const closeAll=async()=>{for(const selector of ['#close-station','#close-planner','#close-operations','#close-context'])if(await page.locator(selector).isVisible().catch(()=>false))await page.locator(selector).click().catch(()=>{});await page.keyboard.press('Escape');await page.waitForTimeout(300);};
 const tools=[['none',null],['stations','#place-station'],['track','#plan'],['trains','#operations'],['company','#company-office']];
 const round=async stage=>{for(const [tool,selector] of tools){await closeAll();if(selector){if(!await page.locator(selector).isVisible().catch(()=>false))continue;await page.locator(selector).click();}await shoot(stage,tool);}await closeAll();};
+if(!only){
 await shoot('main menu','none');
 if(region!=='norway')await page.locator(`input[name="region"][value="${region}"]`).check({force:true});
 await page.locator('#choose-new-game').click();await shoot('main menu, new game opened','none');
@@ -111,4 +114,6 @@ if(!goalsSeen){
   });
   if(goalsSeen)await extra('after the goals card is closed','none',closeCard);
 }
+}
+await (await import('./situations-blind2.mjs')).blind2({page,url,region,shoot,key,closeAll});
 writeFileSync(join(folder,`${region}-key.json`),JSON.stringify(key,null,1));console.log(region,key.length,'pictures');await browser.close();

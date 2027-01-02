@@ -118,7 +118,9 @@ export function createBankFlow(host:BankFlowHost) {
     if(train) {
       // A second train on a single track: the adviser's cautious figure is the one to count on, and the card says what the larger one means.
       const told=host.advisedProfit?.()??null,cautious=told!==null&&told<train.figures.monthlyProfit;
-      put(quickForecast,cautious?t('bank.forecast.shared',{amount:money(told),alone:money(train.figures.monthlyProfit),per:per()}):forecastText(train.figures));quickForecast.classList.toggle('weak',train.figures.monthlyProfit<=0);
+      // A train that is full earns the same on a short line as on a long one: fewer trips, dearer tickets. Said, so that three equal figures are not taken for a broken forecast.
+      const left=Math.round(train.figures.forecast?.dailyLeftBehind??0),full=train.figures.monthlyProfit>0&&left>=1?' '+t('bank.forecast.full',{left}):'';
+      put(quickForecast,(cautious?t('bank.forecast.shared',{amount:money(told),alone:money(train.figures.monthlyProfit),per:per()}):forecastText(train.figures))+full);quickForecast.classList.toggle('weak',train.figures.monthlyProfit<=0);
     }
     const trainShort=train!==null&&offer?.blocked?.reason==='cash',trainDecision=train&&open()&&trainShort?decide(train):null;
     lends.set('office',trainDecision!==null&&trainDecision.kind!=='rejected');

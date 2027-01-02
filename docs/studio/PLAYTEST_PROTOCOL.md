@@ -17,6 +17,13 @@ station beside the line (before building, built, track tool, suggestion taken, o
 the first New Year, the company report, every goal reached. A situation the script cannot set up is listed in
 the key with `picture: null` and the reason, so a missing picture is never mistaken for a clean one.
 
+Since blind test 2 a second part (`tools/playtest/situations-blind2.mjs`, run with everything else or alone with
+`blind2` as the fourth word) starts a fresh game and photographs what those players met: the station tool at a works
+that a station already serves, seen from far away and close (what the place would serve, the ground tint, the reach
+rings), the train card for a halt of the player's own, the train form with a list in focus and Enter pressed (the key
+notes the number of trains before and after), a train bought without a line, the adviser seventy days later, and in
+the Rhine valley a line drawn by hand while drawing, as a draft, after "adapt to the ground" and drawn a second time.
+
 A judge is a fresh agent that gets only the pictures and `TASK.md` (see playtest/audit1): "You have never
 seen this game. What is going on, what is the one thing you do next and where do you click, what do you
 need to know that the picture does not tell you, how sure are you (1-5)?" No repository, no page text, no

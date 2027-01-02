@@ -4,11 +4,14 @@ import {FREIGHT_PER_STOP} from '../content/station-modules.js';
 import type {GameState,Id,Vec3} from '../domain/model.js';
 import {translate,translateSource} from '../i18n/index.js';
 import {compileCurve,type TrackGeometry} from '../rail/geometry.js';
+import {stationHasExternalConnection} from '../rail/station-layout.js';
 import {stationSuggestions,type StationSuggestion} from '../simulation/station-advice.js';
 import {LEVEL_CROSSING_PRICE,type CrossingCandidate} from '../world/level-crossings.js';
 import type {Terrain} from '../world/terrain.js';
 import {refusalMessage} from './branch-planning.js';
 
+/** A railway can only cut a town off from its station once the town has a station and track leads out of it (blind test 2: the card came up before anything was built). */
+export const crossingConcerns=(state:Readonly<GameState>,townId:string):boolean=>state.stations.some(station=>station.townId===townId&&stationHasExternalConnection(state,station));
 export interface StationGrowthHost {
   state():Readonly<GameState>;terrain():Terrain;dispatch(command:GameCommand):CommandResult;toast(message:string):void;money(amount:number):string;
   /** False while a message is on screen. Without it every note is shown at once. */
@@ -30,10 +33,13 @@ const DAY_TICKS=1200;
 /** Suggestion cards for station growth and level crossings, the same offers on the station card,
  * and the crossings that come with a new line through a town. One card at a time; every build
  * needs the player's click, except the crossings of a line the player has just paid for. */
+/** After the player has answered a station's card, another station's card keeps quiet for this many days. */
+export const CARD_PAUSE_DAYS=20;
 export function createStationGrowthUi(host:StationGrowthHost) {
   const card=make('aside',{id:'growth-card',class:'growth-card','data-no-translate':'',hidden:'','aria-live':'polite'}),copy=make('p'),show=make('button',{type:'button',class:'growth-show'}),build=make('button',{type:'button',class:'growth-build'}),later=make('button',{type:'button',class:'growth-later'});
   const actions=make('div',{class:'growth-actions'});actions.append(build,show,later);card.append(copy,actions);document.body.append(card);
   let current:Card|null=null,lastSync=0,cacheKey='',cached:StationSuggestion[]=[],autoFrom=-1,autoLeft=0,known=new Set<string>();
+  let answered:{stationId:Id<'station'>|null;day:number}={stationId:null,day:-CARD_PAUSE_DAYS};
   const candidateKey=(candidate:CrossingCandidate)=>`${Math.round(candidate.position.x)}:${Math.round(candidate.position.z)}`;
   const townName=(id:string|null)=>host.state().towns.find(town=>town.id===id)?.name??'';
   const placeName=(suggestion:StationSuggestion)=>townName(suggestion.townId)||host.stationName(suggestion.stationId);
@@ -46,9 +52,11 @@ export function createStationGrowthUi(host:StationGrowthHost) {
     if(state.stations.length<2)return null;
     const day=Math.floor(state.tick/DAY_TICKS),silent=(key:string)=>(state.operations.advice.dismissedUntilDay[key]??0)>day,roads=host.crossings();
     // A town cut in two comes first: its houses have no way to the station at all. Not while the crossings of a new line are still being built.
-    if(autoLeft<=0&&roads.revision===state.railway.revision)for(const candidate of roads.candidates){const key=`crossing:${candidate.townId}`,cut=roads.blocked[candidate.townId]??0;if(cut>0&&!silent(key))return {key,kind:'crossing',candidate,cost:LEVEL_CROSSING_PRICE,text:translate('net.crossing.card',{town:townName(candidate.townId),count:cut})};}
+    if(autoLeft<=0&&roads.revision===state.railway.revision)for(const candidate of roads.candidates){const key=`crossing:${candidate.townId}`,cut=roads.blocked[candidate.townId]??0;if(cut>0&&!silent(key)&&crossingConcerns(state,candidate.townId))return {key,kind:'crossing',candidate,cost:LEVEL_CROSSING_PRICE,text:translate('net.crossing.card',{town:townName(candidate.townId),count:cut})};}
     const first=suggestions(state)[0];if(!first)return null;
-    const text=first.kind==='goods-shed'?translate('net.station.card.shed',{town:placeName(first),units:first.value,limit:FREIGHT_PER_STOP['goods-shed'],base:FREIGHT_PER_STOP.base}):first.cause==='platform-wait'?translate('net.station.card.track',{town:placeName(first),hours:Math.round(first.value/50)}):translate('net.station.card.track.town',{town:placeName(first)});
+    // One station at a time: after a card is answered, the next station's card waits (blind test 2: three stations asked for a second track in twenty days).
+    if(first.stationId!==answered.stationId&&day<answered.day+CARD_PAUSE_DAYS)return null;
+    const text=first.kind==='goods-shed'?translate('net.station.card.shed',{town:placeName(first),units:first.value,limit:FREIGHT_PER_STOP['goods-shed'],base:FREIGHT_PER_STOP.base}):first.cause==='platform-wait'?translate(day<10?'net.station.card.track.young':'net.station.card.track',{town:placeName(first),hours:Math.round(first.value/50)}):translate('net.station.card.track.town',{town:placeName(first)});
     return {key:first.key,kind:first.kind,stationId:first.stationId,cost:first.cost,text:first.monthlyProfit?`${text} ${translate('net.station.card.gain',{amount:host.money(first.monthlyProfit)})}`:text};
   }
   const stationCentre=(stationId:Id<'station'>):Vec3|null=>{const state=host.state(),station=state.stations.find(item=>item.id===stationId);return state.railway.nodes.find(node=>node.id===station?.nodeId)?.position??null;};
@@ -75,9 +83,10 @@ export function createStationGrowthUi(host:StationGrowthHost) {
     copy.textContent=current.text;build.textContent=translate(current.kind==='crossing'?'net.crossing.build':'net.station.build',{cost:host.money(current.cost)});build.disabled=state.company.cash<current.cost;
     show.textContent=translate('net.station.show');later.textContent=translate('net.station.later');
   }
-  build.onclick=()=>{if(current&&construct(current))render();};
+  const answer=(item:Card)=>{if(item.kind!=='crossing')answered={stationId:item.stationId,day:Math.floor(host.state().tick/DAY_TICKS)};};
+  build.onclick=()=>{const item=current;if(item&&construct(item)){answer(item);render();}};
   show.onclick=()=>{if(current)reveal(current);};
-  later.onclick=()=>{if(!current)return;host.dispatch({type:'dismissAdvice',key:current.key});host.preview(null,null);cacheKey='';render();};
+  later.onclick=()=>{if(!current)return;answer(current);host.dispatch({type:'dismissAdvice',key:current.key});host.preview(null,null);cacheKey='';render();};
   /** Crossings for a line the player has just built: every street the new track cut gets its crossing, charged one by one. */
   function autoCrossings():void {
     const state=host.state(),roads=host.crossings();

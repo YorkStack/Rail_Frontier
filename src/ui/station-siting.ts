@@ -1,0 +1,63 @@
+import {stationDefinition,worksReachM} from '../content/stations.js';
+import {translate} from '../i18n/index.js';
+import {siteCostField,type SiteField} from '../rail/station-siting.js';
+import type {StationSite} from '../rail/station-layout.js';
+import type {Terrain} from '../world/terrain.js';
+
+/**
+ * Help with choosing a station's place (blind test 2): the ground around the pointer is tinted from cheap to dear,
+ * the previewed site shows the rings within which a town boards and a works loads, and a sign stands on the site
+ * when the camera is so far away that the gold platform is a speck.
+ */
+export interface StationSitingHost {
+  enabled():boolean;
+  /** The previewed site, null while none is chosen or the place cannot be built on. */
+  site():StationSite|null;
+  /** The chosen place when it cannot be built on, so that the sign still shows where the click went. */
+  place():{x:number;z:number}|null;
+  classId():string;orientationRad():number;terrain():Terrain;
+  pick(x:number,y:number):{x:number;z:number}|null;project(point:{x:number;y:number;z:number}):{x:number;y:number;visible:boolean};
+  show(data:{field:SiteField|null;purchaseCost:number;rings:{center:{x:number;z:number};radiusM:number;kind:'town'|'works'}[]}|null):void;
+}
+/** The platform preview is "a speck" when its two ends are closer than this on the screen. */
+export const FAR_PREVIEW_PX=46;
+const TINT_EVERY_MS=90;
+
+export function installStationSiting(host:StationSitingHost):void {
+  const pin=document.createElement('div');pin.id='station-site-pin';pin.dataset.noTranslate='';pin.hidden=true;pin.append(document.createElement('span'));document.querySelector('#app')!.append(pin);
+  const key=document.createElement('p');key.id='station-tint-key';key.dataset.noTranslate='';key.hidden=true;
+  /** Under the key to the tint: what the rings around the previewed site mean (blind test 2: "thin circle lines on the ground - catchment? unexplained"). */
+  const ringsKey=document.createElement('p');ringsKey.id='station-rings-key';ringsKey.dataset.noTranslate='';ringsKey.hidden=true;
+  let pointer:{x:number;y:number}|null=null,last='',lastAt=0,shown=false;
+  /** The ground under the pointer is looked up when the pointer or the camera has moved, not on every frame. */
+  let underKey='',under:{x:number;z:number}|null=null;
+  addEventListener('pointermove',event=>{pointer=event.target instanceof HTMLCanvasElement?{x:event.clientX,y:event.clientY}:null;},true);
+  function frame(now:number):void {
+    requestAnimationFrame(frame);
+    if(!host.enabled()){if(shown){host.show(null);shown=false;last='';}pin.hidden=true;key.hidden=true;ringsKey.hidden=true;return;}
+    if(!key.isConnected){const box=document.querySelector('#station-prospect'),anchor=box??document.querySelector('.station-planner-body')??document.querySelector('#station-valid');if(anchor){if(anchor===box)box.before(key);else if(anchor.id==='station-valid')anchor.before(key);else anchor.prepend(key);key.append(document.createTextNode(translate('station.tint.label')+' '));for(const kind of ['cheap','dear','blocked']){const swatch=document.createElement('i');swatch.className=kind;key.append(swatch,document.createTextNode(translate(`station.tint.${kind}`)+' '));}}}
+    // Below what the place serves: that answer keeps the first lines of the panel.
+    if(!ringsKey.isConnected)document.querySelector('#station-prospect')?.after(ringsKey);
+    key.hidden=false;
+    const site=host.site(),definition=stationDefinition(host.classId()),terrain=host.terrain();
+    {const two=definition!==undefined&&worksReachM(definition)>definition.coverageRadiusM,text=site&&definition?translate(two?'station.rings':'station.rings.one',{town:definition.coverageRadiusM,works:worksReachM(definition)}):'';if(ringsKey.textContent!==text)ringsKey.textContent=text;ringsKey.hidden=!text;}
+    if(definition&&now-lastAt>=TINT_EVERY_MS) {
+      lastAt=now;const probe=host.project({x:0,y:0,z:0}),lookKey=pointer?`${pointer.x},${pointer.y},${Math.round(probe.x)},${Math.round(probe.y)}`:'';if(lookKey!==underKey){underKey=lookKey;under=pointer?host.pick(pointer.x,pointer.y):null;}
+      const around=under??site?.center??host.place(),orientation=host.orientationRad();
+      const next=`${around?`${Math.round(around.x/30)},${Math.round(around.z/30)},${Math.round((host.project({x:around.x,y:0,z:around.z}).x-host.project({x:around.x+100,y:0,z:around.z}).x)/2)}`:''}|${site?`${Math.round(site.center.x)},${Math.round(site.center.z)}`:''}|${orientation.toFixed(3)}|${definition.id}`;
+      if(next!==last){last=next;shown=true;
+        // From far away the cells grow, so that one stays about a finger wide on the screen.
+        let cellM=60;if(around){const y=terrain.sample(around.x,around.z).elevationM,a=host.project({x:around.x,y,z:around.z}),b=host.project({x:around.x+100,y,z:around.z}),c=host.project({x:around.x,y,z:around.z+100}),px=Math.max(Math.hypot(a.x-b.x,a.y-b.y),Math.hypot(a.x-c.x,a.y-c.y))/100;if(px>0)cellM=Math.max(60,Math.min(480,Math.round(18/px/60)*60));}
+        host.show({field:around?siteCostField(terrain,around,orientation,definition.platformLengthM,cellM):null,purchaseCost:definition.purchaseCost,
+          rings:site?[{center:site.center,radiusM:definition.coverageRadiusM,kind:'town'},...(worksReachM(definition)>definition.coverageRadiusM?[{center:site.center,radiusM:worksReachM(definition),kind:'works' as const}]:[])]:[]});}
+    }
+    // From far away the preview is a few pixels long: a sign says where the station would stand.
+    const spot=site?.center??(()=>{const place=host.place();return place?{...place,y:terrain.sample(place.x,place.z).elevationM}:null;})();
+    if(!spot){pin.hidden=true;return;}
+    const at=host.project(spot),ends=site?[host.project(site.portA),host.project(site.portB)]:null,small=!ends||Math.hypot(ends[0]!.x-ends[1]!.x,ends[0]!.y-ends[1]!.y)<FAR_PREVIEW_PX;
+    pin.hidden=!at.visible||!small;if(pin.hidden)return;
+    pin.classList.toggle('invalid',!site);pin.style.transform=`translate(${Math.round(at.x)}px,${Math.round(at.y)}px)`;
+    const label=translate(site?'station.pin.here':'station.pin.blocked'),text=pin.firstElementChild!;if(text.textContent!==label)text.textContent=label;
+  }
+  requestAnimationFrame(frame);
+}
