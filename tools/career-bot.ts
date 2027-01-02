@@ -154,7 +154,7 @@ function follow(company:CareerCompany,item:Opportunity,reserve:number):boolean {
   }
 }
 
-/** The commissions a profile plays for, in the order it needs them. Until the last is closed it signs no delivery that would still run at the next round. */
+/** The commissions a profile plays for, in the order it needs them. Until the last is closed it signs no delivery that would still run at the next round; the wager profile signs no other delivery at all, so that its book is free when the consul asks. */
 const aims:Readonly<Record<BotProfile,readonly string[]>>={competent:[],wasteful:[],'signs-all':[],wager:['N09'],'county-line':['N06'],'year-contract':['N03','N10']};
 const carries=(train:Pick<GameState['trains'][number],'vehicleIds'>,cargo:CargoKind):boolean=>train.vehicleIds.some(id=>(vehicleDefinition(id)?.capacity[cargo]??0)>0);
 
@@ -181,7 +181,7 @@ export function careerBot(difficulty:DifficultyId,days:number,options:BotOptions
       const free=orders.offers.filter(offer=>acceptRefusal(now,offer)==='none');
       // Signs-all takes the first offer of the round or none. The others take what they play for, else the cheapest within reach.
       const wanted=aimOpen()?free.find(offer=>aim.includes(offer.templateId)&&ready(company,offer,options.feed!==false,day)):undefined;
-      const choice=profile==='signs-all'?free.find(offer=>offer===orders.offers[0]&&day%60===0):wanted??free.filter(offer=>achievable(now,offer)&&!(aimOpen()&&(aim.includes(offer.templateId)||offer.objective.type==='deliver'&&offer.durationDays>60))).sort((a,b)=>exposureOf(a)-exposureOf(b)||a.index-b.index)[0];
+      const choice=profile==='signs-all'?free.find(offer=>offer===orders.offers[0]&&day%60===0):wanted??free.filter(offer=>achievable(now,offer)&&!(aimOpen()&&(aim.includes(offer.templateId)||offer.objective.type==='deliver'&&(profile==='wager'||offer.durationDays>60)))).sort((a,b)=>exposureOf(a)-exposureOf(b)||a.index-b.index)[0];
       if(choice){const result=dispatch({type:'acceptCommission',round:choice.round,index:choice.index});note(`accepts ${describe(now,choice)}: ${result.ok?'signed':result.reason}`);if(result.ok)signed.push({...seen(now,choice),day});}
     }
     // The wager is on the table and stays open for 30 days: time to put capacity in place before the terms are signed.
@@ -227,7 +227,9 @@ export function careerBot(difficulty:DifficultyId,days:number,options:BotOptions
     // One purchase on the adviser's word at a time, with a reserve left in the till. A line may be built on a loan when a third of its estimate is at hand.
     if(day-lastInvestment>=investEvery&&!behind&&!stake&&(profile!=='signs-all'||day<=60)) {
       // A line to another town is tried whatever the adviser's estimate says: the station is placed, the planner prices the line and the bank is asked.
-      const cash=state().company.cash,advice=advise(state(),company.game.terrain,8).filter(item=>!item.warning&&item.cost>0&&!skipped.has(item.id)&&(item.cost+reserve<=cash||item.action.type==='plan-line'&&item.action.stationAt===null&&cash>=reserve+10_000_000));
+      // The wager profile saves towards the end of its first year: stake, two sheds and a goods train come to about 400,000.
+      const saving=profile==='wager'&&aimOpen()&&day>=330?45_000_000:reserve;
+      const cash=state().company.cash,advice=advise(state(),company.game.terrain,8).filter(item=>!item.warning&&item.cost>0&&!skipped.has(item.id)&&(item.cost+saving<=cash||item.action.type==='plan-line'&&item.action.stationAt===null&&cash>=saving+10_000_000));
       for(const item of advice){const before=state().company.cash,debt=state().company.bank.loans.length;if(follow(company,item,reserve)){lastInvestment=day;note(`${item.kind} (${item.action.type})${state().company.bank.loans.length>debt?' with a loan':''} for ${Math.round((before-state().company.cash)/100)}, cash ${Math.round(state().company.cash/100)}`);break;}if(item.action.type!=='plan-line')skipped.add(item.id);}
     }
     const after=state();
@@ -273,17 +275,20 @@ function strengthen(company:CareerCompany,cargo:CargoKind,townId:Id<'town'>,keep
     if(dispatch({type:'expandStation',stationId:station.id,option:'goods-shed',expectedRevision:state().railway.revision,quotedCost:GOODS_SHED.price}).ok)return `builds a goods shed at ${state().towns.find(town=>town.id===station.townId)?.name??station.id}`;
   }
   const first=carriers[0];
+  // No goods train on the flow yet (a wagon on the passenger train does not count): one between the two ends, four wagons long.
+  if(!first&&ends[0]&&ends[1]&&ends[0].id!==ends[1].id){const wagon=availableVehicles(state().startingYear,'wagon',state().campaignId).find(item=>(item.capacity[cargo]??0)>0),offer=wagon&&freightServicePlan(state(),ends[0].id,ends[1].id,wagon.id,null,4);if(offer?.kind==='ready'&&offer.cost+keep<=state().company.cash&&runQuickService(offer,dispatch).ok)return `buys a goods train for ${cargo}`;}
   if(first&&route&&carriers.length<2){const offer=freightServicePlan(state(),route.stops[0]!,route.stops[1]!,first.vehicleIds[0]!,null,first.vehicleIds.length);if(offer?.kind==='ready'&&offer.cost+keep<=state().company.cash&&runQuickService({...offer,trainId:null,routeId:route.id},dispatch).ok)return `buys a second goods train for ${cargo}`;}
   return null;
 }
 /**
  * Whether a profile is prepared for the commission it plays for. The wager is signed once a shed stands at both ends and
- * two goods trains run, or in its last days on offer with the sheds alone; a run told not to prepare signs at once.
+ * two goods trains run (measured: sheds alone bring 560 logs in 45 days, with the second train about 980); a run told
+ * not to prepare signs at once.
  */
 function ready(company:CareerCompany,offer:OrderOffer,prepare:boolean,day:number):boolean {
   const state=company.state(),objective=offer.objective;if(offer.riskClass!=='W'||objective.type!=='deliver'||!prepare)return true;
   const {ends,carriers}=flow(state,objective.cargo,objective.townId);
-  return ends.every(station=>station?.layout.kind==='single-platform'&&station.layout.freight)&&(carriers.length>=2||day>=offer.expiresDay-5);
+  void day;return ends.every(station=>station?.layout.kind==='single-platform'&&station.layout.freight)&&carriers.length>=2;
 }
 /**
  * Money thrown away on the first day, for the wasteful profile: small stations on dear ground far from every town

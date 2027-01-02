@@ -31,7 +31,7 @@ test('a career is founded on a level, the first offers come on day 60, one is si
   await page.waitForTimeout(700);await page.screenshot({path:'artifacts/evidence/career-order-book.png'});
   // The accept dialog shows the gap and the hazard, and is reached and signed from the keyboard.
   await first.locator('button').focus();await page.keyboard.press('Enter');await expect(book).toHaveAttribute('data-view','offer');
-  await expect(page.locator('#order-gap')).toContainText(/Verlangt werden|keinen Bahnhof|kein Gleis/);await expect(page.locator('#order-hazard')).not.toBeEmpty();await expect(page.locator('#order-exposure')).toContainText('35 %');
+  await expect(page.locator('#order-gap')).toContainText(/Verlangt werden|keinen Bahnhof|kein Gleis/);await expect(page.locator('#order-hazard')).not.toBeEmpty();await expect(page.locator('#order-exposure')).toContainText('50 %');
   // What is at stake is said in money and as a share, and so is what signing and doing nothing costs.
   await expect(page.locator('#order-book .order-terms li[data-term=loss]')).toContainText(/verlierst du .+: \d+ % deiner flüssigen Mittel/);await expect(page.locator('#order-stake')).toContainText(/änderst nichts|baust nichts/);
   await page.screenshot({path:'artifacts/evidence/career-accept.png'});

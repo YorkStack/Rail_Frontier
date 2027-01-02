@@ -83,7 +83,7 @@ test('E: targets lie between what the company does today and what the region can
   // A company short of money puts little at risk and is still paid the floor of its class: profits of 30 days, never below a first line's.
   const poor=structuredClone(state),drop=state.company.cash-5_000_000;poor.company.cash-=drop;poor.company.openingCash-=drop;poor.orders!.offered={};
   const small=drawRound(poor,1).filter(offer=>offer.objective.type==='deliver');assert.ok(small.length>0);
-  for(const offer of small){const template=orderTemplate(state.campaignId,offer.templateId)!,terms=riskClasses[offer.riskClass];assert.ok(exposureOf(offer)<=liquidMeans(poor)*.35);assert.ok(near(offer.reward,rewardBase(poor)*terms.rewardFloor*template.money.reward,10_000),`${offer.templateId}: ${offer.reward}`);assert.ok(offer.reward>exposureOf(offer));}
+  for(const offer of small){const template=orderTemplate(state.campaignId,offer.templateId)!,terms=riskClasses[offer.riskClass];assert.ok(exposureOf(offer)<=liquidMeans(poor)*.5);assert.ok(near(offer.reward,rewardBase(poor)*terms.rewardFloor*template.money.reward,10_000),`${offer.templateId}: ${offer.reward}`);assert.ok(offer.reward>exposureOf(offer));}
   // Level Line asks for half of deposit and penalty together, as a deposit alone, and pays in proportion.
   const level=firstRound('level').state,levelMeans=liquidMeans(level);assert.ok(level.orders!.offers.length>0);
   for(const offer of level.orders!.offers){const template=orderTemplate(level.campaignId,offer.templateId)!,terms=riskClasses[offer.riskClass];assert.equal(offer.penalty,0);assert.ok(near(offer.deposit,levelMeans*.5*(terms.deposit*template.money.deposit+terms.penalty*template.money.penalty)),`${offer.templateId}: ${offer.deposit}`);}
@@ -137,10 +137,10 @@ test('E: signing takes the deposit and holds it apart; one offer per round and o
   assert.deepEqual(company.dispatch({type:'abandonCommission'}),{ok:false,reason:'orders.refused.none-running'});
 });
 
-test('E: the exposure limit is 35 % of the liquid means on Rolling Line and 20 % on Level Line, where only the deposit can be lost',()=>{
+test('E: the exposure limit is 50 % of the liquid means on Rolling Line and 20 % on Level Line, where only the deposit can be lost',()=>{
   const {state}=firstRound();
-  assert.equal(liquidMeans(state),state.company.cash+creditLineLimit(state));assert.equal(exposureLimit(state),Math.floor(liquidMeans(state)*.35));
-  assert.equal(exposureLimit({...state,career:{...state.career!,difficulty:'level'}}),Math.floor(liquidMeans(state)*.2));assert.equal(difficultyLevels.rolling.exposureLimit,.35);assert.equal(difficultyLevels.level.exposureLimit,.2);
+  assert.equal(liquidMeans(state),state.company.cash+creditLineLimit(state));assert.equal(exposureLimit(state),Math.floor(liquidMeans(state)*.5));
+  assert.equal(exposureLimit({...state,career:{...state.career!,difficulty:'level'}}),Math.floor(liquidMeans(state)*.2));assert.equal(difficultyLevels.rolling.exposureLimit,.5);assert.equal(difficultyLevels.level.exposureLimit,.2);
   // A founder loan of the last 30 days is cash paid out, and no cushion. A project loan is spent by the command that draws it and changes nothing.
   const loan={id:'loan:999999',kind:'founder',principal:50_000_000,balance:50_000_000,interestDue:0,arrears:0,rateBp:600,termMonths:36,instalment:1_500_000,startTick:state.tick-1200,firstDueMonth:3,monthsPaid:0,missedInRow:0,rescue:false,stationIds:[]} as const;
   const borrowed=structuredClone(state);borrowed.company.bank.loans.push({...loan,stationIds:[]});
@@ -200,7 +200,7 @@ test('A: a failed daring commission or wager on Rolling Line costs what the dial
     const copy=structuredClone(state);copy.orders!.offers=[{...offer,index:0}];copy.orders!.acceptedRound=null;const cash=copy.company.cash,share=exposureOf(offer)/means;
     assert.equal(acceptRefusal(copy,copy.orders!.offers[0]!),'none',`${offer.templateId} is inside the exposure limit`);acceptCommission(copy,1,0);
     atDay(copy,60+offer.durationDays);advanceOrders(copy);const closed=copy.orders!.history.at(-1)!;assert.equal(closed.status,'failed');
-    assert.equal(cash-copy.company.cash,exposureOf(offer),'deposit and penalty, nothing else');assert.ok(share>=(offer.riskClass==='W'?.25:.15)&&share<=.35,`${offer.templateId}: ${share}`);
+    assert.equal(cash-copy.company.cash,exposureOf(offer),'deposit and penalty, nothing else');assert.ok(share>=(offer.riskClass==='W'?.25:.15)&&share<=.35,`${offer.templateId}: ${share}`);assert.ok(exposureOf(offer)<=exposureLimit(state)*.7,'well inside the limit on the day of the draw');
     assert.ok(copy.company.cash>0&&liquidMeans(copy)>=means*.65,'two thirds of the liquid means are still there');assert.equal(copy.company.bank.loans.length,0);validateState(copy);
   }
 });

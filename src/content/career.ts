@@ -9,7 +9,7 @@ export interface DifficultyLevel {
   startingCash:Readonly<Record<string,Money|null>>;
   /** The adviser keeps its buy buttons after the first train has earned. */
   adviserSells:boolean;
-  /** Deposit plus penalty of a commission may reach this share of the liquid means. */
+  /** Deposit plus penalty of a commission may reach this share of the liquid means on the day it is signed. On Rolling Line it is well above a wager's three tenths, because the stake is fixed when the offer is drawn and money spent on preparing for it must not close the door. */
   exposureLimit:number;
   /** A failed commission costs a penalty on top of the deposit. */
   penalties:boolean;
@@ -18,7 +18,7 @@ export interface DifficultyLevel {
 }
 export const difficultyLevels:Readonly<Record<DifficultyId,DifficultyLevel>>=Object.freeze({
   level:Object.freeze({id:'level',startingCash:Object.freeze({norway:null,rhine:null,tyne:null}),adviserSells:true,exposureLimit:.2,penalties:false,stakes:.5}),
-  rolling:Object.freeze({id:'rolling',startingCash:Object.freeze({norway:160_000_000,rhine:null,tyne:null}),adviserSells:false,exposureLimit:.35,penalties:true,stakes:1})
+  rolling:Object.freeze({id:'rolling',startingCash:Object.freeze({norway:160_000_000,rhine:null,tyne:null}),adviserSells:false,exposureLimit:.5,penalties:true,stakes:1})
 });
 export const DEFAULT_DIFFICULTY:DifficultyId='rolling';
 export const isDifficulty=(value:unknown):value is DifficultyId=>value==='level'||value==='rolling';
