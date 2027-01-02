@@ -83,8 +83,9 @@ export function courses(context:EventContext):Course[] {
       // Keep the timetable: the first train finds the tree and a gang clears it. Caution: for two days trains creep through
       // every forest section of the line, stop short of the tree, and the crew clears it.
       const keep=blank('keep','warning'),caution=blank('caution','warning'),tree=rules.tree,near=gang.byWorks&&gang.days<=2;
-      // A gang from a works close by has the line open the same day: trains pass the place at walking pace meanwhile.
-      keep.closedDays=near||mild>=2?0:shut(1);keep.slowDays=keep.closedDays?0:1;keep.slowMps=keep.closedDays?0:rules.flood.walkMps;
+      // A small tree, or a gang from a works close by, and the line is open the same day: trains pass the place at walking
+      // pace meanwhile. A big one without a gang at hand shuts it for the day.
+      keep.closedDays=near||mild>=2||severity<1?0:shut(1);keep.slowDays=keep.closedDays?0:1;keep.slowMps=keep.closedDays?0:rules.flood.walkMps;
       keep.cost=price(gangDay*tree.clearGangDays*severity);
       keep.risk=mild>=2?null:{chance:tree.hitChance,closedDays:0,slowDays:0,cost:price(enginePrice*tree.hitRepairShare*(mild?.5:1)),trainOutDays:mild?1:tree.hitOutDays,conditionLoss:tree.hitConditionLoss};
       caution.preSlowMps=rules.caution.speedMps;caution.slowDays=1;caution.slowMps=rules.caution.speedMps;caution.cost=price(gangDay*tree.crewGangDays*severity);

@@ -13,7 +13,7 @@ export const MEAN_STRIKE=.42;
  * three rolls in four find nothing, so the open rate is divided by this share as well. It is a constant measured on the career
  * model and must stay one: an estimate kept per company would hand a well-protected company more rolls, and care would buy
  * nothing. Measure it again on full-simulation careers. See CAREER_RESULTS.md. */
-export const MEAN_FOUND=.25;
+export const MEAN_FOUND=.3;
 export const BAND_CHANCE=Object.freeze({certain:1,likely:.7,possible:.3});
 /** How far ahead the director may look for the weather a type needs. An incident that opens today is committed to the
  * first enabling day inside this horizon and announced at once: a gale forecast for the 14th, a river that will be over

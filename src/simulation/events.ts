@@ -362,7 +362,7 @@ export function advanceEvents(state:GameState):void {
     // reserve, laid up, stuck elsewhere) has not escaped: the failure waits for its return.
     const service=train&&state.operations.trainServices[train.id];
     if(record.siteKind==='train'&&service&&!inService(service)&&service.status!=='overhaul'&&service.condition<BAND_FLOOR.good){record.onsetDay=day+1;const onset=events.director.onsets.find(item=>item.id===record.id);if(onset)onset.day=day+1;continue;}
-    const overhauled=record.siteKind==='train'&&service!==undefined&&(service.status==='overhaul'||service.condition>=BAND_FLOOR.good);if(overhauled)record.data.overhauled=1;
+    const overhauled=record.siteKind==='train'&&service!==undefined&&(service.status==='overhaul'||service.condition>=BAND_FLOOR.good);if(overhauled||record.prepared[0]==='overhaul')record.data.overhauled=1;
     // A site that is gone cannot be hit.
     const possible=record.siteKind==='train'?train!==undefined&&!overhauled:siteEdges(state,record).length>0;
     const struck=possible&&strikes(record.strikeU,bandChance(record.band)*(prepared?.strikeFactor??1));

@@ -26,7 +26,7 @@ type Band='likely'|'possible';
 const gale=(weather:WeatherDay)=>weather.spell?.kind==='gale'?(weather.spell.severe?3:1):0;
 export const eventDefinitions:Readonly<Record<EventTypeId,EventDefinition>>=Object.freeze({
   // N1. A gale throws a tree across the rails in a forest section.
-  tree:{id:'tree',category:'nature',kind:'negative',class:1,base:.24,hazard:'forest',weather:gale,leadDays:1,band:(weather):Band=>weather.spell?.severe?'likely':'possible',impact:[.03,.1],closure:true,minTrains:1,warningActions:['keep','caution'],responses:[],defaultResponse:''},
+  tree:{id:'tree',category:'nature',kind:'negative',class:1,base:.21,hazard:'forest',weather:gale,leadDays:1,band:(weather):Band=>weather.spell?.severe?'likely':'possible',impact:[.03,.1],closure:true,minTrains:1,warningActions:['keep','caution'],responses:[],defaultResponse:''},
   // N7. Wind packs an open cutting with snow.
   snowdrift:{id:'snowdrift',category:'nature',kind:'negative',class:1,base:8,hazard:'drift',weather:weather=>weather.snowpack>=2&&weather.spell?.kind==='gale'?(weather.spell.severe||weather.snowpack===4?2.5:1):0,leadDays:2,band:(weather):Band=>weather.spell?.severe||weather.snowpack===4?'likely':'possible',impact:[.05,.1],closure:true,minTrains:1,warningActions:['run','hold','plough'],responses:[],defaultResponse:''},
   // N8. The river rises over a low riverside stretch; nothing is destroyed.
