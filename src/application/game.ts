@@ -8,7 +8,7 @@ import { electrificationCommandHandlers } from './electrification.js';
 import { starterAidCommandHandlers } from './starter-aid.js';
 import { bankCommandHandlers } from './bank.js';
 import { extendTrainCommandHandlers } from './extend-train.js';
-import { careerCommandHandlers } from './career.js';
+import { careerCommandHandlers, careerLineEstimate } from './career.js';
 import { assertCareerAllows } from '../simulation/career-locks.js';
 import { noteCareerCommand } from '../simulation/career.js';
 import type { CommandEnvelope, CommandResult, GameApplication, WorldRenderer } from './ports.js';
@@ -70,7 +70,8 @@ export class RailFrontierGame implements GameApplication {
       const working=structuredClone(this.state);
       assertCareerAllows(working,envelope.command);
       const effect=executeCommand(working,envelope.command,{terrain:this.terrain,speed:this.runtimeSpeed},this.handlers);
-      noteCareerCommand(working,envelope.command,this.terrain);
+      // The order went through; the planner's own quote is taken on the network as it stood before it.
+      noteCareerCommand(working,envelope.command,careerLineEstimate(this.state,envelope.command,this.terrain));
       updateLearningAfterCommand(working,envelope.command,effect.createdIds);
       // Goals such as connecting two towns are met by building, so they are checked without waiting for the clock.
       if(envelope.command.type!=='setSpeed')evaluateObjectives(working);

@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {RailFrontierGame} from '../src/application/game.js';
-import {DEFAULT_DIFFICULTY,firstLineProfit30,projectLoansAtRank,rankGates} from '../src/content/career.js';
+import {careerLineEstimate} from '../src/application/career.js';
+import {DEFAULT_DIFFICULTY,difficultyLevels,firstLineProfit30,projectLoansAtRank,rankGates} from '../src/content/career.js';
 import {createNorwayGameState} from '../src/content/industries.js';
 import {europeCampaigns} from '../src/content/europe.js';
 import {createInitialState,norway} from '../src/content/norway.js';
@@ -13,9 +14,10 @@ import {advanceCareer,boardGate,boardGrade,experience,foundCareer,hasCommendatio
 import {adviserSells,assertCareerAllows,projectLoanSlots,unlocked} from '../src/simulation/career-locks.js';
 import {noteDelivery} from '../src/simulation/orders.js';
 import {Heightfield} from '../src/world/terrain.js';
+import {suggestedLine} from '../src/ui/suggested-line.js';
 import {atDay,documentBeforeCareers,openedCareer,SAVE_SCHEMA_VERSION} from './career-fixture.js';
 
-const P0=firstLineProfit30(norway.id);
+const P0=firstLineProfit30(norway.id),ROLLING_CAPITAL=150_000_000;
 /** Marks every 30 days up to `day` with a steady operating profit per period. */
 const marks=(day:number,profit30:number,interest30=0):CareerMark[]=>{const count=Math.min(13,Math.floor(day/30)+1);return Array.from({length:count},(_,index)=>{const at=day-(count-1-index)*30;return {day:at,revenue:Math.round(profit30*at/30)+1_000*at,operatingCost:1_000*at,interest:Math.round(interest30*at/30),heldTicks:0,trainTicks:at*1200};});};
 /** Gives a copied state the accounts that the marks claim, so that a mark written on this day agrees with them. */
@@ -27,9 +29,9 @@ function withProfit(state:GameState,day:number,profit30:number):GameState {
 const commend=(state:GameState,...ids:CommendationId[])=>{for(const id of ids)state.career!.record.push({kind:'commendation',id,day:1,weight:1});};
 const sitting=(grade:BoardSitting['grade'],day=360):BoardSitting=>({day,grade,profit30:0,gate:0,kept:0,failed:0,waitingPercent:0,target:{kind:'profit',value:0}});
 
-test('A: a career is founded on one of two levels; Rolling Line is the default and starts with 3.0 M NOK; free play is untouched',()=>{
+test('A: a career is founded on one of two levels; Rolling Line is the default and starts with 1.5 M NOK, enough for the first line and train; free play is untouched',()=>{
   const free=createNorwayGameState();assert.equal(free.career,null);assert.equal(free.orders,null);assert.equal(free.company.cash,500_000_000);
-  const rolling=foundCareer(createNorwayGameState());assert.equal(DEFAULT_DIFFICULTY,'rolling');assert.equal(rolling.career!.difficulty,'rolling');assert.equal(rolling.company.cash,300_000_000);assert.equal(rolling.company.openingCash,300_000_000);
+  const rolling=foundCareer(createNorwayGameState());assert.equal(DEFAULT_DIFFICULTY,'rolling');assert.equal(rolling.career!.difficulty,'rolling');assert.equal(rolling.company.cash,ROLLING_CAPITAL);assert.equal(rolling.company.openingCash,ROLLING_CAPITAL);assert.equal(difficultyLevels.rolling.startingCash.norway,ROLLING_CAPITAL);assert.equal(difficultyLevels.level.startingCash.norway,null,'Level Line keeps the region\'s capital');
   const level=foundCareer(createNorwayGameState(),'level');assert.equal(level.career!.difficulty,'level');assert.equal(level.company.cash,500_000_000);
   assert.equal(rolling.career!.rank,0);assert.equal(experience(rolling.career!),0);assert.ok(rolling.orders);
   // The level is in the save, and a company that has started cannot be turned into a career.
@@ -37,6 +39,9 @@ test('A: a career is founded on one of two levels; Rolling Line is the default a
   const started=createNorwayGameState();started.tick=1200;assert.throws(()=>foundCareer(started),/new company/);
   // Regions without a Rolling Line figure of their own keep their capital.
   const rhine=foundCareer(createInitialState(europeCampaigns.rhine));assert.equal(rhine.company.cash,europeCampaigns.rhine.startingCash);
+  // The opening (two halts, the suggested line, the recommended train) is paid from the capital without a loan, and leaves more than the starter aid's line target untouched by debt.
+  const {state}=openedCareer('rolling'),spent=state.company.ledger.filter(entry=>entry.category==='construction'||entry.category==='vehicle').reduce((sum,entry)=>sum-entry.amount,0);
+  assert.equal(state.company.bank.loans.length,0);assert.equal(state.company.bank.founderLoanUsed,false);assert.ok(spent>80_000_000&&spent<ROLLING_CAPITAL*.7,`the opening cost ${spent/100}`);assert.ok(state.company.cash>ROLLING_CAPITAL*.3);
 });
 
 test('A: on Rolling Line the adviser keeps its buy buttons until the first train has earned; on Level Line and in free play for good',()=>{
@@ -114,10 +119,25 @@ test('C: town market and region opened read the towns; the region needs all thre
   const {state}=openedCareer();atDay(state,31);advanceCareer(state);assert.equal(hasCommendation(state.career!,'region-opened'),false,'two of three towns');assert.equal(hasCommendation(state.career!,'town-market'),false);
   const served=state.stations[0]!.townId!;state.operations.townDevelopment[served]!.phase=(state.operations.townDevelopment[served]!.phase+1) as 2;atDay(state,32);advanceCareer(state);assert.ok(hasCommendation(state.career!,'town-market'));
   const unserved=openedCareer().state,third=unserved.towns[2]!.id;unserved.operations.townDevelopment[third]!.phase=4;atDay(unserved,31);advanceCareer(unserved);assert.equal(hasCommendation(unserved.career!,'town-market'),false,'a town no train serves earns nothing');
-  const {company}=openedCareer();company.world.placeStation(2);assert.ok(company.world.buildLine(),'the second line can be planned');
+  const {company}=openedCareer();company.world.placeStation(2);assert.equal(company.line(0),'loan','the second line is planned, and on Rolling Line it takes a loan');
   const joined=structuredClone(company.state());atDay(joined,31);advanceCareer(joined);assert.ok(hasCommendation(joined.career!,'region-opened'));
-  // Every line laid in one order between two stations is written down with the adviser's estimate.
-  assert.equal(joined.career!.lines.length,2);for(const line of joined.career!.lines){assert.ok(line.cost>0&&line.estimate>0&&line.lengthM>2_000);assert.equal(line.judged,false);}
+  // Every line laid in one order between two stations is written down.
+  assert.equal(joined.career!.lines.length,2);for(const line of joined.career!.lines){assert.ok(line.cost>0&&line.lengthM>2_000);assert.equal(line.judged,false);}
+});
+
+test('C: below the estimate is measured against the planner\'s own quote for the same two stations, so building what the planner suggests never earns it',()=>{
+  const {company}=openedCareer();
+  // The opening line is shorter than three kilometres: it cannot earn the commendation, so no quote was taken for it.
+  const first=company.state().career!.lines[0]!;assert.ok(first.lengthM<3_000,`${first.lengthM}`);assert.equal(first.estimate,0);
+  company.world.placeStation(2);const before=company.state(),station=(town:number)=>before.stations.find(item=>item.townId===before.towns[town]!.id)!.id,pair=[station(1),station(2)] as const;
+  const suggested=suggestedLine(before,company.game.terrain,pair)!;assert.ok(suggested&&suggested.lengthM>=3_000);
+  const order=company.buildOrder(suggested);assert.equal(careerLineEstimate(before,order,company.game.terrain),suggested.cost,'the quote is the planner\'s price for its own suggestion');
+  assert.equal(careerLineEstimate({...before,career:null},order,company.game.terrain),null,'free play takes no quote');
+  const held=structuredClone(before) as GameState;commend(held,'below-estimate');assert.equal(careerLineEstimate(held,order,company.game.terrain),null,'nor does a career that holds the commendation');
+  assert.equal(careerLineEstimate(before,{type:'setSpeed',speed:1},company.game.terrain),null);
+  // Built as suggested, the line is recorded at exactly its own quote: 100 % of the estimate, never four fifths.
+  assert.equal(company.pay({build:order,train:null},0),'loan');const record=company.state().career!.lines.at(-1)!;
+  assert.deepEqual([record.cost,record.estimate,record.stationIds],[suggested.cost,suggested.cost,[...pair]]);assert.ok(record.cost>record.estimate*.8);
 });
 
 test('C: a year in the black and the yield steps read the trailing 360 days; below the estimate needs a long cheap line and a year in profit',()=>{
@@ -125,7 +145,9 @@ test('C: a year in the black and the yield steps read the trailing 360 days; bel
   assert.ok(hasCommendation(year(P0,0),'first-year-black'));assert.equal(hasCommendation(year(P0,P0+1),'first-year-black'),false,'interest ate the surplus');assert.equal(hasCommendation(year(P0,0,330),'first-year-black'),false,'the board has not sat');
   assert.ok(hasCommendation(year(P0,0),'yield-1'));assert.equal(hasCommendation(year(P0*.99,0),'yield-1'),false);assert.equal(hasCommendation(year(P0*2.9,0),'yield-2'),false);
   const rich=year(P0*3,0);assert.ok(hasCommendation(rich,'yield-1')&&hasCommendation(rich,'yield-2'));assert.equal(hasCommendation(year(P0*3,0,330),'yield-1'),false,'not before a full year has passed');
-  const line=(cost:number,lengthM:number,builtDay:number,profit30=P0)=>{const {state}=openedCareer();withProfit(state,390,profit30);state.career!.marks=marks(360,profit30);state.career!.lines=[{day:builtDay,stationIds:[state.stations[0]!.id,state.stations[1]!.id],cost,estimate:100_000_000,lengthM,judged:false}];advanceCareer(state);return state.career!;};
+  const line=(cost:number,lengthM:number,builtDay:number,profit30=P0,estimate=100_000_000)=>{const {state}=openedCareer();withProfit(state,390,profit30);state.career!.marks=marks(360,profit30);state.career!.lines=[{day:builtDay,stationIds:[state.stations[0]!.id,state.stations[1]!.id],cost,estimate,lengthM,judged:false}];advanceCareer(state);return state.career!;};
+  // The estimate is the planner's own quote: a line built as suggested stands at 100 % of it, and a line without a quote cannot win.
+  assert.equal(hasCommendation(line(50_000_000,5_000,0,P0,50_000_000),'below-estimate'),false,'the planner\'s own line');assert.equal(hasCommendation(line(50_000_000,5_000,0,P0,0),'below-estimate'),false,'no quote taken');assert.ok(hasCommendation(line(40_000_000,5_000,0,P0,50_000_000),'below-estimate'),'a fifth below the planner');
   assert.ok(hasCommendation(line(80_000_000,3_000,0),'below-estimate'));assert.equal(hasCommendation(line(80_000_001,3_000,0),'below-estimate'),false);assert.equal(hasCommendation(line(50_000_000,2_999,0),'below-estimate'),false);
   assert.equal(hasCommendation(line(50_000_000,5_000,0,-1),'below-estimate'),false,'the year must pay');
   const young=line(50_000_000,5_000,60);assert.equal(hasCommendation(young,'below-estimate'),false);assert.equal(young.lines[0]!.judged,false,'judged when its 360 days are over');

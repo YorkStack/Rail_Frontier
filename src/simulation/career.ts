@@ -5,8 +5,6 @@ import type {BoardGrade,BoardSitting,BoardTarget,CareerMark,CareerState,Commenda
 import type {CubicCurve,GameState,Id,Money} from '../domain/model.js';
 import {LINE_STATS_DAYS,townPhaseFor} from '../domain/operations.js';
 import {compileCurve} from '../rail/geometry.js';
-import type {Terrain} from '../world/terrain.js';
-import {estimateLine} from './advisor.js';
 import {connectedTowns} from './city.js';
 import {ECONOMY_INTERVAL_TICKS} from './clock.js';
 import {campaignOf,connectedCoveredTowns} from './objectives.js';
@@ -135,7 +133,7 @@ function commendations(state:GameState,atMark:boolean):void {
     for(const line of career.lines) {
       if(line.judged||day<line.day+rules.estimate.days)continue;line.judged=true;
       const inTraffic=state.routes.some(route=>line.stationIds.every(stationId=>route.stops.includes(stationId))&&state.trains.some(train=>train.routeId===route.id));
-      if(line.lengthM>=rules.estimate.lengthM&&line.cost<=line.estimate*rules.estimate.share&&yearly>0&&inTraffic)commend(state,'below-estimate');
+      if(line.lengthM>=rules.estimate.lengthM&&line.estimate>0&&line.cost<=line.estimate*rules.estimate.share&&yearly>0&&inTraffic)commend(state,'below-estimate');
     }
   }
 }
@@ -165,14 +163,23 @@ export function advanceCareer(state:GameState):void {
 export function noteGoodsDelivery(state:GameState,quantity:number):void {if(state.career)state.career.goodsUnits+=quantity;}
 
 const lengthOf=(curves:readonly CubicCurve[]):number=>curves.reduce((sum,curve)=>sum+compileCurve(curve).lengthM,0);
-/** After a building order: a line laid in one order between two stations is written down with the adviser's estimate for the pair. */
-export function noteCareerCommand(state:GameState,command:GameCommand,terrain:Pick<Terrain,'sample'>):void {
-  const career=state.career;if(!career)return;
-  const build=command.type==='acceptLoan'?command.plan.build:command.type==='buildAlignment'||command.type==='buildTrack'?command:null;if(!build)return;
+/** The track a building order lays between the platform ends of two different stations, or null for any other order. */
+export function stationLine(state:Pick<GameState,'stations'|'railway'>,command:GameCommand):{stationIds:[Id<'station'>,Id<'station'>];lengthM:number;quotedCost:Money;trackClassId:string}|null {
+  const build=command.type==='acceptLoan'?command.plan.build:command.type==='buildAlignment'||command.type==='buildTrack'?command:null;if(!build)return null;
   const curves=build.type==='buildAlignment'?build.curves:[build.curve],ends=[curves[0]!.p0,curves.at(-1)!.p3];
   const stationAt=(point:{x:number;z:number})=>state.stations.find(station=>station.layout.kind==='single-platform'&&station.layout.ports.some(port=>{const node=state.railway.nodes.find(item=>item.id===port.nodeId);return node!==undefined&&Math.hypot(node.position.x-point.x,node.position.z-point.z)<1;}));
-  const from=stationAt(ends[0]!),to=stationAt(ends[1]!);if(!from||!to||from.id===to.id)return;
-  const position=(stationId:Id<'station'>)=>state.railway.nodes.find(node=>node.id===state.stations.find(station=>station.id===stationId)!.nodeId)!.position;
-  career.lines.push({day:dayOf(state),stationIds:[from.id,to.id],cost:build.quotedCost,estimate:estimateLine(terrain,position(from.id),position(to.id)).cost,lengthM:lengthOf(curves),judged:false});
+  const from=stationAt(ends[0]!),to=stationAt(ends[1]!);if(!from||!to||from.id===to.id)return null;
+  return {stationIds:[from.id,to.id],lengthM:lengthOf(curves),quotedCost:build.quotedCost,trackClassId:build.trackClassId??'local'};
+}
+/** A line that can still earn "below the estimate": long enough, in a career that does not hold the commendation yet. */
+export const wantsEstimate=(state:Pick<GameState,'career'>,line:{lengthM:number}):boolean=>state.career!==null&&!hasCommendation(state.career,'below-estimate')&&line.lengthM>=commendationRules.estimate.lengthM;
+/**
+ * After a building order: a line laid in one order between two stations is written down. `estimate` is what the planner
+ * quoted for its own suggestion between the same two stations before the order (see application/career.ts), or 0 when
+ * no such quote was taken; a line without one cannot earn the commendation.
+ */
+export function noteCareerCommand(state:GameState,command:GameCommand,estimate:Money|null):void {
+  const career=state.career,line=career?stationLine(state,command):null;if(!career||!line)return;
+  career.lines.push({day:dayOf(state),stationIds:line.stationIds,cost:line.quotedCost,estimate:estimate??0,lengthM:line.lengthM,judged:false});
   if(career.lines.length>LINES_KEPT)career.lines.shift();
 }
