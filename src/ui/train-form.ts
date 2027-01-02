@@ -1,4 +1,17 @@
 import type {Id} from '../domain/model.js';
+import {translate} from '../i18n/index.js';
+
+/** A train put together by hand may be as long as the one the office recommends (blind test 3: three wagons at most
+ * by hand, six in the recommended goods train). The list offers every count up to the longest train the adviser
+ * builds; a count that does not fit the platform of the chosen station is shown, greyed, with the reason. */
+export const MAX_CARS_BY_HAND=10;
+export function syncCarCounts(select:HTMLSelectElement,key:string,fits:(count:number)=>boolean):void {
+  if(select.dataset.key===key)return;select.dataset.key=key;
+  const chosen=Number(select.value)||2,counts=Array.from({length:MAX_CARS_BY_HAND},(_,index)=>index+1),longest=counts.filter(fits).at(-1)??1;
+  select.replaceChildren(...counts.map(count=>{const option=document.createElement('option'),short=count===1||fits(count);option.value=String(count);option.disabled=!short;option.dataset.noTranslate='';
+    option.textContent=translate(count===2?'form.cars.recommended':'form.cars',{count})+(short?'':` · ${translate('form.cars.too-long')}`);return option;}));
+  select.value=String(Math.min(chosen,longest));
+}
 
 /**
  * A browser submits a form when Enter is pressed in one of its fields. In the railway office that bought a train

@@ -67,14 +67,14 @@ const freePorts=(state:View,station:Station)=>{if(station.layout.kind!=='single-
  * Each is a wish path with bends the track class allows, ending where a turnout fits; the planner
  * certifies and prices it like any sketch. Empty when no station is without track or no line is near.
  */
-export function suggestBranches(state:View,geometry:Geometry,surface:(x:number,z:number)=>number,options:{trackClassId?:string;minRadiusM:number;only?:Id<'station'>;limit?:number}):BranchSuggestion[] {
+export function suggestBranches(state:View,geometry:Geometry,surface:(x:number,z:number)=>number,options:{trackClassId?:string;minRadiusM:number;only?:Id<'station'>;limit?:number;/** How far from the station a line is looked for; the short branch keeps to `BRANCH_REACH_M`. */reachM?:number}):BranchSuggestion[] {
   const found:(BranchSuggestion&{score:number})[]=[];
   for(const station of state.stations){
     if(options.only&&station.id!==options.only||station.layout.kind!=='single-platform'||stationHasExternalConnection(state,station))continue;
-    const centre=station.layout.pad.center,foot=nearestLinePoint(state,geometry,centre,BRANCH_REACH_M);if(!foot)continue;
+    const reach=options.reachM??BRANCH_REACH_M,centre=station.layout.pad.center,foot=nearestLinePoint(state,geometry,centre,reach);if(!foot)continue;
     const chain=lineChain(state,geometry,foot.edgeId);if(!chain)continue;const s0=chainDistance(chain,foot.edgeId,foot.edgeDistanceM),ports=freePorts(state,station);
     const nodes=new Map(state.railway.nodes.map(node=>[node.id,node.position]));
-    for(let offset=-BRANCH_REACH_M;offset<=BRANCH_REACH_M;offset+=45){
+    for(let offset=-reach;offset<=reach;offset+=reach>BRANCH_REACH_M?90:45){
       const s=s0+offset;if(s<=5||s>=chain.lengthM-5)continue;const host=chainPoint(chain,geometry,s);
       // The station's side of the line, so that the branch never has to cross it.
       const side=Math.sign((centre.x-host.position.x)*-host.tangent.z+(centre.z-host.position.z)*host.tangent.x)||1;
@@ -146,3 +146,18 @@ export function bestBranch(state:GameState,terrain:Terrain,geometry:Geometry,tra
 export const branchCandidate=(state:View,geometry:Geometry):Id<'station'>|null=>state.stations.find(station=>station.layout.kind==='single-platform'&&!stationHasExternalConnection(state,station)&&nearestLinePoint(state,geometry,station.layout.pad.center,BRANCH_REACH_M)!==null)?.id??null;
 /** What the track tool can say about a short branch right now. */
 export type BranchOfferState={state:'none'}|{state:'searching'|'failed';stationId:Id<'station'>}|{state:'found';offer:BranchOffer};
+
+/** A station without track looks for a line to join this far around it. */
+export const JOIN_REACH_M=2500;
+/**
+ * Ways onto a line that already lies farther off than a short branch reaches (blind test 3: from a new station the
+ * player clicked on his own track 1.8 km away, got a waypoint, and the planner then drew a second line beside the
+ * first). Sketches with bends a train can take, ending where a turnout fits; the track tool puts the first in place
+ * of the drawing and the planner prices it, bridge included, so it can be weighed against a line to a station.
+ * Empty for a station that has track, and where the short branch is the offer already.
+ */
+export function joinSketches(state:View,geometry:Geometry,surface:(x:number,z:number)=>number,stationId:Id<'station'>,options:{trackClassId?:string;minRadiusM:number}):BranchSuggestion[] {
+  const station=state.stations.find(item=>item.id===stationId);
+  if(!station||station.layout.kind!=='single-platform'||stationHasExternalConnection(state,station)||nearestLinePoint(state,geometry,station.layout.pad.center,BRANCH_REACH_M))return [];
+  return suggestBranches(state,geometry,surface,{...options,only:stationId,reachM:JOIN_REACH_M,limit:3});
+}

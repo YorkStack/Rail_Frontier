@@ -19,8 +19,8 @@ const isStationNode=(state:View,nodeId:Id<'node'>)=>state.stations.some(station=
 
 /** The place on an open line under the pointer where a branch can start or end, moved along
  * the line to the nearest allowed spot; or the reason why none is near. Null away from track. */
-export function lineSnapAt(state:View,geometry:Geometry,point:Vec3,from:Vec3|null,trackClassId:string):{point:Vec3;ok:boolean;reason:TurnoutRefusal|null;movedBecause:TurnoutRefusal|null}|null {
-  const near=nearestLinePoint(state,geometry,point);if(!near)return null;
+export function lineSnapAt(state:View,geometry:Geometry,point:Vec3,from:Vec3|null,trackClassId:string,/** How far from the track a click still means the track; from far above a few pixels are many metres. */reachM?:number):{point:Vec3;ok:boolean;reason:TurnoutRefusal|null;movedBecause:TurnoutRefusal|null}|null {
+  const near=reachM===undefined?nearestLinePoint(state,geometry,point):nearestLinePoint(state,geometry,point,reachM);if(!near)return null;
   const edge=state.railway.edges.find(item=>item.id===near.edgeId)!,track=geometry.get(edge.id)!,d=derivative(edge.curve,near.edgeDistanceM/track.lengthM),h=Math.hypot(d.x,d.z)||1;
   // Without a sketch yet the direction is open: a place counts when a branch can leave either way.
   const targets=from?[from]:[1,-1].flatMap(direction=>[1,-1].map(side=>({x:near.position.x+d.x/h*200*direction-d.z/h*60*side,z:near.position.z+d.z/h*200*direction+d.x/h*60*side})));

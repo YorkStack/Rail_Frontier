@@ -16,6 +16,10 @@ import {lineDelay} from '../src/simulation/dispatch-stats.js';
 import {forecastFreightService} from '../src/simulation/freight-forecast.js';
 import {createSimulationSystems} from '../src/simulation/systems.js';
 import {resultLine,starvedLine} from '../src/ui/freight-outlook.js';
+import {BRANCH_REACH_M,JOIN_REACH_M,joinSketches} from '../src/ui/branch-suggest.js';
+import {nearestLinePoint} from '../src/rail/turnout.js';
+import {stationProspect} from '../src/simulation/station-prospect.js';
+import {prospectLines} from '../src/ui/station-prospect.js';
 import {quickServicePlan,runQuickService,type QuickServiceOffer} from '../src/ui/quick-service.js';
 import * as expandQuote from '../src/application/stations.js';
 import {planFigures} from '../src/application/bank-plan.js';
@@ -134,4 +138,39 @@ test('2 and 8: for the same timber the adviser offers the wagon or the train of 
   assert.equal(advise(expanded.snapshot(),game.terrain,12).find(item=>item.kind==='build-loop'&&Number(item.reason.params.hours)>0),undefined);
   for(const pack of both)assert.match(pack.messages['advisor.build-loop']!,/\{trains\}.*\{waitShare\}/);
   assert.doesNotMatch(languages.de.messages['net.loop.trend']!,/^Ihre/);
+});
+
+test('3: siting a station near a works that a station already serves says how far the old one is and what to do instead',()=>{
+  const world=tyneByHand(),coal=world.works('coal-mine'),steel=world.works('steelworks');
+  const first=world.stationNear(coal.position,steel.position),held=world.stationAt({x:steel.position.x-200,z:steel.position.z-1250},coal.position);
+  const line=world.plan([world.portFacing(first,steel.position),world.ground(21_000,13_500),world.portFacing(held,coal.position)]);assert.ok(line&&world.build(line.chosen).ok);
+  const state=world.snapshot(),heldAt=state.railway.nodes.find(node=>node.id===state.stations.find(station=>station.id===held)!.nodeId)!.position,heldM=Math.hypot(heldAt.x-steel.position.x,heldAt.z-steel.position.z);
+  // Player E's second try (shot 109): west of Sunderland, still nearer to the steelworks than his station at the ring's edge.
+  const near=stationProspect(state,{x:steel.position.x-900,z:steel.position.z},'rural-halt'),works=near.works.find(item=>item.definitionId==='steelworks')!;
+  assert.equal(works.comesHere,true);assert.ok(Math.abs(works.heldAtM!-heldM)<1);
+  const warning=german(()=>prospectLines(near,{stationName:()=>'Stahlwerk',money:pounds})).find(line=>line.tone==='warn'&&/übernimmt das Werk/.test(line.text));
+  assert.ok(warning);assert.ok(warning.text.includes(`${(Math.ceil(heldM/10)*10).toLocaleString('de-DE')} m vom Werk`),warning.text);assert.match(warning.text,/Zwei Auswege: Lass deine Güterzüge künftig hier halten\. Oder setze den Bahnhof weiter als [\d.]+ m vom Werk weg/);assert.match(warning.text,/weißen Ringe/);
+  // Farther from the works than the old station: the works stays where it is.
+  const far=stationProspect(state,{x:steel.position.x+heldM+150,z:steel.position.z},'rural-halt').works.find(item=>item.definitionId==='steelworks');
+  assert.ok(far&&!far.comesHere,'beyond the old station\'s distance the works is not taken');
+  hasKeys(['station.rings.own','station.own.serves','station.own.idle']);
+});
+test('5: a new station some way off existing track is offered the junction first, and the planner prices it with its turnout',()=>{
+  const world=tyneByHand(),coal=world.works('coal-mine'),steel=world.works('steelworks'),local=trackClasses.local;
+  const a=world.stationNear(coal.position,steel.position),b=world.stationAt({x:steel.position.x-200,z:steel.position.z-1250},coal.position);
+  const main=world.plan([world.portFacing(a,steel.position),world.ground(21_000,13_500),world.portFacing(b,coal.position)]);assert.ok(main&&world.build(main.chosen).ok);
+  // A third station farther from the line than the short branch reaches, as the player's harbour station was.
+  const state=world.snapshot(),geometry=new RailNetwork(state.railway).geometry,edge=state.railway.edges.find(item=>state.operations.infrastructure[item.id]&&geometry.get(item.id)!.lengthM>150&&Math.hypot(item.curve.p0.x-21_000,item.curve.p0.z-13_500)<1500)!;
+  const onLine=edge.curve.p0,third=world.stationNear({x:onLine.x-1300,z:onLine.z},onLine,[0,150,300]);
+  const after=world.snapshot(),host=world.planHost(),surface=(x:number,z:number)=>world.terrain.sample(x,z).elevationM,options={trackClassId:'local',minRadiusM:local.constraints.minRadiusM};
+  assert.equal(nearestLinePoint(after,host.geometry,after.stations.find(station=>station.id===third)!.layout.kind==='single-platform'?world.ports(third)[0]!.position:onLine,BRANCH_REACH_M),null,'too far for the short branch');
+  const joins=joinSketches(after,host.geometry,surface,third,options);assert.ok(joins.length>0,'the junction is on offer from the station that stands alone');
+  for(const join of joins){assert.ok(join.lengthM<JOIN_REACH_M*2);assert.ok(nearestLinePoint(after,host.geometry,join.points.at(-1)!,1),'the sketch ends on the open line');}
+  const joined=joins.map(join=>world.plan(join.points)).find(plan=>plan!==null);assert.ok(joined,'the planner finds a way onto the line along one of the sketches');
+  assert.equal(joined.chosen.turnouts,1);assert.ok((joined.chosen.turnoutCost??0)>0);
+  const before=after.company.cash,built=world.build(joined.chosen);assert.ok(built.ok,JSON.stringify(built));assert.equal(before-world.snapshot().company.cash,joined.chosen.cost);
+  // A station that has track is not offered a way onto the line.
+  assert.deepEqual(joinSketches(world.snapshot(),world.planHost().geometry,surface,third,options),[]);
+  assert.deepEqual(joinSketches(after,host.geometry,surface,a,options),[]);
+  hasKeys(['net.branch.join.offer']);
 });
