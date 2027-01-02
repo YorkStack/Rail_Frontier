@@ -28,6 +28,7 @@ body:has(#fit-to-ground-box:not([hidden])):has(#planner[data-phase=review]:not([
 #fit-to-ground[hidden]{display:none}
 #fit-to-ground{min-height:40px;padding:0 18px;border:1px solid #e0c58d;border-radius:4px;background:#e0c58d;color:#294238;font-size:calc(.9375rem * var(--ui-scale,1));font-weight:700;cursor:pointer}
 #fit-to-ground:hover{background:#ebd79f}
+#fit-to-ground.plain{background:none;color:#f1dfad;border-color:#e0c58d99}#fit-to-ground.plain:hover{background:#e0c58d22}
 #fit-to-ground-note{margin:8px 0 0!important;color:#d4dfcf;font-size:.8125rem;line-height:1.4}#fit-to-ground+#fit-to-ground-note{display:inline;margin-left:12px!important}#fit-to-ground[hidden]+#fit-to-ground-note{display:block;margin:0!important}
 #draw-aid-legend span{display:block;margin-top:3px;color:#cfe9ef}
 #station-site-pin{position:fixed;z-index:5;left:0;top:0;pointer-events:none}

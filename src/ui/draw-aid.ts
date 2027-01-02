@@ -3,6 +3,7 @@ import type {Vec3} from '../domain/model.js';
 import {number as formatNumber,translate} from '../i18n/index.js';
 import {draftEstimate,draftPieces,fitToGround,type DraftEstimate,type DraftPiece,type FitResult} from '../rail/draft-ground.js';
 import type {Terrain} from '../world/terrain.js';
+import type {SketchPlan} from './sketch-plan.js';
 
 /**
  * Help while a line is drawn by hand (blind test 2: two tries at 25 and 26 million with kilometres of bridge, and the
@@ -20,8 +21,14 @@ export interface DrawAidHost {
   outward(point:Vec3):{x:number;z:number}|null;
   /** Points along existing track, for the walk to keep off. */
   track():{x:number;z:number}[];
-  /** Puts the adapted line in place of the sketch, as one step that "undo" takes back. */
-  apply(fit:FitResult):void;
+  /** What the planner charges for the draft as it is shown now, in minor units; null while it is checked or when nothing can be built. */
+  cost():number|null;
+  /** The planner's own plan and price for another line between the same ends, without touching the draft. */
+  quote(points:readonly Vec3[],fallback:()=>Vec3[],isCurrent:()=>boolean):{cancel():void;done:Promise<SketchPlan|null>};
+  /** Puts the adapted line in place of the sketch, as one step that "undo" takes back; `plan` is what was quoted for it. */
+  apply(fit:FitResult,plan:SketchPlan):void;
+  /** The advice about the draft may have changed: write the planner's texts again. */
+  refresh():void;
 }
 export interface DrawAid {
   /** The second half of the sentence about a dear draft: what to do now. Another answer when the advice did not help. */
@@ -42,8 +49,16 @@ const KIND_CLASS={ground:'ground',bridge:'bridge',tunnel:'tunnel'} as const;
 const roundKm=(metres:number)=>metres>=950?`${formatNumber(Math.round(metres/100)/10,{maximumFractionDigits:1})} km`:`${Math.round(metres/10)*10} m`;
 /** A draft whose structures make up this share of its length is not worth drawing on: the hint speaks up. */
 export const DRAW_AID_WARN_SHARE=.15;
-/** "Adapt to the ground" is offered when the adapted line is estimated at most this share of the drawn one. */
+/** "Adapt to the ground" is looked into when the adapted line is estimated at most this share of the drawn one, and
+ * it is the highlighted choice when the planner's price for it is at most this share of the draft's price. */
 export const FIT_WORTH_SHARE=.8;
+/** ...and saves at least this much, in minor units. */
+export const FIT_WORTH_SAVING=5_000_000;
+/** What to make of the adapted line once the planner has priced it, against the planner's price of the draft
+ * (blind test 3: offered at "roughly 1,996,000", charged 3,090,751; and offered at 696,000 against a draft of 669,085).
+ * Both figures come from the planner, so the offer names the price that will be charged. */
+export type FitVerdict='offer'|'cheaper'|'dearer';
+export const fitVerdict=(draftCost:number,adaptedCost:number):FitVerdict=>adaptedCost>=draftCost?'dearer':adaptedCost<=draftCost*FIT_WORTH_SHARE&&draftCost-adaptedCost>FIT_WORTH_SAVING?'offer':'cheaper';
 
 /** What the running price line says for an estimate; exported for the tests. */
 export function estimateLine(estimate:DraftEstimate,money:(amount:number)=>string):string {
@@ -51,7 +66,7 @@ export function estimateLine(estimate:DraftEstimate,money:(amount:number)=>strin
   return translate('draw.aid.price',{cost:money(Math.round(estimate.cost/1_000_00)*1_000_00),parts:parts.join(' · ')});
 }
 /** Which advice a dear draft gets: the first time how to draw, from the second time on the button that does it. */
-export const adviceKey=(pointCount:number,dearDrafts:number):string=>dearDrafts>=2?'route.why.again':pointCount<=8?'route.why.more-points.fit':'route.why.move-points.fit';
+export const adviceKey=(pointCount:number,dearDrafts:number,button:'offered'|'none'|'dearer'='offered'):string=>button==='dearer'?'route.why.fit-dearer':dearDrafts>=2?button==='offered'?'route.why.again':'route.why.again.plain':`route.why.${pointCount<=8?'more-points':'move-points'}${button==='offered'?'.fit':''}`;
 
 export function installDrawAid(host:DrawAidHost):DrawAid {
   const make=<K extends keyof HTMLElementTagNameMap>(tag:K,attributes:Record<string,string>={}):HTMLElementTagNameMap[K]=>{const node=document.createElement(tag);for(const [name,value] of Object.entries(attributes))node.setAttribute(name,value);return node;};
@@ -64,7 +79,7 @@ export function installDrawAid(host:DrawAidHost):DrawAid {
   addEventListener('pointermove',event=>{pointer=event.target instanceof HTMLCanvasElement?{x:event.clientX,y:event.clientY}:null;},true);
   let key='',pieces:DraftPiece[]=[],estimate:DraftEstimate|null=null,underKey='',under:Vec3|null=null;
   // The adapted line of the finished sketch, worked out once per sketch.
-  let fitKey='',fit:FitResult|null=null,appliedKey='',appliedOff=0;const given=new Set<string>(),adaptedLines=new Set<string>();
+  let fitKey='',fit:FitResult|null=null,appliedKey='',appliedOff=0,pending:{cancel():void}|null=null,quoted:{plan:SketchPlan;before:number;verdict:FitVerdict}|null=null;const given=new Set<string>(),adaptedLines=new Set<string>();
   /** Drafts that turned out dear in this planning session, by their points. */
   const dear=new Set<string>();
   const keyOf=(points:readonly Vec3[])=>points.map(point=>`${Math.round(point.x)},${Math.round(point.z)}`).join(';');
@@ -90,19 +105,26 @@ export function installDrawAid(host:DrawAidHost):DrawAid {
     if(!fitBox.hidden){const why=document.querySelector<HTMLElement>('#route-why'),text=why&&!why.hidden?why.textContent??'':'';if(fitWhy.textContent!==text)fitWhy.textContent=text;fitWhy.hidden=!text;}
     // The finished sketch: offer the adapted line when it is clearly cheaper than what was drawn.
     const complete=draft!==null&&draft.complete&&draft.points.length>=2?draft.points:null,pointsKey=complete?keyOf(complete):'';
-    if(pointsKey!==fitKey){fitKey=pointsKey;fit=null;
+    if(pointsKey!==fitKey){fitKey=pointsKey;fit=null;quoted=null;pending?.cancel();pending=null;
       if(complete&&pointsKey!==appliedKey&&!given.has(lineSignature(complete))){const standard=trackClass(host.trackClassId()),start=host.outward(complete[0]!),end=host.outward(complete.at(-1)!);
         fit=fitToGround({points:complete,terrain:host.terrain(),maxGrade:standard.constraints.maxGrade,minRadiusM:standard.constraints.minRadiusM,...(start?{startDirection:start}:{}),...(end?{endDirection:{x:-end.x,z:-end.z}}:{}),track:host.track()});
-        if(fit&&!(fit.after.cost<=fit.before.cost*FIT_WORTH_SHARE&&fit.before.cost-fit.after.cost>5_000_000))fit=null;}
-      const applied=complete!==null&&pointsKey===appliedKey;fitBox.hidden=!fit&&!applied;fitButton.hidden=!fit;
-      if(fit){const multiplier=trackClass(host.trackClassId()).costMultiplier,round=(cost:number)=>host.money(Math.round(cost*multiplier/1_000_00)*1_000_00);fitButton.textContent=translate('draw.fit.action');fitNote.textContent=translate('draw.fit.offer',{before:round(fit.before.cost),after:round(fit.after.cost)});}
-      else if(applied)fitNote.textContent=translate('draw.fit.done',{off:Math.round(appliedOff/10)*10});
+        // The forecast of the kind of ground only decides whether the planner is asked; the offer waits for its price.
+        if(fit&&!(fit.after.cost<=fit.before.cost*FIT_WORTH_SHARE&&fit.before.cost-fit.after.cost>FIT_WORTH_SAVING))fit=null;}
+      show(complete!==null&&pointsKey===appliedKey);
     }
+    if(fit&&!quoted&&!pending){const before=host.cost();if(before!==null){const asked=fitKey,candidate=fit,job=host.quote(candidate.points,candidate.drivable,()=>fitKey===asked);pending=job;
+      void job.done.then(plan=>{if(pending!==job)return;pending=null;if(plan)quoted={plan,before,verdict:fitVerdict(before,plan.chosen.cost)};else fit=null;show(false);host.refresh();});}}
   }
-  fitButton.onclick=()=>{if(!fit)return;const result=fit;appliedKey=keyOf(result.points);appliedOff=result.offM;given.add(lineSignature(result.points));adaptedLines.add(lineSignature(result.points));host.apply(result);};
+  function show(applied:boolean):void {
+    const offer=fit&&quoted&&quoted.verdict!=='dearer'?quoted:null;fitBox.hidden=!offer&&!applied;fitButton.hidden=!offer;fitButton.classList.toggle('gold',offer?.verdict==='offer');fitButton.classList.toggle('plain',offer?.verdict==='cheaper');
+    if(offer){fitButton.textContent=translate('draw.fit.action');fitNote.textContent=translate('draw.fit.offer',{after:host.money(offer.plan.chosen.cost),before:host.money(offer.before)});fitBox.dataset.cost=String(offer.plan.chosen.cost);}
+    else if(applied)fitNote.textContent=translate('draw.fit.done',{off:Math.round(appliedOff/10)*10});
+  }
+  fitButton.onclick=()=>{if(!fit||!quoted||quoted.verdict==='dearer')return;const result=fit,plan=quoted.plan;appliedKey=keyOf(plan.points);appliedOff=result.offM;given.add(lineSignature(plan.points));adaptedLines.add(lineSignature(plan.points));host.apply(result,plan);};
   requestAnimationFrame(paint);
   return {
-    advice(points){dear.add(keyOf(points));return translate(adviceKey(points.length,dear.size));},
+    advice(points){dear.add(keyOf(points));const mine=keyOf(points)===fitKey,dearer=mine&&fit&&quoted?.verdict==='dearer'?quoted:null;
+      return translate(adviceKey(points.length,dear.size,dearer?'dearer':mine&&fit?'offered':'none'),dearer?{after:host.money(dearer.plan.chosen.cost),before:host.money(dearer.before)}:{});},
     reset(){dear.clear();appliedKey='';given.clear();adaptedLines.clear();},
     proposed(points){given.add(lineSignature(points));},
     own(points){return !given.has(lineSignature(points));},
