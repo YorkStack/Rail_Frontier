@@ -27,15 +27,17 @@ export function installStationSiting(host:StationSitingHost):void {
   const pin=document.createElement('div');pin.id='station-site-pin';pin.dataset.noTranslate='';pin.hidden=true;pin.append(document.createElement('span'));document.querySelector('#app')!.append(pin);
   const key=document.createElement('p');key.id='station-tint-key';key.dataset.noTranslate='';key.hidden=true;
   /** Under the key to the tint: what the rings around the previewed site mean (blind test 2: "thin circle lines on the ground - catchment? unexplained"). */
-  const ringsKey=document.createElement('span');ringsKey.id='station-rings-key';ringsKey.hidden=true;
+  const ringsKey=document.createElement('p');ringsKey.id='station-rings-key';ringsKey.dataset.noTranslate='';ringsKey.hidden=true;
   let pointer:{x:number;y:number}|null=null,last='',lastAt=0,shown=false;
   /** The ground under the pointer is looked up when the pointer or the camera has moved, not on every frame. */
   let underKey='',under:{x:number;z:number}|null=null;
   addEventListener('pointermove',event=>{pointer=event.target instanceof HTMLCanvasElement?{x:event.clientX,y:event.clientY}:null;},true);
   function frame(now:number):void {
     requestAnimationFrame(frame);
-    if(!host.enabled()){if(shown){host.show(null);shown=false;last='';}pin.hidden=true;key.hidden=true;return;}
-    if(!key.isConnected){const box=document.querySelector('#station-prospect'),anchor=box??document.querySelector('.station-planner-body')??document.querySelector('#station-valid');if(anchor){if(anchor===box)box.before(key);else if(anchor.id==='station-valid')anchor.before(key);else anchor.prepend(key);key.append(document.createTextNode(translate('station.tint.label')+' '));for(const kind of ['cheap','dear','blocked']){const swatch=document.createElement('i');swatch.className=kind;key.append(swatch,document.createTextNode(translate(`station.tint.${kind}`)+' '));}key.append(ringsKey);}}
+    if(!host.enabled()){if(shown){host.show(null);shown=false;last='';}pin.hidden=true;key.hidden=true;ringsKey.hidden=true;return;}
+    if(!key.isConnected){const box=document.querySelector('#station-prospect'),anchor=box??document.querySelector('.station-planner-body')??document.querySelector('#station-valid');if(anchor){if(anchor===box)box.before(key);else if(anchor.id==='station-valid')anchor.before(key);else anchor.prepend(key);key.append(document.createTextNode(translate('station.tint.label')+' '));for(const kind of ['cheap','dear','blocked']){const swatch=document.createElement('i');swatch.className=kind;key.append(swatch,document.createTextNode(translate(`station.tint.${kind}`)+' '));}}}
+    // Below what the place serves: that answer keeps the first lines of the panel.
+    if(!ringsKey.isConnected)document.querySelector('#station-prospect')?.after(ringsKey);
     key.hidden=false;
     const site=host.site(),definition=stationDefinition(host.classId()),terrain=host.terrain();
     {const two=definition!==undefined&&worksReachM(definition)>definition.coverageRadiusM,text=site&&definition?translate(two?'station.rings':'station.rings.one',{town:definition.coverageRadiusM,works:worksReachM(definition)}):'';if(ringsKey.textContent!==text)ringsKey.textContent=text;ringsKey.hidden=!text;}

@@ -44,7 +44,7 @@ test('the station tool says what a place would serve, tints the ground and shows
   await expect(page.locator('#station-tint-key')).toContainText('Baugrund auf der Karte');await expect(page.locator('#station-tint-key')).toBeInViewport();
   // A place that serves a town is ready, with the gold button; the rings around it are explained.
   await expect(page.locator('#station-valid')).toContainText('✓ Baubereit');await expect(page.locator('#commit-station')).toHaveText('Bahnhof bauen');await expect(page.locator('#commit-station')).not.toHaveClass(/pointless/);
-  await expect(page.locator('#station-rings-key')).toContainText('Goldener Ring um den Bahnhof');
+  await expect(page.locator('#station-rings-key')).toContainText(/Ringe auf der Karte: Orte im goldenen Ring \([\d.]+ m\) steigen hier ein/);
   // Beside Granli's own station: nothing new, and the forest that already loads there is named.
   const forest=await page.evaluate(()=>{const p=window.__railProbe,s=p.snapshot(),f=s.industries.find(item=>item.definitionId==='forest')!.position;p.focus(f);return f;});await page.waitForTimeout(1500);
   await page.mouse.move(620,450);for(let step=0;step<4;step++){await page.mouse.wheel(0,300);await page.waitForTimeout(140);}await page.waitForTimeout(900);
@@ -54,7 +54,7 @@ test('the station tool says what a place would serve, tints the ground and shows
   // Such a place is not called ready beside that warning, and its button is not the one the panel recommends.
   await expect(page.locator('#station-valid')).toContainText(/^Baubar für [\d.]+\sNOK/);await expect(page.locator('#station-valid')).not.toContainText('✓');
   await page.waitForFunction(()=>!document.querySelector<HTMLButtonElement>('#commit-station')!.disabled,null,{timeout:120_000});
-  await expect(page.locator('#commit-station')).toHaveText('Trotzdem hier bauen');await expect(page.locator('#commit-station')).toHaveClass(/pointless/);
+  await expect(page.locator('#commit-station')).toHaveText('Trotzdem hier bauen');await expect(prospect.locator('li.warn').first()).toBeInViewport();await expect(page.locator('#commit-station')).toHaveClass(/pointless/);
   await expect.poll(()=>page.locator('#commit-station').evaluate(node=>getComputedStyle(node).backgroundColor),{timeout:4000}).toBe('rgba(0, 0, 0, 0)');
   // Far away the gold platform is a speck: a sign stands on the place.
   await expect(page.locator('#station-site-pin span')).toBeHidden();
