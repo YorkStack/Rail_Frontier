@@ -111,6 +111,8 @@ export function createEventsUi(host:EventsUiHost,app:HTMLElement,storage:Prefere
       const text=item.state==='pending'&&item.kind==='negative'?translate('event.marker.warning',{title:eventTitle(item)}):eventTitle(item);if(chip.textContent!==text)chip.textContent=text;chip.dataset.tone=item.needsDecision?'decide':item.state==='pending'?'warning':item.kind==='good'?'good':'active';
       const position=sitePosition(state,item),p=position?host.project(position):{visible:false,x:0,y:0};chip.hidden=!p.visible||host.busy();chip.style.transform=`translate(${Math.round(p.x)}px,${Math.round(p.y)}px) translate(-50%,-100%)`;
     }
+    // While a card waits for its answer the clock stands, whatever set it going; any other card may be read with the game running.
+    if(!card.hidden&&host.speed()!==0){const shown=record(openId);if(shown?.needsDecision){resume=host.speed();host.setSpeed(0);cardKey='';}else if(resume!==null){resume=null;cardKey='';}}
     // A card that waits stops the clock in the same frame it appears, also in the middle of fast-forward.
     if(host.playing()&&session===host.session()){const waiting=state.operations.events.records.find(item=>item.needsDecision&&!presented.has(item.id));if(waiting&&!host.busy()){presented.add(waiting.id);card.classList.remove('aside');open(waiting.id,true);}}
   }
