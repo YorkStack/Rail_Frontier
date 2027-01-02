@@ -100,4 +100,4 @@ body.event-deciding #advisor-hint,body.event-deciding .growth-card,body.event-de
 /* Five overlays in the room of four. */
 #overlay-panel .overlay-options{gap:5px}#overlay-panel .overlay-options button{min-height:50px;padding-top:6px;padding-bottom:6px}
 
-#quote-hazards{max-height:132px;overflow:auto}
+#quote-hazards{max-height:176px;overflow:auto}
