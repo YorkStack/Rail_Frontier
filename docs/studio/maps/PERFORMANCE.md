@@ -188,3 +188,25 @@ A heightfield of up to 961 × 961 vertices (24 km at 25 m, 48 km at 50 m, 64 km 
 3. How many buildings should a hamlet have? The limits count buildings, and the design documents count people.
 4. Do places without a railway show construction sites? If yes, the street meshes have to be rebuilt per town first.
 5. Are the draw call and triangle budgets meant for the M2 Pro or for a weaker machine? On the M2 Pro the frame has room; the counts do not say how much on an integrated GPU.
+
+## Measured baseline, 2027-01-02 (added by the lead)
+
+Taken on a quiet machine after the paper was written, test build, preset high, headless Chrome at 1440x900.
+Frame pacing sat on the display interval (p95 16.7 to 16.8 ms, no frame over 20 ms) in all nine views.
+
+| World | View | Main calls | Main triangles | Back to back | Ready |
+|---|---|---|---|---|---|
+| Norway | regional | 162 | 1.11 M | 4.9 ms | 3.9 s |
+| Norway | village | 150 | 0.83 M | 4.1 ms | |
+| Norway | shore | 182 | 1.49 M | 4.6 ms | |
+| Rhine | regional | 33 | 0.45 M | 3.5 ms | 3.4 s |
+| Rhine | settlement | 57 | 0.33 M | 3.5 ms | |
+| Rhine | coast | 29 | 0.45 M | 3.0 ms | |
+| Tyne | regional | 30 | 0.50 M | 3.1 ms | 2.4 s |
+| Tyne | settlement | 57 | 0.41 M | 3.1 ms | |
+| Tyne | coast | 29 | 0.51 M | 2.8 ms | |
+
+Rhine and Tyne have far more headroom than Norway (a quarter of the triangles, a fifth of the calls in the wide
+view). Street planning from nothing on the Tyne: 1.7 s for 6 towns, 2.6 s for 9, 3.5 s for 12; on a kept base
+3 to 5 ms. That confirms the paper: the cost of more places is the replanning pause, not the frame.
+Still unmeasured: any view with more than two trains, and the cost per train per tick on the Rhine.

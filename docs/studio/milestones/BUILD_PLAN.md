@@ -120,3 +120,37 @@ All gates, rewards, deposits and capitals. None is frozen before the bot
 career harness of slice 2 has measured it. `BALANCE_REVIEW.md` holds the
 corrected gate table (1.5 / 2.5 / 4 / 6 / 8 / 11 / 15 times a first line's
 profit) and the experiments to run.
+
+## Addendum, 2027-01-02: maps, shunting, blind round 3
+
+**Maps (see `docs/studio/maps/`).** Denser, not larger. Seven to eight places per map; terrain sizes stay.
+Before any new place: demand splits only over places a station reaches; fares stop paying for detours;
+served growth gets a cap. First step is Norway with six playable places (today's three, a hamlet moved out
+of Granli's catchment, Øvredal, the mine at the valley head) and the capital visible but grey. Growth without
+a railway in its cheapest form: one step per place per year on staggered days, up to 1.25 times the start.
+This is slice 4a; the capital, the saddle and the capacity mechanic are 4b; then Rhine, then Tyne.
+
+**Shunting (see `docs/studio/shunting/`).** Never on every purchase, never a gate, no experience for solving.
+After slice 1: a schematic yard book of about sixteen hand-made yards with the veteran's rule repairs and the
+rookie's five-step introduction (5 to 7 days), then a blind test. Slice 2: the freight-yard build command with
+a rating in one sentence. Slice 3: the owner's works collection as an order-book card, night goods, timber
+pairs, the breakdown train; one Norwegian diorama if the blind test was positive. Slice 4: the player's own
+yard worked by hand, solution kept as the yard's working instruction, records and a chronicle line.
+
+**Blind round 3 on `main` 9ae6071.** Player E (Tyne, goods, by hand): 123 actions, two years, built 13 km by
+hand, found the goods train from his own station; lost money both years. Player F (Norway, guided, cautious):
+66 actions, three years, never gave up, 5.0 M to 6.3 M NOK; nothing left to do after the first year.
+The three findings of round 2 are closed. Open for fix round three:
+1. "Adapt to the ground" estimated 1.996 M £, cost 3.09 M £.
+2. The recommended goods train promised a profit the adviser later denied; a pure industry railway on the
+   Tyne loses money and says so late.
+3. A third station near a works already served: every site warns; existing stations and their rings are
+   not shown while siting.
+4. Works labels at wide zoom sit beside the works ("nothing in reach").
+5. No junction onto existing track offered; the planner wants a parallel line.
+6. Three wagons at most by hand, six in the recommended train.
+7. The level-crossing box for Granli appears before anything is built, and in England.
+8. Two advisers' offers for the same timber with different prices; forecast changes right after purchase;
+   "trains wait 678 hours" after buying the second track.
+9. Camera inside a tree; town card says "build a station" without a build button; raw `town:0–town:0`;
+   "Bahnhof–Bahnhof"; "Fahrgäste" for coal; wheel zooms to the centre; clipped and repeated texts.
