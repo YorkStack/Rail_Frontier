@@ -79,7 +79,7 @@ export function createStationGrowthUi(host:StationGrowthHost) {
   function render():void {
     const state=host.state(),next=host.guided()?null:pick(state);
     if(next?.key!==current?.key&&current)host.preview(null,null);
-    current=next;card.hidden=!current;if(!current)return;
+    current=next;card.hidden=!current;if(!current){copy.textContent='';return;}
     copy.textContent=current.text;build.textContent=translate(current.kind==='crossing'?'net.crossing.build':'net.station.build',{cost:host.money(current.cost)});build.disabled=state.company.cash<current.cost;
     show.textContent=translate('net.station.show');later.textContent=translate('net.station.later');
   }

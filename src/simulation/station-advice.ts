@@ -74,7 +74,7 @@ export function stationSuggestions(state:Readonly<GameState>,terrain:Terrain):St
     const trackKey=`track:${station.id}`,waited=recent(state,station.id,'platformWaitTicks'),phase=townId?state.operations.townDevelopment[townId]?.phase??1:1;
     if(!silent(trackKey)&&!(station.layout.tracks?.length)) {
       const calling=state.trains.filter(train=>train.routeId!==null&&state.routes.find(route=>route.id===train.routeId)?.stops.includes(station.id)).length;
-      const cause=waited>=ADVICE_THRESHOLDS.platformWaitTicks?'platform-wait' as const:phase>=ADVICE_THRESHOLDS.townPhaseForTrack&&calling>=2?'town' as const:null;
+      const cause=waited>=ADVICE_THRESHOLDS.platformWaitTicks?'platform-wait' as const:phase>=ADVICE_THRESHOLDS.townPhaseForTrack&&calling>=2&&state.operations.advice.dismissedUntilDay[trackKey]===undefined?'town' as const:null;
       if(cause){const fact=stationTrackBenefit(state,terrain,station.id);const gain=stationTrackGain(state,fact);if(fact.option&&!(cause==='platform-wait'&&(gain.paybackMonths??0)>CARD_MAX_PAYBACK_MONTHS))result.push({key:trackKey,monthlyProfit:cause==='platform-wait'?gain.profit:null,kind:'track',stationId:station.id,townId,cost:fact.cost,cause,value:waited,weight:waited+1});}
     }
     const shedKey=`goods-shed:${station.id}`,left=recent(state,station.id,'freightLeftBehind');
